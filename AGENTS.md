@@ -6,7 +6,7 @@ seamwalk teilt Maus, Tastatur, Zwischenablage, Dateien und Diktat zwischen Linux
 der eigene Eingabekern (`internal/input`, `internal/visit`, `internal/wire`); lan-mouse ist abgelöst und wird nirgends
 installiert.
 Der Code entstand als Neubau mit dem 100x-Ablauf (Arbeitskopie `seamwalk-100x`, privat) und wurde hierher übernommen.
-Das Repo ist für die Veröffentlichung vorbereitet: Sitzungsprotokolle (`sessions/`) bleiben lokal und gitignoriert,
+Das Repo ist öffentlich (seit 2026-12-08, v0.1.0): Sitzungsprotokolle (`sessions/`) bleiben lokal und gitignoriert,
 CI und Sicherheitsprüfungen stehen in `.github/workflows/`, die Prüfung vor dem Umschalten ist
 `vor-veroeffentlichung.sh` aus der Ablage-Vorlage `oeffentlich`.
 
@@ -44,6 +44,9 @@ CI und Sicherheitsprüfungen stehen in `.github/workflows/`, die Prüfung vor de
 - Mit `go vet`/`go test -race` vor jedem Commit; `verify/ledger.tsv` führt `besuch-besitzer` und `rahmen-gueltig`
   (Mutationen in `verify/edits/`, nach Änderungen an `visit`/`wire` mit `100x verify mutate` erneuern).
 - Vor jedem Commit Doku und `floorplan/` nachziehen (Regel A10).
+- `main` ist geschützt: Force-Push und Löschen sind für alle gesperrt (Ruleset `main-schutz`). PR mit grünen Prüfungen
+  `pruefen`, `secrets`, `workflows` (Ruleset `main-pruefungen`); Admins dürfen direkt pushen. Versionen und CHANGELOG
+  kommen aus dem Release-PR von release-please, daher Commit-Nachrichten nach Conventional Commits.
 - Öffentliches Repo: Nach jedem Floorplan-Build `"root":"/home/…"` in `floorplan/graph.json` und `floorplan/index.html`
   durch `"root":null` ersetzen (der lokale Pfad gehört nicht ins Repo); vor dem Push
   `vor-veroeffentlichung.sh .` aus der Ablage-Vorlage `oeffentlich` laufen lassen.
