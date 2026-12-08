@@ -1,12 +1,30 @@
 {
   "tasks": [
     {
-      "title": "Veröffentlichung vorbereitet",
-      "request": "Prüfen, ob seamwalk öffentlich gehen kann, und es dafür bereit machen",
-      "summary": "Übrig gebliebener lan-mouse-Code entfernt (wurde nirgends mehr benutzt), Hostnamen und lokale Pfade aus der Doku genommen, Sitzungsprotokolle bleiben lokal, CI und Sicherheitsprüfungen ergänzt. Dazu der Starter-Eintrag samt Symbol aus einrichten.",
+      "title": "README auf Englisch",
+      "request": "README und AGENTS.md auf Englisch, deutsche README als Übersetzung",
+      "summary": "README.md und AGENTS.md sind jetzt englisch; README.de.md ist die deutsche Übersetzung mit Sprachleiste.",
       "items": [
-        {"ref": "cmd/seamwalk/werkzeuge.go", "change": "changed", "note": "einrichten legt jetzt auch den Starter-Eintrag und das Symbol an."},
-        {"ref": "cmd/seamwalk/gui_test.go", "change": "changed", "note": "Prüft, dass Starter-Eintrag und Symbol dort landen, wo App-Starter suchen."}
+        {
+          "ref": "README.md",
+          "change": "changed",
+          "note": "Jetzt auf Englisch, mit Sprachleiste."
+        },
+        {
+          "ref": "README.de.md",
+          "change": "new",
+          "note": "Deutsche Übersetzung der englischen README, gestempelt mit readme-sprachen."
+        },
+        {
+          "ref": "README.es.md",
+          "change": "new",
+          "note": "Spanische Übersetzung der englischen README für öffentliche Leser."
+        },
+        {
+          "ref": "README.pt-BR.md",
+          "change": "new",
+          "note": "Brasilianisch-portugiesische Übersetzung der englischen README."
+        }
       ]
     }
   ]

@@ -1,136 +1,140 @@
 # AGENTS.md – seamwalk
 
-## Worum es geht
+## What it is about
 
-seamwalk teilt Maus, Tastatur, Zwischenablage, Dateien und Diktat zwischen Linux-Rechnern. Maus und Tastatur trägt
-der eigene Eingabekern (`internal/input`, `internal/visit`, `internal/wire`); lan-mouse ist abgelöst und wird nirgends
-installiert.
-Der Code entstand als Neubau mit dem 100x-Ablauf (Arbeitskopie `seamwalk-100x`, privat) und wurde hierher übernommen.
-Das Repo ist öffentlich (seit 2026-12-08, v0.1.0): Sitzungsprotokolle (`sessions/`) bleiben lokal und gitignoriert,
-CI und Sicherheitsprüfungen stehen in `.github/workflows/`, die Prüfung vor dem Umschalten ist
-`vor-veroeffentlichung.sh` aus der Ablage-Vorlage `oeffentlich`.
+seamwalk shares mouse, keyboard, clipboard, files and dictation between Linux machines. The mouse and keyboard are carried
+by our own input core (`internal/input`, `internal/visit`, `internal/wire`); lan-mouse is superseded and is installed nowhere.
+The code came out of a rebuild with the 100x process (working copy `seamwalk-100x`, private) and was moved here.
+The repo is public (since 2026-12-08, v0.1.0): session logs (`sessions/`) stay local and are gitignored,
+CI and security checks live in `.github/workflows/`, and the check before switching to public is
+`vor-veroeffentlichung.sh` from the filing template `oeffentlich`.
 
-## Regeln
+## Rules
 
-- Für alle gebaut: jeder gängige Linux-Desktop, Heimnetz als Standard. Tailscale ist ein Netz-Modus; der Code setzt
-  es nirgends voraus.
-- Alles Desktop-Abhängige (Einfügen, Zwischenablage, Zeiger, Audio, Benachrichtigung) steckt hinter einem Adapter in
-  `internal/desktop`, erkannt beim Start. Neuer Desktop = neuer Adapter, kein Sonderfall im Kern.
-- Verbindungen nur zwischen gekoppelten Rechnern: TLS 1.3 mit gegenseitiger Prüfung der Fingerabdrücke
-  (`internal/channel`); Kopplung per 6-stelligem Code mit CPace (`internal/pairing`).
-- Standard-Bausteine sind Open Source; Superwhisper nur als Zusatz-Adapter.
-- Keine Daten von Lippis Rechnern (Hostnamen, IPs, Tailnet-Namen) in Code, Tests oder Doku. Beispiele heißen
-  `rechner-a`, `rechner-b`, Adressen aus 192.0.2.0/24.
-- Befehle, Ausgaben und Doku auf Deutsch; Bezeichner im Code englisch.
-- Eingabe: `internal/input` (Schnittstelle `Backend`, `Fake` für Tests) und `internal/input/wayland` (Hyprland/wlroots:
-  Layer-Shell-Streifen, Pointer-Constraints, Virtual-Pointer/-Keyboard). Neue Desktops = neues Backend. Der Kern bleibt
-  frei von Wayland. Entscheidung `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, Plan
+- Built for everyone: every common Linux desktop, home network as the default. Tailscale is a network mode; the code
+  does not assume it anywhere.
+- Everything desktop-dependent (pasting, clipboard, pointer, audio, notification) sits behind an adapter in
+  `internal/desktop`, detected at start. New desktop = new adapter, no special case in the core.
+- Connections only between paired machines: TLS 1.3 with mutual checking of the fingerprints
+  (`internal/channel`); pairing by a 6-digit code with CPace (`internal/pairing`).
+- Standard building blocks are open source; Superwhisper only as an optional add-on adapter.
+- No data from Lippi's machines (hostnames, IPs, tailnet names) in code, tests or docs. Examples are called
+  `rechner-a`, `rechner-b`, addresses come from 192.0.2.0/24.
+- Commands, output and docs in German (README and AGENTS.md are in English, rule A4); identifiers in code in English.
+- Input: `internal/input` (interface `Backend`, `Fake` for tests) and `internal/input/wayland` (Hyprland/wlroots:
+  layer-shell strip, pointer constraints, virtual pointer/keyboard). New desktops = new backend. The core stays
+  free of Wayland. Decision `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan
   `docs/plaene/2026-12-08-eigener-kern.md`.
-- „Wer hat die Maus“ hat pro Besuch einen Besitzer: `internal/visit.Controller` (Sender und Empfänger, Notbremse-Taste,
-  Ping, Wächterstreifen auf dem Empfänger). Der Dienst (`node.onVisit`) spiegelt das nur nach `active`.
+- „Who has the mouse“ has one owner per visit: `internal/visit.Controller` (sender and receiver, emergency-brake key,
+  ping, edge strip on the receiver). The service (`node.onVisit`) only mirrors that as `active`.
 
-- Oberfläche: `internal/gui` (Webserver auf 127.0.0.1, Seite aus `internal/gui/web/` per `go:embed`, kein Bausystem,
-  kein Framework, nichts von außen) spricht über die Schnittstelle `gui.Backend`; die setzt `cmd/seamwalk/gui.go` mit
-  den vorhandenen Funktionen der Befehle um (`arrangePeer`, `unpairPeer`, `storePeer`, `joinWithSides`), damit
-  Terminal und Oberfläche dieselbe Logik haben. Das Symbol im Systemabschnitt ist `internal/tray` (StatusNotifierItem
-  und dbusmenu über `godbus`, kein cgo). Entscheidung `docs/entscheidungen/2026-12-08-gui.md`.
+- Interface: `internal/gui` (web server on 127.0.0.1, page from `internal/gui/web/` via `go:embed`, no build system,
+  no framework, nothing from outside) talks through the interface `gui.Backend`; `cmd/seamwalk/gui.go` implements it with
+  the existing functions of the commands (`arrangePeer`, `unpairPeer`, `storePeer`, `joinWithSides`), so the terminal and
+  the interface share the same logic. The icon in the system area is `internal/tray` (StatusNotifierItem
+  and dbusmenu via `godbus`, no cgo). Decision `docs/entscheidungen/2026-12-08-gui.md`.
 
-## Prüfen
+## Checks
 
-- `./pruefen.sh` (`gofmt`, `go vet ./...`, `go test ./...`, Build, `seamwalk vorfuehren`).
-- Tests laufen nur gegen Nachbildungen (Fake-Desktop, `input.Fake`, Fake-Diktat). Das Wayland-Backend nur über den
-  Live-Test starten (`SEAMWALK_LIVE=1`): es greift nach Maus und Tastatur. Ein Dienst mit `desktop: fake` nimmt
+- `./pruefen.sh` (`gofmt`, `go vet ./...`, `go test ./...`, build, `seamwalk vorfuehren`).
+- Tests run only against simulations (fake desktop, `input.Fake`, fake dictation). The Wayland backend is started only
+  through the live test (`SEAMWALK_LIVE=1`): it grabs mouse and keyboard. A service with `desktop: fake` takes
   `input.Fake`.
-- Mit `go vet`/`go test -race` vor jedem Commit; `verify/ledger.tsv` führt `besuch-besitzer` und `rahmen-gueltig`
-  (Mutationen in `verify/edits/`, nach Änderungen an `visit`/`wire` mit `100x verify mutate` erneuern).
-- Vor jedem Commit Doku und `floorplan/` nachziehen (Regel A10).
-- `main` ist geschützt: Force-Push und Löschen sind für alle gesperrt (Ruleset `main-schutz`). PR mit grünen Prüfungen
-  `pruefen`, `secrets`, `workflows` (Ruleset `main-pruefungen`); Admins dürfen direkt pushen. Versionen und CHANGELOG
-  kommen aus dem Release-PR von release-please, daher Commit-Nachrichten nach Conventional Commits.
-- Öffentliches Repo: Nach jedem Floorplan-Build `"root":"/home/…"` in `floorplan/graph.json` und `floorplan/index.html`
-  durch `"root":null` ersetzen (der lokale Pfad gehört nicht ins Repo); vor dem Push
-  `vor-veroeffentlichung.sh .` aus der Ablage-Vorlage `oeffentlich` laufen lassen.
+- Run `go vet`/`go test -race` before every commit; `verify/ledger.tsv` lists `besuch-besitzer` and `rahmen-gueltig`
+  (mutations in `verify/edits/`; after changes to `visit`/`wire`, renew them with `100x verify mutate`).
+- Before every commit, bring the docs and `floorplan/` up to date (rule A10).
+- `main` is protected: force-push and deletion are blocked for everyone (ruleset `main-schutz`). A PR with green checks
+  `pruefen`, `secrets`, `workflows` (ruleset `main-pruefungen`); admins may push directly. Versions and CHANGELOG
+  come from the release PR of release-please, so commit messages follow Conventional Commits.
+- Public repo: after every floorplan build, replace `"root":"/home/…"` in `floorplan/graph.json` and `floorplan/index.html`
+  with `"root":null` (the local path does not belong in the repo); before the push, run
+  `vor-veroeffentlichung.sh .` from the filing template `oeffentlich`.
 
-## Fallstricke
+## Pitfalls
 
-- Oberfläche: Der Schutz (`Server.guard`) hängt an drei Dingen zugleich: Schlüssel-Cookie, Host-Kopf, bei Änderungen
-  `X-Seamwalk` und Origin; `TestPropGuardNeverLetsUnauthorisedThrough` und die Zeile `gui-zugang` im Ledger sichern das.
-  Neue Wege gehören in `Handler()` und in die Liste der Wege dieses Tests. Die Seite setzt Angezeigtes nur über
-  `textContent` (Hilfsfunktion `h`), nie über `innerHTML` mit Daten; die einzige Ausnahme sind die festen Symbole in `ICONS`.
-- Die Prüfung der Oberfläche ruft `seamwalk pruefen` als Unterprozess und liest die Zeilen (`parseCheck`); ändert sich
-  das Zeichen vor einer Zeile (✓ ✗ ! ·), `parseCheck` und sein Test mitziehen.
-- Einstellungen speichert die Oberfläche nur in die config.json; der Dienst liest sie beim Start. Der Rechnername ist
-  gesperrt (er steckt im Zertifikat). Der Kantenmodus wirkt sofort über den Steuer-Socket.
-- Hochgeladene Dateien liegen kurz in `~/.cache/seamwalk/hochgeladen/hoch-*/` (nicht in `XDG_RUNTIME_DIR`: das ist im
-  Arbeitsspeicher) und werden nach dem Senden gelöscht.
-- Die Seite für eine Probe im Browser: `seamwalk gui --kein-fenster --bleiben` mit einem eigenen `SEAMWALK_HOME` und
-  `desktop: fake`; die Zeile `gui` in `tests/zwei-dienste.sh` prüft Schlüssel, Anordnen, Hochladen und Prüfung ohne Browser.
+- Interface: the guard (`Server.guard`) depends on three things at once: the key cookie, the Host header, and for changes
+  `X-Seamwalk` and Origin; `TestPropGuardNeverLetsUnauthorisedThrough` and the line `gui-zugang` in the ledger secure that.
+  New routes belong in `Handler()` and in the list of routes of that test. The page sets displayed content only via
+  `textContent` (helper `h`), never via `innerHTML` with data; the only exception is the fixed icons in `ICONS`.
+- The interface check runs `seamwalk pruefen` as a subprocess and reads its lines (`parseCheck`); if the character in front
+  of a line changes (✓ ✗ ! ·), update `parseCheck` and its test along with it.
+- The interface saves settings only into config.json; the service reads them at start. The machine name is locked
+  (it is in the certificate). The edge mode takes effect at once via the control socket.
+- Uploaded files briefly sit in `~/.cache/seamwalk/hochgeladen/hoch-*/` (not in `XDG_RUNTIME_DIR`: that is in memory)
+  and are deleted after sending.
+- The page for a trial in the browser: `seamwalk gui --kein-fenster --bleiben` with its own `SEAMWALK_HOME` and
+  `desktop: fake`; the line `gui` in `tests/zwei-dienste.sh` checks key, arranging, uploading and the check without a browser.
 
-- go-wayland (2023) ist nicht thread-sicher und schreibt Strings mit falscher Länge. Darum läuft alles Wayland über
-  `internal/input/wayland/wl` (`Session.Mu`, eigene `Loop`, `PutString`-Umgehung). Handler laufen mit gehaltener Sperre
-  und dürfen den Kanal `Events()` nur ohne Warten füllen (Puffer 4096, bei Überlauf zählt `Dropped()`).
-- Der Live-Test `SEAMWALK_LIVE=1 go test ./internal/input/wayland/` bewegt den echten Zeiger; ohne die Variable
-  läuft er nicht.
-- Randstreifen mindestens 8 px: der Zeiger erreicht nur Breite-3. Eintritt knapp hinter der Kante (1,5 %), sonst löst
-  der Streifen sofort wieder aus.
+- go-wayland (2023) is not thread-safe and writes strings with the wrong length. That is why all Wayland runs through
+  `internal/input/wayland/wl` (`Session.Mu`, own `Loop`, `PutString` workaround). Handlers run while the lock is held and
+  may fill the channel `Events()` only without waiting (buffer 4096; on overflow `Dropped()` counts).
+- The live test `SEAMWALK_LIVE=1 go test ./internal/input/wayland/` moves the real pointer; without the variable it
+  does not run.
+- Edge strip at least 8 px: the pointer reaches only width−3. Entry just behind the edge (1.5 %), otherwise the strip
+  triggers again at once.
 
-- Ausfallwege des Besuchs: Eine Kante öffnet nur zu einem Nachbarn, der auf den letzten Ping geantwortet hat und im Ping
-  `eingabe=ja` meldet (`sideOpen`, `online`, `canInput`); ein Dial-Fehler setzt ihn auf offline. `visit.dialTimeout` 1,5 s,
-  `pingEvery` 0,5 s, `deadAfter` 2 s; `forward` blockiert nie (volle Schlange bei einer Taste beendet den Besuch). Endet
-  `vis.Run`, endet der Dienst mit Fehler, systemd startet ihn neu.
-- Notbremse: eingestellte Taste (`notbremse_taste`, Standard Pause) und dreimal Esc binnen 1 s (`notbremse_esc`, Standard an; `visit.forward`, Text in `BrakeText`);
-  `pruefen` und `einrichten` nennen sie. Der Platz-Rechner ohne Besuch hält die Maus gegen jede fremde Behauptung
+- Failure paths of a visit: an edge opens only toward a neighbor that answered the last ping and reports `eingabe=ja` in
+  the ping (`sideOpen`, `online`, `canInput`); a dial error sets it to offline. `visit.dialTimeout` 1.5 s,
+  `pingEvery` 0.5 s, `deadAfter` 2 s; `forward` never blocks (a full queue on a key ends the visit). If `vis.Run`
+  ends, the service ends with an error and systemd restarts it.
+- Emergency brake: the configured key (`notbremse_taste`, default Pause) and three Esc within 1 s (`notbremse_esc`, default on; `visit.forward`, text in `BrakeText`);
+  `pruefen` and `einrichten` name it. A seat machine without a visit holds the mouse against any foreign claim
   (`learnActive`).
-- Kette A → B → C: `endReceive` beendet auch das Weitersenden von B (`Vorgänger weg`), sonst bliebe B nach Notbremse oder
-  Leitungsausfall auf A an C hängen; Test `TestChainEndsWhenFirstVisitEnds`.
-- Monitore: `wayland/outputs.go` liest Lage und Größe über xdg-output; Streifen gehen an den äußersten Monitor ihrer
-  Seite (`OuterOutput`), `WarpPoint` rechnet den Eintritt dorthin um. Ohne xdg-output bleibt es beim Verhalten für einen
-  Monitor. Am echten Mehrmonitor-Aufbau ungeprüft.
-- Zwischenablage: `PreferMime` nimmt Text vor Bild (Tabellenzellen bieten beides an).
-- Tastenkürzel: Beim Abfangen fordert das Backend `zwp_keyboard_shortcuts_inhibit_manager_v1` für den Streifen an
-  (`proto/inhibit`, erzeugt mit `go-wayland-scanner`); `pruefen` meldet, wenn der Compositor es nicht anbietet.
-- Rahmenformat des Eingabestroms (`internal/wire`): 2 Byte Länge, 1 Byte Art, big-endian, höchstens 64 Byte; NaN,
-  Unendlich und Kanten > Bottom werden abgewiesen, Anteile auf 0–1 geklemmt. Neue Arten brauchen einen Test in
-  `wire_test.go` und eine Mutation in `verify/edits/rahmen-gueltig.json`.
-- „Wer ist aktiv“: Der Sender setzt `active` auf das Ziel; der Empfänger meldet sich bei den übrigen Nachbarn (nicht beim
-  Sender, sonst überholt eine verspätete Meldung den Rückweg) und nur solange der Besuch läuft; kommt die Maus zurück,
-  meldet sich der Sender bei allen. `setActive` zählt `activeSeq` nur bei echter Änderung hoch.
-- Die Maus weitergeben und empfangen gibt es nur unter Wayland/wlroots; X11, KDE und GNOME brauchen eigene Backends.
-- Das Kopplungsprotokoll liest erst die erste Nachricht und prüft dann den Zustand – sonst schließt der wartende
-  Rechner, bevor der andere geschrieben hat (broken pipe statt klarer Meldung).
-- Kopplung speichert erst nach Zustimmung beider Seiten: Der Beitretende schickt nach dem Hello des wartenden Rechners
-  eine versiegelte Bestätigung (dritter Schlüssel aus HKDF, jeder Schlüssel versiegelt genau eine Nachricht), der
-  wartende Rechner antwortet mit einem Quittungsbyte. Neue Nachrichten im Protokoll brauchen einen eigenen Schlüssel.
-- Adresse und Port eines Nachbarn lernt der Dienst aus dessen Ping (Absender-IP, `port`); in Tests
-  ist das immer 127.0.0.1.
-- Die wartende Seite prüft beim Koppeln auch die Seite (`pairCheck`): Ist die Gegenseite des Vorschlags dort schon
-  belegt, lehnt sie ab und nennt das passende `--seite`. Das Hello des Beitretenden trägt dafür `seite`.
-- `seamwalk anordnen` lehnt eine belegte Seite ab (wie `koppeln`); beim Ping meldet jeder Nachbar mit `seite_von_dir` und
-  `seite_zeit`, wo er den Anfragenden sieht und seit wann. Weicht das ab, gilt die neuere Einstellung: der Rechner mit
-  der älteren übernimmt sie beim Ping (`noteSideDrift`); fehlt die Zeit, warnen `nachbarn`, `pruefen` und das Log.
-- `seamwalk entkoppeln` schickt dem Nachbarn „abmelden“ (`handleFarewell`), damit er uns auch vergisst; der Beitretende
-  probiert bei belegter Seite selbst die übrigen durch, wenn der Mensch keine gewählt hat (`sideClashMark`).
-- `senden` ohne `--an`: aktiver Nachbar, sonst der einzige, sonst der zuletzt besuchte (`lastVisited`).
-- Die User-Unit kommt aus `Unit()` und steht in `contrib/systemd/`; Sway und
-  Hyprland ohne uwsm starten `graphical-session.target` nicht – `einrichten` und `pruefen` sagen es.
-- Kopien mit dem Typ `x-kde-passwordManagerHint` (Passwortverwalter) liest der Adapter nie (`desktop.IsSecret`).
-- Aufnahmen enden nach `dictation.MaxRecording` von selbst (`limitRecording`); `stop` ist danach beliebig oft aufrufbar.
-- Das Zertifikat des Kanals trägt den neutralen Namen „seamwalk“; bei bestehenden Identitäten bleibt der alte
-  Name im Zertifikat, bis `identity/` neu erzeugt wird.
-- „Wer hat die Maus“ trägt einen Zähler (`activeSeq`, Meta `aktiv`, im Ping `aktiv_zaehler`): der höhere gewinnt, so
-  kennt auch ein Rechner, der nicht direkt mit dem Ziel gekoppelt ist, die Maus. Der Sitz-Rechner startet mit Zähler 1.
-- Fällt der aktive Nachbar aus (zwei verpasste Pings) oder wird er entkoppelt, geht „aktiv“ zurück auf den Sitz-Rechner
-  (`resetActiveIfLost`, `dropActive`, auch beim Entkoppeln und in `Reload`); ein Rechner, mit dem man nicht gekoppelt ist,
-  bleibt unbeurteilt. `Target` (senden ohne `--an`) überspringt Rechner, die zwei Pings verpasst haben (`looksOff`).
-  Die Kanten stellt `refreshEdges` aus Modus, Kantentaste und Nachbarn; Streifen gibt es nur zu Nachbarn, die da stehen.
-  Eine Kantentaste (`druecken`, `loslassen`, `wechseln`) wirkt nur auf diesem Rechner; ein Besuch beendet eine gehaltene
-  Taste (`edge.Release` in `onVisit`). Bei gleichem Zähler gewinnt der größere Name (`learnActive`).
-- Beim Start wird die vorhandene Zwischenablage nur gemerkt (`clip.Sync.Baseline`), nicht verschickt.
-- Der X11-Zwischenablage-Poller liest alle 700 ms den ganzen Inhalt; ein Vergleich nur der TARGETS würde geänderten
-  Text gleichen Typs übersehen (offen, nur bei großen Bildern spürbar).
-- Unix-Socket-Pfade sind auf 108 Bytes begrenzt: Tests mit Sockets legen sie unter einem kurzen Ordner an.
+- Chain A → B → C: `endReceive` also ends the forwarding by B (`Vorgänger weg`), otherwise B would stay hooked to C after
+  an emergency brake or a line failure on A; test `TestChainEndsWhenFirstVisitEnds`.
+- Monitors: `wayland/outputs.go` reads position and size via xdg-output; strips go to the outermost monitor of their
+  side (`OuterOutput`), `WarpPoint` converts the entry there. Without xdg-output it keeps the behavior for one monitor.
+  Not checked on a real multi-monitor setup.
+- Clipboard: `PreferMime` takes text before image (table cells offer both).
+- Keyboard shortcuts: when capturing, the backend requests `zwp_keyboard_shortcuts_inhibit_manager_v1` for the strip
+  (`proto/inhibit`, generated with `go-wayland-scanner`); `pruefen` reports if the compositor does not offer it.
+- Frame format of the input stream (`internal/wire`): 2 bytes length, 1 byte kind, big-endian, at most 64 bytes; NaN,
+  infinity and edges > Bottom are rejected, shares are clamped to 0–1. New kinds need a test in `wire_test.go` and a
+  mutation in `verify/edits/rahmen-gueltig.json`.
+- „Who is active“: the sender sets `active` to the target; the receiver reports to the other neighbors (not to the
+  sender, otherwise a late report overtakes the way back) and only as long as the visit runs; when the mouse comes back,
+  the sender reports to everyone. `setActive` counts `activeSeq` up only on a real change.
+- The pairing protocol reads the first message first and only then checks the state – otherwise the waiting machine
+  closes before the other one has written (broken pipe instead of a clear message).
+- Pairing saves only after both sides agree: after the hello of the waiting machine, the joining one sends a sealed
+  confirmation (third key from HKDF; each key seals exactly one message), and the waiting machine answers with a receipt byte.
+  New messages in the protocol need their own key.
+- A neighbor's address and port are learned by the service from its ping (sender IP, `port`); in tests this is always 127.0.0.1.
+- The waiting side also checks the side during pairing (`pairCheck`): if the opposite side of the proposal is already taken
+  there, it refuses and names the matching `--seite`. The hello of the joining machine carries `seite` for this.
+- `seamwalk anordnen` refuses an occupied side (as `koppeln` does); on a ping each neighbor reports with `seite_von_dir` and
+  `seite_zeit` where it sees the requester and since when. If that differs, the newer setting applies: the machine with the
+  older one takes it over at the ping (`noteSideDrift`); if the time is missing, `nachbarn`, `pruefen` and the log warn.
+- `seamwalk entkoppeln` sends the neighbor „abmelden“ (`handleFarewell`), so that it forgets us too; the joining machine
+  tries the remaining sides itself if the person chose none and the side is taken (`sideClashMark`).
+- `senden` without `--an`: active neighbor, otherwise the only one, otherwise the last one visited (`lastVisited`).
+- The user unit comes from `Unit()` and lives in `contrib/systemd/`; Sway and
+  Hyprland without uwsm do not start `graphical-session.target` – `einrichten` and `pruefen` say so.
+- Clipboard entries of the type `x-kde-passwordManagerHint` (password managers) are never read by the adapter (`desktop.IsSecret`).
+- Recordings end by themselves after `dictation.MaxRecording` (`limitRecording`); `stop` may be called any number of times afterwards.
+- The channel certificate carries the neutral name „seamwalk“; for existing identities the old name stays in the
+  certificate until `identity/` is generated anew.
+- „Who has the mouse“ carries a counter (`activeSeq`, meta `aktiv`, in the ping as `aktiv_zaehler`): the higher one wins, so
+  a machine that is not directly paired with the target also learns who has the mouse. The seat machine starts with counter 1.
+- If the active neighbor fails (two missed pings) or is unpaired, „active“ goes back to the seat machine
+  (`resetActiveIfLost`, `dropActive`, also when unpairing and in `Reload`); a machine we are not paired with
+  stays unjudged. `Target` (send without `--an`) skips machines that missed two pings (`looksOff`).
+  The edges are set by `refreshEdges` from mode, edge key and neighbors; strips exist only toward neighbors that stand there.
+  An edge key (`druecken`, `loslassen`, `wechseln`) acts only on this machine; a visit ends a held key (`edge.Release` in `onVisit`).
+  With equal counters the larger name wins (`learnActive`).
+- At start, the existing clipboard is only noted (`clip.Sync.Baseline`), not sent.
+- The X11 clipboard poller reads the whole content every 700 ms; a comparison of the TARGETS alone would miss changed text
+  of the same type (open, noticeable only with large images).
+- Unix socket paths are limited to 108 bytes: tests with sockets put them under a short folder.
 
-## Ablage im Projekt
+## Where things go in the project
 
-Pläne `docs/plaene/`, Entscheidungen `docs/entscheidungen/`, Berichte `docs/berichte/`, Rohdaten `work/`
-(gitignoriert), Waybar- und systemd-Beispiele `contrib/`.
+Plans `docs/plaene/`, decisions `docs/entscheidungen/`, reports `docs/berichte/`, raw data `work/`
+(gitignored), Waybar and systemd examples `contrib/`.
+
+## Languages
+
+`README.md` and `AGENTS.md` are written in English. `README.de.md` is the German translation of the README, and
+`README.es.md` and `README.pt-BR.md` are the Spanish and Brazilian Portuguese translations: whoever changes `README.md`
+updates all translations in the same commit and runs `readme-sprachen stempeln .`. Plans, decisions and reports in `docs/`
+stay German.
