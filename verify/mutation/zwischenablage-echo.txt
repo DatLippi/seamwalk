@@ -1,0 +1,21 @@
+$ go test -count=1 -run '^TestProp' ./internal/clip/
+mutate zwischenablage-echo
+files internal/clip/clip.go
+planted 6 edits from the list you wrote.
+killed    6. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     6 of 6 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/clip/clip.go:80  edit: kein Echo-Schutz. exit 1
+  killed    internal/clip/clip.go:50  edit: altes 10-Minuten-Fenster (der gefundene Fehler). exit 1
+  killed    internal/clip/clip.go:83  edit: gleicher Inhalt doppelt gesendet. exit 1
+  killed    internal/clip/clip.go:102  edit: Remote merkt lastSent nicht. exit 1
+  killed    internal/clip/clip.go:70  edit: leerer Inhalt gesendet. exit 1
+  killed    internal/clip/clip.go:62  edit: Grenze um ein Byte zu weit. exit 1

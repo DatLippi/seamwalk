@@ -1,0 +1,12 @@
+{
+  "files": {
+    "internal/ctl/ctl.go": {
+      "name": "Steuer-Socket",
+      "description": "Lokale Verbindung zwischen Befehlen und Dienst, auch für fortlaufenden Status; prüft die Länge des Socket-Pfads vor dem Start."
+    },
+    "internal/node/node.go": {
+      "name": "Dienst-Kern",
+      "description": "Ping, Zwischenablage, Dateien, Diktat (mit Stopp nach zehn Minuten), Anordnen und Sperre; setzt die Randstreifen für die Maus, hält nach, wer die Maus hat; lernt neue Adressen, sucht verlorene Nachbarn neu und meldet abweichende Anordnung."
+    }
+  }
+}

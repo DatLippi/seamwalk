@@ -1,0 +1,44 @@
+[
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif err != nil || peer.Name == \"\" || peer.Fingerprint == \"\" {",
+  "replace": "\tif err != nil && peer.Name == \"\" {",
+  "why": "falscher Schlüssel wird nicht erkannt"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif errors.Is(err, io.EOF) {\n\t\treturn nil, errEmpty\n\t}\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"Kopplung abgebrochen: %w\", err)\n\t}\n\tcode, err := s.Begin()",
+  "replace": "\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"Kopplung abgebrochen: %w\", err)\n\t}\n\tcode, err := s.Begin()",
+  "why": "Probe zählt als Fehlversuch"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif st := s.Finish(true); st != Paired {",
+  "replace": "\tif st := s.Finish(true); st == Expired {",
+  "why": "benutzter Code koppelt erneut"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tcode, err := s.Begin()\n\tif err != nil {",
+  "replace": "\tcode, err := s.Begin()\n\tif err != nil && false {",
+  "why": "Begin-Fehler ignoriert"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\t\tif err := check(peer); err != nil {\n\t\t\twriteFrame(conn, append([]byte{replyRejected}",
+  "replace": "\t\tif err := check(peer); err != nil && false {\n\t\t\twriteFrame(conn, append([]byte{replyRejected}",
+  "why": "Ablehnung des wartenden Rechners wird übergangen"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif !c.OK {\n\t\treturn nil, &Rejected{By: peer.Name, Reason: c.Reason}\n\t}",
+  "replace": "",
+  "why": "wartender Rechner speichert, obwohl der Beitretende ablehnt"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif check != nil {\n\t\tif err := check(peer); err != nil {\n\t\t\tc = confirm{Reason: err.Error()}",
+  "replace": "\tif check != nil {\n\t\tif err := check(peer); err != nil && false {\n\t\t\tc = confirm{Reason: err.Error()}",
+  "why": "Beitretender prüft den wartenden Rechner nicht"
+ }
+]

@@ -1,0 +1,189 @@
+package channel
+
+import (
+	"context"
+	"io"
+	"net"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/lippistudio/seamwalk/internal/identity"
+	"github.com/lippistudio/seamwalk/internal/trust"
+)
+
+func newID(t *testing.T, name string) *identity.Identity {
+	t.Helper()
+	id, err := identity.LoadOrCreate(t.TempDir(), name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// fixture: Server A mit Echo-Handler; liefert Port und Zähler der Handler-Aufrufe.
+func startServer(t *testing.T, id *identity.Identity, store *trust.Store) (int, *atomic.Int32, *atomic.Int32) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls, rejected atomic.Int32
+	srv := NewServer(id, store)
+	srv.Rejected = func(string, error) { rejected.Add(1) }
+	srv.Handle("echo", func(ctx context.Context, r *Request) Response {
+		calls.Add(1)
+		b, _ := io.ReadAll(r.Body)
+		return Response{Body: append([]byte(r.From.Name+":"), b...)}
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go srv.Serve(ctx, ln)
+	return ln.Addr().(*net.TCPAddr).Port, &calls, &rejected
+}
+
+func peer(name string, id *identity.Identity, port int) trust.Peer {
+	return trust.Peer{Name: name, Fingerprint: id.Fingerprint, Addr: "127.0.0.1", Port: port}
+}
+
+func TestPairedPeersTalk(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA, storeB := trust.Memory(), trust.Memory()
+	port, calls, _ := startServer(t, a, storeA)
+	storeA.Add(peer("rechner-b", b, 0))
+	storeB.Add(peer("rechner-a", a, port))
+	pa, _ := storeB.Get("rechner-a")
+	_, data, err := NewClient(b, storeB).Call(context.Background(), pa, "echo", nil, strings.NewReader("hallo"), 5, 1<<20)
+	if err != nil {
+		t.Fatalf("gekoppelt: %v", err)
+	}
+	if string(data) != "rechner-b:hallo" || calls.Load() != 1 {
+		t.Fatalf("Antwort %q, Aufrufe %d", data, calls.Load())
+	}
+}
+
+// Ein dritter Rechner mit eigenem Zertifikat kommt nicht durch, auch wenn er den Namen eines Gekoppelten benutzt.
+func TestStrangerRejected(t *testing.T) {
+	a, b, x := newID(t, "a"), newID(t, "b"), newID(t, "x")
+	storeA := trust.Memory()
+	port, calls, rejected := startServer(t, a, storeA)
+	storeA.Add(peer("rechner-b", b, 0))
+
+	// Der Fremde kennt A (Fingerabdruck) und gibt sich als rechner-b aus.
+	storeX := trust.Memory()
+	storeX.Add(peer("rechner-a", a, port))
+	pa, _ := storeX.Get("rechner-a")
+	_, _, err := NewClient(x, storeX).Call(context.Background(), pa, "echo", nil, strings.NewReader("hallo"), 5, 1<<20)
+	if err == nil {
+		t.Fatal("Fremder wurde angenommen")
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for rejected.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("Handler lief %d-mal für einen Fremden", calls.Load())
+	}
+	if rejected.Load() != 1 {
+		t.Fatalf("abgewiesen: %d", rejected.Load())
+	}
+}
+
+// Ein Fremder, der ohne Client-Zertifikat kommt, scheitert ebenso und liest kein Anwendungs-Byte.
+func TestNoClientCertNoBytes(t *testing.T) {
+	a := newID(t, "a")
+	port, calls, _ := startServer(t, a, trust.Memory())
+	conn, err := net.Dial("tcp", "127.0.0.1:"+strconv.Itoa(port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	conn.Write([]byte(`{"art":"echo","laenge":0}` + "\n"))
+	conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	buf, _ := io.ReadAll(conn)
+	if strings.Contains(string(buf), "art") || calls.Load() != 0 {
+		t.Fatalf("Klartext-Anfrage bekam Antwort %q (Aufrufe %d)", buf, calls.Load())
+	}
+}
+
+// Der Client prüft den Server: antwortet unter der Adresse ein anderer Rechner, bricht er ab.
+func TestClientChecksServer(t *testing.T) {
+	a, b, x := newID(t, "a"), newID(t, "b"), newID(t, "x")
+	storeX := trust.Memory()
+	storeX.Add(peer("rechner-b", b, 0))
+	port, _, _ := startServer(t, x, storeX) // x lauscht, wo B rechner-a erwartet
+	storeB := trust.Memory()
+	storeB.Add(peer("rechner-a", a, port))
+	pa, _ := storeB.Get("rechner-a")
+	if _, _, err := NewClient(b, storeB).Call(context.Background(), pa, "echo", nil, nil, 0, 1<<20); err == nil {
+		t.Fatal("falscher Server wurde akzeptiert")
+	}
+}
+
+func TestRemovedPeerLosesAccess(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA, storeB := trust.Memory(), trust.Memory()
+	port, calls, _ := startServer(t, a, storeA)
+	storeA.Add(peer("rechner-b", b, 0))
+	storeB.Add(peer("rechner-a", a, port))
+	pa, _ := storeB.Get("rechner-a")
+	c := NewClient(b, storeB)
+	if _, _, err := c.Call(context.Background(), pa, "echo", nil, nil, 0, 1<<20); err != nil {
+		t.Fatal(err)
+	}
+	storeA.Remove("rechner-b")
+	if _, _, err := c.Call(context.Background(), pa, "echo", nil, nil, 0, 1<<20); err == nil {
+		t.Fatal("entkoppelter Rechner kommt noch durch")
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("Aufrufe %d", calls.Load())
+	}
+}
+
+func TestStreamIsBidirectionalAndTrusted(t *testing.T) {
+	a, b, evil := newID(t, "a"), newID(t, "b"), newID(t, "evil")
+	storeA, storeB, storeE := trust.Memory(), trust.Memory(), trust.Memory()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(a, storeA)
+	got := make(chan string, 1)
+	srv.HandleStream("strom", func(ctx context.Context, from trust.Peer, meta map[string]string, conn net.Conn) {
+		buf := make([]byte, 5)
+		if _, err := io.ReadFull(conn, buf); err != nil {
+			return
+		}
+		got <- from.Name + ":" + meta["x"] + ":" + string(buf)
+		conn.Write([]byte("zurueck"))
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go srv.Serve(ctx, ln)
+	port := ln.Addr().(*net.TCPAddr).Port
+	storeA.Add(peer("rechner-b", b, 0))
+	storeB.Add(peer("rechner-a", a, port))
+	pa, _ := storeB.Get("rechner-a")
+	conn, err := NewClient(b, storeB).Stream(context.Background(), pa, "strom", map[string]string{"x": "1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	conn.Write([]byte("hallo"))
+	if g := <-got; g != "rechner-b:1:hallo" {
+		t.Fatalf("Handler sah %q", g)
+	}
+	back := make([]byte, 7)
+	if _, err := io.ReadFull(conn, back); err != nil || string(back) != "zurueck" {
+		t.Fatalf("Rückweg: %q %v", back, err)
+	}
+	// Ein nicht gekoppelter Rechner kommt nicht durch.
+	storeE.Add(peer("rechner-a", a, port))
+	pe, _ := storeE.Get("rechner-a")
+	if c, err := NewClient(evil, storeE).Stream(context.Background(), pe, "strom", nil); err == nil {
+		c.Close()
+		t.Fatal("Fremder bekam einen Strom")
+	}
+}

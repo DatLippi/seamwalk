@@ -1,0 +1,26 @@
+[
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif q, ok := s.peers[p.Name]; ok && q.Fingerprint != p.Fingerprint {",
+  "replace": "\tif q, ok := s.peers[p.Name]; ok && q.Fingerprint == \"\" {",
+  "why": "vergebener Name verdrängt den ersten"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif !ValidName(p.Name) {",
+  "replace": "\tif p.Name == \"\" {",
+  "why": "Name vom Netz ungeprüft"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {",
+  "replace": "\t\tif !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == ' ') {",
+  "why": "Leerzeichen im Namen"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif q.Fingerprint == p.Fingerprint && n != p.Name {",
+  "replace": "\t\tif q.Fingerprint == p.Fingerprint && n == p.Name {",
+  "why": "Umbenennung lässt alten Eintrag stehen"
+ }
+]

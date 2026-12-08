@@ -1,0 +1,24 @@
+{
+  "files": {
+    "internal/gui/gui.go": {
+      "name": "Server und Zugangsschutz",
+      "description": "Liefert die Seite aus dem Programm und beantwortet ihre Anfragen; lässt nur Anfragen mit Schlüssel, richtiger Adresse und (bei Änderungen) eigener Herkunft durch, nimmt Dateien zum Senden an und schickt den Stand live an offene Fenster."
+    },
+    "internal/gui/web/app.css": {
+      "name": "Aussehen",
+      "description": "Farben (dunkel und hell), Karte, Knöpfe, Formulare und die Anpassung an schmale Fenster."
+    },
+    "internal/gui/web/app.js": {
+      "name": "Bedienung",
+      "description": "Die ganze Seite: Übersicht mit Karte und Ziehen, Koppeln, Dateien senden, Einstellungen, Prüfung und der Verlauf der Ereignisse."
+    },
+    "internal/gui/web/index.html": {
+      "name": "Rahmen der Seite",
+      "description": "Das leere Gerüst mit Menü links; alles andere baut die Bedienung zusammen."
+    },
+    "internal/tray/tray.go": {
+      "name": "Symbol in der Leiste",
+      "description": "Meldet ein Symbol mit Menü beim Systemabschnitt der Leiste an, zeichnet es (leuchtet den Rechner mit der Maus) und führt Klicks im Menü aus; meldet sich neu, wenn die Leiste später startet."
+    }
+  }
+}

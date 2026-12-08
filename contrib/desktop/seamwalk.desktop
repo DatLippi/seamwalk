@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=seamwalk
+GenericName=Maus, Tastatur und Dateien zwischen Rechnern teilen
+Comment=Anordnung, Koppeln, Dateien senden und Einstellungen von seamwalk
+Exec=seamwalk gui
+Icon=seamwalk
+Terminal=false
+Categories=Utility;Network;
+Keywords=Maus;Tastatur;Zwischenablage;Dateien;Diktat;Rechner;koppeln;
+StartupNotify=false

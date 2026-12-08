@@ -1,0 +1,12 @@
+{
+  "files": {
+    "internal/identity/identity.go": {
+      "name": "Eigenes Zertifikat",
+      "description": "Erzeugt und lädt das Zertifikat dieses Rechners und berechnet Fingerabdrücke."
+    },
+    "internal/trust/store.go": {
+      "name": "Vertraute Rechner",
+      "description": "peers.json: Name, Fingerabdruck, Adresse, Seite; ein Name gehört genau einem Rechner."
+    }
+  }
+}

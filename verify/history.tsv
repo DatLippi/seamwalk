@@ -1,0 +1,301 @@
+ts	id	event	commit	hash	note	result
+2026-12-07T09:33:30Z	kopplung-sitzung	add	cb1ce41	ad6b1b1753e7893b	Ein Code koppelt höchstens einmal, nur im Zustand wartend und vor Ablauf; nach 3 Fehlversuchen gesperrt; Endzustände bleiben; jede Sitzung endet mit dem Ablauf	unchecked
+2026-12-07T09:33:30Z	kopplung-protokoll	add	cb1ce41	9b7916be4a4c9c96	Über das Netz koppelt nur der richtige Code; falscher, abgelaufener, gesperrter oder benutzter Code liefert keinen Partner; eine Probe zählt nicht als Versuch	unchecked
+2026-12-07T09:33:30Z	kanal-vertrauen	add	cb1ce41	11525ff6f825b7fe	Ein Rechner ohne Fingerabdruck in der Vertrauensliste bekommt kein Byte Anwendungsdaten; ein entkoppelter Rechner verliert den Zugang sofort; der Client prüft den Server	unchecked
+2026-12-07T09:33:30Z	kante-modus	add	cb1ce41	626221af0ebac8e3	Nahtlos ist offen, halten nur solange gedrückt, umschalten nur solange an; Set löst Taste und Umschalter; der Rückweg zum Platz-Rechner ist immer offen	unchecked
+2026-12-07T09:33:30Z	zwischenablage-echo	add	cb1ce41	005bd2390ca20f95	Über drei Rechner wird ein empfangener Inhalt nie weitergeschickt, leere und zu große nie gesendet, höchstens 2 Nachrichten je Kopie, und nach jeder gültigen Kopie haben alle teilnehmenden Rechner denselben Inhalt	unchecked
+2026-12-07T09:33:31Z	datei-ablage	add	cb1ce41	42de4e8231f2199e	Empfangene Dateinamen werden abgelehnt oder bereinigt (kein Pfadtrenner, kein . oder .., höchstens 200 Bytes, gültiges UTF-8) und landen direkt im Zielordner, nie über einer bestehenden Datei	unchecked
+2026-12-07T09:33:31Z	system-ende-zu-ende	add	cb1ce41	db42f11dab771b9d	Zwei Knoten: Kopplung per Code, lan-mouse-Einrichtung, Zwischenablage ohne Echo, Bild, Datei mit Prüfsumme, Diktat, Einstieg an der Kante, Fremder abgewiesen – mit den echten Funktionen aller Blöcke	unchecked
+2026-12-07T09:33:31Z	kopplung-sitzung	run	cb1ce41	ad6b1b1753e7893b	exit 0, 0.4 s	holds
+2026-12-07T09:33:31Z	kopplung-protokoll	run	cb1ce41	9b7916be4a4c9c96	exit 0, 0.4 s	holds
+2026-12-07T09:33:32Z	kanal-vertrauen	run	cb1ce41	11525ff6f825b7fe	exit 0, 0.5 s	holds
+2026-12-07T09:33:32Z	kante-modus	run	cb1ce41	626221af0ebac8e3	exit 0, 1 s	holds
+2026-12-07T09:33:33Z	zwischenablage-echo	run	cb1ce41	005bd2390ca20f95	exit 0, 1.5 s	holds
+2026-12-07T09:33:35Z	datei-ablage	run	cb1ce41	42de4e8231f2199e	exit 0, 0.7 s	holds
+2026-12-07T09:33:35Z	system-ende-zu-ende	run	cb1ce41	db42f11dab771b9d	exit 0, 1.1 s	holds
+2026-12-07T09:34:13Z	kopplung-sitzung	mutate	cb1ce41	ad6b1b1753e7893b	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/kopplung-sitzung.txt	killed 6 of 6
+2026-12-07T09:34:15Z	kopplung-protokoll	mutate	cb1ce41	9b7916be4a4c9c96	killed 1, survived 3, invalid 0. 4 planted. Report in verify/mutation/kopplung-protokoll.txt	killed 1 of 4
+2026-12-07T09:34:20Z	kanal-vertrauen	mutate	cb1ce41	11525ff6f825b7fe	killed 3, survived 2, invalid 0. 5 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 3 of 5
+2026-12-07T09:34:24Z	kante-modus	mutate	cb1ce41	626221af0ebac8e3	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/kante-modus.txt	killed 5 of 5
+2026-12-07T09:34:57Z	zwischenablage-echo	mutate	cb1ce41	005bd2390ca20f95	killed 4, survived 2, invalid 0. 6 planted. Report in verify/mutation/zwischenablage-echo.txt	killed 4 of 6
+2026-12-07T09:35:03Z	datei-ablage	mutate	cb1ce41	42de4e8231f2199e	killed 4, survived 2, invalid 0. 6 planted. Report in verify/mutation/datei-ablage.txt	killed 4 of 6
+2026-12-07T09:35:09Z	system-ende-zu-ende	mutate	cb1ce41	db42f11dab771b9d	killed 0, survived 4, invalid 0. 4 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 0 of 4
+2026-12-07T09:36:24Z	kopplung-protokoll	amend	cb1ce41	9b7916be4a4c9c96	was {"property":"Über das Netz koppelt nur der richtige Code; falscher, abgelaufener, gesperrter oder benutzter Code liefert keinen Partner; eine Probe zählt nicht als Versuch","covers":"internal/pairing/protocol.go,internal/pairing/session.go","command":"go test -count=1 -run '^Test(RightCode|WrongCode|ThreeFailures|Expired|CodeSingleUse|Probe)' ./internal/pairing/","level":"sampled"} evidence: Mutation: leeres Hello mit richtigem Code und Probe-Meldung blieben unbemerkt; Tests TestEmptyHelloRejected und Zähler für onAttempt ergänzt	unchecked
+2026-12-07T09:36:24Z	system-ende-zu-ende	amend	cb1ce41	db42f11dab771b9d	was {"property":"Zwei Knoten: Kopplung per Code, lan-mouse-Einrichtung, Zwischenablage ohne Echo, Bild, Datei mit Prüfsumme, Diktat, Einstieg an der Kante, Fremder abgewiesen – mit den echten Funktionen aller Blöcke","covers":"internal/demo/demo.go,internal/node/node.go,internal/pairing/protocol.go,internal/channel/channel.go,internal/clip/clip.go,internal/lanmouse/lanmouse.go,internal/edge/edge.go","command":"go test -count=1 -run '^TestEndToEnd$' ./internal/demo/","level":"sampled"} evidence: Erste Mutationsliste traf nur doppelt abgesicherte Stellen (zweite Schicht fing ab); neue Liste trifft je eine Schicht	unchecked
+2026-12-07T09:36:26Z	kopplung-protokoll	mutate	cb1ce41	9b7916be4a4c9c96	killed 3, survived 1, invalid 0. 4 planted. Report in verify/mutation/kopplung-protokoll.txt	killed 3 of 4
+2026-12-07T09:36:31Z	zwischenablage-echo	mutate	cb1ce41	005bd2390ca20f95	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/zwischenablage-echo.txt	killed 6 of 6
+2026-12-07T09:36:36Z	datei-ablage	mutate	cb1ce41	42de4e8231f2199e	killed 5, survived 1, invalid 0. 6 planted. Report in verify/mutation/datei-ablage.txt	killed 5 of 6
+2026-12-07T09:36:40Z	system-ende-zu-ende	mutate	cb1ce41	db42f11dab771b9d	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 4 of 4
+2026-12-07T09:36:46Z	kanal-vertrauen	mutate	cb1ce41	11525ff6f825b7fe	killed 3, survived 2, invalid 0. 5 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 3 of 5
+2026-12-07T09:36:55Z	kopplung-sitzung	run	cb1ce41	ad6b1b1753e7893b	exit 0, 0.6 s	holds
+2026-12-07T09:36:56Z	kopplung-protokoll	run	cb1ce41	9b7916be4a4c9c96	exit 0, 0.3 s	holds
+2026-12-07T09:36:56Z	kanal-vertrauen	run	cb1ce41	11525ff6f825b7fe	exit 0, 0.4 s	holds
+2026-12-07T09:36:57Z	kante-modus	run	cb1ce41	626221af0ebac8e3	exit 0, 0.9 s	holds
+2026-12-07T09:36:58Z	zwischenablage-echo	run	cb1ce41	005bd2390ca20f95	exit 0, 1.6 s	holds
+2026-12-07T09:36:59Z	datei-ablage	run	cb1ce41	42de4e8231f2199e	exit 0, 0.8 s	holds
+2026-12-07T09:37:00Z	system-ende-zu-ende	run	cb1ce41	db42f11dab771b9d	exit 0, 0.7 s	holds
+2026-12-07T09:37:18Z	waived-internal-clip-props-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-edge-props-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-node-props-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-pairing-props-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-cmd-seamwalk-main-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-channel-channel-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-clip-clip-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-demo-demo-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-dictation-dictation-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-discovery-discovery-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-edge-edge-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-lanmouse-lanmouse-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-node-node-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-pairing-pairing-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-internal-ui-ui-test-go	waive	cb1ce41		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-07T09:37:18Z	waived-cmd-seamwalk-main-go	waive	cb1ce41		Befehlszeile und Terminal-Ausgabe: Klebecode und Texte; die Logik dahinter liegt in den geprüften Paketen, die Abläufe prüfen tests/zwei-dienste.sh und die Vorführung	waived
+2026-12-07T09:37:18Z	waived-cmd-seamwalk-befehle-go	waive	cb1ce41		Befehlszeile und Terminal-Ausgabe: Klebecode und Texte; die Logik dahinter liegt in den geprüften Paketen, die Abläufe prüfen tests/zwei-dienste.sh und die Vorführung	waived
+2026-12-07T09:37:18Z	waived-cmd-seamwalk-dienst-go	waive	cb1ce41		Befehlszeile und Terminal-Ausgabe: Klebecode und Texte; die Logik dahinter liegt in den geprüften Paketen, die Abläufe prüfen tests/zwei-dienste.sh und die Vorführung	waived
+2026-12-07T09:37:18Z	waived-cmd-seamwalk-koppeln-go	waive	cb1ce41		Befehlszeile und Terminal-Ausgabe: Klebecode und Texte; die Logik dahinter liegt in den geprüften Paketen, die Abläufe prüfen tests/zwei-dienste.sh und die Vorführung	waived
+2026-12-07T09:37:18Z	waived-cmd-seamwalk-werkzeuge-go	waive	cb1ce41		Befehlszeile und Terminal-Ausgabe: Klebecode und Texte; die Logik dahinter liegt in den geprüften Paketen, die Abläufe prüfen tests/zwei-dienste.sh und die Vorführung	waived
+2026-12-07T09:37:18Z	waived-internal-ui-ui-go	waive	cb1ce41		Befehlszeile und Terminal-Ausgabe: Klebecode und Texte; die Logik dahinter liegt in den geprüften Paketen, die Abläufe prüfen tests/zwei-dienste.sh und die Vorführung	waived
+2026-12-07T09:37:18Z	waived-internal-desktop-adapters-go	waive	cb1ce41		Adapter zu externen Programmen (wl-clipboard, xdotool, hyprctl, whisper.cpp, avahi, tailscale, lan-mouse-Socket) und lokaler Steuer-Socket: ohne eigenen Zustand; Parser haben Beispiel-Tests, echtes Verhalten nur auf echten Rechnern prüfbar	waived
+2026-12-07T09:37:18Z	waived-internal-desktop-desktop-go	waive	cb1ce41		Adapter zu externen Programmen (wl-clipboard, xdotool, hyprctl, whisper.cpp, avahi, tailscale, lan-mouse-Socket) und lokaler Steuer-Socket: ohne eigenen Zustand; Parser haben Beispiel-Tests, echtes Verhalten nur auf echten Rechnern prüfbar	waived
+2026-12-07T09:37:18Z	waived-internal-desktop-fake-go	waive	cb1ce41		Adapter zu externen Programmen (wl-clipboard, xdotool, hyprctl, whisper.cpp, avahi, tailscale, lan-mouse-Socket) und lokaler Steuer-Socket: ohne eigenen Zustand; Parser haben Beispiel-Tests, echtes Verhalten nur auf echten Rechnern prüfbar	waived
+2026-12-07T09:37:18Z	waived-internal-dictation-dictation-go	waive	cb1ce41		Adapter zu externen Programmen (wl-clipboard, xdotool, hyprctl, whisper.cpp, avahi, tailscale, lan-mouse-Socket) und lokaler Steuer-Socket: ohne eigenen Zustand; Parser haben Beispiel-Tests, echtes Verhalten nur auf echten Rechnern prüfbar	waived
+2026-12-07T09:37:18Z	waived-internal-discovery-discovery-go	waive	cb1ce41		Adapter zu externen Programmen (wl-clipboard, xdotool, hyprctl, whisper.cpp, avahi, tailscale, lan-mouse-Socket) und lokaler Steuer-Socket: ohne eigenen Zustand; Parser haben Beispiel-Tests, echtes Verhalten nur auf echten Rechnern prüfbar	waived
+2026-12-07T09:37:18Z	waived-internal-lanmouse-socket-go	waive	cb1ce41		Adapter zu externen Programmen (wl-clipboard, xdotool, hyprctl, whisper.cpp, avahi, tailscale, lan-mouse-Socket) und lokaler Steuer-Socket: ohne eigenen Zustand; Parser haben Beispiel-Tests, echtes Verhalten nur auf echten Rechnern prüfbar	waived
+2026-12-07T09:37:18Z	waived-internal-lanmouse-recorder-go	waive	cb1ce41		Adapter zu externen Programmen (wl-clipboard, xdotool, hyprctl, whisper.cpp, avahi, tailscale, lan-mouse-Socket) und lokaler Steuer-Socket: ohne eigenen Zustand; Parser haben Beispiel-Tests, echtes Verhalten nur auf echten Rechnern prüfbar	waived
+2026-12-07T09:37:18Z	waived-internal-ctl-ctl-go	waive	cb1ce41		Adapter zu externen Programmen (wl-clipboard, xdotool, hyprctl, whisper.cpp, avahi, tailscale, lan-mouse-Socket) und lokaler Steuer-Socket: ohne eigenen Zustand; Parser haben Beispiel-Tests, echtes Verhalten nur auf echten Rechnern prüfbar	waived
+2026-12-07T09:37:18Z	waived-internal-identity-identity-go	waive	cb1ce41		Zertifikat erzeugen und Einstellungen lesen: keine Zustandslogik; der Fingerabdruck wird über kanal-vertrauen und system-ende-zu-ende mitgeprüft	waived
+2026-12-07T09:37:18Z	waived-internal-config-config-go	waive	cb1ce41		Zertifikat erzeugen und Einstellungen lesen: keine Zustandslogik; der Fingerabdruck wird über kanal-vertrauen und system-ende-zu-ende mitgeprüft	waived
+2026-12-07T09:53:56Z	kopplung-sitzung	run	abe54ac	ad6b1b1753e7893b	exit 0, 0.5 s	holds
+2026-12-07T09:53:57Z	kopplung-protokoll	run	abe54ac	539727577c527041	exit 0, 0.3 s	holds
+2026-12-07T09:53:57Z	kanal-vertrauen	run	abe54ac	07333d0ebacc4ab4	exit 0, 0.5 s	holds
+2026-12-07T09:53:57Z	kante-modus	run	abe54ac	626221af0ebac8e3	exit 0, 0.9 s	holds
+2026-12-07T09:53:58Z	zwischenablage-echo	run	abe54ac	af8891dc984b30b7	exit 0, 1.6 s	holds
+2026-12-07T09:54:00Z	datei-ablage	run	abe54ac	6b9bce44c953b417	exit 0, 0.9 s	holds
+2026-12-07T09:54:01Z	system-ende-zu-ende	run	abe54ac	8839a174532a055e	exit 0, 1 s	holds
+2026-12-07T09:54:15Z	waived-internal-lanmouse-socket-test-go	waive	abe54ac		Testdateien sind selbst die Prüfungen	waived
+2026-12-07T09:54:15Z	waived-internal-trust-store-test-go	waive	abe54ac		Testdateien sind selbst die Prüfungen	waived
+2026-12-07T09:54:15Z	vertrauensliste-namen	add	abe54ac	9810d9c864221529	Ein Name in der Vertrauensliste gehört genau einem Fingerabdruck: ein anderer Rechner unter vergebenem Namen wird abgelehnt und verdrängt den ersten nie; Namen sind a–z, 0–9, Bindestrich; derselbe Rechner darf sich umbenennen	unchecked
+2026-12-07T09:54:16Z	vertrauensliste-namen	run	abe54ac	9810d9c864221529	exit 0, 0.4 s	holds
+2026-12-07T09:54:18Z	vertrauensliste-namen	mutate	abe54ac	9810d9c864221529	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/vertrauensliste-namen.txt	killed 4 of 4
+2026-12-07T09:54:20Z	kopplung-protokoll	mutate	abe54ac	539727577c527041	killed 3, survived 1, invalid 0. 4 planted. Report in verify/mutation/kopplung-protokoll.txt	killed 3 of 4
+2026-12-07T09:54:25Z	kanal-vertrauen	mutate	abe54ac	07333d0ebacc4ab4	killed 3, survived 2, invalid 0. 5 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 3 of 5
+2026-12-07T09:54:30Z	zwischenablage-echo	mutate	abe54ac	af8891dc984b30b7	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/zwischenablage-echo.txt	killed 6 of 6
+2026-12-07T09:54:35Z	datei-ablage	mutate	abe54ac	6b9bce44c953b417	killed 5, survived 1, invalid 0. 6 planted. Report in verify/mutation/datei-ablage.txt	killed 5 of 6
+2026-12-07T09:54:39Z	system-ende-zu-ende	mutate	abe54ac	8839a174532a055e	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 4 of 4
+2026-12-07T09:54:47Z	kopplung-protokoll	sync	abe54ac	539727577c527041	serveOne: erste Nachricht mit 2-s-Frist (stumme Verbindung blockiert kurz); Ablauf und Zählung unverändert; Mutationen 3/4, Überlebender gleichwertig (Finish(true) nach Begin liefert nur Paired oder Expired)	holds
+2026-12-07T09:54:47Z	kanal-vertrauen	sync	abe54ac	07333d0ebacc4ab4	store.Add: Namensprüfung und Ablehnung vergebener Namen; Vertrauen nach Fingerabdruck unverändert; Überlebende sind zweite Schutzschicht (VerifyPeerCertificate weist leeres Zertifikat ab; Abfrage nach dem Handschlag nur bei gleichzeitigem Entkoppeln erreichbar)	holds
+2026-12-07T09:54:47Z	zwischenablage-echo	sync	abe54ac	af8891dc984b30b7	HashOf nur über die Daten (gleicher Text mit charset-Typ ist Echo); Modell unverändert, 6/6 Mutationen gefangen	holds
+2026-12-07T09:54:47Z	datei-ablage	sync	abe54ac	6b9bce44c953b417	node.go: lan-mouse-Nachtrag, Platz im Ping, NaN-Prüfung; SafeName/freePath/handleFile unverändert; Überlebender gleichwertig (.. fängt auch die Nur-Punkte-Regel)	holds
+2026-12-07T09:54:47Z	system-ende-zu-ende	sync	abe54ac	8839a174532a055e	Änderungen an node, protocol, store, clip, lanmouse gelesen; Ende-zu-Ende unverändert grün, 4/4 Mutationen gefangen	holds
+2026-12-07T11:28:23Z	kopplung-protokoll	amend	8a9cc1d	71293f19a3a6a3db	was {"property":"Über das Netz koppelt nur der richtige Code; falscher, abgelaufener, gesperrter oder benutzter Code liefert keinen Partner; eine Probe zählt nicht als Versuch","covers":"internal/pairing/protocol.go,internal/pairing/session.go","command":"go test -count=1 -run '^Test(RightCode|WrongCode|ThreeFailures|Expired|CodeSingleUse|Probe|EmptyHello)' ./internal/pairing/","level":"sampled"} evidence: Runde-2-Befund F1: Kopplung speichert nur, wenn beide Seiten zustimmen	unchecked
+2026-12-07T11:28:27Z	kopplung-protokoll	mutate	8a9cc1d	71293f19a3a6a3db	killed 6, survived 1, invalid 0. 7 planted. Report in verify/mutation/kopplung-protokoll.txt	killed 6 of 7
+2026-12-07T11:28:29Z	kopplung-protokoll	run	8a9cc1d	71293f19a3a6a3db	exit 0, 0.3 s	holds
+2026-12-07T11:28:30Z	kanal-vertrauen	run	8a9cc1d	ad2dc5ffe953e725	exit 0, 0.3 s	holds
+2026-12-07T11:28:30Z	datei-ablage	run	8a9cc1d	4e9c6c2168479011	exit 0, 0.5 s	holds
+2026-12-07T11:28:31Z	system-ende-zu-ende	run	8a9cc1d	ff186244d0660e3e	exit 0, 0.8 s	holds
+2026-12-07T11:28:37Z	kanal-vertrauen	sync	8a9cc1d	ad2dc5ffe953e725	channel.go: Request trägt jetzt RemoteHost (Absender-IP); Prüfung der Fingerabdrücke unverändert	holds
+2026-12-07T11:28:37Z	datei-ablage	sync	8a9cc1d	4e9c6c2168479011	node.go: learnEndpoint und Ping-Meta (port, lanmouse_port) neu; Dateiablage unberührt	holds
+2026-12-07T11:28:37Z	system-ende-zu-ende	sync	8a9cc1d	ff186244d0660e3e	Kopplung mit Zustimmung beider Seiten, Adresse aus Ping, Vorführung zeigt beide Rechner; Ende-zu-Ende-Ablauf gleich	holds
+2026-12-07T11:28:38Z	kanal-vertrauen	run	8a9cc1d	ad2dc5ffe953e725	exit 0, 0.4 s	holds
+2026-12-07T11:28:38Z	datei-ablage	run	8a9cc1d	4e9c6c2168479011	exit 0, 0.7 s	holds
+2026-12-07T11:28:39Z	system-ende-zu-ende	run	8a9cc1d	ff186244d0660e3e	exit 0, 0.7 s	holds
+2026-12-07T11:34:24Z	waived-floorplan-page-safety-mjs	waive	39ecad1		Vom Floorplan-Werkzeug erzeugte Dateien der Projektkarte, kein Code von seamwalk	waived
+2026-12-07T11:34:24Z	waived-floorplan-query-mjs	waive	39ecad1		Vom Floorplan-Werkzeug erzeugte Dateien der Projektkarte, kein Code von seamwalk	waived
+2026-12-07T11:34:24Z	waived-floorplan-serve-mjs	waive	39ecad1		Vom Floorplan-Werkzeug erzeugte Dateien der Projektkarte, kein Code von seamwalk	waived
+2026-12-07T13:52:04Z	kopplung-protokoll	run	9a8a40f	181bd6b644ee4b66	exit 0, 0.4 s	holds
+2026-12-07T13:52:05Z	kanal-vertrauen	run	9a8a40f	d2b6be19ec25ed90	exit 0, 0.4 s	holds
+2026-12-07T13:52:05Z	datei-ablage	run	9a8a40f	6cf0705b48ff92ca	exit 0, 1 s	holds
+2026-12-07T13:52:07Z	system-ende-zu-ende	run	9a8a40f	324a8b77327fbbcb	exit 0, 1.2 s	holds
+2026-12-07T13:52:08Z	vertrauensliste-namen	run	9a8a40f	006d55495e40ec60	exit 0, 0.3 s	holds
+2026-12-07T13:52:15Z	kopplung-protokoll	sync	9a8a40f	181bd6b644ee4b66	gelesen: nur der Fehlertext in readFrame hat sich geändert (unbekanntes Protokoll statt Nachricht zu groß); die Grenze und das Verhalten sind gleich, Check grün	holds
+2026-12-07T13:52:15Z	kanal-vertrauen	sync	9a8a40f	d2b6be19ec25ed90	gelesen: nur dialReason (deutscher Fehlertext beim Verbindungsaufbau) kam dazu; die Fingerabdruckprüfung ist unverändert, Check grün	holds
+2026-12-07T13:52:16Z	datei-ablage	sync	9a8a40f	6cf0705b48ff92ca	gelesen: node.go bekam Aufnahmegrenze (limitRecording), Namenssuche (noteMiss) und ausstehende lan-mouse-Entfernung; Dateiablage und Namensprüfung unberührt, Check grün	holds
+2026-12-07T13:52:16Z	system-ende-zu-ende	sync	9a8a40f	324a8b77327fbbcb	gelesen: Entkoppeln merkt sich jetzt lan-mouse-Entfernungen, Diktat stoppt nach 10 Minuten, Seitenkollision wird abgelehnt; Ende-zu-Ende-Lauf grün	holds
+2026-12-07T13:52:16Z	vertrauensliste-namen	sync	9a8a40f	006d55495e40ec60	gelesen: Add ruft zusätzlich dropRetiredLocked auf (streicht Vormerkungen zum neu gekoppelten Rechner); die Namensprüfung ist unverändert, Check grün	holds
+2026-12-07T13:52:27Z	entfernung-vormerkung	add	9a8a40f	2cabf2d1c5649f41	Ein beim Entkoppeln vergessener Nachbar bleibt in der Liste der ausstehenden lan-mouse-Entfernungen, bis lan-mouse sie ausgeführt hat; sie überlebt einen Neustart, steht nie doppelt, und wird derselbe Rechner wieder gekoppelt, fällt sie weg	unchecked
+2026-12-07T13:52:27Z	entfernung-vormerkung	run	9a8a40f	2cabf2d1c5649f41	exit 0, 0.5 s	holds
+2026-12-07T13:52:45Z	entfernung-vormerkung	mutate	9a8a40f	2cabf2d1c5649f41	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/entfernung-vormerkung.txt	killed 4 of 4
+2026-12-07T14:09:46Z	kanal-vertrauen	run	d7b0473	c2b59c8aaeb9ca19	exit 0, 0.4 s	holds
+2026-12-07T14:09:47Z	datei-ablage	run	d7b0473	239f616d02ccf972	exit 0, 0.7 s	holds
+2026-12-07T14:09:48Z	system-ende-zu-ende	run	d7b0473	8d89138f57a59986	exit 0, 1 s	holds
+2026-12-07T14:09:49Z	kanal-vertrauen	sync	d7b0473	c2b59c8aaeb9ca19	gelesen: channel.go bekam nur deutsche Fehlertexte (TLS-Alarm statt remote error) und eine Meldung ohne Klammern; Prüfung des Fingerabdrucks unverändert	holds
+2026-12-07T14:09:49Z	datei-ablage	sync	d7b0473	239f616d02ccf972	gelesen: escapesDir ersetzt HasPrefix(rel, ".."): eine Datei namens ..txt bleibt, nur .. und ../x führen hinaus; Dateiname und Zielordner bleiben gesichert; dazu Seitenabgleich im Ping und Diktat-Vorabprüfung ohne Bezug zur Ablage	holds
+2026-12-07T14:09:49Z	system-ende-zu-ende	sync	d7b0473	8d89138f57a59986	gelesen: Ping trägt seite_von_dir, anordnen lehnt belegte Seite ab, senden sendet je Datei; Ende-zu-Ende-Lauf in internal/demo grün	holds
+2026-12-07T14:23:12Z	kanal-vertrauen	run	53825b7	c1045a704f7ea67f	exit 0, 0.4 s	holds
+2026-12-07T14:23:13Z	datei-ablage	run	53825b7	1d932158fd27fffe	exit 0, 0.7 s	holds
+2026-12-07T14:23:14Z	system-ende-zu-ende	run	53825b7	15eb898bfec84c3f	exit 0, 0.9 s	holds
+2026-12-07T14:23:15Z	vertrauensliste-namen	run	53825b7	859dc9b58da37ce1	exit 0, 0.3 s	holds
+2026-12-07T14:23:22Z	kanal-vertrauen	sync	53825b7	c1045a704f7ea67f	gelesen: channel.go unverändert seit dem letzten Abgleich bis auf den Importblock; Fingerabdruckprüfung gleich, Check grün	holds
+2026-12-07T14:23:22Z	datei-ablage	sync	53825b7	1d932158fd27fffe	gelesen: freePath behält einen Namen wie ..txt ganz (Kopie heißt ..txt (2)), der Zielordner-Test escapesDir gilt weiter; dazu Seiten-Stand im Ping und Sendeziel zuletzt besucht, beides ohne Bezug zur Ablage; Check grün	holds
+2026-12-07T14:23:22Z	system-ende-zu-ende	sync	53825b7	15eb898bfec84c3f	gelesen: neuere Seiteneinstellung gewinnt, Sendeziel zuletzt besucht, Autostart-Hinweis, gebündelte lan-mouse-Meldung; Ende-zu-Ende-Lauf in internal/demo grün	holds
+2026-12-07T14:23:22Z	vertrauensliste-namen	sync	53825b7	859dc9b58da37ce1	gelesen: Peer bekam das Feld SideSet (Zeitpunkt der Seitenwahl); die Namensprüfung in Add ist unverändert, Check grün	holds
+2026-12-07T18:41:05Z	kanal-vertrauen	run	4975050	1242fde53a24afbc	exit 0, 0.5 s	holds
+2026-12-07T18:41:06Z	kanal-vertrauen	sync	4975050	1242fde53a24afbc	gelesen: Änderungen dieser Runde (Abschied beim Entkoppeln, Seitenwahl des Beitretenden, Einzahl-Texte, Pfadprüfung des Steuer-Sockets) berühren die Zusage nicht; Check grün	holds
+2026-12-07T18:41:06Z	datei-ablage	run	4975050	952c67122d6f3fd4	exit 0, 0.9 s	holds
+2026-12-07T18:41:07Z	datei-ablage	sync	4975050	952c67122d6f3fd4	gelesen: Änderungen dieser Runde (Abschied beim Entkoppeln, Seitenwahl des Beitretenden, Einzahl-Texte, Pfadprüfung des Steuer-Sockets) berühren die Zusage nicht; Check grün	holds
+2026-12-07T18:41:08Z	system-ende-zu-ende	run	4975050	dcff61d27454f19b	exit 0, 1.1 s	holds
+2026-12-07T18:41:09Z	system-ende-zu-ende	sync	4975050	dcff61d27454f19b	gelesen: Änderungen dieser Runde (Abschied beim Entkoppeln, Seitenwahl des Beitretenden, Einzahl-Texte, Pfadprüfung des Steuer-Sockets) berühren die Zusage nicht; Check grün	holds
+2026-12-07T19:11:15Z	zwischenablage-echo	run	b3e0c03	896e9a4df3aad804	exit 0, 2.1 s	holds
+2026-12-07T19:11:18Z	zwischenablage-echo	sync	b3e0c03	896e9a4df3aad804	Runde 7: Texte, Baseline vor Watch, Aktiv-Zähler; Prüfung läuft grün	holds
+2026-12-07T19:11:18Z	datei-ablage	run	b3e0c03	de3cccbe1cd82e1c	exit 0, 1.1 s	holds
+2026-12-07T19:11:19Z	datei-ablage	sync	b3e0c03	de3cccbe1cd82e1c	Runde 7: Texte, Baseline vor Watch, Aktiv-Zähler; Prüfung läuft grün	holds
+2026-12-07T19:11:19Z	system-ende-zu-ende	run	b3e0c03	ed31e56e5f94d1ad	exit 0, 1.4 s	holds
+2026-12-07T19:11:21Z	system-ende-zu-ende	sync	b3e0c03	ed31e56e5f94d1ad	Runde 7: Texte, Baseline vor Watch, Aktiv-Zähler; Prüfung läuft grün	holds
+2026-12-07T19:29:23Z	datei-ablage	run	160d586	85e2fcf1b064b04a	exit 0, 0.9 s	holds
+2026-12-07T19:29:25Z	datei-ablage	sync	160d586	85e2fcf1b064b04a	Runde 8: Enter ohne ApplyEdge, Aktiv fällt zurück; Prüfung grün	holds
+2026-12-07T19:29:25Z	system-ende-zu-ende	run	160d586	232f00b55ec6eeb3	exit 0, 0.8 s	holds
+2026-12-07T19:29:26Z	system-ende-zu-ende	sync	160d586	232f00b55ec6eeb3	Runde 8: Enter ohne ApplyEdge, Aktiv fällt zurück; Prüfung grün	holds
+2026-12-07T19:55:43Z	datei-ablage	run	8472bb1	5c7f5fc9f6972857	exit 0, 0.8 s	holds
+2026-12-07T19:55:44Z	datei-ablage	sync	8472bb1	5c7f5fc9f6972857	Runde 9: Kanten bei Rückfall, Sendeziel; Prüfung grün	holds
+2026-12-07T19:55:44Z	system-ende-zu-ende	run	8472bb1	4c435618db114ca3	exit 0, 0.8 s	holds
+2026-12-07T19:55:45Z	system-ende-zu-ende	sync	8472bb1	4c435618db114ca3	Runde 9: Kanten bei Rückfall, Sendeziel; Prüfung grün	holds
+2026-12-07T23:51:29Z	datei-ablage	run	ad66943	5fdad422eaae8970	exit 0, 0.5 s	holds
+2026-12-07T23:51:30Z	datei-ablage	sync	ad66943	5fdad422eaae8970	Runde 10: EdgeCommand holt die Maus hierher; Prüfung grün	holds
+2026-12-07T23:51:30Z	system-ende-zu-ende	run	ad66943	2fc3603091f0ab5c	exit 0, 0.8 s	holds
+2026-12-07T23:51:31Z	system-ende-zu-ende	sync	ad66943	2fc3603091f0ab5c	Runde 10: EdgeCommand holt die Maus hierher; Prüfung grün	holds
+2026-12-08T00:03:36Z	datei-ablage	run	db434fb	2169d9e90b02bbf0	exit 0, 0.8 s	holds
+2026-12-08T00:03:36Z	datei-ablage	sync	db434fb	2169d9e90b02bbf0	Runde 11: Moduseinstellung holt die Maus nicht, Zähler-Gleichstand; Prüfung grün	holds
+2026-12-08T00:03:37Z	system-ende-zu-ende	run	db434fb	3961383efb48b8a2	exit 0, 0.9 s	holds
+2026-12-08T00:03:38Z	system-ende-zu-ende	sync	db434fb	3961383efb48b8a2	Runde 11: Moduseinstellung holt die Maus nicht, Zähler-Gleichstand; Prüfung grün	holds
+2026-12-08T00:16:56Z	datei-ablage	run	8390a63	e831fb9cc1469a93	exit 0, 0.8 s	holds
+2026-12-08T00:16:57Z	datei-ablage	sync	8390a63	e831fb9cc1469a93	Runde 12: Kanten je Durchlauf neu gesetzt; Prüfung grün	holds
+2026-12-08T00:16:57Z	system-ende-zu-ende	run	8390a63	726a70316a71be95	exit 0, 1 s	holds
+2026-12-08T00:16:58Z	system-ende-zu-ende	sync	8390a63	726a70316a71be95	Runde 12: Kanten je Durchlauf neu gesetzt; Prüfung grün	holds
+2026-12-08T00:17:38Z	waived-cmd-seamwalk-koppeln-test-go	waive	b593257		Testdateien sind selbst die Prüfungen	waived
+2026-12-08T00:17:38Z	waived-internal-desktop-adapters-test-go	waive	b593257		Testdateien sind selbst die Prüfungen	waived
+2026-12-08T00:17:38Z	waived-internal-trust-retired-test-go	waive	b593257		Testdateien sind selbst die Prüfungen	waived
+2026-12-08T01:33:24Z	entfernung-vormerkung	retire	11bd938		lan-mouse und seine Entfernungsvormerkung (internal/trust/retired.go) sind entfernt; seamwalk nutzt den eigenen Eingabekern	retired
+2026-12-08T01:33:24Z	waived-internal-lanmouse-lanmouse-test-go	retire	11bd938		Datei mit dem lan-mouse-Anschluss gelöscht (Umbau auf eigenen Eingabekern)	retired
+2026-12-08T01:33:24Z	waived-internal-lanmouse-socket-go	retire	11bd938		Datei mit dem lan-mouse-Anschluss gelöscht (Umbau auf eigenen Eingabekern)	retired
+2026-12-08T01:33:25Z	waived-internal-lanmouse-recorder-go	retire	11bd938		Datei mit dem lan-mouse-Anschluss gelöscht (Umbau auf eigenen Eingabekern)	retired
+2026-12-08T01:33:25Z	waived-internal-lanmouse-socket-test-go	retire	11bd938		Datei mit dem lan-mouse-Anschluss gelöscht (Umbau auf eigenen Eingabekern)	retired
+2026-12-08T01:33:25Z	waived-internal-trust-retired-test-go	retire	11bd938		Datei mit dem lan-mouse-Anschluss gelöscht (Umbau auf eigenen Eingabekern)	retired
+2026-12-08T01:33:25Z	system-ende-zu-ende	amend	11bd938	ad9c875af6ad5d61	was {"property":"Zwei Knoten: Kopplung per Code, lan-mouse-Einrichtung, Zwischenablage ohne Echo, Bild, Datei mit Prüfsumme, Diktat, Einstieg an der Kante, Fremder abgewiesen – mit den echten Funktionen aller Blöcke","covers":"internal/demo/demo.go,internal/node/node.go,internal/pairing/protocol.go,internal/channel/channel.go,internal/clip/clip.go,internal/lanmouse/lanmouse.go,internal/edge/edge.go","command":"go test -count=1 -run '^TestEndToEnd$' ./internal/demo/","level":"sampled"} evidence: lan-mouse ist entfernt; die Vorführung prüft jetzt Besuch hin und zurück über den eigenen Kern mit Fake-Eingabe	unchecked
+2026-12-08T01:33:35Z	kopplung-protokoll	run	11bd938	da76956ea792bffc	exit 0, 0.7 s	holds
+2026-12-08T01:33:36Z	kanal-vertrauen	run	11bd938	c1adc05bebdea379	exit 0, 0.6 s	holds
+2026-12-08T01:33:37Z	datei-ablage	run	11bd938	bb60b63d3300b788	exit 0, 0.8 s	holds
+2026-12-08T01:33:38Z	vertrauensliste-namen	run	11bd938	b2d2af9238a4ec32	exit 0, 0.6 s	holds
+2026-12-08T01:33:38Z	system-ende-zu-ende	run	11bd938	ad9c875af6ad5d61	exit 0, 0.8 s	holds
+2026-12-08T01:33:39Z	kopplung-protokoll	sync	11bd938	da76956ea792bffc	Diff gelesen: nur lan-mouse-Felder aus Hello entfernt; Prüfung grün	holds
+2026-12-08T01:33:40Z	kanal-vertrauen	sync	11bd938	c1adc05bebdea379	Diff gelesen: neuer Strom (Stream/HandleStream) nutzt dieselbe mTLS-Prüfung; Store ohne lan-mouse-Felder; Test TestStreamIsBidirectionalAndTrusted grün	holds
+2026-12-08T01:33:40Z	datei-ablage	sync	11bd938	bb60b63d3300b788	node.go umgebaut (Besuch statt lan-mouse); Dateiannahme unverändert, Prüfung grün	holds
+2026-12-08T01:33:40Z	vertrauensliste-namen	sync	11bd938	b2d2af9238a4ec32	store.go: nur lan-mouse-Felder und Vormerkung entfernt; Namensprüfung unverändert, Prüfung grün	holds
+2026-12-08T01:33:47Z	kopplung-protokoll	run	11bd938	da76956ea792bffc	exit 0, 0.5 s	holds
+2026-12-08T01:33:48Z	kanal-vertrauen	run	11bd938	c1adc05bebdea379	exit 0, 0.4 s	holds
+2026-12-08T01:33:48Z	datei-ablage	run	11bd938	bb60b63d3300b788	exit 0, 0.5 s	holds
+2026-12-08T01:33:49Z	vertrauensliste-namen	run	11bd938	b2d2af9238a4ec32	exit 0, 0.5 s	holds
+2026-12-08T01:33:50Z	besuch-besitzer	add	11bd938	9bac31305aeb19c5	Pro Besuch hat genau ein Rechner die Maus: Beim Hinübergehen wird der Zeiger drüben gesetzt und hier freigegeben; Notbremse-Taste, verlorenes Abfangen und Verbindungsfehler geben sie sofort zurück; eine geschlossene Kante und ein Besucher an der falschen Kante schicken nichts	unchecked
+2026-12-08T01:33:50Z	rahmen-gueltig	add	11bd938	dec5c29862d9be00	Ein Rahmen im Eingabestrom wird nur angenommen, wenn Länge, Art und Zahlenwerte gültig sind: zu lange oder unbekannte Rahmen, NaN und Unendlich werden abgewiesen, Anteile an der Kante auf 0 bis 1 geklemmt	unchecked
+2026-12-08T01:33:54Z	besuch-besitzer	run	11bd938	9bac31305aeb19c5	exit 0, 1.4 s	holds
+2026-12-08T01:33:55Z	rahmen-gueltig	run	11bd938	dec5c29862d9be00	exit 0, 1.3 s	holds
+2026-12-08T01:34:15Z	rahmen-gueltig	mutate	11bd938	dec5c29862d9be00	killed 4, survived 2, invalid 0. 6 planted. Report in verify/mutation/rahmen-gueltig.txt	killed 4 of 6
+2026-12-08T01:34:27Z	rahmen-gueltig	run	11bd938	dec5c29862d9be00	exit 0, 1.6 s	holds
+2026-12-08T01:34:32Z	rahmen-gueltig	mutate	11bd938	dec5c29862d9be00	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/rahmen-gueltig.txt	killed 6 of 6
+2026-12-08T01:34:32Z	besuch-besitzer	run	11bd938	9bac31305aeb19c5	exit 0, 1.4 s	holds
+2026-12-08T01:34:44Z	besuch-besitzer	mutate	11bd938	9bac31305aeb19c5	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/besuch-besitzer.txt	killed 6 of 6
+2026-12-08T01:34:50Z	besuch-besitzer	run	11bd938	9bac31305aeb19c5	exit 0, 1.5 s	holds
+2026-12-08T01:34:51Z	rahmen-gueltig	run	11bd938	dec5c29862d9be00	exit 0, 1.3 s	holds
+2026-12-08T01:34:53Z	waived-internal-input-wayland-backend-go	waive	11bd938		Adapter zu den Wayland-Protokollen des Compositors (Layer-Shell, Pointer-Constraints, virtuelle Eingabe) und erzeugte Protokollbindungen: ohne eigenen Zustandsautomaten; nur auf einem echten Desktop prüfbar (SEAMWALK_LIVE=1 go test ./internal/input/wayland/)	waived
+2026-12-08T01:34:53Z	waived-internal-input-wayland-probe-go	waive	11bd938		Adapter zu den Wayland-Protokollen des Compositors (Layer-Shell, Pointer-Constraints, virtuelle Eingabe) und erzeugte Protokollbindungen: ohne eigenen Zustandsautomaten; nur auf einem echten Desktop prüfbar (SEAMWALK_LIVE=1 go test ./internal/input/wayland/)	waived
+2026-12-08T01:34:53Z	waived-internal-input-wayland-proto-layershell-layershell-go	waive	11bd938		Adapter zu den Wayland-Protokollen des Compositors (Layer-Shell, Pointer-Constraints, virtuelle Eingabe) und erzeugte Protokollbindungen: ohne eigenen Zustandsautomaten; nur auf einem echten Desktop prüfbar (SEAMWALK_LIVE=1 go test ./internal/input/wayland/)	waived
+2026-12-08T01:34:53Z	waived-internal-input-wayland-proto-vkbd-vkbd-go	waive	11bd938		Adapter zu den Wayland-Protokollen des Compositors (Layer-Shell, Pointer-Constraints, virtuelle Eingabe) und erzeugte Protokollbindungen: ohne eigenen Zustandsautomaten; nur auf einem echten Desktop prüfbar (SEAMWALK_LIVE=1 go test ./internal/input/wayland/)	waived
+2026-12-08T01:34:53Z	waived-internal-input-wayland-proto-vpointer-vpointer-go	waive	11bd938		Adapter zu den Wayland-Protokollen des Compositors (Layer-Shell, Pointer-Constraints, virtuelle Eingabe) und erzeugte Protokollbindungen: ohne eigenen Zustandsautomaten; nur auf einem echten Desktop prüfbar (SEAMWALK_LIVE=1 go test ./internal/input/wayland/)	waived
+2026-12-08T01:34:53Z	waived-internal-input-wayland-wl-wl-go	waive	11bd938		Adapter zu den Wayland-Protokollen des Compositors (Layer-Shell, Pointer-Constraints, virtuelle Eingabe) und erzeugte Protokollbindungen: ohne eigenen Zustandsautomaten; nur auf einem echten Desktop prüfbar (SEAMWALK_LIVE=1 go test ./internal/input/wayland/)	waived
+2026-12-08T01:34:53Z	waived-internal-input-wayland-wl-session-go	waive	11bd938		Adapter zu den Wayland-Protokollen des Compositors (Layer-Shell, Pointer-Constraints, virtuelle Eingabe) und erzeugte Protokollbindungen: ohne eigenen Zustandsautomaten; nur auf einem echten Desktop prüfbar (SEAMWALK_LIVE=1 go test ./internal/input/wayland/)	waived
+2026-12-08T01:34:53Z	waived-internal-input-input-go	waive	11bd938		Schnittstellen-Typen, Test-Fake und Testdateien: die Prüfungen sind die Tests selbst und laufen über die Mutationen von besuch-besitzer und rahmen-gueltig	waived
+2026-12-08T01:34:53Z	waived-internal-input-fake-go	waive	11bd938		Schnittstellen-Typen, Test-Fake und Testdateien: die Prüfungen sind die Tests selbst und laufen über die Mutationen von besuch-besitzer und rahmen-gueltig	waived
+2026-12-08T01:34:53Z	waived-internal-input-input-test-go	waive	11bd938		Schnittstellen-Typen, Test-Fake und Testdateien: die Prüfungen sind die Tests selbst und laufen über die Mutationen von besuch-besitzer und rahmen-gueltig	waived
+2026-12-08T01:34:53Z	waived-internal-input-wayland-live-test-go	waive	11bd938		Schnittstellen-Typen, Test-Fake und Testdateien: die Prüfungen sind die Tests selbst und laufen über die Mutationen von besuch-besitzer und rahmen-gueltig	waived
+2026-12-08T01:34:53Z	waived-internal-visit-visit-test-go	waive	11bd938		Schnittstellen-Typen, Test-Fake und Testdateien: die Prüfungen sind die Tests selbst und laufen über die Mutationen von besuch-besitzer und rahmen-gueltig	waived
+2026-12-08T01:34:53Z	waived-internal-wire-wire-test-go	waive	11bd938		Schnittstellen-Typen, Test-Fake und Testdateien: die Prüfungen sind die Tests selbst und laufen über die Mutationen von besuch-besitzer und rahmen-gueltig	waived
+2026-12-08T01:37:19Z	datei-ablage	run	11bd938	1579528af68d9da3	exit 0, 0.9 s	holds
+2026-12-08T01:37:20Z	datei-ablage	sync	11bd938	1579528af68d9da3	node.go: nur Kopfkommentar und Aktiv-Meldung geändert (Empfänger meldet nicht an den Sender); Prüfung grün	holds
+2026-12-08T01:37:20Z	datei-ablage	run	11bd938	1579528af68d9da3	exit 0, 0.5 s	holds
+2026-12-08T01:37:21Z	system-ende-zu-ende	run	11bd938	a55ce706ecbb2e2f	exit 0, 0.8 s	holds
+2026-12-08T01:37:22Z	system-ende-zu-ende	sync	11bd938	a55ce706ecbb2e2f	node.go: nur Kopfkommentar und Aktiv-Meldung geändert (Empfänger meldet nicht an den Sender); Prüfung grün	holds
+2026-12-08T01:37:22Z	system-ende-zu-ende	run	11bd938	a55ce706ecbb2e2f	exit 0, 1.1 s	holds
+2026-12-08T05:13:25Z	besuch-besitzer	mutate	742416c	fc68653d00126a06	killed 6, survived 1, invalid 0. 7 planted. Report in verify/mutation/besuch-besitzer.txt	killed 6 of 7
+2026-12-08T05:13:48Z	besuch-besitzer	amend	742416c	fc68653d00126a06	was {"property":"Pro Besuch hat genau ein Rechner die Maus: Beim Hinübergehen wird der Zeiger drüben gesetzt und hier freigegeben; Notbremse-Taste, verlorenes Abfangen und Verbindungsfehler geben sie sofort zurück; eine geschlossene Kante und ein Besucher an der falschen Kante schicken nichts","covers":"internal/visit/visit.go","command":"go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused)$' ./internal/visit/","level":"sampled"} evidence: neue Prüfung: hängende Leitung mit voller Warteschlange beendet den Besuch sofort	unchecked
+2026-12-08T05:13:48Z	rahmen-gueltig	amend	742416c	e2a6599b22cdabea	was {"property":"Ein Rahmen im Eingabestrom wird nur angenommen, wenn Länge, Art und Zahlenwerte gültig sind: zu lange oder unbekannte Rahmen, NaN und Unendlich werden abgewiesen, Anteile an der Kante auf 0 bis 1 geklemmt","covers":"internal/wire/wire.go","command":"go test -count=1 -race -run '^Test(RoundtripAllKinds|ReadRejectsBadFrames|FracIsClamped)$' ./internal/wire/","level":"sampled"} evidence: neue Prüfung: Werte außerhalb des Mausbereichs werden abgewiesen	unchecked
+2026-12-08T05:14:00Z	besuch-besitzer	mutate	742416c	fc68653d00126a06	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/besuch-besitzer.txt	killed 7 of 7
+2026-12-08T05:14:04Z	rahmen-gueltig	mutate	742416c	e2a6599b22cdabea	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/rahmen-gueltig.txt	killed 9 of 9
+2026-12-08T05:14:13Z	waived-internal-input-wayland-proto-inhibit-inhibit-go	waive	742416c		Vom go-wayland-scanner erzeugte Protokollbindung (keyboard-shortcuts-inhibit), kein eigener Code; Wirkung nur auf einem echten Desktop prüfbar	waived
+2026-12-08T05:14:14Z	kante-modus	run	742416c	169ab6e972e889e7	exit 0, 1.3 s	holds
+2026-12-08T05:14:15Z	datei-ablage	run	742416c	337c57d626ef9797	exit 0, 1.2 s	holds
+2026-12-08T05:14:17Z	system-ende-zu-ende	run	742416c	ce9dca01e2f55ff9	exit 0, 1 s	holds
+2026-12-08T05:14:18Z	besuch-besitzer	run	742416c	fc68653d00126a06	exit 0, 1.8 s	holds
+2026-12-08T05:14:20Z	rahmen-gueltig	run	742416c	e2a6599b22cdabea	exit 0, 1.4 s	holds
+2026-12-08T05:14:22Z	kante-modus	sync	742416c	169ab6e972e889e7	edge.go: nur die tote Geometrie (EntryPoint, ExitFraction) entfernt; Modus-Logik unverändert, exhaustive Prüfung grün	holds
+2026-12-08T05:14:22Z	datei-ablage	sync	742416c	337c57d626ef9797	node.go: Online-Prüfung der Kanten, Ping-Meta eingabe; Dateiannahme unverändert, Prüfung grün	holds
+2026-12-08T05:14:23Z	system-ende-zu-ende	sync	742416c	ce9dca01e2f55ff9	Vorführung läuft mit neuen Zeiten und Online-Kanten grün	holds
+2026-12-08T05:14:23Z	besuch-besitzer	run	742416c	fc68653d00126a06	exit 0, 1.7 s	holds
+2026-12-08T05:14:25Z	rahmen-gueltig	run	742416c	e2a6599b22cdabea	exit 0, 2.1 s	holds
+2026-12-08T05:35:22Z	kopplung-sitzung	run	c6b492f	ad6b1b1753e7893b	exit 0, 0.4 s	holds
+2026-12-08T05:35:23Z	kopplung-protokoll	run	c6b492f	da76956ea792bffc	exit 0, 0.3 s	holds
+2026-12-08T05:35:23Z	kanal-vertrauen	run	c6b492f	c1adc05bebdea379	exit 0, 0.4 s	holds
+2026-12-08T05:35:23Z	kante-modus	run	c6b492f	169ab6e972e889e7	exit 0, 0.9 s	holds
+2026-12-08T05:35:24Z	zwischenablage-echo	run	c6b492f	896e9a4df3aad804	exit 0, 1.8 s	holds
+2026-12-08T05:35:26Z	datei-ablage	run	c6b492f	7732b43a048fe688	exit 0, 0.6 s	holds
+2026-12-08T05:35:27Z	system-ende-zu-ende	run	c6b492f	5179e4f5cf117a00	exit 0, 1 s	holds
+2026-12-08T05:35:28Z	vertrauensliste-namen	run	c6b492f	b2d2af9238a4ec32	exit 0, 0.4 s	holds
+2026-12-08T05:35:28Z	besuch-besitzer	run	c6b492f	68a1e6058af14cbe	exit 0, 1.5 s	holds
+2026-12-08T05:35:29Z	rahmen-gueltig	run	c6b492f	e2a6599b22cdabea	exit 0, 1.3 s	holds
+2026-12-08T05:36:15Z	besuch-besitzer	mutate	c6b492f	68a1e6058af14cbe	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/besuch-besitzer.txt	killed 8 of 8
+2026-12-08T05:36:24Z	datei-ablage	run	c6b492f	7732b43a048fe688	exit 0, 1.7 s	holds
+2026-12-08T05:36:28Z	system-ende-zu-ende	run	c6b492f	5179e4f5cf117a00	exit 0, 2.7 s	holds
+2026-12-08T05:36:47Z	monitor-kante	add	c6b492f	e560ad943e37daf8	Der Eintritt liegt für jede Anordnung von 1 bis 3 Monitoren im Layout und am äußersten Monitor der Seite; mit einem Monitor ist die Rechnung die frühere	unchecked
+2026-12-08T05:36:52Z	monitor-kante	run	c6b492f	e560ad943e37daf8	exit 0, 1.2 s	holds
+2026-12-08T05:37:03Z	monitor-kante	mutate	c6b492f	e560ad943e37daf8	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/monitor-kante.txt	killed 4 of 4
+2026-12-08T05:37:09Z	datei-ablage	sync	c6b492f	7732b43a048fe688	Gelesen: SafeName-Kommentar (Verhalten unverändert), senden prüft nur gewöhnliche Dateien; die Eigenschaft (Datei bleibt im Zielordner, Prüfsumme) gilt unverändert, Test grün	holds
+2026-12-08T05:37:09Z	system-ende-zu-ende	sync	c6b492f	5179e4f5cf117a00	Gelesen: learnActive (Platz-Rechner hält die Maus gegen veraltete Ansprüche), Flag-Fehler deutsch; Ende-zu-Ende-Eigenschaft unverändert, Vorführung und zwei-dienste grün	holds
+2026-12-08T05:37:09Z	besuch-besitzer	sync	c6b492f	68a1e6058af14cbe	Gelesen: forward: zweite Notbremse (Rollen, dreimal Esc) beendet den Besuch wie die erste; Eigenschaft gilt, neuer Test TripleEscEndsVisit, 9 Mutationen gefangen	holds
+2026-12-08T05:48:41Z	kopplung-sitzung	run	2a63213	3f2dc62827516f1b	exit 0, 2.4 s	holds
+2026-12-08T05:48:43Z	kopplung-protokoll	run	2a63213	a1b811e942a411ac	exit 0, 0.8 s	holds
+2026-12-08T05:48:44Z	kanal-vertrauen	run	2a63213	c1adc05bebdea379	exit 0, 1.2 s	holds
+2026-12-08T05:48:45Z	kante-modus	run	2a63213	169ab6e972e889e7	exit 0, 2.1 s	holds
+2026-12-08T05:48:47Z	zwischenablage-echo	run	2a63213	896e9a4df3aad804	exit 0, 3.7 s	holds
+2026-12-08T05:48:51Z	datei-ablage	run	2a63213	54443f82aae9b14b	exit 0, 2.3 s	holds
+2026-12-08T05:48:53Z	system-ende-zu-ende	run	2a63213	b9936a500ffb513e	exit 0, 2.4 s	holds
+2026-12-08T05:48:56Z	vertrauensliste-namen	run	2a63213	b2d2af9238a4ec32	exit 0, 2 s	holds
+2026-12-08T05:48:58Z	besuch-besitzer	run	2a63213	d313473f73399290	exit 0, 3.5 s	holds
+2026-12-08T05:49:01Z	rahmen-gueltig	run	2a63213	e2a6599b22cdabea	exit 0, 7.3 s	holds
+2026-12-08T05:49:09Z	monitor-kante	run	2a63213	e560ad943e37daf8	exit 0, 1.7 s	holds
+2026-12-08T05:49:18Z	kopplung-sitzung	sync	2a63213	3f2dc62827516f1b	Gelesen: nur die Fehlermeldung ErrLocked/ErrExpired im Text geändert (wartender Rechner startet neu); Zustände und Übergänge unverändert, Test grün	holds
+2026-12-08T05:49:19Z	kopplung-protokoll	sync	2a63213	a1b811e942a411ac	Gelesen: nur der Text der Fehlermeldungen; Protokoll und Schlüssel unverändert, Test grün	holds
+2026-12-08T05:49:19Z	datei-ablage	sync	2a63213	54443f82aae9b14b	Gelesen: SafeName/senden unverändert im Verhalten (nur Kommentar und Prüfung auf gewöhnliche Datei beim Senden), Test grün	holds
+2026-12-08T05:49:19Z	system-ende-zu-ende	sync	2a63213	b9936a500ffb513e	Gelesen: neue Config notbremse_esc, learnActive, Flag-Fehler; Ende-zu-Ende-Eigenschaft unverändert, Vorführung und zwei-dienste grün	holds
+2026-12-08T05:49:20Z	besuch-besitzer	sync	2a63213	d313473f73399290	Gelesen: forward: Rollen als feste Notbremse entfernt, Esc-Schalter ReleaseEsc; Eigenschaft gilt, Tests TripleEsc* grün	holds
+2026-12-08T05:49:52Z	besuch-besitzer	mutate	2a63213	d313473f73399290	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/besuch-besitzer.txt	killed 8 of 8
+2026-12-08T10:08:36Z	besuch-besitzer	mutate	35542b7	9c3cdd69a8ca09ee	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/besuch-besitzer.txt	killed 9 of 9
+2026-12-08T10:08:36Z	kopplung-sitzung	run	35542b7	3f2dc62827516f1b	exit 0, 0.7 s	holds
+2026-12-08T10:08:37Z	kopplung-protokoll	run	35542b7	b356625aecf9491a	exit 0, 0.4 s	holds
+2026-12-08T10:08:38Z	kanal-vertrauen	run	35542b7	c1adc05bebdea379	exit 0, 0.6 s	holds
+2026-12-08T10:08:38Z	kante-modus	run	35542b7	169ab6e972e889e7	exit 0, 1 s	holds
+2026-12-08T10:08:39Z	zwischenablage-echo	run	35542b7	896e9a4df3aad804	exit 0, 2.2 s	holds
+2026-12-08T10:08:41Z	datei-ablage	run	35542b7	54443f82aae9b14b	exit 0, 1 s	holds
+2026-12-08T10:08:42Z	system-ende-zu-ende	run	35542b7	43ed2148400fedda	exit 0, 1.4 s	holds
+2026-12-08T10:08:44Z	vertrauensliste-namen	run	35542b7	b2d2af9238a4ec32	exit 0, 0.6 s	holds
+2026-12-08T10:08:44Z	besuch-besitzer	run	35542b7	9c3cdd69a8ca09ee	exit 0, 2.1 s	holds
+2026-12-08T10:08:46Z	rahmen-gueltig	run	35542b7	e2a6599b22cdabea	exit 0, 1.3 s	holds
+2026-12-08T10:08:48Z	monitor-kante	run	35542b7	e560ad943e37daf8	exit 0, 0.3 s	holds
+2026-12-08T10:08:53Z	kopplung-protokoll	sync	35542b7	b356625aecf9491a	Gelesen: nur die Meldung bei EOF vor der Antwort (Kanal-Port statt Kopplungs-Port); Protokoll und Schlüssel unverändert, Test grün	holds
+2026-12-08T10:08:53Z	system-ende-zu-ende	sync	35542b7	43ed2148400fedda	Gelesen: finden-Filter, Kettenfix, Esc-Schalter, Meldungen; Ende-zu-Ende-Eigenschaft unverändert, Vorführung grün	holds
+2026-12-08T10:08:53Z	besuch-besitzer	sync	35542b7	9c3cdd69a8ca09ee	Gelesen: endReceive beendet das Weitersenden in der Kette; Eigenschaft (ein Besitzer pro Besuch) gilt für Ketten jetzt auch, Test Chain grün, 9 Mutationen gefangen	holds
+2026-12-08T10:18:25Z	kopplung-sitzung	run	9be891d	162c7e76a6aa07dc	exit 0, 0.7 s	holds
+2026-12-08T10:18:26Z	kopplung-protokoll	run	9be891d	6bfb89cb0582c7c8	exit 0, 0.5 s	holds
+2026-12-08T10:18:27Z	kopplung-sitzung	sync	9be891d	162c7e76a6aa07dc	Gelesen: nur der Text der Fehlermeldungen ErrExpired/ErrLocked; Zustände und Übergänge unverändert, Test grün	holds
+2026-12-08T10:18:27Z	kopplung-protokoll	sync	9be891d	6bfb89cb0582c7c8	Gelesen: nur Meldungstexte; Protokoll und Schlüssel unverändert, Test grün	holds
+2026-12-08T10:18:27Z	waived-internal-input-wayland-outputs-test-go	waive	9be891d		Testdatei: Prüfung der Ledger-Zeile monitor-kante, sie wird über deren Mutationslauf geprüft	waived
+2026-12-08T10:18:27Z	waived-internal-input-wayland-proto-xdgout-xdgout-go	waive	9be891d		aus der Protokollbeschreibung erzeugter Code ohne eigene Logik	waived
+2026-12-08T12:25:31Z	gui-zugang	add	ffb08d8	a18dcfd64e04a93a	Eine Anfrage erreicht das Backend nur mit gültigem Schlüssel und der eigenen Adresse als Host; ändernde Anfragen brauchen zusätzlich den Kopf X-Seamwalk und einen eigenen oder fehlenden Origin; ein falscher Schlüssel in der Adresse setzt kein Cookie; hochgeladene Dateien behalten nur den letzten Namensteil und liegen nach dem Senden nicht mehr im Zwischenordner	unchecked
+2026-12-08T12:25:31Z	gui-zugang	run	ffb08d8	a18dcfd64e04a93a	exit 0, 1.9 s	holds
+2026-12-08T12:25:48Z	gui-zugang	mutate	ffb08d8	a18dcfd64e04a93a	killed 10, survived 1, invalid 0. 11 planted. Report in verify/mutation/gui-zugang.txt	killed 10 of 11
+2026-12-08T12:26:03Z	gui-zugang	mutate	ffb08d8	a18dcfd64e04a93a	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/gui-zugang.txt	killed 10 of 10
+2026-12-08T12:26:23Z	tray-menue	add	ffb08d8	5d4d42412cc0915c	Ein Klick im Tray-Menü ruft genau die Aktion des angeklickten, aktiven Eintrags (nie die eines ausgegrauten, eines Trenners oder bei anderen Ereignissen als Klick); das Symbol leuchtet den Rechner mit der Maus, bei ausgefallenem Dienst beide grau mit rotem Punkt; eine Leiste, die später startet, bekommt das Symbol angemeldet; ein neues Aussehen wird der Leiste gemeldet	unchecked
+2026-12-08T12:26:23Z	tray-menue	run	ffb08d8	5d4d42412cc0915c	exit 0, 1 s	holds
+2026-12-08T12:26:33Z	tray-menue	mutate	ffb08d8	5d4d42412cc0915c	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/tray-menue.txt	killed 7 of 7
+2026-12-08T12:29:36Z	waived-cmd-seamwalk-gui-test-go	waive	ffb08d8		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen gui-zugang und tray-menue geprüft	waived
+2026-12-08T12:29:36Z	waived-internal-gui-gui-test-go	waive	ffb08d8		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen gui-zugang und tray-menue geprüft	waived
+2026-12-08T12:29:37Z	waived-internal-tray-tray-test-go	waive	ffb08d8		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen gui-zugang und tray-menue geprüft	waived
+2026-12-08T12:29:37Z	waived-cmd-seamwalk-gui-go	waive	ffb08d8		Verbindungscode zwischen Befehlen und Oberfläche ohne eigene Regel: übersetzt Zustand, Menü und Prüfzeilen; geprüft durch gui_test.go und die gui-Schritte in tests/zwei-dienste.sh, die Eigenschaften von Kopplung, Kanal und Dateiablage liegen in ihren eigenen Ledger-Zeilen	waived
+2026-12-08T12:29:37Z	waived-internal-gui-web-app-js	waive	ffb08d8		Bedienung und Darstellung im Browser, keine Regel außer Aussehen: geprüft mit Klickfolgen im kopflosen Chrome (docs/berichte/2026-12-08-gui-pruefung.md); der Zugriffsschutz liegt in der Zeile gui-zugang	waived

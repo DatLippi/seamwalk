@@ -1,0 +1,28 @@
+{
+  "files": {
+    "cmd/seamwalk/befehle.go": {
+      "name": "Alltagsbefehle",
+      "description": "status, nachbarn, anordnen, senden, kante, diktat, sperren und entkoppeln; dazu die Waybar-Ausgabe."
+    },
+    "cmd/seamwalk/dienst.go": {
+      "name": "Dienst starten",
+      "description": "Startet den Hintergrunddienst mit Desktop, Maus-Weitergabe (falls der Desktop es kann) und Steuer-Socket; beantwortet Anfragen der Befehle."
+    },
+    "cmd/seamwalk/koppeln.go": {
+      "name": "Koppeln",
+      "description": "Zeigt den Code oder tritt bei, prüft Namen und Seite und speichert den Nachbarn."
+    },
+    "cmd/seamwalk/main.go": {
+      "name": "Einstieg und Hilfe",
+      "description": "Liest den Befehl, verteilt ihn und zeigt die Hilfe mit allen Befehlen."
+    },
+    "cmd/seamwalk/werkzeuge.go": {
+      "name": "Einrichten und Prüfen",
+      "description": "einrichten (Firewall-Vorschlag, Units für Dienst und Symbol, Starter-Eintrag mit Symbol, Tasten), pruefen (Gesamtcheck samt Wayland-Fähigkeiten) und vorfuehren; schreibt die Units und weist auf den Autostart ohne graphical-session.target hin."
+    },
+    "cmd/seamwalk/gui.go": {
+      "name": "Oberfläche und Symbol starten",
+      "description": "gui und tray: starten den Server, öffnen das Fenster (Chromium-App-Fenster oder Standardbrowser) und verbinden die Seite mit Dienst, Kopplung, Dateien, Einstellungen und Prüfung."
+    }
+  }
+}

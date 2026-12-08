@@ -1,0 +1,24 @@
+$ go test -count=1 -race -run '^Test(RoundtripAllKinds|ReadRejectsBadFrames|FracIsClamped|ReadRejectsOutOfRangeValues)$' ./internal/wire/
+mutate rahmen-gueltig
+files internal/wire/wire.go
+planted 9 edits from the list you wrote.
+killed    9. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     9 of 9 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/wire/wire.go:93  edit: zu lange Rahmen werden angenommen. exit 1
+  killed    internal/wire/wire.go:173  edit: unbekannte Kante wird angenommen. exit 1
+  killed    internal/wire/wire.go:181  edit: NaN als Anteil wird angenommen. exit 1
+  killed    internal/wire/wire.go:184  edit: Anteil wird nicht geklemmt. exit 1
+  killed    internal/wire/wire.go:162  edit: NaN als Scrollwert wird angenommen. exit 1
+  killed    internal/wire/wire.go:187  edit: unbekannte Art wird angenommen. exit 1
+  killed    internal/wire/wire.go:165  edit: unbekannte Scrollachse wird angenommen. exit 1
+  killed    internal/wire/wire.go:144  edit: ungültiger Tasten-Zustand oder Code wird angenommen. exit 1
+  killed    internal/wire/wire.go:131  edit: riesige Bewegung wird angenommen. exit 1

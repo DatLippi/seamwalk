@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/discovery/discovery.go": {
+      "name": "Rechner finden",
+      "description": "Meldet sich per mDNS (avahi) und sucht andere; im Tailscale-Modus über das Tailnet; filtert unbrauchbare Adressen (Docker, link-lokal, Loopback) und zeigt je Rechner die beste."
+    }
+  }
+}

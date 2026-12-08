@@ -1,0 +1,513 @@
+{
+  "$schema": "floorplan/plan@1",
+  "source": "docs/plaene/erledigt/2026-11-30-gesamtplan.md",
+  "stack": [
+    "Go, ein Programm für alle Rechner",
+    "lan-mouse (Paket-Abhängigkeit) für Maus und Tastatur",
+    "HTTP über TLS mit gegenseitiger Zertifikatsprüfung zwischen gekoppelten Rechnern",
+    "mDNS (Avahi) oder Tailscale zum Finden",
+    "whisper.cpp oder Superwhisper fürs Diktat",
+    "systemd-User-Dienste"
+  ],
+  "assumptions": [
+    "Die Rechner sprechen untereinander HTTP über TLS; jeder Rechner ist Server und Client zugleich.",
+    "Die Freigabe-Taste für den Kantenmodus bindet man in der eigenen Desktop-Tastenbelegung an `seamwalk kante auf|zu|umschalten`; Halten = Drücken öffnet, Loslassen schließt.",
+    "Text wird auf dem aktiven Rechner eingefügt; der Transkriptions-Rechner gibt nur Text zurück.",
+    "Ein Rechner im Netz ist Transkriptions-Rechner (Einstellung); fällt er aus, diktiert der aktive Rechner selbst."
+  ],
+  "questions": [
+    {
+      "question": "Welche Freigabe-Taste ist Standard für den gesperrten Kantenmodus (Rollen-Taste, Maus-Seitentaste, andere)?",
+      "about": [
+        "internal/edge/edge.go"
+      ]
+    },
+    {
+      "question": "Superwhisper auf rechner-a in den Offline-Modus (GPU) schalten? Berührt die Regeln zu lokalen Modellen und ComfyUI.",
+      "about": [
+        "internal/dictation/backend_superwhisper.go"
+      ]
+    },
+    {
+      "question": "„Wer ist aktiv“ beim Verlassen: auf lan-mouse 0.12 (leave_hook) warten, lan-mouse-git nehmen oder aus den Meldungen der Gegenseite ableiten?",
+      "about": [
+        "internal/lanmouse/conn.go",
+        "POST /v1/focus"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "cmd/seamwalk/main.go",
+      "name": "Befehlszeile",
+      "description": "Einstieg: verteilt Befehle wie koppeln, einrichten, dienst, diktat, kante, senden, springen, status und pruefen.",
+      "uses": [
+        "internal/config/config.go",
+        "internal/pairing/pairing.go",
+        "internal/setup/setup.go",
+        "internal/transport/transport.go",
+        "internal/dictation/client.go",
+        "internal/edge/edge.go",
+        "internal/filesend/send.go",
+        "internal/jump/jump.go",
+        "internal/status/status.go",
+        "internal/check/check.go"
+      ]
+    },
+    {
+      "path": "internal/config/config.go",
+      "name": "Einstellungen",
+      "description": "Liste der gekoppelten Rechner mit Fingerabdruck, Adresse und Seite (peers.json) und die festen Ports.",
+      "data": [
+        "keystore"
+      ]
+    },
+    {
+      "path": "internal/discovery/mdns.go",
+      "name": "Rechner im Heimnetz finden",
+      "description": "Kündigt den eigenen Rechner per mDNS an und listet andere seamwalk-Rechner im Heimnetz.",
+      "services": [
+        "avahi"
+      ]
+    },
+    {
+      "path": "internal/discovery/tailscale.go",
+      "name": "Rechner im Tailnet finden",
+      "description": "Holt im Tailscale-Modus die Gegenstellen aus `tailscale status --json` und nennt die eigene Tailnet-Adresse.",
+      "services": [
+        "tailscale"
+      ]
+    },
+    {
+      "path": "internal/pairing/pairing.go",
+      "name": "Koppeln per Code",
+      "description": "Zeigt auf dem einen Rechner einen Code, prüft ihn auf dem anderen per Passwort-Schlüsseltausch und tauscht danach die Zertifikate aus.",
+      "uses": [
+        "internal/identity/identity.go",
+        "internal/lanmouse/config.go",
+        "internal/discovery/mdns.go",
+        "internal/discovery/tailscale.go"
+      ],
+      "calls": [
+        "POST /v1/pair/start",
+        "POST /v1/pair/finish"
+      ]
+    },
+    {
+      "path": "internal/identity/identity.go",
+      "name": "Eigener Schlüssel",
+      "description": "Legt beim ersten Start Schlüssel und Zertifikat des Rechners an und berechnet Fingerabdrücke.",
+      "data": [
+        "keystore"
+      ]
+    },
+    {
+      "path": "internal/transport/transport.go",
+      "name": "Verschlüsselte Verbindung",
+      "description": "Nimmt Anfragen gekoppelter Rechner über TLS an und schickt Anfragen an sie; Fremde und falsche Gegenstellen werden abgewiesen.",
+      "uses": [
+        "internal/clipsync/sync.go",
+        "internal/dictation/recorder.go",
+        "internal/dictation/server.go",
+        "internal/discovery/mdns.go",
+        "internal/discovery/tailscale.go",
+        "internal/filesend/receive.go",
+        "internal/identity/identity.go",
+        "internal/lockshare/lock.go",
+        "internal/status/status.go"
+      ]
+    },
+    {
+      "path": "internal/lanmouse/conn.go",
+      "name": "Verbindung zu lan-mouse",
+      "description": "Gebaut: verbindet sich mit dem lan-mouse-Socket, fragt Nachbarrechner ab und schaltet Kanten (gemessen 1–2 ms).",
+      "services": [
+        "lanmouse"
+      ],
+      "uses": [
+        "internal/lanmouse/messages.go"
+      ]
+    },
+    {
+      "path": "internal/lanmouse/config.go",
+      "name": "lan-mouse einrichten",
+      "description": "Trägt gekoppelte Rechner mit Seite und Adresse in die lan-mouse-Einstellungen ein.",
+      "uses": [
+        "internal/lanmouse/conn.go"
+      ],
+      "services": [
+        "lanmouse"
+      ]
+    },
+    {
+      "path": "internal/edge/edge.go",
+      "name": "Kantenmodus",
+      "description": "Schaltet zwischen nahtlos und gesperrt; im gesperrten Modus öffnet die Freigabe-Taste die Kanten (halten oder umschalten).",
+      "uses": [
+        "internal/lanmouse/conn.go",
+        "internal/config/config.go",
+        "internal/status/status.go"
+      ]
+    },
+    {
+      "path": "internal/adapters/detect.go",
+      "name": "Desktop erkennen",
+      "description": "Erkennt Wayland-Art (wlroots, KDE, GNOME) oder X11 und wählt die passenden Werkzeuge."
+    },
+    {
+      "path": "internal/adapters/typer.go",
+      "name": "Text eintippen",
+      "description": "Fügt Text am Cursor ein: wtype, ydotool oder xdotool, sonst über Zwischenablage und Strg+V.",
+      "uses": [
+        "internal/adapters/detect.go",
+        "internal/adapters/clipboard.go"
+      ]
+    },
+    {
+      "path": "internal/adapters/clipboard.go",
+      "name": "Zwischenablage lesen und setzen",
+      "description": "Liest und setzt die Zwischenablage mit wl-clipboard oder xclip, alle Inhaltsarten.",
+      "uses": [
+        "internal/adapters/detect.go"
+      ]
+    },
+    {
+      "path": "internal/adapters/audio.go",
+      "name": "Mikro aufnehmen",
+      "description": "Nimmt vom gewählten Mikro als WAV auf, mit PipeWire oder PulseAudio."
+    },
+    {
+      "path": "internal/adapters/locker.go",
+      "name": "Bildschirm sperren",
+      "description": "Sperrt den Bildschirm mit dem Werkzeug des Desktops und meldet, wenn er gesperrt wurde.",
+      "uses": [
+        "internal/adapters/detect.go"
+      ]
+    },
+    {
+      "path": "internal/adapters/notify.go",
+      "name": "Benachrichtigen",
+      "description": "Zeigt Desktop-Benachrichtigungen, etwa bei Dateieingang oder Diktat-Rückfall."
+    },
+    {
+      "path": "internal/dictation/client.go",
+      "name": "Diktat starten und stoppen",
+      "description": "Läuft auf dem aktiven Rechner: nimmt am gewählten Mikro auf, schickt den Ton zur Transkription und tippt den Text ein; ist der Transkriptions-Rechner weg, diktiert es lokal.",
+      "uses": [
+        "internal/adapters/audio.go",
+        "internal/adapters/typer.go",
+        "internal/adapters/notify.go",
+        "internal/transport/transport.go",
+        "internal/config/config.go"
+      ],
+      "calls": [
+        "POST /v1/dictate",
+        "POST /v1/record"
+      ]
+    },
+    {
+      "path": "internal/dictation/recorder.go",
+      "name": "Aufnahme für einen Nachbarn",
+      "description": "Nimmt im Mikro-Modus „platz“ auf diesem Rechner auf und gibt den Ton an den aktiven Rechner zurück.",
+      "uses": [
+        "internal/adapters/audio.go"
+      ]
+    },
+    {
+      "path": "internal/dictation/server.go",
+      "name": "Transkriptions-Dienst",
+      "description": "Läuft auf dem Transkriptions-Rechner: nimmt eine WAV an und gibt Text zurück, über das eingestellte Backend.",
+      "uses": [
+        "internal/dictation/backend_whispercpp.go",
+        "internal/dictation/backend_superwhisper.go"
+      ]
+    },
+    {
+      "path": "internal/dictation/backend_whispercpp.go",
+      "name": "whisper.cpp-Backend",
+      "description": "Transkribiert mit whisper.cpp; der offene Standard.",
+      "services": [
+        "whispercpp"
+      ]
+    },
+    {
+      "path": "internal/dictation/backend_superwhisper.go",
+      "name": "Superwhisper-Backend",
+      "description": "Transkribiert mit `superwhisper transcribe FILE`; für alle, die Superwhisper schon nutzen.",
+      "services": [
+        "superwhisper"
+      ]
+    },
+    {
+      "path": "internal/clipsync/sync.go",
+      "name": "Zwischenablage abgleichen",
+      "description": "Beobachtet die eigene Zwischenablage, schickt Neues an alle gekoppelten Rechner und übernimmt Eingehendes, mit Schleifenschutz.",
+      "uses": [
+        "internal/adapters/clipboard.go",
+        "internal/transport/transport.go",
+        "internal/filesend/send.go"
+      ],
+      "calls": [
+        "POST /v1/clipboard"
+      ]
+    },
+    {
+      "path": "internal/filesend/send.go",
+      "name": "Dateien schicken",
+      "description": "Schickt markierte Dateien an den Rechner, auf dem die Maus gerade ist.",
+      "uses": [
+        "internal/transport/transport.go",
+        "internal/status/status.go"
+      ],
+      "calls": [
+        "POST /v1/files"
+      ]
+    },
+    {
+      "path": "internal/filesend/receive.go",
+      "name": "Dateien empfangen",
+      "description": "Legt eingehende Dateien in den seamwalk-Download-Ordner und meldet sie.",
+      "uses": [
+        "internal/adapters/notify.go"
+      ]
+    },
+    {
+      "path": "internal/status/status.go",
+      "name": "Wer ist aktiv",
+      "description": "Führt zusammen, welcher Rechner gerade die Maus hat, welcher Kanten- und Mikro-Modus gilt, und gibt das laufend als JSON aus.",
+      "uses": [
+        "internal/lanmouse/conn.go",
+        "internal/config/config.go",
+        "internal/transport/transport.go"
+      ],
+      "calls": [
+        "POST /v1/focus",
+        "GET /v1/status"
+      ]
+    },
+    {
+      "path": "internal/lockshare/lock.go",
+      "name": "Sperre gemeinsam",
+      "description": "Sperrt der eigene Rechner, bittet es die gekoppelten Rechner mitzusperren; nimmt solche Bitten an.",
+      "uses": [
+        "internal/adapters/locker.go",
+        "internal/transport/transport.go"
+      ],
+      "calls": [
+        "POST /v1/lock"
+      ]
+    },
+    {
+      "path": "internal/jump/jump.go",
+      "name": "Direkt springen",
+      "description": "Holt die Maus per Tastenkürzel sofort auf einen bestimmten Rechner.",
+      "uses": [
+        "internal/lanmouse/conn.go"
+      ]
+    },
+    {
+      "path": "internal/setup/setup.go",
+      "name": "Einrichten",
+      "description": "Richtet seamwalk auf einem Rechner ein: Dienste anlegen, Firewall-Freigabe vorschlagen, lan-mouse prüfen.",
+      "uses": [
+        "internal/setup/firewall.go",
+        "internal/setup/systemd.go",
+        "internal/config/config.go"
+      ]
+    },
+    {
+      "path": "internal/setup/firewall.go",
+      "name": "Firewall-Freigabe",
+      "description": "Erkennt ufw oder firewalld und gibt die Ports nur fürs Heimnetz bzw. nur fürs Tailnet frei."
+    },
+    {
+      "path": "internal/setup/systemd.go",
+      "name": "Dienste anlegen",
+      "description": "Schreibt die systemd-User-Dienste für seamwalk und lan-mouse und startet sie.",
+      "uses": [
+        "packaging/systemd/seamwalk.service"
+      ]
+    },
+    {
+      "path": "internal/check/check.go",
+      "name": "Selbsttest",
+      "description": "Prüft lan-mouse, Gegenstellen, offene Ports, Diktat, Zwischenablage und Dateiversand.",
+      "uses": [
+        "internal/transport/transport.go",
+        "internal/lanmouse/conn.go"
+      ],
+      "calls": [
+        "GET /v1/status"
+      ]
+    },
+    {
+      "path": "packaging/systemd/seamwalk.service",
+      "name": "Dienst-Vorlage",
+      "description": "systemd-User-Dienst, der seamwalk im Hintergrund laufen lässt."
+    },
+    {
+      "path": "integrations/waybar/seamwalk.jsonc",
+      "name": "Waybar-Modul",
+      "description": "Zeigt aktiven Rechner, Schloss und Mikro in Waybar; Klick schaltet um.",
+      "uses": [
+        "internal/status/status.go"
+      ]
+    },
+    {
+      "path": "integrations/omarchy/seamwalk/Widget.qml",
+      "name": "Omarchy-Bar-Anzeige",
+      "description": "Dasselbe als Plugin für die Omarchy-Leiste.",
+      "uses": [
+        "internal/status/status.go"
+      ]
+    },
+    {
+      "path": "internal/edge/entry.go",
+      "name": "Einstieg an der Kante",
+      "description": "Rechnet aus, an welcher Stelle der Kante die Maus einen Rechner verlässt und wo sie auf dem Ziel erscheint, auch über mehrere Monitore.",
+      "uses": [
+        "internal/desktop/desktop.go"
+      ]
+    },
+    {
+      "path": "internal/dictation/keys.go",
+      "name": "Diktat-Tasten der Nachbarn",
+      "description": "Tauscht beim Koppeln die Diktat-Tasten aus und bindet auf jedem Rechner die Tasten aller gekoppelten Rechner, damit die Taste unter der Hand auch drüben greift.",
+      "uses": [
+        "internal/dictation/client.go"
+      ]
+    },
+    {
+      "path": "internal/lanmouse/messages.go",
+      "name": "lan-mouse-Nachrichten",
+      "description": "Gebaut: alle Anfragen und Meldungen von lan-mouse 0.11.0, mit Test gegen echte, anonymisierte Antworten."
+    },
+    {
+      "path": "internal/desktop/desktop.go",
+      "name": "Zeiger und Monitore",
+      "description": "Liest die Zeigerposition und die Monitore und setzt den Zeiger; heute nur für Hyprland."
+    },
+    {
+      "path": "cmd/seamwalk/koppeln.go",
+      "name": "Befehl koppeln",
+      "description": "Zeigt einen Code an oder koppelt mit einem Rechner per Code und trägt ihn danach in lan-mouse ein.",
+      "uses": [
+        "internal/pairing/pairing.go",
+        "internal/config/config.go",
+        "internal/lanmouse/conn.go"
+      ]
+    },
+    {
+      "path": "cmd/seamwalk/dienst.go",
+      "name": "Befehle dienst und nachbarn",
+      "description": "Betreibt den eigenen Kanal und fragt ab, welche gekoppelten Rechner erreichbar sind.",
+      "uses": [
+        "internal/transport/transport.go",
+        "internal/config/config.go"
+      ]
+    },
+    {
+      "path": "cmd/seamwalk/betreten.go",
+      "name": "Befehl betreten",
+      "description": "Läuft beim Hinübergehen auf dem abgebenden Rechner und sagt dem Ziel, wo der Zeiger erscheinen soll; richtet auch die Nachbarn in lan-mouse ein.",
+      "uses": [
+        "internal/edge/entry.go",
+        "internal/desktop/desktop.go",
+        "internal/transport/transport.go",
+        "internal/lanmouse/conn.go"
+      ]
+    }
+  ],
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/v1/pair/start",
+      "file": "internal/pairing/pairing.go",
+      "name": "Kopplung beginnen",
+      "description": "Erster Schritt des Code-Abgleichs mit einem noch unbekannten Rechner. (eigenes Zeilenprotokoll auf Port 4244, kein HTTP)",
+      "access": "public",
+      "publicBecause": "Koppeln muss gehen, bevor sich die Rechner kennen; nur gültig, solange am anderen Rechner ein Code angezeigt wird (2 Minuten), höchstens 5 Versuche."
+    },
+    {
+      "method": "POST",
+      "path": "/v1/pair/finish",
+      "file": "internal/pairing/pairing.go",
+      "name": "Kopplung abschließen",
+      "description": "Bestätigt den Code und tauscht die Zertifikate aus. (eigenes Zeilenprotokoll auf Port 4244, kein HTTP)",
+      "access": "public",
+      "publicBecause": "Wie Kopplung beginnen; ohne richtigen Code entsteht kein gemeinsamer Schlüssel."
+    },
+    {
+      "method": "POST",
+      "path": "/v1/clipboard",
+      "file": "internal/transport/transport.go",
+      "name": "Zwischenablage empfangen",
+      "description": "Übernimmt den neuen Inhalt der Zwischenablage eines Nachbarn.",
+      "access": "signed-in",
+      "who": "gekoppelte Rechner"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "file": "internal/transport/transport.go",
+      "name": "Datei empfangen",
+      "description": "Nimmt eine geschickte Datei an.",
+      "access": "signed-in",
+      "who": "gekoppelte Rechner"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/dictate",
+      "file": "internal/dictation/server.go",
+      "name": "Ton transkribieren",
+      "description": "Nimmt eine Aufnahme an und gibt den erkannten Text zurück.",
+      "access": "signed-in",
+      "who": "gekoppelte Rechner"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/record",
+      "file": "internal/transport/transport.go",
+      "name": "Hier aufnehmen",
+      "description": "Startet oder stoppt eine Aufnahme am Mikro dieses Rechners für einen Nachbarn.",
+      "access": "signed-in",
+      "who": "gekoppelte Rechner"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/lock",
+      "file": "internal/transport/transport.go",
+      "name": "Mitsperren",
+      "description": "Sperrt diesen Rechner, weil ein Nachbar gesperrt wurde.",
+      "access": "signed-in",
+      "who": "gekoppelte Rechner"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/focus",
+      "file": "internal/transport/transport.go",
+      "name": "Mauswechsel melden",
+      "description": "Ein Nachbar meldet, dass die Maus jetzt bei ihm ist.",
+      "access": "signed-in",
+      "who": "gekoppelte Rechner"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/status",
+      "file": "internal/transport/transport.go",
+      "name": "Zustand abfragen",
+      "description": "Gibt aktiven Rechner, Kanten- und Mikro-Modus zurück.",
+      "access": "signed-in",
+      "who": "gekoppelte Rechner"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/enter",
+      "file": "cmd/seamwalk/betreten.go",
+      "name": "Einstieg melden",
+      "description": "Sagt dem Ziel, an welcher Stelle der Kante die Maus herüberkommt; das Ziel setzt den Zeiger dorthin.",
+      "access": "signed-in",
+      "who": "gekoppelte Rechner"
+    }
+  ]
+}

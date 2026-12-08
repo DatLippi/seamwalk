@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>seamwalk</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Hauptmenü">
+    <a class="brand" href="#/" aria-label="seamwalk, Übersicht">
+      <img src="/icon.svg" alt="" width="28" height="28">
+      <span>seamwalk</span>
+    </a>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div id="conn" class="conn" role="status"></div>
+      <div id="version" class="dim small"></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div id="banners"></div>
+    <div id="page" tabindex="-1"></div>
+  </main>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

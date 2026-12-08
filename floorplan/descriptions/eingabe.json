@@ -1,0 +1,60 @@
+{
+  "files": {
+    "internal/input/fake.go": {
+      "name": "Test-Attrappe",
+      "description": "Täuscht einen Desktop vor, merkt sich alles Eingespielte und lässt Tests Ereignisse hineinschieben und Streifen abfragen."
+    },
+    "internal/input/input.go": {
+      "name": "Schnittstelle für Eingaben",
+      "description": "Legt fest, was ein Desktop können muss: Kantenstreifen setzen, Eingaben abfangen, freigeben, den Zeiger setzen und Eingaben einspielen."
+    },
+    "internal/input/wayland/backend.go": {
+      "name": "Eingabe unter Wayland",
+      "description": "Legt einen unsichtbaren Streifen an die Kante des äußersten Monitors, sperrt dort den Zeiger, liest Maus und Tastatur und spielt Eingaben von außen ein."
+    },
+    "internal/input/wayland/proto/layershell/layershell.go": {
+      "name": "Protokoll: Randstreifen",
+      "description": "Erzeugter Code für das Wayland-Protokoll, mit dem sich ein Streifen am Bildschirmrand anlegen lässt."
+    },
+    "internal/input/wayland/proto/vkbd/vkbd.go": {
+      "name": "Protokoll: virtuelle Tastatur",
+      "description": "Erzeugter Code, mit dem Tastendrücke auf diesem Rechner eingespielt werden."
+    },
+    "internal/input/wayland/proto/vpointer/vpointer.go": {
+      "name": "Protokoll: virtuelle Maus",
+      "description": "Erzeugter Code, mit dem Mausbewegung, Klicks und Scrollen eingespielt werden."
+    },
+    "internal/input/wayland/wl/session.go": {
+      "name": "Verbindung zum Desktop",
+      "description": "Hält die Verbindung zum Wayland-Desktop, bindet auch mehrere gleichartige Anschlüsse (je Monitor einen) und verarbeitet dessen Nachrichten in einer eigenen Schleife."
+    },
+    "internal/input/wayland/wl/wl.go": {
+      "name": "Korrekturen für die Wayland-Bibliothek",
+      "description": "Behebt einen Fehler der Bibliothek beim Schreiben von Namen, ohne den der Desktop die Verbindung ablehnt."
+    },
+    "internal/input/wayland/probe.go": {
+      "name": "Wayland-Prüfung",
+      "description": "Stellt fest, ob dieser Desktop die nötigen Wayland-Fähigkeiten anbietet, ob er Tastenkürzel unterdrücken kann und wie viele Monitore er kennt, und nennt, was fehlt."
+    },
+    "internal/visit/visit.go": {
+      "name": "Besuch: wer hat die Maus",
+      "description": "Entscheidet bei jedem Hinübergehen, wer die Maus hat: schickt Bewegung und Tasten zum Nachbarn, nimmt sie von dort an, holt die Maus bei der Notbremse-Taste, bei Verbindungsverlust oder an der Kante zurück."
+    },
+    "internal/wire/wire.go": {
+      "name": "Rahmenformat der Eingaben",
+      "description": "Verpackt jede Mausbewegung, Taste, Scrollbewegung und jeden Kantenwechsel in einen kleinen Rahmen für den gesicherten Kanal und weist ungültige Rahmen ab."
+    },
+    "internal/input/wayland/proto/inhibit/inhibit.go": {
+      "name": "Protokoll: Tastenkürzel sperren",
+      "description": "Erzeugter Code, mit dem der Desktop angewiesen wird, seine Tastenkürzel (z. B. SUPER+…) zu ignorieren, solange die Tastatur weitergereicht wird."
+    },
+    "internal/input/wayland/outputs.go": {
+      "name": "Monitore und Eintritt",
+      "description": "Liest Lage und Größe der Monitore, wählt den äußersten Monitor einer Seite und rechnet aus, wo der Zeiger beim Hinüberkommen erscheint."
+    },
+    "internal/input/wayland/proto/xdgout/xdgout.go": {
+      "name": "Monitorlage (erzeugt)",
+      "description": "Aus der Protokollbeschreibung erzeugter Code, mit dem der Desktop Lage und Größe jedes Monitors meldet."
+    }
+  }
+}

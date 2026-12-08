@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/clip/clip.go": {
+      "name": "Echo-Schutz Zwischenablage",
+      "description": "Entscheidet, ob eine Kopie gesendet wird: nicht leer, nicht zu groß, kein Echo von gerade Empfangenem und nicht das, was beim Start schon in der Ablage lag."
+    }
+  }
+}

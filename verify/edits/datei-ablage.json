@@ -1,0 +1,38 @@
+[
+ {
+  "file": "internal/node/node.go",
+  "find": "\tname = strings.ReplaceAll(name, \"\\\\\", \"/\")\n",
+  "replace": "",
+  "why": "Rückstrich bleibt"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "\tname = filepath.Base(name)\n",
+  "replace": "",
+  "why": "Pfad bleibt erhalten"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "\t\tfor cut > 0 && !utf8.RuneStart(name[cut]) {",
+  "replace": "\t\tfor cut > 0 && false {",
+  "why": "Schnitt mitten im Zeichen"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644",
+  "replace": "os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644",
+  "why": "vorhandene Datei überschrieben"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "\tif name == \"\" || name == \".\" || name == \"..\" ||",
+  "replace": "\tif name == \"\" ||",
+  "why": ".. durchgelassen"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "\tif err == nil && written != r.Length {",
+  "replace": "\tif err == nil && written > r.Length {",
+  "why": "abgeschnittene Datei bleibt"
+ }
+]

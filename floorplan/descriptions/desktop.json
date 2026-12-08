@@ -1,0 +1,20 @@
+{
+  "files": {
+    "internal/desktop/adapters.go": {
+      "name": "Desktop-Adapter",
+      "description": "Zwischenablage, Einfügen, Monitorliste, Aufnahme und Meldungen für Hyprland, wlroots, KDE, GNOME und X11 über deren Werkzeuge."
+    },
+    "internal/desktop/desktop.go": {
+      "name": "Desktop erkennen",
+      "description": "Erkennt Hyprland, wlroots, KDE, GNOME oder X11 und wählt die passenden Adapter."
+    },
+    "internal/desktop/fake.go": {
+      "name": "Nachgebauter Desktop",
+      "description": "Ein Desktop im Speicher für Tests und Vorführung; merkt sich Zwischenablage, getippten Text und Meldungen."
+    },
+    "internal/desktop/adapters_test.go": {
+      "name": "Tests Desktop-Adapter",
+      "description": "Prüft die Auswahl der Zwischenablage-Typen, die Auswertung der Monitorliste und weitere Ausgabeformate der Werkzeuge."
+    }
+  }
+}

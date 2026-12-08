@@ -1,0 +1,8 @@
+{
+  "files": {
+    "contrib/waybar/style.css": {
+      "name": "Waybar-Farben",
+      "description": "Färbt die Anzeige je nach Zustand: hier, dort, gesperrt, Diktat, aus, Fehler."
+    }
+  }
+}

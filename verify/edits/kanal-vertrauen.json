@@ -1,0 +1,32 @@
+[
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tif _, ok := store.ByFingerprint(fp); !ok {\n\t\t\treturn ErrUnknownPeer\n\t\t}",
+  "replace": "\t\t_ = fp",
+  "why": "Server prüft Fingerabdruck nicht"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\t\tif fp != want {",
+  "replace": "\t\t\tif fp == \"\" {",
+  "why": "Client prüft Server nicht"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tClientAuth:            tls.RequireAnyClientCert,",
+  "replace": "\t\tClientAuth:            tls.RequestClientCert,",
+  "why": "Client-Zertifikat freiwillig"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tdelete(s.peers, name)\n\treturn s.save()",
+  "replace": "\treturn s.save()",
+  "why": "Entkoppeln löscht nicht"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif !ok { // Vertrauensliste hat sich seit dem Handschlag geändert\n\t\treturn\n\t}",
+  "replace": "\tif !ok { // Vertrauensliste hat sich seit dem Handschlag geändert\n\t\tpeer.Name = \"?\"\n\t}",
+  "why": "entkoppelter Rechner nach Handschlag bedient"
+ }
+]

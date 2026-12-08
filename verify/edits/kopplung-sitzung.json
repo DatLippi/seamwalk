@@ -1,0 +1,38 @@
+[
+ {
+  "file": "internal/pairing/session.go",
+  "find": "if s.failures >= MaxFailures {",
+  "replace": "if s.failures > MaxFailures {",
+  "why": "Sperre erst nach dem 4. Fehlversuch"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "if s.state == Waiting && !s.now().Before(s.expires) {",
+  "replace": "if s.state == Waiting && s.now().After(s.expires) {",
+  "why": "Ablauf-Grenze um einen Augenblick verschoben"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\tif s.state != Waiting {\n\t\treturn s.state\n\t}\n\tif ok {",
+  "replace": "\tif ok {",
+  "why": "Finish ohne Zustandsprüfung: Endzustand verlassbar"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\tcase Paired:\n\t\treturn \"\", ErrUsed",
+  "replace": "\tcase Paired:\n\t\treturn s.code, nil",
+  "why": "benutzter Code wird erneut ausgegeben"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\ts.failures++",
+  "replace": "\ts.failures += 0",
+  "why": "Fehlversuche werden nicht gezählt"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\tcase Expired:\n\t\treturn \"\", ErrExpired",
+  "replace": "\tcase Expired:\n\t\treturn \"\", ErrLocked",
+  "why": "falscher Fehler bei Ablauf"
+ }
+]

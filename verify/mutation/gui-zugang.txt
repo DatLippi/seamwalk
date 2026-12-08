@@ -1,0 +1,25 @@
+$ go test -count=1 -run 'TestPropGuard|TestGuardRefusals|TestTokenInURL|TestSend|TestStatic' ./internal/gui/
+mutate gui-zugang
+files internal/gui/gui.go
+planted 10 edits from the list you wrote.
+killed    10. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     10 of 10 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/gui/gui.go:244  edit: falscher Host wird angenommen (DNS-Rebinding). exit 1
+  killed    internal/gui/gui.go:260  edit: Anfragen ohne Schlüssel kommen durch. exit 1
+  killed    internal/gui/gui.go:281  edit: jeder nicht leere Schlüssel gilt. exit 1
+  killed    internal/gui/gui.go:253  edit: ein falscher Schlüssel in der Adresse liefert das Cookie mit dem echten. exit 1
+  killed    internal/gui/gui.go:267  edit: ändernde Anfrage ohne Kopf wird angenommen. exit 1
+  killed    internal/gui/gui.go:271  edit: fremder Origin wird angenommen. exit 1
+  killed    internal/gui/gui.go:266  edit: ändernde Anfragen werden gar nicht geprüft. exit 1
+  killed    internal/gui/gui.go:254  edit: Cookie ist für Skripte lesbar. exit 1
+  killed    internal/gui/gui.go:254  edit: Cookie geht bei fremden Seiten mit. exit 1
+  killed    internal/gui/gui.go:484  edit: Hochgeladenes bleibt auf der Platte. exit 1

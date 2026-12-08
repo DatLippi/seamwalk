@@ -1,0 +1,32 @@
+[
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tm.kind, m.held, m.toggled = kind, false, false",
+  "replace": "\tm.kind = kind",
+  "why": "Set löst Taste nicht"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif peer.Seat && !selfSeat {",
+  "replace": "\tif peer.Seat && selfSeat {",
+  "why": "Rückweg zum Platz gesperrt"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tcase config.EdgeHold:\n\t\treturn m.held",
+  "replace": "\tcase config.EdgeHold:\n\t\treturn !m.held",
+  "why": "halten invertiert"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "func (m *Mode) Toggle()  { m.mu.Lock(); m.toggled = !m.toggled; m.mu.Unlock() }",
+  "replace": "func (m *Mode) Toggle()  { m.mu.Lock(); m.toggled = true; m.mu.Unlock() }",
+  "why": "umschalten nur ein"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tcase config.EdgeSeamless, config.EdgeHold, config.EdgeToggle:\n\tdefault:",
+  "replace": "\tcase config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, \"offen\":\n\tdefault:",
+  "why": "unbekannter Modus angenommen"
+ }
+]

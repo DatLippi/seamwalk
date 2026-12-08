@@ -1,0 +1,56 @@
+[
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\tif n < 1 || n > MaxFrame {",
+  "replace": "\tif n < 1 {",
+  "why": "zu lange Rahmen werden angenommen"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif p[0] > byte(input.Bottom) {",
+  "replace": "\t\tif false {",
+  "why": "unbekannte Kante wird angenommen"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif !finite(f.Event.Frac) {",
+  "replace": "\t\tif false {",
+  "why": "NaN als Anteil wird angenommen"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tf.Event.Frac = math.Min(1, math.Max(0, f.Event.Frac))",
+  "replace": "",
+  "why": "Anteil wird nicht geklemmt"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif !finite(f.Event.Value) || math.Abs(f.Event.Value) > maxDelta {",
+  "replace": "\t\tif false {",
+  "why": "NaN als Scrollwert wird angenommen"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\treturn f, fmt.Errorf(\"wire: unbekannte Art %d\", f.Type)",
+  "replace": "\t\treturn f, nil",
+  "why": "unbekannte Art wird angenommen"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif f.Event.AxisID > 1 {",
+  "replace": "\t\tif false {",
+  "why": "unbekannte Scrollachse wird angenommen"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif f.Event.State > 1 || f.Event.Code > maxCode {",
+  "replace": "\t\tif false {",
+  "why": "ungültiger Tasten-Zustand oder Code wird angenommen"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif math.Abs(f.Event.DX) > maxDelta || math.Abs(f.Event.DY) > maxDelta {",
+  "replace": "\t\tif false {",
+  "why": "riesige Bewegung wird angenommen"
+ }
+]

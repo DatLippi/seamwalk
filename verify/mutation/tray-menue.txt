@@ -1,0 +1,22 @@
+$ go test -count=1 ./internal/tray/
+mutate tray-menue
+files internal/tray/tray.go
+planted 7 edits from the list you wrote.
+killed    7. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     7 of 7 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/tray/tray.go:197  edit: jedes Menü-Ereignis (auch Schweben) löst die Aktion aus. exit 1
+  killed    internal/tray/tray.go:203  edit: ausgegraute Einträge und Trenner lassen sich anklicken. exit 1
+  killed    internal/tray/tray.go:405  edit: das Symbol leuchtet den falschen Rechner. exit 1
+  killed    internal/tray/tray.go:403  edit: bei laufendem Dienst aus leuchtet noch ein Rechner. exit 1
+  killed    internal/tray/tray.go:439  edit: kein roter Punkt bei ausgefallenem Dienst. exit 1
+  killed    internal/tray/tray.go:340  edit: spät startende Leiste bekommt das Symbol nie. exit 1
+  killed    internal/tray/tray.go:360  edit: die Leiste erfährt nichts vom neuen Symbol. exit 1

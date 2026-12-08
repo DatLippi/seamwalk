@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 ./internal/tray/
+# defect: internal/tray/tray.go:197 edit: jedes Menü-Ereignis (auch Schweben) löst die Aktion aus
+# exit: 1
+# digest: ba3818c0e8e64de2
+FAIL  tray-menue. a planted defect made the check fail at internal/tray/tray.go:197: edit: jedes Menü-Ereignis (auch Schweben) löst die Aktion aus (exit 1)
+--- FAIL: TestTrayRegistersAndAnswers (0.15s)
+    tray_test.go:193: Menü-Aktionen: [oeffnen oeffnen], erwartet nur oeffnen (ausgegraut und Schweben zählen nicht)
+FAIL
+FAIL	github.com/lippistudio/seamwalk/internal/tray	0.384s
+FAIL

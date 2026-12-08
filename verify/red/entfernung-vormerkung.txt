@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^(TestRetiredPersistsAndIsDroppedOnRepair|TestPendingRemovalAppliedWhenLanMouseAnswers)$' ./internal/trust/ ./internal/node/
+# defect: internal/trust/retired.go:80 edit: dieselbe Vormerkung steht doppelt
+# exit: 1
+# digest: 2f720506a2a10dc2
+FAIL  entfernung-vormerkung. a planted defect made the check fail at internal/trust/retired.go:80: edit: dieselbe Vormerkung steht doppelt (exit 1)
+# github.com/lippistudio/seamwalk/internal/trust
+internal/trust/retired.go:79:9: declared and not used: r
+FAIL	github.com/lippistudio/seamwalk/internal/trust [build failed]
+FAIL	github.com/lippistudio/seamwalk/internal/node [build failed]
+FAIL

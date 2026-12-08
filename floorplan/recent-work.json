@@ -1,0 +1,13 @@
+{
+  "tasks": [
+    {
+      "title": "Veröffentlichung vorbereitet",
+      "request": "Prüfen, ob seamwalk öffentlich gehen kann, und es dafür bereit machen",
+      "summary": "Übrig gebliebener lan-mouse-Code entfernt (wurde nirgends mehr benutzt), Hostnamen und lokale Pfade aus der Doku genommen, Sitzungsprotokolle bleiben lokal, CI und Sicherheitsprüfungen ergänzt. Dazu der Starter-Eintrag samt Symbol aus einrichten.",
+      "items": [
+        {"ref": "cmd/seamwalk/werkzeuge.go", "change": "changed", "note": "einrichten legt jetzt auch den Starter-Eintrag und das Symbol an."},
+        {"ref": "cmd/seamwalk/gui_test.go", "change": "changed", "note": "Prüft, dass Starter-Eintrag und Symbol dort landen, wo App-Starter suchen."}
+      ]
+    }
+  ]
+}

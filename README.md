@@ -1,0 +1,298 @@
+# seamwalk
+
+Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner – eingerichtet mit einem
+6-stelligen Code, so einfach wie „Mouse without Borders“.
+
+> **Stand der Erprobung:** Auf zwei echten Hyprland-Rechnern mit je einem Monitor sind Hinüber und Zurück, Notbremse
+> (Pause und dreimal Esc), Tippen, Scrollen, Klicken, Ziehen, Zwischenablage und Dateien bestätigt
+> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, zuletzt mit dem Stand nach Judge-Runde 2). **Nur gegen
+> Nachbildungen geprüft, nicht an echter Hardware:** Unterdrückung der Tastenkürzel während des Besuchs, kürzere
+> Totzeit bei einem WLAN-Aussetzer, Streifen am äußersten Monitor bei mehreren Monitoren. Andere Desktops und Sway
+> fehlen noch (Details unter „Grenzen“).
+
+```
+  ┌───────────┐    ┌───────────────┐    ┌─────────┐
+  │ rechner-b │ ◀▶ │ ▸ rechner-a ◂ │ ◀▶ │ laptop  │
+  └───────────┘    └───────────────┘    └─────────┘
+```
+
+- **Maus über die Kante, Tastatur geht mit.** seamwalk macht das selbst, ohne Zusatzprogramm: Ein schmaler Streifen am
+  Bildschirmrand fängt den Zeiger ab, der Strom läuft über denselben gesicherten Kanal wie alles andere (Wayland:
+  Hyprland; Sway und andere wlroots-Desktops sind nicht erprobt). Die Notbremse holt die Maus sofort zurück: Pause oder dreimal Esc binnen einer Sekunde (beides einstellbar).
+- **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst.
+- **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo.
+  Kopierte Dateien aus dem Dateimanager gehen nicht mit – dafür `seamwalk senden`.
+- **Dateien:** `seamwalk senden urlaub.jpg` landet in `~/Downloads/seamwalk/` des Rechners, auf dem die Maus ist – oder
+  war sie gerade hier, bei dem, den sie zuletzt besucht hat; mit `--an NAME` sagt man es selbst.
+- **Diktat:** Taste drücken, sprechen, Taste drücken – transkribiert auf dem Rechner mit der GPU (whisper.cpp),
+  eingefügt dort, wo die Maus ist. Fällt der Rechner aus, transkribiert der eigene.
+- **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Der Weg
+  zurück zum Platz-Rechner ist nie gesperrt.
+- **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (Rechner per Ziehen anordnen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
+- **Anzeige:** `seamwalk status`, Waybar-Modul, Benachrichtigungen.
+- **Sperre gemeinsam:** Sperrt man den Platz-Rechner, sperren die anderen mit (`seamwalk sperren`, etwa aus hypridle).
+
+Start: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk vorfuehren`
+
+Prüflauf: 2026-12-08 – `./pruefen.sh`
+
+## Ausprobieren ohne zweiten Rechner
+
+```
+./seamwalk vorfuehren
+```
+
+Startet zwei seamwalk-Knoten auf diesem Gerät, koppelt sie mit Code und spielt alles einmal durch:
+Zwischenablage hin und zurück, Bild, Datei mit Prüfsumme, Diktat über den anderen Rechner, die Maus geht über die
+Kante hinüber und zurück, ein Fremder wird abgewiesen. Maus, Tastatur, Mikrofon und Zwischenablage dieses Rechners
+bleiben unberührt; jeder Schritt zeigt seine Zeit.
+
+## Einrichten
+
+Voraussetzungen: Linux mit Wayland (Hyprland, Sway, KDE; GNOME siehe Grenzen) oder X11, Go ≥ 1.27.4 zum Bauen. Die Maus
+weitergeben und empfangen kann seamwalk heute unter Wayland mit wlroots-Protokollen (Hyprland, Sway). Je nach Desktop: `wl-clipboard` und `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` und
+`xdotool` (X11), unter KDE/GNOME dazu ein laufender `ydotoold`; `pipewire` für die Aufnahme, `avahi` zum Finden im Heimnetz, `whisper.cpp` fürs Diktat.
+
+Arch: `makepkg -si` im Repo baut und installiert das Paket samt der systemd-User-Unit `seamwalk.service`.
+
+Ohne das Arch-Paket (Debian, Fedora, openSUSE, Arch ohne makepkg): seamwalk mit `go build ./cmd/seamwalk` bauen und nach
+`~/.local/bin` kopieren, dann `seamwalk einrichten --dienst` – es schreibt die User-Unit `seamwalk.service` nach
+`~/.config/systemd/user/`.
+
+Unter Sway und unter Hyprland ohne uwsm startet `graphical-session.target` nicht; dort laufen die Dienste nach dem
+Anmelden nur, wenn die Sitzung sie startet, und sie sehen die Sitzungsvariablen (`WAYLAND_DISPLAY`,
+`HYPRLAND_INSTANCE_SIGNATURE`) erst nach `import-environment`. Eine Zeile in der Sitzungs-Konfiguration erledigt beides
+(`exec` statt `exec-once` bei Sway):
+
+```
+exec-once = systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE SWAYSOCK XDG_CURRENT_DESKTOP DISPLAY && systemctl --user start seamwalk
+```
+
+`seamwalk einrichten` und `seamwalk pruefen` sagen Bescheid, wenn das nötig ist.
+
+Auf jedem Rechner:
+
+```
+systemctl --user enable --now seamwalk
+seamwalk einrichten        # Firewall-Vorschlag, Tastenbindungen
+```
+
+Koppeln – auf Rechner A:
+
+```
+seamwalk koppeln
+```
+
+A zeigt einen Code in großen Ziffern und seine Adresse. Auf Rechner B:
+
+```
+seamwalk koppeln 192.0.2.10        # oder den Namen, wenn mDNS ihn findet (seamwalk finden)
+  Wo steht der andere Rechner (192.0.2.10) von hier aus? [links/rechts/oben/unten] (rechts)     # Vorschlag: erste freie Seite
+  Code von 192.0.2.10: 481207
+```
+
+Danach kennen sich beide dauerhaft und beide zeigen die Karte. Gespeichert wird erst, wenn beide Seiten einverstanden sind; lehnt eine ab, behält keine etwas, und der Code gilt
+weiter. Abgelehnt wird ein Rechner mit demselben Namen wie man selbst (dann auf einem `name` in der config.json
+ändern) und ein neuer Rechner unter einem Namen, der schon gekoppelt ist. Ist es derselbe Rechner, nur neu
+installiert, auf der Seite mit dem alten Eintrag `seamwalk koppeln --ersetzen` nehmen. Der Code gilt zwei Minuten,
+nur einmal, und nach drei falschen Eingaben ist er gesperrt. Ändert sich die Adresse eines Nachbarn (neue IP vom
+Router, anderer Port), lernt der Dienst sie aus dessen nächstem Ping. Haben beide
+Rechner neue Adressen bekommen, sucht der Dienst nach drei verpassten Pings den Nachbarn unter seinem Namen im Netz
+(mDNS bzw. Tailscale) neu. Steht schon ein Rechner auf der gewählten Seite, lehnt die Seite, die schon einen Nachbarn dort
+hat, die Kopplung ab und nennt das passende `--seite` (an einer Kante steht nur ein Rechner); der Code gilt
+dann weiter.
+
+`seamwalk pruefen` sieht alles durch: Wayland-Protokolle für die Maus, Desktop-Werkzeuge, Diktat, Dienst, jeden Nachbarn mit Antwortzeit.
+
+## Oberfläche
+
+```
+seamwalk gui        # Fenster öffnen (Chrome, Chromium, Brave …; sonst der Standardbrowser)
+seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fenster
+```
+
+- **Übersicht:** Karte mit diesem Rechner in der Mitte und den Nachbarn an ihren Seiten; Erreichbarkeit, Antwortzeit,
+  wer die Maus hat. Eine Karte auf einen freien Platz ziehen stellt den Rechner dorthin (die Gegenseite stellt sich
+  drüben von selbst ein). Daneben Kantenmodus samt Freigabe, Diktat, Sperren, Zwischenablage-Zähler und der Text zur
+  Notbremse; unten der Verlauf („Maus ist bei …“).
+- **Koppeln:** „Code zeigen“ (große Ziffern, Adresse, Rest der Gültigkeit, Fehlversuche) oder „Beitreten“ mit Adresse und
+  Code; unten die im Netz gefundenen Rechner.
+- **Dateien:** Dateien hineinziehen oder auswählen, Ziel wählen; darunter die empfangenen Dateien mit „Ordner öffnen“.
+- **Einstellungen:** alle Felder der config.json mit Erklärung; ein Neustart des Dienstes (Knopf im Banner) übernimmt sie.
+- **Prüfung:** dieselben Zeilen wie `seamwalk pruefen`.
+
+Der Server lauscht nur auf `127.0.0.1` (zufälliger Port) und liegt im Binary, es gibt nichts zu installieren. Jede
+Anfrage braucht den Zugangsschlüssel, den `seamwalk gui` an die Adresse hängt (danach ein Cookie), den richtigen
+Host-Kopf und bei Änderungen den Kopf `X-Seamwalk`; fremde Webseiten im selben Browser kommen so nicht heran. Ein zweiter
+Aufruf von `seamwalk gui` öffnet nur ein weiteres Fenster am laufenden Server; er endet von selbst, wenn das Fenster zu
+ist (`--bleiben` hält ihn, `--kein-fenster` nennt nur die Adresse). `seamwalk einrichten --dienst` schreibt neben der
+Dienst-Unit auch `seamwalk-tray.service`, den Starter `~/.local/share/applications/seamwalk.desktop` und das Symbol
+(`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); das Paket bringt beides unter `/usr/share` mit. Das Symbol im
+Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarchy.tray`, Waybar: Modul `tray`).
+
+## Befehle
+
+| Befehl | Wirkung |
+|---|---|
+| `koppeln [ADRESSE] [--seite S] [--ersetzen]` | ohne Adresse: Code zeigen und warten · mit Adresse: dort koppeln · `--ersetzen`: gleichnamigen alten Eintrag ersetzen |
+| `nachbarn` | gekoppelte Rechner, erreichbar, Antwortzeit |
+| `anordnen [NAME SEITE]` | Karte zeigen · Seite ändern (die Gegenseite stellt sich drüben selbst ein; eine belegte Seite wird abgelehnt; war der andere aus, übernimmt er die neuere Einstellung beim nächsten Ping von selbst) |
+| `entkoppeln NAME` | Rechner vergessen; der Nachbar bekommt Bescheid und vergisst uns ebenfalls |
+| `finden` | seamwalk-Rechner im Netz suchen |
+| `status [--folgen] [--json\|--waybar]` | wer hat die Maus, Kante, Mikro, Diktat · `--folgen --json` gibt je Änderung eine JSON-Zeile |
+| `senden DATEI… [--an NAME]` | Dateien dorthin, wo die Maus ist bzw. zuletzt war |
+| `diktat umschalten` | Aufnahme an · aus, transkribieren, einfügen |
+| `kante nahtlos\|halten\|umschalten` | Kantenmodus (bleibt gespeichert) |
+| `kante druecken\|loslassen\|wechseln` | Freigabe-Taste |
+| `sperren` | die gekoppelten Rechner mitsperren (für hypridle `lock_cmd`) |
+| `gui [--kein-fenster] [--bleiben]` | grafische Oberfläche (Fenster); `--kein-fenster` nennt nur die Adresse |
+| `tray` | Symbol im Systemabschnitt: Maus-Stand, Menü (Diktat, Sperren, Dienst starten), Klick öffnet die Oberfläche |
+| `einrichten [--dienst]` | Firewall-Vorschlag, systemd-Units (Dienst und Symbol), Tastenbindungen |
+| `pruefen` | Gesamtprüfung mit den Grenzen |
+| `vorfuehren [--behalten]` | zwei Knoten auf diesem Gerät, alles einmal durch |
+| `dienst` | Dienst im Vordergrund (sonst per systemd) |
+
+## Einstellungen
+
+`~/.config/seamwalk/config.json` (wird beim ersten Aufruf angelegt):
+
+| Feld | Standard | Bedeutung |
+|---|---|---|
+| `name` | Hostname | Name dieses Rechners (a–z, 0–9, Bindestrich) |
+| `port`, `kopplungs_port` | 4243, 4244 | eigener Kanal (tcp, auch für die Maus), Kopplung (tcp) |
+| `notbremse_taste` | 119 (Pause) | evdev-Code der Taste, die beim Weitergeben die Maus sofort zurückholt; die Taste selbst wird nicht weitergereicht. Den Code einer Taste zeigt `sudo evtest` oder `wev`; `0` schaltet sie ab |
+| `notbremse_esc` | `true` | dreimal Esc binnen einer Sekunde holt die Maus ebenfalls zurück (für Tastaturen ohne Pause); wer Esc oft mehrfach drückt, setzt `false`. Sind beide Notbremsen aus, warnt `seamwalk pruefen` |
+| `netz` | `lan` | `lan` (mDNS) oder `tailscale` (Rechner aus dem Tailnet, lauscht nur dort) |
+| `im_netz_melden` | `true` | per mDNS sichtbar sein |
+| `platz` | `false` | hier sitzt man; der Rückweg hierher ist nie gesperrt (die Nachbarn erfahren eine Änderung beim nächsten Ping) |
+| `kante` | `nahtlos` | `nahtlos`, `halten`, `umschalten` |
+| `zwischenablage`, `zwischenablage_max_bytes` | `true`, 20 MB | gemeinsame Zwischenablage an/aus, Grenze |
+| `diktat.server` | leer | Rechner, der transkribiert; leer = dieser |
+| `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, Modell `ggml-*.bin`), `superwhisper`, `fake` |
+| `diktat.mikro` | `ziel` | `ziel` (wo die Maus ist), `platz` (wo man sitzt) oder ein Rechnername |
+| `sperre_gemeinsam` | `true` | sperrt ein Nachbar mit `seamwalk sperren`, sperrt dieser Rechner mit (`loginctl lock-session`) |
+| `desktop` | erkannt | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
+| `downloads` | `~/Downloads/seamwalk` | Zielordner für empfangene Dateien |
+
+## Tasten
+
+seamwalk bindet keine Tasten selbst; `seamwalk einrichten` zeigt die Zeilen. Für Hyprland:
+
+```
+bind  = SUPER, F12, exec, seamwalk diktat umschalten
+bind  = , Scroll_Lock, exec, seamwalk kante wechseln     # Freigabe umschalten
+# oder statt dessen halten:
+# bind  = , Scroll_Lock, exec, seamwalk kante druecken
+# bindr = , Scroll_Lock, exec, seamwalk kante loslassen
+```
+
+Die Kantentaste wirkt nur auf dem Rechner, auf dem sie gebunden ist: Auf dem Platz-Rechner (dort sitzt man) schaltet sie dessen Kante;
+während die Maus drüben ist, läuft sie auf dem anderen Rechner und schaltet dessen Sperre, wenn sie dort ebenfalls gebunden ist. Dort bleibt die Kante im Modus `umschalten`
+offen, bis man wieder auf dem Platz-Rechner ist.
+
+Sperre gemeinsam mit hypridle (`~/.config/hypr/hypridle.conf`):
+
+```
+general {
+    lock_cmd = seamwalk sperren; pidof hyprlock || hyprlock
+}
+```
+
+Die Diktat-Taste gehört auf jeden Rechner: seamwalk bringt den Tastendruck dorthin, wo die Maus ist, und dort
+startet das Diktat.
+
+## Waybar
+
+`contrib/waybar/config.jsonc` und `style.css` (im Paket unter `/usr/share/seamwalk/waybar/`): zeigt, wer die Maus
+hat, ◆ hier, ◇ dort, ▣ gesperrt, ● Diktat läuft; rot „fehler“, wenn die config.json kaputt ist (Grund im Tooltip).
+Klick schaltet die Kante, Rechtsklick das Diktat.
+
+## Sicherheit
+
+- Kopplung mit CPace (PAKE): Wer den Code nicht kennt, bekommt einen anderen Schlüssel; ein Mithörer kann den Code
+  nicht nachträglich raten. Der beitretende Rechner beweist den Schlüssel zuerst, erst dann antwortet der wartende.
+- Danach nur TLS 1.3 mit gegenseitiger Prüfung der Zertifikats-Fingerabdrücke. Ein ungekoppelter Rechner scheitert im
+  Handschlag und bekommt kein Byte Anwendungsdaten; `seamwalk entkoppeln` sperrt sofort.
+- Dateinamen verlieren jeden Pfad; nichts landet außerhalb des Zielordners. Unvollständige Dateien werden gelöscht.
+- Ein Rechner darf nur sich selbst als „aktiv“ melden.
+- Gekoppelt heißt volles Vertrauen: Ein gekoppelter Nachbar darf bei dir tippen und klicken (er öffnet dazu einen Strom
+  an der Kante, an der er steht). Kopple nur Rechner, denen du so weit traust.
+- Die Maus geht nur zu Nachbarn, die auf den letzten Ping geantwortet haben und die Maus empfangen können; zu einem
+  ausgeschalteten Rechner bleibt die Kante zu. Ein Besuch endet nach 2 s ohne Lebenszeichen, hängt die Leitung bei
+  voller Warteschlange, endet er sofort; gehaltene Tasten werden dann losgelassen.
+- Zwischenablage: Kopien, die ihr Programm als geheim markiert (`x-kde-passwordManagerHint`: KeePassXC, KDE), bleiben
+  lokal. Programme ohne diese Markierung (`pass -c`, `wl-copy`, die meisten Kommandozeilen-Werkzeuge) sind für seamwalk
+  gewöhnlicher Text: Ein so kopiertes Passwort geht an alle Rechner und steht dort in deren Zwischenablage-Verlauf.
+  Wer das nicht will, setzt `zwischenablage` auf `false`.
+
+## Grenzen
+
+- Die Maus weitergeben und empfangen geht heute nur unter Wayland mit den wlroots-Protokollen (Hyprland, Sway). KDE und
+  GNOME (Portale) und X11 brauchen eigene Backends und fehlen noch; solche Rechner nehmen an Zwischenablage, Dateien
+  und Diktat teil, aber nicht an der Maus.
+- Mehrere Monitore: Jede Kante liegt am äußersten Monitor ihrer Seite (Lage über xdg-output), eintritt am Rand dieses
+  Monitors. Das ist nur gegen Rechnungen geprüft, nicht an einem echten Mehrmonitor-Aufbau; später angesteckte Monitore
+  erkennt der Dienst erst nach einem Neustart. Bietet der Compositor xdg-output nicht an, warnt `seamwalk pruefen`.
+- Der Randstreifen ist 8 Pixel breit und unsichtbar: An Kanten mit Nachbar kommt man an Bildlaufleisten, heiße Ecken und den äußersten Rand einer Leiste nicht mehr heran; wer dort etwas braucht, sperrt die Kante (`kante halten` oder `umschalten`) oder lässt die Seite ohne Nachbar.
+- Sway ist nicht erprobt, nur Hyprland. Tastenwiederholung drüben, AltGr bei unterschiedlichen Tastaturbelegungen und
+  der Sperrbildschirm sind nicht behandelt (Plan `docs/plaene/2026-12-08-eigener-kern.md`, Schritt 4).
+- Ziehen über die Kante gibt es unter Wayland nicht – Dateien mit `seamwalk senden`.
+- KDE und GNOME: Das Diktat tippt dort über `ydotool type`, das Zeichen als US-Tastencodes schickt – auf einer deutschen
+  Belegung können y/z vertauscht sein und Umlaute fehlen. Unter Hyprland, Sway und X11 tippt `wtype` bzw. `xdotool`.
+- GNOME: Die gemeinsame Zwischenablage braucht das Wayland-Protokoll data-control, das GNOME nicht anbietet;
+  `seamwalk pruefen` probiert es aus und meldet es. KDE und GNOME sind nicht auf echten Rechnern erprobt.
+- Oberfläche: Die Seite ist in kopflosem Chrome und Chromium mit Klickfolgen (Koppeln, Ziehen über den Ziehweg des Browsers, Dateien bis 1,5 GiB, Einstellungen, Diktat) gegen zwei echte Dienste geprüft; `seamwalk gui` öffnet ein App-Fenster. Firefox ist nicht geprüft. Das Symbol im Systemabschnitt meldet sich an der Omarchy-Leiste an und wird von ihr abgefragt; Bild und Menü-Klick an einer echten Leiste sind noch nicht gesehen. GNOME zeigt solche Symbole nur mit Erweiterung. Ohne Chromium-Browser öffnet der Standardbrowser die Seite als gewöhnlichen Tab.
+- Ein Paket fürs AUR fehlt: `PKGBUILD` baut aus dem ausgecheckten Repo.
+- Getestet ist alles mit Nachbildungen (Fake-Desktop, Fake-Eingabe, Fake-Diktat) und zwei echten Diensten auf einem
+  Rechner; der Wayland-Zugriff hat einen Live-Test (`SEAMWALK_LIVE=1 go test ./internal/input/wayland/`, bewegt den
+  echten Zeiger). Ein Lauf des fertigen Dienstes auf zwei echten Hyprland-Rechnern ist von Hand bestätigt
+  (`docs/berichte/2026-12-08-echtlauf-erster-test.md`); unbestätigt sind Tastenkürzel (SUPER+…) während des Besuchs
+  (der Inhibitor ist eingebaut, ob Hyprland ihn für den Streifen beachtet, steht aus), mehrere Monitore, AltGr bei
+  anderer Belegung, Neustart des Empfängers mitten im Besuch und der Sperrbildschirm. Die Firewall muss den Kanalport
+  (4243/tcp) und den Kopplungsport (4244/tcp) zulassen.
+
+## Entwickeln
+
+```
+./pruefen.sh     # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, PKGBUILD
+```
+
+Eigenschaften, die nie brechen dürfen, stehen in `verify/ledger.tsv` (Kopplung, Kanal, Kante, Besuch, Rahmenformat,
+Zwischenablage, Dateiablage, Zugangsschutz der Oberfläche, Tray-Menü, Gesamtsystem); die Prüfungen sind die `props_test.go`-Dateien, erschöpfend über kleine Modelle oder als
+Stichprobe. `verify/red/` zeigt je Eigenschaft einen eingepflanzten Fehler, an dem die Prüfung scheitert.
+
+Aufbau: `cmd/seamwalk` (Befehle), `internal/pairing` (Code und CPace), `internal/channel` (mTLS-Kanal),
+`internal/trust` (Vertrauensliste), `internal/input` (Eingabe-Schnittstelle, Fake) mit `internal/input/wayland`
+(Wayland-Backend), `internal/wire` (Rahmenformat des Eingabestroms), `internal/visit` (Besuch: wer hat die Maus),
+`internal/node` (Dienst),
+`internal/desktop` (Adapter je Desktop), `internal/clip`, `internal/dictation`, `internal/edge`,
+`internal/discovery`, `internal/ctl` (Steuer-Socket), `internal/demo` (Vorführung = Ende-zu-Ende-Test),
+`internal/ui` (Terminal-Aussehen), `internal/gui` (Webserver und Seite der Oberfläche, im Binary), `internal/tray` (Symbol
+im Systemabschnitt über D-Bus). Regeln für Agenten: `AGENTS.md`.
+
+Mitwirken: `CONTRIBUTING.md` (Commit-Nachrichten nach Conventional Commits, `./pruefen.sh` muss grün sein).
+Sicherheitslücken bitte privat melden, siehe `SECURITY.md`. CI (`.github/workflows/ci.yml`) führt `./pruefen.sh` aus,
+`sicherheit.yml` prüft mit gitleaks, zizmor und OpenSSF Scorecard, `release.yml` erzeugt Releases mit release-please.
+
+Lizenz: GPL-3.0-only.
+
+## Stand
+
+Stand: 2026-12-08 · Status: aktiv, Umbau auf den eigenen Eingabekern weitgehend fertig, Oberfläche neu
+- **Umbau (seit 2026-12-08):** seamwalk fängt Maus und Tastatur selbst ab und spielt sie selbst ein, ohne lan-mouse
+  (Entscheidung `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, Plan `docs/plaene/2026-12-08-eigener-kern.md`).
+  Fertig: Wayland-Backend, Rahmenformat, Strom über den gesicherten Kanal, Besuchs-Steuerung mit Notbremse und
+  Wächterstreifen, lan-mouse entfernt. Offen: Schritt 4 (mehrere Monitore u. a.) und die Randfälle des Echtlaufs (siehe Grenzen).
+- Neubau mit dem 100x-Ablauf (frischer Code); der frühere Stand mit lan-mouse ist abgelöst.
+- Veröffentlichung vorbereitet (2026-12-08): CI, Sicherheitsprüfungen, Community-Dateien, Historie neu begonnen; das
+  Repo ist noch privat. Die frühere Historie (mit Sitzungsprotokollen) liegt privat in `lippistudio/seamwalk-historie`.
+- Fertig: Kopplung, eigener Kanal, Maus und Tastatur über die Kante (eigener Kern), Anordnung, Zwischenablage, Dateien,
+  Diktat mit Rückfall, Status und Waybar, Finden per mDNS/Tailscale, Paket und systemd-Unit, grafische Oberfläche
+  (`seamwalk gui`) und Symbol im Systemabschnitt (`seamwalk tray`; Entscheidung `docs/entscheidungen/2026-12-08-gui.md`).
+- Offen: Randfälle des Echtlaufs (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
+- Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
+  Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Runden danach (laufende Grind-Runde), 11 Eigenschaften im Ledger; Bericht
+  `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
+- Diktate enden nach zehn Minuten von selbst (Meldung); der nächste Druck transkribiert, was bis dahin aufgenommen ist.
+- Offen: `offen liste --projekt seamwalk-100x` (Punkte aus dem Neubau) und `offen liste --projekt seamwalk`

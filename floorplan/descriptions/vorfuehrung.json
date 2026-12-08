@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/demo/demo.go": {
+      "name": "Vorführung",
+      "description": "Zwei Rechner auf einem Gerät: koppeln, Zwischenablage, Bild, Datei, Diktat, Maus hinüber und zurück, Fremder."
+    }
+  }
+}

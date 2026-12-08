@@ -1,0 +1,44 @@
+[
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tif event != \"clicked\" {",
+  "replace": "\tif false {",
+  "why": "jedes Menü-Ereignis (auch Schweben) löst die Aktion aus"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\t\tif it.ID == id && !it.Disabled && !it.Separator {",
+  "replace": "\t\tif it.ID == id {",
+  "why": "ausgegraute Einträge und Trenner lassen sich anklicken"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tcase l.Remote:\n\t\tleft, right = dim, amber",
+  "replace": "\tcase l.Remote:\n\t\tleft, right = amber, dim",
+  "why": "das Symbol leuchtet den falschen Rechner"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tcase l.Down:\n\t\tleft, right = dim, dim",
+  "replace": "\tcase false:\n\t\tleft, right = dim, dim",
+  "why": "bei laufendem Dienst aus leuchtet noch ein Rechner"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tif l.Down { // roter Punkt unten rechts",
+  "replace": "\tif false { // roter Punkt unten rechts",
+  "why": "kein roter Punkt bei ausgefallenem Dienst"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\t\t\t\tif (name == watchKDE || name == watchFDO) && newOwner != \"\" {",
+  "replace": "\t\t\t\tif false {",
+  "why": "spät startende Leiste bekommt das Symbol nie"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tt.conn.Emit(sniPath, sniIface+\".NewIcon\")\n",
+  "replace": "",
+  "why": "die Leiste erfährt nichts vom neuen Symbol"
+ }
+]

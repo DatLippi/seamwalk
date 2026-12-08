@@ -1,0 +1,779 @@
+package node
+
+import (
+	"context"
+	"github.com/lippistudio/seamwalk/internal/visit"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/lippistudio/seamwalk/internal/channel"
+	"github.com/lippistudio/seamwalk/internal/config"
+	"github.com/lippistudio/seamwalk/internal/desktop"
+	"github.com/lippistudio/seamwalk/internal/dictation"
+	"github.com/lippistudio/seamwalk/internal/discovery"
+	"github.com/lippistudio/seamwalk/internal/identity"
+	"github.com/lippistudio/seamwalk/internal/input"
+	"github.com/lippistudio/seamwalk/internal/trust"
+)
+
+func TestSafeName(t *testing.T) {
+	cases := map[string]string{
+		"bericht.pdf":            "bericht.pdf",
+		"../../.bashrc":          ".bashrc",
+		"/etc/passwd":            "passwd",
+		"..":                     "",
+		".":                      "",
+		"":                       "",
+		"a\\..\\..\\b.txt":       "b.txt",
+		"zeile\nzwei.txt":        "zeilezwei.txt",
+		"  leer am rand.txt  ":   "leer am rand.txt",
+		"Urlaub 2026 (1).jpg":    "Urlaub 2026 (1).jpg",
+		strings.Repeat("x", 300): strings.Repeat("x", 200),
+	}
+	for in, want := range cases {
+		if got := SafeName(in); got != want {
+			t.Errorf("SafeName(%q) = %q, erwartet %q", in, got, want)
+		}
+	}
+}
+
+type testNode struct {
+	n    *Node
+	desk *desktop.Fake
+	in   *input.Fake
+	id   *identity.Identity
+	port int
+	cfg  config.Config
+	stop context.CancelFunc // beendet den Dienst
+}
+
+// edgeKind liefert, was der Randstreifen an side gerade tut.
+func (tn *testNode) edgeKind(side input.Side) input.EdgeKind {
+	tn.in.Lock()
+	defer tn.in.Unlock()
+	return tn.in.Edges[side]
+}
+
+func start(t *testing.T, name string, seat bool, backend dictation.Backend, mut func(*config.Config)) *testNode {
+	t.Helper()
+	dir := t.TempDir()
+	id, err := identity.LoadOrCreate(dir, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Default(name)
+	cfg.Port = ln.Addr().(*net.TCPAddr).Port
+	cfg.Seat = seat
+	cfg.Downloads = filepath.Join(dir, "dl")
+	if mut != nil {
+		mut(&cfg)
+	}
+	desk := desktop.NewFake(name)
+	in := input.NewFake()
+	tn := &testNode{desk: desk, in: in, id: id, port: cfg.Port, cfg: cfg}
+	n, err := New(Options{Cfg: cfg, ID: id, Store: trust.Memory(), Desk: desk.Desktop(), Input: in, Backend: backend, TempDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	tn.stop = cancel
+	tn.n = n
+	go n.Run(ctx, ln)
+	return tn
+}
+
+func link(a, b *testNode, sideOfBFromA trust.Side) {
+	a.n.store.Add(trust.Peer{Name: b.cfg.Name, Fingerprint: b.id.Fingerprint, Addr: "127.0.0.1", Port: b.port, Side: sideOfBFromA, Seat: b.cfg.Seat})
+	b.n.store.Add(trust.Peer{Name: a.cfg.Name, Fingerprint: a.id.Fingerprint, Addr: "127.0.0.1", Port: a.port, Side: sideOfBFromA.Opposite(), Seat: a.cfg.Seat})
+}
+
+// up lässt beide Knoten einmal pingen, damit sie sich als erreichbar kennen (erst dann öffnen sich Kanten).
+func up(a, b *testNode) {
+	a.n.PingAll(context.Background())
+	b.n.PingAll(context.Background())
+}
+
+func TestFileStaysInDownloadDir(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	p, _ := b.n.store.Get("rechner-a")
+	for _, name := range []string{"../../flucht.txt", "/tmp/absolut.txt", ".."} {
+		hdr, _, err := channel.NewClient(b.id, b.n.store).Call(context.Background(), p, "datei",
+			map[string]string{"name": name}, strings.NewReader("x"), 1, 1<<10)
+		if name == ".." {
+			if err == nil {
+				t.Fatal("'..' als Dateiname angenommen")
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		rel, err := filepath.Rel(a.cfg.DownloadDir(), hdr.Meta["pfad"])
+		if err != nil || strings.HasPrefix(rel, "..") || strings.Contains(rel, "/") {
+			t.Fatalf("%s landete in %s", name, hdr.Meta["pfad"])
+		}
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(a.cfg.DownloadDir()), "flucht.txt")); err == nil {
+		t.Fatal("Datei außerhalb des Zielordners")
+	}
+}
+
+func TestFileTruncatedIsRemoved(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	p, _ := b.n.store.Get("rechner-a")
+	// Länge 100 angekündigt, nur 10 Bytes geliefert: der Client bricht ab, der Server darf nichts liegen lassen.
+	channel.NewClient(b.id, b.n.store).Call(context.Background(), p, "datei",
+		map[string]string{"name": "halb.bin"}, io.LimitReader(strings.NewReader(strings.Repeat("x", 100)), 10), 100, 1<<10)
+	time.Sleep(100 * time.Millisecond)
+	if _, err := os.Stat(filepath.Join(a.cfg.DownloadDir(), "halb.bin")); err == nil {
+		t.Fatal("unvollständige Datei liegt im Zielordner")
+	}
+}
+
+func TestDictationFallsBackWhenServerDown(t *testing.T) {
+	b := start(t, "rechner-b", false, dictation.Fake{}, func(c *config.Config) { c.Dictation.Server = "rechner-a" })
+	// rechner-a ist gekoppelt, aber nicht erreichbar.
+	other, _ := identity.LoadOrCreate(t.TempDir(), "a")
+	b.n.store.Add(trust.Peer{Name: "rechner-a", Fingerprint: other.Fingerprint, Addr: "127.0.0.1", Port: 1, Side: trust.Right, Seat: true})
+	b.desk.Speech = "lokal verstanden"
+	ctx := context.Background()
+	if _, err := b.n.ToggleDictation(ctx); err != nil {
+		t.Fatal(err)
+	}
+	res, err := b.n.ToggleDictation(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Fallback || res.Text != "lokal verstanden" || res.Server != "rechner-b" {
+		t.Fatalf("%+v", res)
+	}
+	if typed := b.desk.TypedText(); len(typed) != 1 || typed[0] != "lokal verstanden" {
+		t.Fatalf("eingefügt: %q", typed)
+	}
+	if len(b.desk.Notes) == 0 {
+		t.Fatal("keine Benachrichtigung über den Rückfall")
+	}
+}
+
+// Ein vergessenes Diktat endet von selbst; der nächste Druck transkribiert, was bis dahin aufgenommen war.
+func TestLongDictationStopsItselfAndKeepsTheText(t *testing.T) {
+	b := start(t, "rechner-b", false, dictation.Fake{}, func(c *config.Config) { c.Dictation.Server = "" })
+	b.n.maxRecord = 30 * time.Millisecond
+	b.desk.Speech = "lang gesprochen"
+	ctx := context.Background()
+	if _, err := b.n.ToggleDictation(ctx); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for len(b.desk.Notices()) == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if len(b.desk.Notices()) == 0 {
+		t.Fatal("keine Meldung, dass die Aufnahme beendet wurde")
+	}
+	r, err := b.n.ToggleDictation(ctx)
+	if err != nil || r.Text != "lang gesprochen" {
+		t.Fatalf("%+v %v", r, err)
+	}
+}
+
+func TestDictationNoBackendAnywhere(t *testing.T) {
+	b := start(t, "rechner-b", false, nil, func(c *config.Config) { c.Dictation.Server = "" })
+	if _, err := b.n.ToggleDictation(context.Background()); err == nil || b.desk.Recorded != 0 {
+		t.Fatalf("ohne Backend darf keine Aufnahme starten: %v, aufgenommen %d", err, b.desk.Recorded)
+	}
+	if b.n.Status().Dictation != DictReady {
+		t.Fatal("Diktat hängt nach Fehler")
+	}
+}
+
+func TestDictationMicOnSeat(t *testing.T) {
+	a := start(t, "rechner-a", true, dictation.Fake{}, nil)
+	b := start(t, "rechner-b", false, nil, func(c *config.Config) {
+		c.Dictation.Server = "rechner-a"
+		c.Dictation.Mic = config.MicSeat
+	})
+	link(a, b, trust.Left)
+	a.desk.Speech = "am Platz gesprochen"
+	ctx := context.Background()
+	if r, err := b.n.ToggleDictation(ctx); err != nil || r.Mic != "rechner-a" {
+		t.Fatalf("%+v %v", r, err)
+	}
+	r, err := b.n.ToggleDictation(ctx)
+	if err != nil || r.Text != "am Platz gesprochen" {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if a.desk.Recorded != 1 || b.desk.Recorded != 0 {
+		t.Fatalf("aufgenommen auf A %d, B %d", a.desk.Recorded, b.desk.Recorded)
+	}
+	if typed := b.desk.TypedText(); len(typed) != 1 {
+		t.Fatalf("auf B eingefügt: %q", typed)
+	}
+}
+
+func TestOnlyPeerItselfClaimsActive(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	p, _ := b.n.store.Get("rechner-a")
+	_, _, err := channel.NewClient(b.id, b.n.store).Call(context.Background(), p, "aktiv", map[string]string{"name": "rechner-c"}, nil, 0, 1<<10)
+	if err == nil || a.n.Status().Active != "rechner-a" {
+		t.Fatal("B durfte einen anderen Rechner als aktiv melden")
+	}
+}
+
+func TestEdgeModeSetsStrips(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left) // B steht links von A; A steht rechts von B
+	up(a, b)
+	a.n.Reload()
+	b.n.Reload()
+	open := func(tn *testNode, side input.Side) bool { return tn.edgeKind(side) == input.EdgeGrab }
+	if !open(a, input.Left) || !open(b, input.Right) {
+		t.Fatal("nahtlos: Streifen fehlen")
+	}
+	a.n.EdgeCommand(config.EdgeHold)
+	b.n.EdgeCommand(config.EdgeHold)
+	if open(a, input.Left) {
+		t.Fatal("halten: Kante auf dem Platz-Rechner offen")
+	}
+	if !open(b, input.Right) {
+		t.Fatal("halten: Rückweg zum Platz-Rechner gesperrt")
+	}
+	a.n.EdgeCommand("druecken")
+	if !open(a, input.Left) {
+		t.Fatal("halten + gedrückt: Kante zu")
+	}
+	a.n.EdgeCommand("loslassen")
+	if open(a, input.Left) {
+		t.Fatal("losgelassen: Kante offen")
+	}
+	a.n.EdgeCommand(config.EdgeSeamless)
+	a.n.EdgeCommand("wechseln")
+	if open(a, input.Left) || a.n.Status().Edge != config.EdgeToggle {
+		t.Fatal("wechseln aus nahtlos sperrt nicht")
+	}
+	a.n.EdgeCommand("wechseln")
+	if !open(a, input.Left) {
+		t.Fatal("zweites wechseln öffnet nicht")
+	}
+}
+
+func TestClipboardBothWaysNoLoop(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Left)
+	link(a, c, trust.Right)
+	link(b, c, trust.Right)
+	deadline := time.Now().Add(2 * time.Second)
+	for (a.desk.Watching() == 0 || b.desk.Watching() == 0 || c.desk.Watching() == 0) && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	a.desk.Copy(desktop.Item{Mime: "text/plain", Data: []byte("eins")})
+	waitClip := func(tn *testNode, want string) {
+		t.Helper()
+		end := time.Now().Add(2 * time.Second)
+		for string(tn.desk.Clip().Data) != want && time.Now().Before(end) {
+			time.Sleep(5 * time.Millisecond)
+		}
+		if got := string(tn.desk.Clip().Data); got != want {
+			t.Fatalf("%s hat %q, erwartet %q", tn.cfg.Name, got, want)
+		}
+	}
+	waitClip(b, "eins")
+	waitClip(c, "eins")
+	c.desk.Copy(desktop.Item{Mime: "text/plain", Data: []byte("zwei")})
+	waitClip(a, "zwei")
+	waitClip(b, "zwei")
+	time.Sleep(300 * time.Millisecond)
+	sa, sb, sc := a.n.Status(), b.n.Status(), c.n.Status()
+	// Jede Kopie geht genau einmal an jeden der zwei anderen, nichts kommt zurück.
+	if sa.ClipSent != 2 || sb.ClipSent != 0 || sc.ClipSent != 2 {
+		t.Fatalf("gesendet A %d, B %d, C %d", sa.ClipSent, sb.ClipSent, sc.ClipSent)
+	}
+	if sa.ClipRecv != 1 || sb.ClipRecv != 2 || sc.ClipRecv != 1 {
+		t.Fatalf("empfangen A %d, B %d, C %d", sa.ClipRecv, sb.ClipRecv, sc.ClipRecv)
+	}
+}
+
+func TestSharedLock(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, func(c *config.Config) { c.SharedLock = false })
+	link(a, b, trust.Left)
+	link(a, c, trust.Right)
+	locked, failed := a.n.LockOthers(context.Background())
+	if len(locked) != 1 || locked[0] != "rechner-b" || len(failed) != 1 || failed[0] != "rechner-c" {
+		t.Fatalf("gesperrt %v, fehlgeschlagen %v", locked, failed)
+	}
+	if b.desk.LockCount() != 1 || c.desk.LockCount() != 0 || a.desk.LockCount() != 0 {
+		t.Fatalf("Sperren: A %d, B %d, C %d", a.desk.LockCount(), b.desk.LockCount(), c.desk.LockCount())
+	}
+}
+
+// Wird ein Rechner nach dem Koppeln zum Platz-Rechner, erfahren es die Nachbarn beim Ping.
+func TestSeatLearnedByPing(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Right)
+	b.n.store.Update("rechner-a", func(p *trust.Peer) { p.Seat = false })
+	b.n.PingAll(context.Background())
+	if p, _ := b.n.store.Get("rechner-a"); !p.Seat {
+		t.Fatal("Platz nicht gelernt")
+	}
+}
+
+// Haben beide Rechner neue Adressen bekommen, kann kein Ping sie nachtragen: nach drei verpassten Pings sucht der
+// Dienst den Nachbarn unter seinem Namen im Netz neu.
+func TestPeerFoundAgainByNameAfterMissedPings(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	time.Sleep(300 * time.Millisecond) // der erste Takt des Dienstes (Ping im Hintergrund) ist vorbei
+	a.n.store.Update("rechner-b", func(p *trust.Peer) { p.Addr = "127.0.0.9" })
+	a.n.mu.Lock()
+	a.n.misses = map[string]int{}
+	a.n.mu.Unlock()
+	var searched atomic.Int32
+	a.n.mu.Lock()
+	a.n.resolve = func(context.Context) ([]discovery.Found, error) {
+		searched.Add(1)
+		return []discovery.Found{{Name: "rechner-c", Addr: "10.9.9.9"}, {Name: "rechner-b", Addr: "127.0.0.1"}}, nil
+	}
+	a.n.mu.Unlock()
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		a.n.PingAll(ctx)
+	}
+	if searched.Load() != 0 {
+		t.Fatalf("zu früh gesucht: %d", searched.Load())
+	}
+	a.n.PingAll(ctx)
+	if p, _ := a.n.store.Get("rechner-b"); searched.Load() != 1 || p.Addr != "127.0.0.1" {
+		t.Fatalf("gesucht %d×, b steht bei %s", searched.Load(), p.Addr)
+	}
+	if res := a.n.PingAll(ctx); len(res) != 1 {
+		t.Fatalf("b antwortet unter der neuen Adresse nicht: %v", res)
+	}
+	if a.n.looksOff("rechner-b") || a.n.misses["rechner-b"] != 0 {
+		t.Fatal("Zähler nicht zurückgesetzt")
+	}
+}
+
+// Neue Adresse (DHCP) oder neuer Port: Der Ping eines gekoppelten Nachbarn trägt beides nach.
+func TestEndpointLearnedByPing(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	a.n.store.Update("rechner-b", func(p *trust.Peer) { p.Addr, p.Port = "127.0.0.2", 1 })
+	b.n.PingAll(context.Background())
+	p, _ := a.n.store.Get("rechner-b")
+	if p.Addr != "127.0.0.1" || p.Port != b.port {
+		t.Fatalf("a kennt b unter %s:%d, will 127.0.0.1:%d", p.Addr, p.Port, b.port)
+	}
+	// Danach erreicht a den Nachbarn wieder.
+	if got := a.n.PingAll(context.Background()); got["rechner-b"] == 0 {
+		t.Fatal("a erreicht b nach dem Nachtrag nicht")
+	}
+}
+
+// Eine Datei namens "..txt" liegt im Zielordner; nur ".." und "../x" führen hinaus.
+func TestEscapesDir(t *testing.T) {
+	for rel, want := range map[string]bool{"..": true, "../x": true, "../../x": true, "..txt": false, "a/..txt": false, "x": false, ".": false} {
+		if got := escapesDir(rel); got != want {
+			t.Errorf("escapesDir(%q) = %v", rel, got)
+		}
+	}
+}
+
+// Sieht der Nachbar die Anordnung anders (er war beim Umstellen aus), sagt SideMismatch es – sonst schweigt es.
+func TestSideMismatch(t *testing.T) {
+	p := trust.Peer{Name: "rechner-b", Side: trust.Left}
+	if msg := SideMismatch("rechner-a", p, "rechts"); msg != "" {
+		t.Fatalf("stimmt, aber gemeldet: %s", msg)
+	}
+	if msg := SideMismatch("rechner-a", p, ""); msg != "" {
+		t.Fatalf("unbekannt, aber gemeldet: %s", msg)
+	}
+	msg := SideMismatch("rechner-a", p, "links")
+	if !strings.Contains(msg, "anders") || !strings.Contains(msg, "seamwalk anordnen rechner-b rechts") {
+		t.Fatalf("Hinweis fehlt oder falsch: %q", msg)
+	}
+}
+
+// Nach dem Umstellen, während der Nachbar aus war, fällt es beim nächsten Ping auf.
+func TestSideDriftNoticedByPing(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left) // a: b links; b: a rechts
+	b.n.store.Update("rechner-a", func(p *trust.Peer) { p.Side = trust.Top })
+	a.n.PingAll(context.Background())
+	if a.n.drift["rechner-b"] == "" {
+		t.Fatal("Abweichung nicht bemerkt")
+	}
+	b.n.store.Update("rechner-a", func(p *trust.Peer) { p.Side = trust.Right })
+	a.n.PingAll(context.Background())
+	if a.n.drift["rechner-b"] != "" {
+		t.Fatalf("Abweichung bleibt stehen: %s", a.n.drift["rechner-b"])
+	}
+}
+
+// Bei abweichender Anordnung gilt die neuere Einstellung: Der Rechner mit der älteren übernimmt sie beim Ping.
+func TestNewerSideWinsAfterDrift(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left) // a: b links; b: a rechts
+	now := time.Now().UnixMilli()
+	// b hat später umgestellt (a oben von b), während a aus war.
+	b.n.store.Update("rechner-a", func(p *trust.Peer) { p.Side, p.SideSet = trust.Top, now })
+	a.n.PingAll(context.Background())
+	if p, _ := a.n.store.Get("rechner-b"); p.Side != trust.Bottom || p.SideSet != now {
+		t.Fatalf("a hat die neuere Anordnung nicht übernommen: %+v", p)
+	}
+	if a.n.drift["rechner-b"] != "" {
+		t.Fatal("Abweichung bleibt gemeldet")
+	}
+	// Umgekehrt: a stellt später um, b zieht beim eigenen Ping nach, a schweigt.
+	a.n.store.Update("rechner-b", func(p *trust.Peer) { p.Side, p.SideSet = trust.Right, now+1000 })
+	a.n.PingAll(context.Background())
+	if a.n.drift["rechner-b"] != "" {
+		t.Fatalf("a meldet etwas, obwohl a die neuere Einstellung hat: %s", a.n.drift["rechner-b"])
+	}
+	b.n.PingAll(context.Background())
+	if p, _ := b.n.store.Get("rechner-a"); p.Side != trust.Left {
+		t.Fatalf("b hat nicht nachgezogen: %+v", p)
+	}
+}
+
+// Ist die Maus hier und gibt es mehrere Nachbarn, geht `senden` ohne --an zum zuletzt besuchten.
+func TestTargetIsLastVisitedNeighbour(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Left)
+	link(a, c, trust.Right)
+	if _, err := a.n.Target(""); err == nil {
+		t.Fatal("noch niemand besucht: es muss nach --an fragen")
+	}
+	a.n.setActive("rechner-c")
+	a.n.setActive("rechner-a") // Maus zurück hier
+	p, err := a.n.Target("")
+	if err != nil || p.Name != "rechner-c" {
+		t.Fatalf("Ziel %q, %v", p.Name, err)
+	}
+	if p, err := a.n.Target("rechner-b"); err != nil || p.Name != "rechner-b" {
+		t.Fatal("--an gewinnt")
+	}
+}
+
+// Eine zweite Kopie von "..txt" bleibt "..txt (2)", nicht ". (2).txt".
+func TestFreePathKeepsDotName(t *testing.T) {
+	dir := t.TempDir()
+	_, f1, err := freePath(dir, "..txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f1.Close()
+	p2, f2, err := freePath(dir, "..txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f2.Close()
+	if filepath.Base(p2) != "..txt (2)" {
+		t.Fatalf("zweite Kopie heißt %q", filepath.Base(p2))
+	}
+}
+
+// Entkoppelt ein Nachbar uns, vergessen wir ihn auch, statt halb gekoppelt zu bleiben.
+func TestFarewellMakesBothSidesForget(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Right)
+	up(a, b)
+	a.n.Reload()
+	if a.edgeKind(input.Right) != input.EdgeGrab {
+		t.Fatal("Voraussetzung: A hat einen Streifen zu b")
+	}
+	// b vergisst a und sagt es.
+	p, _ := b.n.store.Get("rechner-a")
+	if _, _, err := channel.NewClient(b.id, b.n.store).Call(context.Background(), p, "abmelden", nil, nil, 0, 1<<10); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := a.n.store.Get("rechner-b"); ok {
+		t.Fatal("a kennt b noch")
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if a.edgeKind(input.Right) == input.EdgeOff {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("A hat noch einen Streifen zu b")
+}
+
+// Was vor dem Start schon in der Zwischenablage liegt, geht nicht hinaus – auch wenn der Desktop es beim Start meldet.
+func TestClipboardBeforeStartIsNotSent(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Right)
+	it := desktop.Item{Mime: "text/plain;charset=utf-8", Data: []byte("vorher kopiert")}
+	a.n.clip.Baseline(it)
+	a.desk.Copy(it) // der Desktop meldet den alten Inhalt beim Start noch einmal
+	time.Sleep(300 * time.Millisecond)
+	if got := string(b.desk.Clip().Data); got != "" {
+		t.Fatalf("b hat %q bekommen", got)
+	}
+	a.desk.Copy(desktop.Item{Mime: "text/plain;charset=utf-8", Data: []byte("neu")})
+	deadline := time.Now().Add(2 * time.Second)
+	for string(b.desk.Clip().Data) != "neu" && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if string(b.desk.Clip().Data) != "neu" {
+		t.Fatal("eine neue Kopie kommt nicht an")
+	}
+}
+
+// Wer aktiv ist, erfahren auch Rechner, die nicht mit dem neuen aktiven gekoppelt sind (b in b–a–c).
+func TestActiveKnownAcrossChain(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Left)
+	link(a, c, trust.Right)
+	b.n.PingAll(context.Background())
+	if got := b.n.Status().Active; got != "rechner-a" {
+		t.Fatalf("b hält %q für aktiv, nicht den Platz-Rechner", got)
+	}
+	a.n.setActive("rechner-c")
+	b.n.PingAll(context.Background())
+	if got := b.n.Status().Active; got != "rechner-c" {
+		t.Fatalf("b hält %q für aktiv, erwartet rechner-c", got)
+	}
+	// Die Maus geht an b (a sendet dorthin): sein eigener Wechsel gewinnt gegen den älteren Stand von a.
+	a.n.mu.Lock()
+	a.n.visPrev = visit.State{SendingTo: "rechner-b"}
+	a.n.mu.Unlock()
+	b.n.setActive("rechner-b")
+	a.n.PingAll(context.Background())
+	if got := a.n.Status().Active; got != "rechner-b" {
+		t.Fatalf("a hält %q für aktiv, erwartet rechner-b", got)
+	}
+}
+
+// Ein als aktiv gemeldeter Rechner, der ausfällt oder entkoppelt wird, hat die Maus nicht mehr (Runde 8, F3).
+func TestActiveFallsBackWhenPeerIsLost(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Right)
+	a.n.setActive("rechner-b")
+	a.n.resetActiveIfLost()
+	if got := a.n.Status().Active; got != "rechner-b" {
+		t.Fatalf("erreichbarer Rechner verliert die Maus: %q", got)
+	}
+	a.n.mu.Lock()
+	a.n.misses["rechner-b"] = 2
+	a.n.mu.Unlock()
+	a.n.resetActiveIfLost()
+	if got := a.n.Status().Active; got != "rechner-a" {
+		t.Fatalf("ausgefallener Rechner hat die Maus noch: %q", got)
+	}
+	a.n.setActive("rechner-b")
+	a.n.mu.Lock()
+	a.n.misses["rechner-b"] = 0
+	a.n.mu.Unlock()
+	a.n.store.Remove("rechner-b")
+	a.n.dropActive("rechner-b")
+	if got := a.n.Status().Active; got != "rechner-a" {
+		t.Fatalf("entkoppelter Rechner hat die Maus noch: %q", got)
+	}
+}
+
+// Ohne --an geht eine Datei nicht an einen Rechner, der aus ist (Runde 9, F3).
+func TestTargetSkipsOfflineLastVisited(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Left)
+	link(a, c, trust.Right)
+	a.n.setActive("rechner-c")
+	a.n.setActive("rechner-a")
+	a.n.mu.Lock()
+	a.n.misses["rechner-c"] = 2
+	a.n.mu.Unlock()
+	p, err := a.n.Target("")
+	if err != nil || p.Name != "rechner-b" {
+		t.Fatalf("Ziel %q, Fehler %v; erwartet rechner-b", p.Name, err)
+	}
+	a.n.mu.Lock()
+	a.n.misses["rechner-b"] = 2
+	a.n.mu.Unlock()
+	if _, err := a.n.Target(""); err == nil || !strings.Contains(err.Error(), "kein Nachbar erreichbar") {
+		t.Fatalf("Fehler %v; erwartet „kein Nachbar erreichbar“", err)
+	}
+}
+
+// Sind alle Nachbarn aus, sagt senden das, statt die Maus „hier“ zu vermuten (Runde 10, F4).
+func TestTargetSaysWhenNoNeighbourIsUp(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Left)
+	link(a, c, trust.Right)
+	a.n.mu.Lock()
+	a.n.misses["rechner-b"], a.n.misses["rechner-c"] = 2, 2
+	a.n.mu.Unlock()
+	if _, err := a.n.Target(""); err == nil || !strings.Contains(err.Error(), "kein Nachbar erreichbar") {
+		t.Fatalf("Fehler %v", err)
+	}
+}
+
+// Eine Moduseinstellung (nicht Taste) sagt nichts darüber, wo die Maus ist: Sie holt „aktiv“ nicht hierher
+// (Runde 11, F2).
+func TestEdgeModeSettingDoesNotClaimMouse(t *testing.T) {
+	p := start(t, "rechner-p", true, nil, nil)
+	q := start(t, "rechner-q", false, nil, nil)
+	link(p, q, trust.Right)
+	p.n.setActive("rechner-p")
+	q.n.PingAll(context.Background()) // q weiß jetzt, dass die Maus auf p ist
+	if got := q.n.Status().Active; got != "rechner-p" {
+		t.Fatalf("Voraussetzung: q kennt p als aktiv, hat %q", got)
+	}
+	if err := q.n.EdgeCommand(config.EdgeToggle); err != nil {
+		t.Fatal(err)
+	}
+	q.n.PingAll(context.Background())
+	p.n.PingAll(context.Background())
+	if got := p.n.Status().Active; got != "rechner-p" {
+		t.Fatalf("p: aktiv %q", got)
+	}
+	if got := q.n.Status().Active; got != "rechner-p" {
+		t.Fatalf("q: aktiv %q", got)
+	}
+}
+
+// Gleicher Zähler, verschiedene Rechner: Beide Seiten einigen sich auf denselben (Runde 11, F3).
+func TestEqualCounterTiesAreSettled(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, c, trust.Right)
+	a.n.mu.Lock()
+	a.n.active, a.n.activeSeq = "rechner-a", 7
+	a.n.mu.Unlock()
+	c.n.mu.Lock()
+	c.n.active, c.n.activeSeq = "rechner-c", 7
+	c.n.mu.Unlock()
+	a.n.PingAll(context.Background())
+	c.n.PingAll(context.Background())
+	a.n.PingAll(context.Background())
+	if ga, gc := a.n.Status().Active, c.n.Status().Active; ga != gc {
+		t.Fatalf("uneinig: a=%q c=%q", ga, gc)
+	}
+}
+
+// Geht der Zeiger hinüber, ist der Nachbar aktiv, und ein gehaltener Freigabe-Knopf gilt nicht mehr: Er wird drüben
+// losgelassen, nicht hier.
+func TestCrossingMovesActiveAndEndsHeldEdge(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	up(a, b)
+	a.n.Reload()
+	b.n.Reload()
+	if err := a.n.EdgeCommand(config.EdgeHold); err != nil {
+		t.Fatal(err)
+	}
+	a.n.EdgeCommand("druecken")
+	deadline := time.Now().Add(2 * time.Second)
+	for a.edgeKind(input.Left) != input.EdgeGrab && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	a.in.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.4})
+	waitUntil(t, "B hat die Maus", func() bool { return b.n.Status().Active == "rechner-b" && a.n.Status().Active == "rechner-b" })
+	if a.n.edge.Open() {
+		t.Fatal("Kante bleibt offen, obwohl die Taste mit der Maus hinübergegangen ist")
+	}
+	waitUntil(t, "B setzt den Zeiger", func() bool { _, w, _ := b.in.Snapshot(); return len(w) > 0 })
+	_, w, _ := b.in.Snapshot()
+	if len(w) != 1 || w[0].Side != input.Right || w[0].Frac != 0.4 {
+		t.Fatalf("B setzte den Zeiger an %+v", w)
+	}
+	// Zurück: B meldet den Rand.
+	b.in.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.7})
+	waitUntil(t, "A hat die Maus zurück", func() bool { return a.n.Status().Active == "rechner-a" && b.n.Status().Active == "rechner-a" })
+	waitUntil(t, "A gibt den Zeiger frei", func() bool { _, _, u := a.in.Snapshot(); return len(u) > 0 })
+	_, _, u := a.in.Snapshot()
+	if len(u) != 1 || u[0].Side != input.Left || u[0].Frac != 0.7 {
+		t.Fatalf("A gab den Zeiger frei an %+v", u)
+	}
+}
+
+func waitUntil(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if ok() {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("Zeitüberschreitung: %s", what)
+}
+
+// Ein gekoppelter Nachbar, der nicht antwortet, bekommt keine offene Kante: Sonst fängt jede Berührung die Maus ein.
+func TestOfflineNeighbourGetsNoStrip(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	up(a, b)
+	a.n.Reload()
+	if a.edgeKind(input.Left) != input.EdgeGrab {
+		t.Fatal("Voraussetzung: Streifen zum erreichbaren Nachbarn")
+	}
+	b.stop() // b antwortet nicht mehr
+	time.Sleep(200 * time.Millisecond)
+	a.n.PingAll(context.Background())
+	waitUntil(t, "Streifen zu b geschlossen", func() bool { return a.edgeKind(input.Left) == input.EdgeOff })
+}
+
+// Nach Entkoppeln und erneutem Koppeln kann ein Nachbar mit hohem Zähler behaupten, er habe die Maus. Der Platz-Rechner
+// ohne Besuch weiß es besser, hält sie und zieht den Zähler darüber, damit der Nachbar es lernt.
+func TestSeatKeepsMouseAgainstStaleClaim(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	up(a, b)
+	a.n.learnActive("rechner-b", "9")
+	if st := a.n.Status(); st.Active != "rechner-a" {
+		t.Fatalf("Platz-Rechner glaubt dem veralteten Anspruch: aktiv = %q", st.Active)
+	}
+	a.n.mu.Lock()
+	seq := a.n.activeSeq
+	a.n.mu.Unlock()
+	if seq <= 9 {
+		t.Fatalf("Zähler %d zieht nicht über den fremden Wert", seq)
+	}
+	b.n.learnActive("rechner-b", "9") // B hielt sich selbst für aktiv
+	b.n.learnActive("rechner-a", strconv.FormatUint(seq, 10))
+	if st := b.n.Status(); st.Active != "rechner-a" {
+		t.Fatalf("B lernt die Maus nicht zurück: aktiv = %q", st.Active)
+	}
+}

@@ -1,0 +1,12 @@
+{
+  "files": {
+    "internal/pairing/protocol.go": {
+      "name": "Kopplungsprotokoll",
+      "description": "CPace über TCP: Code prüfen, Hello tauschen, beide Seiten bestätigen; Probe ohne Versuch."
+    },
+    "internal/pairing/session.go": {
+      "name": "Kopplungs-Sitzung",
+      "description": "Code, Ablauf nach 120 s, einmal benutzbar, Sperre nach drei Fehlversuchen."
+    }
+  }
+}

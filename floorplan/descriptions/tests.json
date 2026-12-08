@@ -1,0 +1,112 @@
+{
+  "files": {
+    "cmd/seamwalk/main_test.go": {
+      "name": "Tests der Befehle",
+      "description": "Prüft Hilfe, Fehlermeldungen und Firewall-Vorschläge."
+    },
+    "internal/channel/channel_test.go": {
+      "name": "Tests des Kanals",
+      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte und der Strom für die Maus in beide Richtungen."
+    },
+    "internal/clip/clip_test.go": {
+      "name": "Tests Zwischenablage",
+      "description": "Echo, Grenzen und erneutes Kopieren."
+    },
+    "internal/clip/props_test.go": {
+      "name": "Eigenschaft Zwischenablage",
+      "description": "Prüft über drei Rechner erschöpfend, dass nichts im Kreis läuft und alle denselben Inhalt haben."
+    },
+    "internal/demo/demo_test.go": {
+      "name": "Test der Vorführung",
+      "description": "Lässt die Vorführung als Ende-zu-Ende-Test laufen."
+    },
+    "internal/dictation/dictation_test.go": {
+      "name": "Tests Diktat",
+      "description": "Backend-Auswahl und Fehlermeldungen."
+    },
+    "internal/discovery/discovery_test.go": {
+      "name": "Tests Finden",
+      "description": "Liest Ausgaben von avahi-browse und Wahl der besten Adresse."
+    },
+    "internal/edge/edge_test.go": {
+      "name": "Tests Kante",
+      "description": "Modi (nahtlos, halten, umschalten), Tasten und der Weg zum Platz-Rechner."
+    },
+    "internal/edge/props_test.go": {
+      "name": "Eigenschaft Kante",
+      "description": "Prüft alle Folgen von Tastendrücken und Modi erschöpfend."
+    },
+    "internal/node/node_test.go": {
+      "name": "Tests Dienst",
+      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle."
+    },
+    "internal/node/props_test.go": {
+      "name": "Eigenschaft Gesamtsystem",
+      "description": "Mehrere Dienste mit zufälligen Abläufen."
+    },
+    "internal/pairing/pairing_test.go": {
+      "name": "Tests Kopplung",
+      "description": "Richtiger, falscher, abgelaufener Code, Ablehnung durch eine Seite."
+    },
+    "internal/pairing/props_test.go": {
+      "name": "Eigenschaft Kopplung",
+      "description": "Prüft alle Folgen von Versuchen und Zeit erschöpfend."
+    },
+    "internal/trust/store_test.go": {
+      "name": "Tests Vertrauensliste",
+      "description": "Doppelte Namen und Umbenennen."
+    },
+    "internal/ui/ui_test.go": {
+      "name": "Tests Anzeige",
+      "description": "Prüft die Karte."
+    },
+    "pruefen.sh": {
+      "name": "Selbsttest",
+      "description": "Format, vet, Tests, Build, Vorführung, zwei Dienste, PKGBUILD."
+    },
+    "tests/erster-eindruck.sh": {
+      "name": "Erster Eindruck",
+      "description": "Prüft, was ein neuer Nutzer in der ersten Minute sieht."
+    },
+    "tests/zwei-dienste.sh": {
+      "name": "Zwei echte Dienste",
+      "description": "Koppelt zwei Dienste über die Befehlszeile, spielt alle Befehle durch und prüft die Oberfläche (Schlüssel, Anordnen, Hochladen, Prüfung)."
+    },
+    "cmd/seamwalk/koppeln_test.go": {
+      "name": "Tests Koppeln-Prüfung",
+      "description": "Die wartende Seite lehnt einen Nachbarn auf einer schon belegten Seite ab und nennt das passende --seite."
+    },
+    "internal/input/input_test.go": {
+      "name": "Tests der Eingabe-Schnittstelle",
+      "description": "Prüft die Gegenkante und die Test-Attrappe für den Desktop."
+    },
+    "internal/input/wayland/live_test.go": {
+      "name": "Echtlauf am Desktop",
+      "description": "Bewegt den echten Zeiger: fängt an der rechten Kante ab und prüft Bewegung und Tasten. Läuft nur mit SEAMWALK_LIVE=1."
+    },
+    "internal/visit/visit_test.go": {
+      "name": "Tests Besuch",
+      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, Besucher an der falschen Kante und eine eingefrorene Leitung mit voller Warteschlange, Kette über drei Rechner (Notbremse am Anfang löst alle)."
+    },
+    "internal/wire/wire_test.go": {
+      "name": "Tests Rahmenformat",
+      "description": "Jede Art Rahmen hin und zurück; zu lange, abgeschnittene, unbekannte und ungültige Rahmen und Werte außerhalb des Mausbereichs werden abgewiesen; Anteile werden geklemmt."
+    },
+    "internal/input/wayland/outputs_test.go": {
+      "name": "Tests Monitore",
+      "description": "Prüft, dass der äußerste Monitor gewählt wird, dass mit einem Monitor alles wie früher bleibt und dass der Eintritt bei beliebigen Anordnungen im richtigen Monitor liegt."
+    },
+    "cmd/seamwalk/gui_test.go": {
+      "name": "Tests zu Oberfläche und Symbol",
+      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers und dass einrichten Starter-Eintrag und Symbol dorthin legt, wo App-Starter suchen."
+    },
+    "internal/gui/gui_test.go": {
+      "name": "Tests zum Zugangsschutz",
+      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dazu Hochladen, Einstellungen und den Datenstrom."
+    },
+    "internal/tray/tray_test.go": {
+      "name": "Tests zum Symbol",
+      "description": "Prüft gegen einen eigenen D-Bus: Anmeldung auch bei später startender Leiste, Menü, Klicks und Symbolwechsel."
+    }
+  }
+}

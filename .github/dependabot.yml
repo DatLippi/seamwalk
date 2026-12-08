@@ -1,0 +1,23 @@
+# Updates für Abhängigkeiten und für die GitHub Actions selbst (inklusive der gepinnten Hashes).
+# Kleine Updates gebündelt, damit keine PR-Flut entsteht.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7 # neue Versionen erst nach einer Woche: frisch gekaperte Releases fallen meist vorher auf
+
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      klein:
+        update-types: [minor, patch]
+    cooldown:
+      default-days: 7

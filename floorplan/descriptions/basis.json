@@ -1,0 +1,12 @@
+{
+  "files": {
+    "internal/config/config.go": {
+      "name": "Einstellungen",
+      "description": "Liest und schreibt config.json mit Standardwerten: Name, Ports, Netz, Kante, Diktat, Downloads."
+    },
+    "internal/ui/ui.go": {
+      "name": "Terminal-Anzeige",
+      "description": "Karte der Rechner, große Code-Ziffern, Farben und Häkchen."
+    }
+  }
+}

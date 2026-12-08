@@ -1,0 +1,46 @@
+# Release: release-please liest die Commit-Nachrichten (feat:, fix:, feat!:) seit dem letzten Release,
+# hält einen Release-PR mit Versionsnummer und CHANGELOG aktuell und legt beim Merge Tag und GitHub-Release an.
+# Typ des Projekts in release-type eintragen: node, python, simple (nur Version + CHANGELOG), go …
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          release-type: go
+
+  # Paket veröffentlichen per Trusted Publishing (OIDC): kein Token im Repo.
+  # Vorher bei npm bzw. PyPI dieses Repo und diese Workflow-Datei als vertrauenswürdig eintragen.
+  # veroeffentlichen:
+  #   needs: release-please
+  #   if: needs.release-please.outputs.release_created == 'true'
+  #   runs-on: ubuntu-latest
+  #   environment: release
+  #   permissions:
+  #     id-token: write
+  #     attestations: write
+  #     contents: read
+  #   steps:
+  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  #       with:
+  #         persist-credentials: false
+  #     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+  #       with:
+  #         node-version: 26
+  #         registry-url: https://registry.npmjs.org
+  #     - run: npm ci && npm publish --provenance --access public

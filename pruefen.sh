@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Selbsttest: Format, vet, Tests (mit Race-Detector), Build, Vorführung, zwei echte Dienste, Paketbeschreibung.
+# Fasst weder Maus, Tastatur, Mikrofon oder Zwischenablage an.
+set -euo pipefail
+cd "$(dirname "$0")"
+step() { printf '\n== %s\n' "$*"; }
+step "gofmt";        test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
+step "go vet";       go vet ./...
+step "go test -race"; go test -race -count=1 ./...
+step "Build";        go build -o seamwalk ./cmd/seamwalk
+step "Vorführung";   NO_COLOR=1 ./seamwalk vorfuehren
+step "Zwei Dienste"; ./tests/zwei-dienste.sh
+if command -v makepkg >/dev/null; then
+  step "PKGBUILD";   makepkg --printsrcinfo >/dev/null && echo ok
+fi
+printf '\nalles grün\n'

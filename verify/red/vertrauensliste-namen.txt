@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(NameTakenKeepsFirst|PeerNameChecked)$' ./internal/trust/
+# defect: internal/trust/store.go:172 edit: vergebener Name verdrängt den ersten
+# exit: 1
+# digest: 6d8f24a6eaeadbca
+FAIL  vertrauensliste-namen. a planted defect made the check fail at internal/trust/store.go:172: edit: vergebener Name verdrängt den ersten (exit 1)
+--- FAIL: TestNameTakenKeepsFirst (0.00s)
+    store_test.go:18: zweiter laptop: <nil>
+FAIL
+FAIL	github.com/lippistudio/seamwalk/internal/trust	0.003s
+FAIL

@@ -1,0 +1,26 @@
+[
+ {
+  "file": "internal/clip/clip.go",
+  "find": "\ts.applied[h] = s.now()\n\t// Was gerade von außen kam, gilt auch als „zuletzt geschickt“: kopiert man es hier erneut, geht nichts raus.\n\ts.lastSent = h",
+  "replace": "",
+  "why": "Empfang wird nicht gemerkt: Echo zwischen zwei Knoten"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tsealedB, err := readFrame(conn)\n\tif err != nil {\n\t\t// Wer nach dem Austausch abbricht, hat einen Versuch verbraucht.\n\t\ts.Finish(false)\n\t\treturn nil, fmt.Errorf(\"Kopplung abgebrochen: %w\", err)\n\t}\n\ttoServer, toClient := deriveKeys(key)",
+  "replace": "\tsealedB, err := readFrame(conn)\n\tif err != nil {\n\t\t// Wer nach dem Austausch abbricht, hat einen Versuch verbraucht.\n\t\ts.Finish(false)\n\t\treturn nil, fmt.Errorf(\"Kopplung abgebrochen: %w\", err)\n\t}\n\ttoClient, toServer := deriveKeys(key)",
+  "why": "Schlüssel vertauscht: Kopplung scheitert"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "\twritten, err := io.Copy(f, r.Body)",
+  "replace": "\twritten, err := io.CopyN(f, r.Body, r.Length-1)\n\twritten++",
+  "why": "Datei um ein Byte gekürzt, Länge geschönt"
+ },
+ {
+  "file": "internal/lanmouse/lanmouse.go",
+  "find": "\t\tif err := b.Authorize(p.Name, p.Fingerprint); err != nil {",
+  "replace": "\t\tif err := error(nil); err != nil {",
+  "why": "lan-mouse-Fingerabdruck nicht freigegeben"
+ }
+]

@@ -1,0 +1,365 @@
+{
+  "$schema": "floorplan/architecture@1",
+  "project": {
+    "name": "seamwalk",
+    "summary": "Ein Programm, das Maus, Tastatur, Zwischenablage, Dateien und Diktat zwischen mehreren Linux-Rechnern teilt. Rechner koppeln sich einmal mit einem 6-stelligen Code; danach reden sie nur noch verschlüsselt miteinander, und die Maus geht über die Bildschirmkante, ohne Zusatzprogramm.",
+    "entrypoints": [
+      "cmd/seamwalk/main.go"
+    ]
+  },
+  "audience": "everyone",
+  "nodes": [
+    {
+      "id": "cli",
+      "label": "Befehle",
+      "kind": "ui",
+      "summary": "Alles, was man im Terminal tippt: koppeln, status, senden, kante, diktat, pruefen, vorfuehren und der Dienst selbst.",
+      "paths": [
+        "cmd/seamwalk"
+      ],
+      "exclude": [
+        "**/*_test.go"
+      ]
+    },
+    {
+      "id": "oberflaeche",
+      "label": "Oberfläche",
+      "kind": "ui",
+      "summary": "Das Fenster und das Symbol in der Leiste: Karte der Rechner mit Anordnen per Ziehen, Koppeln mit Code, Dateien senden, Einstellungen und Prüfung. Eine kleine Web-Seite im Programm selbst, nur auf diesem Rechner erreichbar und durch einen Schlüssel geschützt.",
+      "paths": [
+        "internal/gui",
+        "internal/tray"
+      ],
+      "exclude": [
+        "**/*_test.go"
+      ],
+      "children": [
+        {
+          "id": "oberflaeche.server",
+          "label": "Server und Zugangsschutz",
+          "kind": "service",
+          "summary": "Liefert die Seite aus und beantwortet ihre Anfragen; prüft bei jeder Anfrage Schlüssel, Adresse und bei Änderungen die Herkunft.",
+          "paths": [
+            "internal/gui/gui.go"
+          ]
+        },
+        {
+          "id": "oberflaeche.seite",
+          "label": "Die Seite",
+          "kind": "ui",
+          "summary": "Das Aussehen und die Bedienung: Übersicht mit Karte, Koppeln, Dateien, Einstellungen, Prüfung. Hell und dunkel, auch in schmalen Fenstern.",
+          "paths": [
+            "internal/gui/web"
+          ]
+        },
+        {
+          "id": "oberflaeche.symbol",
+          "label": "Symbol in der Leiste",
+          "kind": "feature",
+          "summary": "Zeigt in der Leiste, wo die Maus ist, mit Menü für Diktat, Sperren und Dienst starten; ein Klick öffnet das Fenster.",
+          "paths": [
+            "internal/tray"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dienst",
+      "label": "Dienst",
+      "kind": "service",
+      "summary": "Läuft im Hintergrund auf jedem Rechner: hält die Nachbarn erreichbar, gleicht die Zwischenablage ab, nimmt Dateien und Diktate an und steuert, wer die Maus hat.",
+      "paths": [
+        "internal/node",
+        "internal/ctl"
+      ],
+      "exclude": [
+        "**/*_test.go"
+      ]
+    },
+    {
+      "id": "sicherheit",
+      "label": "Koppeln und Vertrauen",
+      "kind": "library",
+      "summary": "Der Code zum Koppeln, die Liste der vertrauten Rechner, das eigene Zertifikat und der verschlüsselte Kanal zwischen den Rechnern.",
+      "paths": [
+        "internal/pairing",
+        "internal/trust",
+        "internal/identity",
+        "internal/channel"
+      ],
+      "exclude": [
+        "**/*_test.go"
+      ]
+    },
+    {
+      "id": "sicherheit.koppeln",
+      "parent": "sicherheit",
+      "label": "Kopplung per Code",
+      "kind": "feature",
+      "summary": "Zeigt einen 6-stelligen Code, prüft ihn ohne ihn zu verraten und tauscht die Fingerabdrücke aus; gespeichert wird nur, wenn beide Seiten zustimmen.",
+      "paths": [
+        "internal/pairing"
+      ]
+    },
+    {
+      "id": "sicherheit.vertrauen",
+      "parent": "sicherheit",
+      "label": "Vertraute Rechner",
+      "kind": "data",
+      "summary": "Die Liste der gekoppelten Rechner mit Name, Fingerabdruck, Adresse und Seite, und das eigene Zertifikat.",
+      "paths": [
+        "internal/trust",
+        "internal/identity"
+      ]
+    },
+    {
+      "id": "sicherheit.kanal",
+      "parent": "sicherheit",
+      "label": "Verschlüsselter Kanal",
+      "kind": "feature",
+      "summary": "Verbindet nur gekoppelte Rechner: beide prüfen den Fingerabdruck des anderen, Fremde kommen nicht durch.",
+      "paths": [
+        "internal/channel"
+      ]
+    },
+    {
+      "id": "funktionen",
+      "label": "Funktionen",
+      "kind": "library",
+      "summary": "Die eigentlichen Fähigkeiten: Kantenmodus, Zwischenablage, Diktat und das Finden anderer Rechner.",
+      "paths": [
+        "internal/edge",
+        "internal/clip",
+        "internal/dictation",
+        "internal/discovery"
+      ],
+      "exclude": [
+        "**/*_test.go"
+      ]
+    },
+    {
+      "id": "funktionen.kante",
+      "parent": "funktionen",
+      "label": "Kantenmodus",
+      "kind": "feature",
+      "summary": "Entscheidet, ob die Maus über die Kante darf: nahtlos, halten oder umschalten; der Weg zurück zum Platz-Rechner bleibt offen.",
+      "paths": [
+        "internal/edge"
+      ]
+    },
+    {
+      "id": "funktionen.ablage",
+      "parent": "funktionen",
+      "label": "Zwischenablage",
+      "kind": "feature",
+      "summary": "Merkt sich, was zuletzt gesendet und empfangen wurde, damit keine Kopie im Kreis läuft.",
+      "paths": [
+        "internal/clip"
+      ]
+    },
+    {
+      "id": "funktionen.diktat",
+      "parent": "funktionen",
+      "label": "Diktat",
+      "kind": "feature",
+      "summary": "Aufnahme in Text verwandeln mit whisper.cpp oder einem anderen Werkzeug.",
+      "paths": [
+        "internal/dictation"
+      ]
+    },
+    {
+      "id": "funktionen.finden",
+      "parent": "funktionen",
+      "label": "Rechner finden",
+      "kind": "feature",
+      "summary": "Sucht andere seamwalk-Rechner im Heimnetz (mDNS) oder im Tailnet.",
+      "paths": [
+        "internal/discovery"
+      ]
+    },
+    {
+      "id": "desktop",
+      "label": "Desktop-Adapter",
+      "kind": "library",
+      "summary": "Spricht mit dem jeweiligen Desktop (Hyprland, Sway, KDE, GNOME, X11): Zwischenablage, Text einfügen, Zeiger setzen, Aufnahme, Meldungen; dazu ein Nachbau für Tests.",
+      "paths": [
+        "internal/desktop"
+      ]
+    },
+    {
+      "id": "eingabe",
+      "label": "Maus und Tastatur weitergeben",
+      "kind": "library",
+      "summary": "Fängt Maus und Tastatur an der Bildschirmkante ab, schickt sie als Strom über den gesicherten Kanal und spielt sie auf dem anderen Rechner ein. Der Zugriff auf Wayland läuft unter Hyprland und anderen wlroots-Desktops; der Besuchs-Controller entscheidet, wer die Maus hat, und hat die Notbremse-Taste. Eine Kante öffnet nur zu Nachbarn, die antworten; hängt die Leitung, endet der Besuch nach 2 Sekunden.",
+      "paths": [
+        "internal/input",
+        "internal/visit",
+        "internal/wire"
+      ],
+      "exclude": [
+        "**/*_test.go"
+      ]
+    },
+    {
+      "id": "basis",
+      "label": "Einstellungen und Anzeige",
+      "kind": "config",
+      "summary": "Liest die Einstellungsdatei und zeichnet Karte, große Code-Ziffern und Farben im Terminal.",
+      "paths": [
+        "internal/config",
+        "internal/ui"
+      ],
+      "exclude": [
+        "**/*_test.go"
+      ]
+    },
+    {
+      "id": "vorfuehrung",
+      "label": "Vorführung",
+      "kind": "script",
+      "summary": "Startet zwei Rechner auf einem Gerät und spielt alles einmal durch, ohne Maus, Tastatur oder Mikrofon anzufassen.",
+      "paths": [
+        "internal/demo"
+      ],
+      "exclude": [
+        "**/*_test.go"
+      ]
+    },
+    {
+      "id": "tests",
+      "label": "Tests und Prüfungen",
+      "kind": "test",
+      "summary": "Go-Tests, Eigenschaftsprüfungen und Skripte, die zwei echte Dienste auf einem Rechner laufen lassen.",
+      "paths": [
+        "**/*_test.go",
+        "tests",
+        "pruefen.sh"
+      ]
+    },
+    {
+      "id": "waybar",
+      "label": "Waybar-Modul",
+      "kind": "config",
+      "summary": "Farben für die Anzeige in der Leiste.",
+      "paths": [
+        "contrib"
+      ]
+    },
+    {
+      "id": "ext.desktop",
+      "label": "Desktop-Werkzeuge",
+      "kind": "external",
+      "summary": "wl-clipboard, wtype, ydotool, xclip, xdotool, hyprctl, pw-record, notify-send."
+    },
+    {
+      "id": "ext.whisper",
+      "label": "whisper.cpp",
+      "kind": "external",
+      "summary": "Wandelt Sprache in Text, auf dem Rechner mit der Grafikkarte."
+    },
+    {
+      "id": "ext.krypto",
+      "label": "Krypto-Bausteine",
+      "kind": "external",
+      "summary": "CPace für die Kopplung per Code, HKDF zum Ableiten der Schlüssel.",
+      "packages": [
+        "go:filippo.io/cpace",
+        "go:golang.org/x/crypto"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "desktop",
+      "to": "ext.desktop",
+      "kind": "call",
+      "label": "ruft Programme auf"
+    },
+    {
+      "from": "funktionen.diktat",
+      "to": "ext.whisper",
+      "kind": "call",
+      "label": "transkribiert"
+    },
+    {
+      "from": "dienst",
+      "to": "dienst",
+      "kind": "http",
+      "label": "Kanal zum Nachbarn",
+      "description": "Ping, Zwischenablage, Datei, Diktat, Betreten, Sperre gehen über den verschlüsselten Kanal zum Dienst des anderen Rechners."
+    }
+  ],
+  "flows": [
+    {
+      "id": "koppeln",
+      "title": "Zwei Rechner koppeln",
+      "steps": [
+        {
+          "node": "cmd/seamwalk/koppeln.go",
+          "note": "Rechner A zeigt einen Code; Rechner B tippt ihn ein."
+        },
+        {
+          "node": "internal/pairing/protocol.go",
+          "note": "Beide leiten aus dem Code denselben Schlüssel ab, tauschen Namen und Fingerabdrücke und stimmen beide zu."
+        },
+        {
+          "node": "internal/trust/store.go",
+          "note": "Erst dann trägt jeder den anderen in seine Liste vertrauter Rechner ein."
+        },
+        {
+          "node": "internal/visit/visit.go",
+          "note": "Ab jetzt kann die Maus hinübergehen: Der Dienst setzt einen Randstreifen zum neuen Nachbarn."
+        }
+      ]
+    },
+    {
+      "id": "ablage",
+      "title": "Strg+C hier, Strg+V dort",
+      "steps": [
+        {
+          "node": "internal/desktop/adapters.go",
+          "note": "Der Desktop meldet: etwas Neues in der Zwischenablage."
+        },
+        {
+          "node": "internal/clip/clip.go",
+          "note": "Ist es nur das Echo von gerade Empfangenem? Dann bleibt es hier."
+        },
+        {
+          "node": "internal/node/node.go",
+          "note": "Sonst geht es an jeden Nachbarn."
+        },
+        {
+          "node": "internal/channel/channel.go",
+          "note": "Über den verschlüsselten Kanal; nur gekoppelte Rechner nehmen an."
+        }
+      ]
+    }
+  ],
+  "tour": [
+    {
+      "node": "cli",
+      "title": "Was man tippt",
+      "note": "Alles beginnt im Terminal: seamwalk koppeln, seamwalk status, seamwalk senden."
+    },
+    {
+      "node": "sicherheit",
+      "title": "Wer darf rein",
+      "note": "Rechner koppeln sich einmal mit einem Code; danach redet jeder nur mit Rechnern auf seiner Liste."
+    },
+    {
+      "node": "dienst",
+      "title": "Der Hintergrunddienst",
+      "note": "Auf jedem Rechner läuft ein Dienst, der Zwischenablage, Dateien, Diktat und die Kanten verwaltet."
+    },
+    {
+      "node": "eingabe",
+      "title": "Maus und Tastatur",
+      "note": "seamwalk fängt die Maus am Rand ab und schickt sie über den gesicherten Kanal; die Pause-Taste holt sie sofort zurück."
+    },
+    {
+      "node": "vorfuehrung",
+      "title": "Ausprobieren",
+      "note": "seamwalk vorfuehren spielt alles mit zwei Rechnern auf einem Gerät durch."
+    }
+  ]
+}

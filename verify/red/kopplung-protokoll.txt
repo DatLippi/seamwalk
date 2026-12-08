@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(RightCode|WrongCode|ThreeFailures|Expired|CodeSingleUse|Probe|EmptyHello|WaitingSideRejects|JoinerRejects)' ./internal/pairing/
+# defect: internal/pairing/protocol.go:194 edit: falscher Schlüssel wird nicht erkannt
+# exit: 1
+# digest: 26a769e1df1c3166
+FAIL  kopplung-protokoll. a planted defect made the check fail at internal/pairing/protocol.go:194: edit: falscher Schlüssel wird nicht erkannt (exit 1)
+--- FAIL: TestEmptyHelloRejected (0.00s)
+    pairing_test.go:208: leeres Hello {Name: Fingerprint: LanMouseFP: Port:0 LanMousePort:0 Side: Seat:false}: <nil>
+FAIL
+FAIL	github.com/lippistudio/seamwalk/internal/pairing	0.012s
+FAIL

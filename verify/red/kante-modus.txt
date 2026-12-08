@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestPropEdge' ./internal/edge/
+# defect: internal/edge/edge.go:42 edit: Set löst Taste nicht
+# exit: 1
+# digest: 6ef96a1bd8bcd57c
+FAIL  kante-modus. a planted defect made the check fail at internal/edge/edge.go:42: edit: Set löst Taste nicht (exit 1)
+--- FAIL: TestPropEdgeMode (0.00s)
+    props_test.go:67: Start nahtlos, nach 7 Schritten (Set halten): Modus halten offen=true, erwartet halten offen=false
+FAIL
+FAIL	github.com/lippistudio/seamwalk/internal/edge	0.003s
+FAIL

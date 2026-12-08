@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestProp' ./internal/clip/
+# defect: internal/clip/clip.go:80 edit: kein Echo-Schutz
+# exit: 1
+# digest: 43391b461994aeb0
+FAIL  zwischenablage-echo. a planted defect made the check fail at internal/clip/clip.go:80: edit: kein Echo-Schutz (exit 1)
+--- FAIL: TestPropLateWatcherNoEcho (0.00s)
+    props_test.go:135: verspätete Meldung von "a" als neue Kopie gesendet
+FAIL
+FAIL	github.com/lippistudio/seamwalk/internal/clip	1.268s
+FAIL

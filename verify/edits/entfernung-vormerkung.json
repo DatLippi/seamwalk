@@ -1,0 +1,26 @@
+[
+ {
+  "file": "internal/trust/retired.go",
+  "find": "\t\tif r.Addr == p.Addr && r.LanMouseFP == p.LanMouseFP {\n\t\t\treturn nil\n\t\t}",
+  "replace": "\t\tif false {\n\t\t\treturn nil\n\t\t}",
+  "why": "dieselbe Vormerkung steht doppelt"
+ },
+ {
+  "file": "internal/trust/retired.go",
+  "find": "\t\tif q.Addr == r.Addr && q.LanMouseFP == r.LanMouseFP {\n\t\t\tcontinue\n\t\t}",
+  "replace": "\t\tif false {\n\t\t\tcontinue\n\t\t}",
+  "why": "erledigte Vormerkung bleibt stehen"
+ },
+ {
+  "file": "internal/trust/retired.go",
+  "find": "\t\tif q.Addr == p.Addr || (q.LanMouseFP != \"\" && q.LanMouseFP == p.LanMouseFP) {\n\t\t\tcontinue\n\t\t}",
+  "replace": "\t\tif false {\n\t\t\tcontinue\n\t\t}",
+  "why": "neu gekoppelter Rechner wird trotzdem später aus lan-mouse entfernt"
+ },
+ {
+  "file": "internal/trust/retired.go",
+  "find": "\tp := s.retiredPath()\n\tif p == \"\" {\n\t\ts.retired = list\n\t\treturn nil\n\t}\n\tif len(list) == 0 {",
+  "replace": "\tp := s.retiredPath()\n\tif p == \"\" {\n\t\ts.retired = list\n\t\treturn nil\n\t}\n\treturn nil\n\tif len(list) == 0 {",
+  "why": "Vormerkung wird nicht gespeichert und überlebt keinen Neustart"
+ }
+]

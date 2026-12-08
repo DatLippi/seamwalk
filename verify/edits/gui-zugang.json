@@ -1,0 +1,62 @@
+[
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tif !s.hosts[r.Host] {",
+  "replace": "\t\tif false {",
+  "why": "falscher Host wird angenommen (DNS-Rebinding)"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tif err != nil || !s.tokenOK(c.Value) {",
+  "replace": "\t\tif false {",
+  "why": "Anfragen ohne Schlüssel kommen durch"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\treturn subtle.ConstantTimeCompare([]byte(t), []byte(s.token)) == 1",
+  "replace": "\treturn len(t) > 0",
+  "why": "jeder nicht leere Schlüssel gilt"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t\tif s.tokenOK(t) {\n\t\t\t\thttp.SetCookie",
+  "replace": "\t\t\tif true {\n\t\t\t\thttp.SetCookie",
+  "why": "ein falscher Schlüssel in der Adresse liefert das Cookie mit dem echten"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t\tif r.Header.Get(\"X-Seamwalk\") != \"1\" {",
+  "replace": "\t\t\tif false {",
+  "why": "ändernde Anfrage ohne Kopf wird angenommen"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t\tif o := r.Header.Get(\"Origin\"); o != \"\" && o != \"http://\"+r.Host {",
+  "replace": "\t\t\tif false {",
+  "why": "fremder Origin wird angenommen"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tif r.Method != http.MethodGet && r.Method != http.MethodHead {",
+  "replace": "\t\tif false {",
+  "why": "ändernde Anfragen werden gar nicht geprüft"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "HttpOnly: true, SameSite: http.SameSiteStrictMode",
+  "replace": "HttpOnly: false, SameSite: http.SameSiteStrictMode",
+  "why": "Cookie ist für Skripte lesbar"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "HttpOnly: true, SameSite: http.SameSiteStrictMode",
+  "replace": "HttpOnly: true, SameSite: http.SameSiteLaxMode",
+  "why": "Cookie geht bei fremden Seiten mit"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tif tmpRoot != \"\" {\n\t\t\tos.RemoveAll(tmpRoot)\n\t\t}",
+  "replace": "",
+  "why": "Hochgeladenes bleibt auf der Platte"
+ }
+]

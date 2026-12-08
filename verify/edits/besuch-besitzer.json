@@ -1,0 +1,56 @@
+[
+  {
+    "file": "internal/visit/visit.go",
+    "find": "\t\tif e.State == 1 {\n\t\t\tc.endSend(s, \"Notbremse\", s.last)\n\t\t}",
+    "replace": "\t\tif e.State == 1 {\n\t\t}",
+    "why": "Notbremse-Taste beendet den Besuch nicht"
+  },
+  {
+    "file": "internal/visit/visit.go",
+    "find": "\t\tc.cfg.Backend.Ungrab(s.side, frac)\n\t\tc.logf(\"Besuch bei %s beendet: %s\", s.peer, why)",
+    "replace": "\t\tc.logf(\"Besuch bei %s beendet: %s\", s.peer, why)",
+    "why": "der Zeiger wird beim Besuchsende nicht freigegeben"
+  },
+  {
+    "file": "internal/visit/visit.go",
+    "find": "\tif peer == \"\" || !allowed {\n\t\tc.cfg.Backend.Ungrab(e.Side, e.Frac)\n\t\treturn\n\t}",
+    "replace": "\tif false {\n\t\treturn\n\t}",
+    "why": "geschlossene Kante schickt trotzdem hinüber"
+  },
+  {
+    "file": "internal/visit/visit.go",
+    "find": "\tif c.cfg.Neighbors()[side] != from {",
+    "replace": "\tif false {",
+    "why": "Besucher an der falschen Kante wird angenommen"
+  },
+  {
+    "file": "internal/visit/visit.go",
+    "find": "\t\tc.endSend(s, \"nicht erreichbar\", enter.Frac)",
+    "replace": "",
+    "why": "keine Freigabe bei Dial-Fehler"
+  },
+  {
+    "file": "internal/visit/visit.go",
+    "find": "\t\tif s != nil {\n\t\t\tc.endSend(s, \"Abfangen vom Desktop beendet\", s.last)\n\t\t}",
+    "replace": "\t\t_ = s",
+    "why": "verlorenes Abfangen beendet den Besuch nicht"
+  },
+  {
+    "file": "internal/visit/visit.go",
+    "find": "\t\tif e.Kind != input.Move {\n\t\t\tgo c.endSend(s, \"Leitung hängt\", s.last)\n\t\t}",
+    "replace": "\t\tif e.Kind != input.Move {\n\t\t\tselect {\n\t\t\tcase s.out <- f:\n\t\t\tcase <-s.done:\n\t\t\t}\n\t\t}",
+    "why": "volle Warteschlange blockiert die Ereignisschleife, die Notbremse wirkt nicht"
+  },
+  {
+    "file": "internal/visit/visit.go",
+    "find": "\t\tif len(s.esc) >= 3 {",
+    "replace": "\t\tif len(s.esc) >= 4 {",
+    "why": "dreimal Esc beendet den Besuch nicht (erst beim vierten Druck)"
+  },
+  {
+    "file": "internal/visit/visit.go",
+    "find": "\t\tif next != nil {\n\t\t\tc.endSend(next, \"Vorgänger weg\", next.last)\n\t\t}\n",
+    "replace": "",
+    "why": "Kette: Weitersenden auf B bleibt nach Ende des Besuchs von A bestehen"
+  }
+]

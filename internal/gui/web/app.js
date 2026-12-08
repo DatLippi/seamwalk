@@ -1,0 +1,756 @@
+/* seamwalk – Oberfläche. Reines JavaScript ohne Bausystem; alles Angezeigte kommt über textContent, nie über innerHTML. */
+'use strict';
+
+// ---------- Hilfen ----------
+const $ = (s, r = document) => r.querySelector(s);
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+// Symbole: feste, eigene SVG-Texte (nie Daten von außen).
+const ICONS = {
+  uebersicht: '<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/><path d="M11.5 12h1" stroke-dasharray="1 2"/>',
+  koppeln: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  dateien: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-5m0 0-2.5 2.5M12 12l2.5 2.5"/>',
+  einstellungen: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  pruefung: '<path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  maus: '<path d="M5 3l14 7-6 2-2 6z"/>',
+  mikro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  schloss: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  ordner: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  mehr: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  neu: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/>',
+  fehler: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+  hinweis: '<path d="M12 3 2 20h20z"/><path d="M12 10v4m0 3v.1"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/>',
+  hoch: '<path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/>',
+  start: '<path d="M7 4l13 8-13 8z"/>',
+};
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '1.8');
+  s.setAttribute('stroke-linecap', 'round');
+  s.setAttribute('stroke-linejoin', 'round');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name] || ''; // nur die festen Texte oben
+  return s;
+}
+
+const dec = (x, digits) => x.toFixed(digits).replace('.', ','); // deutsche Schreibweise: 1,5 GB
+function fmtBytes(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1 << 20) return dec(n / 1024, n < 10240 ? 1 : 0) + ' KB';
+  if (n < 1 << 30) return dec(n / (1 << 20), n < 10 << 20 ? 1 : 0) + ' MB';
+  return dec(n / (1 << 30), 1) + ' GB';
+}
+const fmtMs = (ms) => (ms < 1000 ? ms + ' ms' : dec(ms / 1000, 1) + ' s');
+const clock = (d = new Date()) => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const ago = (unix) => {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - unix));
+  if (s < 60) return 'gerade eben';
+  if (s < 3600) return 'vor ' + Math.round(s / 60) + ' min';
+  if (s < 86400) return 'vor ' + Math.round(s / 3600) + ' h';
+  return 'vor ' + Math.round(s / 86400) + ' Tagen';
+};
+
+async function api(method, path, body) {
+  const opt = { method, headers: { 'X-Seamwalk': '1' } };
+  if (body instanceof FormData) opt.body = body;
+  else if (body !== undefined) {
+    opt.headers['Content-Type'] = 'application/json';
+    opt.body = JSON.stringify(body);
+  }
+  let r;
+  try {
+    r = await fetch('/api/' + path, opt);
+  } catch {
+    throw new Error('seamwalk-Oberfläche nicht erreichbar – wurde sie beendet? Neu öffnen mit „seamwalk gui“.');
+  }
+  let data = null;
+  try { data = await r.json(); } catch { /* leere Antwort */ }
+  if (!r.ok) throw new Error((data && data.fehler) || r.status + ' ' + r.statusText);
+  return data;
+}
+
+function toast(msg, kind = 'good', ms = 4500) {
+  const t = h('div', { class: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status' }, msg);
+  $('#toasts').append(t);
+  setTimeout(() => t.remove(), kind === 'bad' ? Math.max(ms, 7000) : ms);
+}
+
+function confirmBox(title, text, okLabel, danger = true) {
+  return new Promise((resolve) => {
+    const d = h('dialog', {},
+      h('h2', {}, title), h('p', { class: 'dim', style: 'margin-top:8px' }, text),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: () => d.close('nein') }, 'Abbrechen'),
+        h('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), onclick: () => d.close('ja') }, okLabel)));
+    d.addEventListener('close', () => { resolve(d.returnValue === 'ja'); d.remove(); });
+    document.body.append(d);
+    d.showModal();
+  });
+}
+
+function sheet(title, items) {
+  const d = h('dialog', {}, h('h2', {}, title),
+    h('div', { class: 'stack', style: 'margin-top:14px' },
+      items.map((it) => h('button', { class: 'btn ' + (it.danger ? 'danger' : ''), onclick: () => { d.close(); it.run(); } }, it.label)),
+      h('button', { class: 'btn ghost', onclick: () => d.close() }, 'Schließen')));
+  d.addEventListener('close', () => d.remove());
+  document.body.append(d);
+  d.showModal();
+}
+
+// Knopf, der während einer Aufgabe wartet und Fehler als Meldung zeigt.
+function action(label, fn, cls = 'btn', ic) {
+  const b = h('button', { class: cls, type: 'button' }, ic ? icon(ic) : null, label);
+  b.addEventListener('click', async () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    b.classList.add('busy');
+    try { await fn(b); } catch (e) { toast(e.message, 'bad'); } finally { b.disabled = false; b.classList.remove('busy'); }
+  });
+  return b;
+}
+
+const SIDES = ['links', 'rechts', 'oben', 'unten'];
+const SIDE_ARROW = { links: '←', rechts: '→', oben: '↑', unten: '↓' };
+
+// ---------- Zustand ----------
+let state = null;
+let latency = {}; // Rechner → ms
+let feed = [];
+let restartPending = false;
+let dragging = false;
+const leaveHooks = [];
+const onLeave = (fn) => leaveHooks.push(fn);
+
+function addFeed(text) {
+  feed.unshift({ t: clock(), text });
+  feed = feed.slice(0, 60);
+}
+
+function diffFeed(a, b) {
+  if (!a) return;
+  if (a.dienst !== b.dienst) addFeed(b.dienst ? 'Dienst läuft' : 'Dienst ist aus');
+  if (!b.dienst) return;
+  if (a.aktiv !== b.aktiv) addFeed(b.aktiv === b.rechner ? 'Maus ist zurück auf diesem Rechner' : 'Maus ist bei ' + b.aktiv);
+  const prev = Object.fromEntries((a.nachbarn || []).map((n) => [n.name, n]));
+  for (const n of b.nachbarn || []) {
+    const p = prev[n.name];
+    if (!p) addFeed(n.name + ' ist gekoppelt');
+    else if (p.erreichbar !== n.erreichbar) addFeed(n.name + (n.erreichbar ? ' ist erreichbar' : ' ist nicht erreichbar'));
+    else if (p.seite !== n.seite) addFeed(n.name + ' steht jetzt ' + n.seite);
+  }
+  const now = new Set((b.nachbarn || []).map((n) => n.name));
+  for (const n of a.nachbarn || []) if (!now.has(n.name)) addFeed(n.name + ' ist nicht mehr gekoppelt');
+  if (a.kante !== b.kante) addFeed('Kante: ' + b.kante);
+  else if (a.kante !== 'nahtlos' && a.kante_offen !== b.kante_offen) addFeed(b.kante_offen ? 'Kante offen' : 'Kante gesperrt');
+  if (b.zwischenablage_gesendet > a.zwischenablage_gesendet) addFeed('Zwischenablage gesendet');
+  if (b.zwischenablage_empfangen > a.zwischenablage_empfangen) addFeed('Zwischenablage empfangen');
+  if (a.diktat !== b.diktat) addFeed('Diktat: ' + b.diktat);
+}
+
+function applyState(s) {
+  const prev = state;
+  state = s;
+  diffFeed(prev, s);
+  $('#version').textContent = 'Version ' + (s.version || '');
+  document.title = s.dienst && s.aktiv && s.aktiv !== s.rechner ? 'seamwalk · Maus bei ' + s.aktiv : 'seamwalk';
+  renderBanners();
+  if (currentPage === 'uebersicht' && !dragging) renderOverview();
+  else if (currentPage === 'uebersicht') pendingRender = true;
+  if (currentPage === 'koppeln') refreshTakenSides();
+}
+let pendingRender = false;
+
+function setConn(on) {
+  const c = $('#conn');
+  c.replaceChildren(h('span', { class: 'dot ' + (on ? 'good' : 'bad') }), on ? 'verbunden' : 'getrennt – versuche es neu …');
+}
+
+function connect() {
+  const es = new EventSource('/api/ereignisse');
+  es.onmessage = (e) => { setConn(true); try { applyState(JSON.parse(e.data)); } catch (err) { console.error(err); } };
+  es.onerror = () => setConn(false);
+}
+
+// ---------- Banner ----------
+function renderBanners() {
+  const box = $('#banners');
+  const out = [];
+  const s = state;
+  if (s && s.problem) {
+    out.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, h('strong', {}, 'Einstellungen unlesbar: '), s.problem)));
+  }
+  if (s && !s.dienst && !s.problem) {
+    out.push(h('div', { class: 'banner warn' },
+      h('div', { class: 'msg' }, h('strong', {}, 'Der Dienst läuft nicht. '), 'Ohne ihn gibt es keine Maus über die Kante, keine Zwischenablage und keine Dateien.'),
+      action('Dienst starten', async () => {
+        await api('POST', 'dienst', { aktion: s.einheit === 'unbekannt' ? 'aktivieren' : 'start' });
+        toast('Dienst gestartet');
+      }, 'btn primary small', 'start')));
+  }
+  if (restartPending && s && s.dienst) {
+    out.push(h('div', { class: 'banner warn' },
+      h('div', { class: 'msg' }, h('strong', {}, 'Gespeichert. '), 'Die Einstellungen gelten nach einem Neustart des Dienstes. Laufende Besuche enden dabei.'),
+      action('Dienst neu starten', async () => {
+        await api('POST', 'dienst', { aktion: 'restart' });
+        restartPending = false;
+        toast('Dienst neu gestartet');
+        renderBanners();
+      }, 'btn primary small')));
+  }
+  box.replaceChildren(...out);
+}
+
+// ---------- Seiten ----------
+const PAGES = [
+  { id: 'uebersicht', label: 'Übersicht', icon: 'uebersicht' },
+  { id: 'koppeln', label: 'Koppeln', icon: 'koppeln' },
+  { id: 'dateien', label: 'Dateien', icon: 'dateien' },
+  { id: 'einstellungen', label: 'Einstellungen', icon: 'einstellungen' },
+  { id: 'pruefung', label: 'Prüfung', icon: 'pruefung' },
+];
+let currentPage = '';
+let routeQuery = new URLSearchParams();
+
+function renderNav() {
+  $('#nav').replaceChildren(...PAGES.map((p) =>
+    h('a', { href: '#/' + (p.id === 'uebersicht' ? '' : p.id), 'aria-current': p.id === currentPage ? 'page' : null }, icon(p.icon), h('span', {}, p.label))));
+}
+
+function route() {
+  leaveHooks.splice(0).forEach((f) => { try { f(); } catch { /* egal */ } });
+  const [path, q] = location.hash.replace(/^#\/?/, '').split('?');
+  routeQuery = new URLSearchParams(q || '');
+  const id = PAGES.some((p) => p.id === path) ? path : 'uebersicht';
+  currentPage = id;
+  renderNav();
+  dragging = false;
+  const page = $('#page');
+  page.replaceChildren();
+  ({ uebersicht: renderOverview, koppeln: renderPair, dateien: renderFiles, einstellungen: renderSettings, pruefung: renderCheck })[id]();
+  window.scrollTo(0, 0);
+}
+
+function head(title, sub, ...right) {
+  return h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, title), sub ? h('p', { class: 'sub' }, sub) : null), h('div', { class: 'row' }, right));
+}
+
+// ----- Übersicht -----
+function renderOverview() {
+  const page = $('#page');
+  const s = state;
+  if (!s) {
+    page.replaceChildren(head('Übersicht'), h('div', { class: 'stage' }, h('div', { class: 'skeleton', style: 'width:40%;height:22px' })));
+    return;
+  }
+  const bySide = {};
+  for (const n of s.nachbarn || []) bySide[n.seite] = n;
+  const me = s.aktiv === s.rechner || !s.dienst;
+  const meNode = h('div', { class: 'node me' + (s.dienst && s.aktiv === s.rechner ? ' active' : '') },
+    h('div', { class: 'name' }, h('span', { class: 'dot ' + (s.dienst ? 'good' : 'bad') }), s.rechner || '–'),
+    h('div', { class: 'meta' }, h('span', {}, 'dieser Rechner'), s.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
+    h('div', { class: 'meta' }, s.dienst ? [s.desktop || 'Desktop ?', ' · ', s.netz === 'tailscale' ? 'Tailscale' : 'Heimnetz'] : 'Dienst aus'),
+    s.dienst && s.aktiv === s.rechner ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
+
+  const slot = (side) => {
+    const n = bySide[side];
+    const wrap = h('div', { class: 'slot slot-' + side });
+    if (!n) {
+      const b = h('button', { class: 'slot-empty', type: 'button', title: 'Rechner koppeln, der ' + side + ' steht', onclick: () => { location.hash = '#/koppeln?seite=' + side; } },
+        icon('plus'), h('span', { class: 'lbl' }, 'Rechner koppeln'), h('span', { class: 'small' }, 'frei: ' + side));
+      b.addEventListener('dragover', (e) => { e.preventDefault(); b.classList.add('over'); });
+      b.addEventListener('dragleave', () => b.classList.remove('over'));
+      b.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        b.classList.remove('over');
+        const name = e.dataTransfer.getData('text/plain');
+        endDrag();
+        if (name) await moveTo(name, side);
+      });
+      wrap.append(b);
+      return wrap;
+    }
+    const active = s.dienst && s.aktiv === n.name;
+    const card = h('div', { class: 'node' + (active ? ' active' : '') + (!n.erreichbar ? ' offline' : ''), draggable: 'true', tabindex: '0', 'aria-label': n.name + ', steht ' + side },
+      h('div', { class: 'name' }, h('span', { class: 'dot ' + (n.erreichbar ? 'good' : 'bad') }, ''), h('span', { class: 'nm' }, n.name),
+        h('button', { class: 'btn ghost small more', type: 'button', title: 'Mehr', 'aria-label': 'Aktionen für ' + n.name, onclick: () => neighbourMenu(n) }, icon('mehr'))),
+      h('div', { class: 'meta' }, h('span', {}, n.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'erreichbar') : (s.dienst ? 'nicht erreichbar' : 'unbekannt')), n.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
+      h('div', { class: 'meta mono' }, n.adresse ? n.adresse + (n.port ? ':' + n.port : '') : ''),
+      active ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
+    card.addEventListener('dragstart', (e) => {
+      dragging = true;
+      e.dataTransfer.setData('text/plain', n.name);
+      e.dataTransfer.effectAllowed = 'move';
+      card.classList.add('dragging');
+      $('.stage').classList.add('dragging-on');
+    });
+    card.addEventListener('dragend', endDrag);
+    card.addEventListener('dragover', (e) => e.preventDefault());
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const dropped = e.dataTransfer.getData('text/plain');
+      endDrag();
+      if (dropped && dropped !== n.name) toast('Dort steht schon ' + n.name + ' – an einer Kante steht nur ein Rechner.', 'warn');
+    });
+    wrap.append(card, h('i', { class: 'seam' + (active ? ' on' : '') }));
+    return wrap;
+  };
+
+  const stage = h('div', { class: 'stage' },
+    h('div', { class: 'map' }, slot('oben'), slot('links'), h('div', { class: 'slot slot-me' }, meNode), slot('rechts'), slot('unten')),
+    h('div', { class: 'stage-foot' },
+      h('span', { class: 'legend' }, (s.nachbarn || []).length ? 'Karten auf freie Plätze ziehen, um die Anordnung zu ändern.' : 'Noch kein Rechner gekoppelt – auf einen freien Platz klicken.'),
+      action('Neu messen', measure, 'btn ghost small', 'neu')));
+
+  const left = h('div', { class: 'stack' }, stage,
+    h('div', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, 'Verlauf'), feed.length ? h('button', { class: 'btn ghost small', onclick: () => { feed = []; renderOverview(); } }, 'Leeren') : null),
+      feed.length ? h('ul', { class: 'feed', style: 'margin-top:10px' }, feed.map((f) => h('li', {}, h('time', {}, f.t), h('span', {}, f.text))))
+        : h('p', { class: 'dim', style: 'margin-top:8px' }, 'Hier erscheint, wohin die Maus wandert und was sich ändert.')));
+
+  page.replaceChildren(
+    head('Übersicht', s.dienst ? (s.aktiv === s.rechner ? 'Die Maus ist auf diesem Rechner.' : 'Die Maus ist auf ' + s.aktiv + '.') : 'Der Dienst läuft nicht.'),
+    h('div', { class: 'stage-wrap' }, left, controls(s)));
+}
+
+function endDrag() {
+  dragging = false;
+  const st = $('.stage');
+  if (st) st.classList.remove('dragging-on');
+  document.querySelectorAll('.node.dragging').forEach((n) => n.classList.remove('dragging'));
+  if (pendingRender) { pendingRender = false; if (currentPage === 'uebersicht') renderOverview(); }
+}
+
+async function moveTo(name, side) {
+  try {
+    await api('POST', 'anordnen', { name, seite: side });
+    toast(name + ' steht jetzt ' + side + '.');
+  } catch (e) {
+    toast(e.message, 'bad');
+  }
+}
+
+function neighbourMenu(n) {
+  const taken = new Set((state.nachbarn || []).map((x) => x.seite));
+  const items = SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Nach ' + x + ' stellen ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) }));
+  items.push({
+    label: n.name + ' entkoppeln …', danger: true, run: async () => {
+      if (!(await confirmBox(n.name + ' entkoppeln?', 'Beide Rechner vergessen sich. Danach muss neu gekoppelt werden, bevor Maus, Zwischenablage und Dateien wieder gehen.', 'Entkoppeln'))) return;
+      try {
+        const r = await api('POST', 'entkoppeln', { name: n.name });
+        toast(r.gemeldet ? n.name + ' ist entkoppelt und vergisst uns auch.' : n.name + ' ist hier vergessen. Dort war er nicht erreichbar – dort noch „seamwalk entkoppeln ' + state.rechner + '“ ausführen.', r.gemeldet ? 'good' : 'warn');
+      } catch (e) { toast(e.message, 'bad'); }
+    },
+  });
+  sheet(n.name, items);
+}
+
+async function measure(btn) {
+  if (!state || !state.dienst) { toast('Messen geht nur bei laufendem Dienst.', 'warn'); return; }
+  latency = (await api('GET', 'pingen')) || {};
+  if (currentPage === 'uebersicht') renderOverview();
+}
+
+function controls(s) {
+  const modes = [['nahtlos', 'nahtlos'], ['halten', 'halten'], ['umschalten', 'umschalten']];
+  const edgeHint = { nahtlos: 'Die Maus geht über jede Kante mit Nachbar.', halten: 'Die Kante ist zu, solange du die Freigabe nicht gedrückt hältst.', umschalten: 'Die Kante ist zu, bis du sie freigibst; ein weiterer Klick sperrt sie wieder.' }[s.kante] || '';
+  const edgeExtra = [];
+  if (s.kante === 'halten') {
+    const b = h('button', { class: 'btn big-btn hold-btn', type: 'button', disabled: !s.dienst }, 'Gedrückt halten = Kante offen');
+    const down = async () => { b.classList.add('on'); try { await api('POST', 'kante', { was: 'druecken' }); } catch (e) { toast(e.message, 'bad'); } };
+    const up = async () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); try { await api('POST', 'kante', { was: 'loslassen' }); } catch (e) { toast(e.message, 'bad'); } };
+    b.addEventListener('pointerdown', down);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, up));
+    edgeExtra.push(b);
+  } else if (s.kante === 'umschalten') {
+    edgeExtra.push(action(s.kante_offen ? 'Kante sperren' : 'Kante öffnen', async () => { await api('POST', 'kante', { was: 'wechseln' }); }, 'btn big-btn' + (s.kante_offen ? ' primary' : '')));
+  }
+  const edgeCard = h('div', { class: 'card ctl' },
+    h('h3', {}, 'Kante'),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Kantenmodus' }, modes.map(([m, l]) =>
+      h('button', { type: 'button', 'aria-pressed': String(s.kante === m), onclick: async () => { try { await api('POST', 'kante', { was: m }); } catch (e) { toast(e.message, 'bad'); } } }, l))),
+    h('p', { class: 'dim small' }, edgeHint), edgeExtra);
+
+  const rec = s.diktat === 'nimmt auf';
+  const busyDict = s.diktat === 'transkribiert';
+  const micName = s.mikro === 'ziel' ? 'Rechner mit der Maus' : s.mikro === 'platz' ? 'Platz-Rechner' : s.mikro;
+  const dictCard = h('div', { class: 'card ctl' },
+    h('h3', {}, 'Diktat'),
+    action(rec ? 'Aufnahme beenden und einfügen' : busyDict ? 'transkribiert …' : 'Aufnahme starten', async () => {
+      const r = await api('POST', 'diktat');
+      toast(r.text, 'good', 7000);
+    }, 'btn big-btn' + (rec ? ' danger' : ''), 'mikro'),
+    h('div', { class: 'row small dim' }, rec ? h('span', { class: 'mic-wave', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')) : null, 'Mikro: ' + micName));
+  dictCard.querySelector('button').disabled = !s.dienst || busyDict;
+
+  const lockCard = h('div', { class: 'card ctl' },
+    h('h3', {}, 'Sperre & Zwischenablage'),
+    action('Andere Rechner sperren', async () => {
+      const r = await api('POST', 'sperren');
+      if (r.gesperrt.length) toast('Gesperrt: ' + r.gesperrt.join(', '));
+      if (r.fehlgeschlagen.length) toast('Nicht gesperrt (aus oder nicht erreichbar): ' + r.fehlgeschlagen.join(', '), 'warn');
+      if (!r.gesperrt.length && !r.fehlgeschlagen.length) toast('Kein anderer Rechner gekoppelt.', 'warn');
+    }, 'btn big-btn', 'schloss'),
+    h('div', { class: 'row between small dim' }, h('span', {}, '↑ ' + (s.zwischenablage_gesendet || 0) + ' gesendet'), h('span', {}, '↓ ' + (s.zwischenablage_empfangen || 0) + ' empfangen')));
+  lockCard.querySelector('button').disabled = !s.dienst;
+
+  const brakeCard = h('div', { class: 'card ctl' }, h('h3', {}, 'Notbremse'), h('p', { class: s.notbremse_an ? 'small' : 'small', style: s.notbremse_an ? '' : 'color:var(--accent)' }, s.notbremse || '–'));
+
+  return h('div', { class: 'side-col' }, edgeCard, dictCard, lockCard, brakeCard);
+}
+
+// ----- Koppeln -----
+let takenSides = new Set();
+function refreshTakenSides() {
+  takenSides = new Set(((state && state.nachbarn) || []).map((n) => n.seite));
+  document.querySelectorAll('[data-side-btn]').forEach((b) => { b.disabled = takenSides.has(b.dataset.sideBtn); });
+}
+
+function renderPair() {
+  const page = $('#page');
+  let joinSide = routeQuery.get('seite') && SIDES.includes(routeQuery.get('seite')) ? routeQuery.get('seite') : '';
+  const pw = h('div', { class: 'card stack' });
+  const joinCard = h('div', { class: 'card stack' });
+
+  // -- Code zeigen --
+  let timer = null;
+  const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
+  onLeave(stopTimer);
+  async function drawWait(v) {
+    if (!v) v = await api('GET', 'koppeln/warten');
+    const kids = [h('h2', {}, 'Code zeigen'), h('p', { class: 'dim' }, 'Dieser Rechner wartet, ein anderer tritt mit dem Code bei.')];
+    if (v.zustand === 'wartet') {
+      const digits = v.code.split('').map((d) => h('div', { class: 'digit' }, d));
+      const bar = h('i');
+      const left = h('span', { class: 'small dim' });
+      kids.push(h('div', { class: 'code-box', 'aria-label': 'Kopplungs-Code ' + v.code.slice(0, 3) + ' ' + v.code.slice(3) },
+        h('div', { class: 'grp' }, digits.slice(0, 3)), h('div', { class: 'gap' }), h('div', { class: 'grp' }, digits.slice(3))));
+      kids.push(h('div', { class: 'progress timer' }, bar), left);
+      kids.push(h('ol', { class: 'steps' },
+        h('li', {}, 'Auf dem anderen Rechner ', h('strong', {}, 'seamwalk gui'), ' öffnen, ', h('strong', {}, 'Koppeln'), ' wählen.'),
+        h('li', {}, 'Unter „Beitreten“ eintragen: ', h('code', {}, v.adressen[0]), v.adressen.length > 1 ? h('span', { class: 'dim' }, ' (oder ' + v.adressen.slice(1).join(', ') + ')') : null),
+        h('li', {}, 'Den Code eintippen. Oder im Terminal: ', h('code', {}, 'seamwalk koppeln ' + v.adressen[0]))));
+      if (v.versuche && v.versuche.length) kids.push(h('ul', { class: 'check' }, v.versuche.map((a) => h('li', {}, h('span', { class: 'ic hinweis' }, icon('hinweis')), h('span', { class: 'txt' }, a)))));
+      kids.push(action('Abbrechen', async () => { await api('DELETE', 'koppeln/warten'); drawWait(); }, 'btn'));
+      const total = Math.max(1, v.gueltig_bis - Math.floor(Date.now() / 1000));
+      const tick = () => {
+        const rest = v.gueltig_bis - Math.floor(Date.now() / 1000);
+        bar.style.width = Math.max(0, Math.min(100, (rest / total) * 100)) + '%';
+        left.textContent = rest > 0 ? 'gilt noch ' + Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') + ' min · höchstens 3 Fehlversuche' : 'Der Code ist abgelaufen.';
+      };
+      tick();
+      stopTimer();
+      timer = setInterval(async () => {
+        tick();
+        try {
+          const nv = await api('GET', 'koppeln/warten');
+          if (nv.zustand !== 'wartet' || (nv.versuche || []).length !== (v.versuche || []).length) { stopTimer(); drawWait(nv); }
+        } catch { /* nächster Takt */ }
+      }, 1000);
+    } else if (v.zustand === 'gekoppelt') {
+      stopTimer();
+      kids.push(h('div', { class: 'banner', style: 'border-color:var(--good)' }, h('span', { class: 'dot good' }), h('div', { class: 'msg' }, h('strong', {}, 'Gekoppelt mit ' + v.rechner + '.'))));
+      kids.push(h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/' }, 'Zur Übersicht'), action('Weiteren Rechner koppeln', async () => { await startWait(); })));
+    } else {
+      stopTimer();
+      if (v.zustand === 'fehler') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, v.fehler)));
+      if (v.zustand === 'abgebrochen') kids.push(h('p', { class: 'dim' }, 'Abgebrochen.'));
+      kids.push(action('Code anzeigen', startWait, 'btn primary', 'koppeln'));
+    }
+    pw.replaceChildren(...kids);
+  }
+  async function startWait() { drawWait(await api('POST', 'koppeln/warten')); }
+
+  // -- Beitreten --
+  const target = h('input', { type: 'text', id: 'join-target', placeholder: 'z. B. 192.0.2.10 oder rechner-b', autocomplete: 'off', spellcheck: 'false' });
+  const code = h('input', { type: 'text', id: 'join-code', class: 'mono', inputmode: 'numeric', placeholder: '000 000', autocomplete: 'off', maxlength: '9', style: 'font-size:1.5rem;letter-spacing:.15em;text-align:center;font-weight:600' });
+  code.addEventListener('input', () => {
+    const d = code.value.replace(/\D/g, '').slice(0, 6);
+    code.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d;
+  });
+  const replace = h('input', { type: 'checkbox', id: 'join-replace' });
+  const sideRow = h('div', { class: 'seg tight', role: 'group', 'aria-label': 'Wo steht der andere Rechner' });
+  function drawSides() {
+    sideRow.replaceChildren(h('button', { type: 'button', 'aria-pressed': String(joinSide === ''), onclick: () => { joinSide = ''; drawSides(); } }, 'automatisch'),
+      ...SIDES.map((s) => h('button', { type: 'button', 'data-side-btn': s, 'aria-pressed': String(joinSide === s), disabled: takenSides.has(s), title: takenSides.has(s) ? 'dort steht schon ein Rechner' : null, onclick: () => { joinSide = s; drawSides(); } }, SIDE_ARROW[s] + ' ' + s)));
+  }
+  refreshTakenSides();
+  drawSides();
+  const joinBtn = action('Koppeln', async () => {
+    const r = await api('POST', 'koppeln/beitreten', { ziel: target.value, code: code.value, seite: joinSide, ersetzen: replace.checked });
+    toast('Gekoppelt mit ' + r.rechner + ' (' + r.seite + ').');
+    location.hash = '#/';
+  }, 'btn primary', 'koppeln');
+  code.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinBtn.click(); });
+  target.addEventListener('keydown', (e) => { if (e.key === 'Enter') code.focus(); });
+  joinCard.replaceChildren(h('h2', {}, 'Beitreten'), h('p', { class: 'dim' }, 'Der andere Rechner zeigt einen Code. Hier Adresse und Code eintragen.'),
+    h('label', { class: 'field' }, h('span', {}, 'Adresse oder Name des wartenden Rechners'), target),
+    h('label', { class: 'field' }, h('span', {}, 'Code'), code),
+    h('div', { class: 'field' }, h('span', { class: 'dim small', style: 'font-weight:560' }, 'Wo steht der andere Rechner von hier aus?'), sideRow),
+    h('label', { class: 'switch' }, replace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'einen gleichnamigen, früher gekoppelten Rechner ersetzen (nach Neuinstallation)')),
+    h('div', { class: 'row' }, joinBtn));
+
+  // -- Gefunden --
+  const found = h('div', { class: 'card' });
+  async function search() {
+    found.replaceChildren(h('div', { class: 'row between' }, h('h2', {}, 'Im Netz gefunden')), h('div', { class: 'stack', style: 'margin-top:14px' }, h('div', { class: 'skeleton', style: 'width:60%' }), h('div', { class: 'skeleton', style: 'width:45%' })));
+    let list = [];
+    let err = '';
+    try { list = await api('GET', 'finden'); } catch (e) { err = e.message; }
+    if (currentPage !== 'koppeln') return;
+    found.replaceChildren(
+      h('div', { class: 'row between' }, h('h2', {}, 'Im Netz gefunden'), action('Neu suchen', search, 'btn ghost small', 'neu')),
+      err ? h('div', { class: 'banner bad', style: 'margin-top:12px' }, h('div', { class: 'msg' }, err))
+        : list.length ? h('div', { class: 'found', style: 'margin-top:6px' }, list.map((f) =>
+          h('div', { class: 'found-row' },
+            h('span', { class: 'dot ' + (f.erreichbar ? 'good' : 'bad') }),
+            h('div', { class: 'who' }, h('strong', {}, f.name), h('div', { class: 'small dim mono' }, f.adresse)),
+            f.gekoppelt ? h('span', { class: 'pill good' }, 'gekoppelt') : h('button', { class: 'btn small', onclick: () => { target.value = f.adresse + (f.kopplungs_port && f.kopplungs_port !== 4244 ? ':' + f.kopplungs_port : ''); code.focus(); } }, 'Beitreten'))))
+          : h('p', { class: 'dim', style: 'margin-top:10px' }, 'Kein anderer seamwalk-Rechner gefunden. Auf dem anderen Rechner muss der Dienst laufen (oder dort „Code zeigen“ und hier die Adresse eintragen).'));
+  }
+
+  page.replaceChildren(head('Koppeln', 'Einmal koppeln, danach reden die Rechner verschlüsselt miteinander.'), h('div', { class: 'grid cols-2' }, pw, joinCard), h('div', { style: 'margin-top:18px' }, found));
+  drawWait();
+  search();
+  if (routeQuery.get('seite')) target.focus();
+}
+
+// ----- Dateien -----
+function renderFiles() {
+  const page = $('#page');
+  const targetSel = h('select', { id: 'file-target', 'aria-label': 'Zielrechner' });
+  const fillTargets = () => {
+    const v = targetSel.value;
+    targetSel.replaceChildren(h('option', { value: '' }, 'dorthin, wo die Maus ist'), ...((state && state.nachbarn) || []).map((n) => h('option', { value: n.name }, n.name + (n.erreichbar ? '' : ' (nicht erreichbar)'))));
+    targetSel.value = v;
+  };
+  fillTargets();
+  const list = h('ul', { class: 'files' });
+  const input = h('input', { type: 'file', multiple: true, class: 'hidden' });
+  const drop = h('div', { class: 'drop', tabindex: '0', role: 'button', 'aria-label': 'Dateien auswählen oder hierher ziehen' },
+    icon('hoch'), h('div', { class: 'big' }, 'Dateien hierher ziehen'), h('div', { class: 'dim' }, 'oder klicken, um sie auszuwählen. Ordner erst packen (z. B. als .tar.gz).'));
+  drop.addEventListener('click', () => input.click());
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const items = [...(e.dataTransfer.items || [])];
+    const files = [];
+    items.forEach((it, i) => {
+      const entry = it.webkitGetAsEntry && it.webkitGetAsEntry();
+      if (entry && entry.isDirectory) toast('„' + entry.name + '“ ist ein Ordner – Ordner erst packen.', 'warn');
+      else if (it.kind === 'file') files.push(e.dataTransfer.files[i] || it.getAsFile());
+    });
+    enqueue(files.filter(Boolean));
+  });
+  input.addEventListener('change', () => { enqueue([...input.files]); input.value = ''; });
+
+  let busy = Promise.resolve();
+  function enqueue(files) {
+    if (!files.length) return;
+    if (!state || !state.dienst) toast('Der Dienst läuft nicht – gesendet wird trotzdem direkt, aber ohne den Dienst gibt es keine Empfangsseite hier.', 'warn');
+    for (const f of files) {
+      const stat = h('span', { class: 'fstat' }, 'wartet …');
+      const bar = h('div', { class: 'progress', style: 'width:100%' }, h('i'));
+      const row = h('li', {}, icon('dateien'), h('span', { class: 'fname' }, f.name, h('span', { class: 'dim small' }, '  ' + fmtBytes(f.size))), stat, bar);
+      row.firstChild.style.cssText = 'width:20px;height:20px;color:var(--dim)';
+      list.prepend(row);
+      busy = busy.then(() => upload(f, targetSel.value, stat, bar));
+    }
+  }
+  function upload(file, to, stat, bar) {
+    return new Promise((resolve) => {
+      const fd = new FormData();
+      fd.append('an', to);
+      fd.append('datei', file, file.name);
+      const x = new XMLHttpRequest();
+      x.open('POST', '/api/senden');
+      x.setRequestHeader('X-Seamwalk', '1');
+      stat.textContent = 'lädt …';
+      x.upload.onprogress = (e) => { if (e.lengthComputable) bar.firstChild.style.width = (e.loaded / e.total) * 100 + '%'; };
+      x.upload.onload = () => { stat.textContent = 'wird übertragen …'; bar.firstChild.style.width = '100%'; };
+      x.onload = () => {
+        let d = {};
+        try { d = JSON.parse(x.responseText); } catch { /* leer */ }
+        bar.remove();
+        if (x.status === 200) {
+          stat.className = 'fstat ok';
+          stat.textContent = '✓ an ' + d.an + ' · ' + fmtBytes(d.bytes) + ' in ' + fmtMs(d.ms);
+          addFeed(file.name + ' an ' + d.an + ' gesendet');
+        } else {
+          stat.className = 'fstat bad';
+          stat.textContent = '✗ ' + (d.fehler || x.status + ' ' + x.statusText);
+        }
+        resolve();
+      };
+      x.onerror = () => { bar.remove(); stat.className = 'fstat bad'; stat.textContent = '✗ Verbindung zur Oberfläche abgebrochen'; resolve(); };
+      x.send(fd);
+    });
+  }
+
+  const recv = h('div', { class: 'card' });
+  async function loadRecv() {
+    let rec = [];
+    let err = '';
+    try { rec = await api('GET', 'empfangen'); } catch (e) { err = e.message; }
+    if (currentPage !== 'dateien') return;
+    recv.replaceChildren(
+      h('div', { class: 'row between' }, h('div', {}, h('h2', {}, 'Empfangen'), h('p', { class: 'dim small' }, 'Dateien, die andere Rechner hierher geschickt haben.')), action('Ordner öffnen', async () => { await api('POST', 'ordner'); }, 'btn small', 'ordner')),
+      err ? h('p', { style: 'color:var(--bad);margin-top:10px' }, err)
+        : rec.length ? h('ul', { class: 'files', style: 'margin-top:8px' }, rec.map((r) => h('li', {}, h('span', { class: 'fname' }, r.name), h('span', { class: 'fstat' }, fmtBytes(r.bytes) + ' · ' + ago(r.zeit)))))
+          : h('p', { class: 'dim', style: 'margin-top:10px' }, 'Noch nichts empfangen.'));
+  }
+  loadRecv();
+  const iv = setInterval(loadRecv, 5000);
+  onLeave(() => clearInterval(iv));
+
+  page.replaceChildren(head('Dateien', 'Von hier zu einem anderen Rechner – verschlüsselt, ohne Cloud.'),
+    h('div', { class: 'stack' },
+      h('div', { class: 'card stack' }, h('label', { class: 'field', style: 'max-width:340px' }, h('span', {}, 'Senden an'), targetSel), drop, input, list),
+      recv));
+}
+
+// ----- Einstellungen -----
+const BRAKE_KEYS = [[119, 'Pause'], [70, 'Rollen (Scroll Lock)'], [127, 'Menü'], [99, 'Druck'], [0, 'keine Taste (nur dreimal Esc)']];
+
+async function renderSettings() {
+  const page = $('#page');
+  page.replaceChildren(head('Einstellungen'), h('div', { class: 'card' }, h('div', { class: 'skeleton', style: 'width:50%' })));
+  let cfg;
+  try { cfg = await api('GET', 'einstellungen'); } catch (e) {
+    page.replaceChildren(head('Einstellungen'), h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message)));
+    return;
+  }
+  if (currentPage !== 'einstellungen') return;
+  const orig = JSON.stringify(cfg);
+  const save = action('Speichern', async () => {
+    await api('PUT', 'einstellungen', cfg);
+    restartPending = true;
+    renderBanners();
+    toast('Gespeichert. Gilt nach Neustart des Dienstes.');
+    savebar.classList.add('hidden');
+    cfg = await api('GET', 'einstellungen');
+    snapshot = JSON.stringify(cfg);
+  }, 'btn primary');
+  const discard = h('button', { class: 'btn', type: 'button', onclick: () => renderSettings() }, 'Verwerfen');
+  const savebar = h('div', { class: 'savebar hidden' }, h('span', { class: 'dot accent' }), h('span', { class: 'spacer' }, 'Ungespeicherte Änderungen'), discard, save);
+  let snapshot = orig;
+  const touch = () => savebar.classList.toggle('hidden', JSON.stringify(cfg) === snapshot);
+
+  const row = (title, desc, control) => h('div', { class: 'set-row' }, h('div', {}, h('div', { class: 't' }, title), desc ? h('div', { class: 'd' }, desc) : null), h('div', { class: 'ctl-r' }, control));
+  const toggle = (get, set) => {
+    const i = h('input', { type: 'checkbox' });
+    i.checked = !!get();
+    i.addEventListener('change', () => { set(i.checked); touch(); });
+    return h('label', { class: 'switch' }, i, h('span', { class: 'track' }));
+  };
+  const segment = (opts, get, set) => {
+    const wrap = h('div', { class: 'seg' });
+    const draw = () => wrap.replaceChildren(...opts.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(get() === v), onclick: () => { set(v); draw(); touch(); } }, l)));
+    draw();
+    return wrap;
+  };
+  const select = (opts, get, set) => {
+    const s = h('select', {}, ...opts.map(([v, l]) => h('option', { value: String(v) }, l)));
+    if (![...s.options].some((o) => o.value === String(get()))) s.append(h('option', { value: String(get()) }, String(get())));
+    s.value = String(get());
+    s.addEventListener('change', () => { set(s.value); touch(); });
+    return s;
+  };
+  const text = (get, set, ph) => {
+    const i = h('input', { type: 'text', placeholder: ph || '', spellcheck: 'false', autocomplete: 'off' });
+    i.value = get() || '';
+    i.addEventListener('input', () => { set(i.value.trim()); touch(); });
+    return i;
+  };
+  const number = (get, set, min, max) => {
+    const i = h('input', { type: 'number', min, max });
+    i.value = get();
+    i.addEventListener('input', () => { set(Number(i.value)); touch(); });
+    return i;
+  };
+  const group = (title, ...rows) => h('div', { class: 'card' }, h('h2', {}, title), h('div', { class: 'set-group', style: 'margin-top:6px' }, rows));
+  const neighbours = ((state && state.nachbarn) || []).map((n) => n.name);
+  cfg.diktat = cfg.diktat || {};
+
+  page.replaceChildren(
+    head('Einstellungen', 'Gespeichert in config.json; die meisten Änderungen gelten nach einem Neustart des Dienstes.'),
+    h('div', { class: 'stack' },
+      group('Dieser Rechner',
+        row('Name', 'Steckt im Zertifikat und lässt sich hier nicht ändern.', h('input', { type: 'text', value: cfg.name, disabled: true })),
+        row('Platz-Rechner', 'Hier sitzt du. Der Weg zurück hierher ist nie gesperrt.', toggle(() => cfg.platz, (v) => (cfg.platz = v))),
+        row('Desktop', 'Meist erkennt seamwalk ihn selbst.', select([['', 'automatisch erkennen'], ['hyprland', 'Hyprland'], ['wlroots', 'Sway / wlroots'], ['kde', 'KDE'], ['gnome', 'GNOME'], ['x11', 'X11']], () => cfg.desktop || '', (v) => (cfg.desktop = v)))),
+      group('Netz',
+        row('Netz', 'Heimnetz findet Rechner per mDNS; Tailscale nutzt das Tailnet.', segment([['lan', 'Heimnetz'], ['tailscale', 'Tailscale']], () => cfg.netz, (v) => (cfg.netz = v))),
+        row('Im Netz sichtbar', 'Andere Rechner finden diesen per mDNS (nur Heimnetz).', toggle(() => cfg.im_netz_melden, (v) => (cfg.im_netz_melden = v)))),
+      group('Kante und Notbremse',
+        row('Kante', 'nahtlos: immer offen · halten / umschalten: nur mit Freigabe.', segment([['nahtlos', 'nahtlos'], ['halten', 'halten'], ['umschalten', 'umschalten']], () => cfg.kante, (v) => (cfg.kante = v))),
+        row('Notbremse-Taste', 'Beendet beim Weitergeben den Besuch und holt die Maus zurück.', select(BRAKE_KEYS, () => cfg.notbremse_taste, (v) => (cfg.notbremse_taste = Number(v)))),
+        row('Dreimal Esc', 'Beendet den Besuch wie die Notbremse-Taste – für Tastaturen ohne Pause.', toggle(() => cfg.notbremse_esc, (v) => (cfg.notbremse_esc = v)))),
+      group('Zwischenablage und Dateien',
+        row('Zwischenablage teilen', 'Text und Bilder gehen zum Nachbarn mit.', toggle(() => cfg.zwischenablage, (v) => (cfg.zwischenablage = v))),
+        row('Größte Kopie (MB)', null, number(() => Math.round(cfg.zwischenablage_max_bytes / 1048576), (v) => (cfg.zwischenablage_max_bytes = Math.round(v * 1048576)), 1, 1024)),
+        row('Ordner für empfangene Dateien', 'Leer: ~/Downloads/seamwalk', text(() => cfg.downloads, (v) => (cfg.downloads = v), '~/Downloads/seamwalk')),
+        row('Sperre gemeinsam', 'Sperrt ein Nachbar, sperrt dieser Rechner mit.', toggle(() => cfg.sperre_gemeinsam, (v) => (cfg.sperre_gemeinsam = v)))),
+      group('Diktat',
+        row('Programm', 'whisper.cpp ist offen; Superwhisper ist ein Zusatz.', select([['whisper', 'whisper.cpp'], ['superwhisper', 'Superwhisper']], () => cfg.diktat.backend || 'whisper', (v) => (cfg.diktat.backend = v))),
+        row('Transkribiert auf', 'Der Rechner mit der GPU; fällt er aus, übernimmt dieser.', select([['', 'diesem Rechner'], ...neighbours.map((n) => [n, n])], () => cfg.diktat.server || '', (v) => (cfg.diktat.server = v))),
+        row('Mikrofon', null, select([['ziel', 'des Rechners mit der Maus'], ['platz', 'des Platz-Rechners'], ...neighbours.map((n) => [n, n])], () => cfg.diktat.mikro || 'ziel', (v) => (cfg.diktat.mikro = v))),
+        row('Sprache', 'Kürzel wie de oder en.', text(() => cfg.diktat.sprache, (v) => (cfg.diktat.sprache = v), 'de')),
+        row('Modell', 'Pfad zum whisper.cpp-Modell; leer: Standard.', text(() => cfg.diktat.modell, (v) => (cfg.diktat.modell = v), '/pfad/zum/modell.bin'))),
+      group('Erweitert',
+        row('Port des Kanals', 'TCP-Port für alles außer dem Koppeln. In der Firewall freigeben.', number(() => cfg.port, (v) => (cfg.port = v), 1, 65535)),
+        row('Port zum Koppeln', null, number(() => cfg.kopplungs_port, (v) => (cfg.kopplungs_port = v), 1, 65535)))),
+    savebar);
+}
+
+// ----- Prüfung -----
+function renderCheck() {
+  const page = $('#page');
+  const body = h('div', { class: 'card' });
+  async function run() {
+    body.replaceChildren(h('div', { class: 'stack' }, [70, 55, 62, 40].map((w) => h('div', { class: 'skeleton', style: 'width:' + w + '%' }))));
+    let lines = [];
+    try { lines = await api('GET', 'pruefen'); } catch (e) { body.replaceChildren(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message))); return; }
+    if (currentPage !== 'pruefung') return;
+    const bad = lines.filter((l) => l.art === 'fehler').length;
+    const warn = lines.filter((l) => l.art === 'hinweis').length;
+    body.replaceChildren(
+      h('div', { class: 'row between' },
+        h('div', { class: 'row' }, h('span', { class: 'pill ' + (bad ? 'bad' : warn ? 'accent' : 'good') }, bad ? bad + (bad === 1 ? ' Punkt offen' : ' Punkte offen') : warn ? warn + (warn === 1 ? ' Hinweis' : ' Hinweise') : 'alles bereit')),
+        action('Erneut prüfen', run, 'btn small', 'neu')),
+      h('ul', { class: 'check' }, lines.map((l) => l.art === 'kopf'
+        ? h('li', { class: 'kopf' }, h('span', {}, l.text))
+        : h('li', {}, h('span', { class: 'ic ' + l.art }, icon(l.art === 'ok' ? 'ok' : l.art === 'fehler' ? 'fehler' : l.art === 'hinweis' ? 'hinweis' : 'info')), h('span', { class: 'txt' }, l.text)))));
+  }
+  page.replaceChildren(head('Prüfung', 'Dieselbe Prüfung wie „seamwalk pruefen“ im Terminal.'), body);
+  run();
+}
+
+// ---------- Start ----------
+window.addEventListener('hashchange', route);
+window.addEventListener('dragend', () => { if (dragging) endDrag(); });
+setConn(false);
+api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
+setInterval(() => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); }, 20000);

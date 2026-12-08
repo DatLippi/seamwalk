@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/edge/edge.go": {
+      "name": "Kantenmodus",
+      "description": "Nahtlos, halten oder umschalten; der Weg zum Platz-Rechner bleibt offen."
+    }
+  }
+}

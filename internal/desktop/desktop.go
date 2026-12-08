@@ -1,0 +1,153 @@
+// Package desktop bündelt alles, was vom Desktop abhängt: Zwischenablage, Text einfügen, Zeiger setzen,
+// Mikrofon aufnehmen und Benachrichtigen. Der Rest von seamwalk kennt nur die Interfaces hier; welcher Adapter
+// gilt, entscheidet Detect beim Start. Ein neuer Desktop ist ein neuer Adapter, kein Sonderfall im Kern.
+package desktop
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"strings"
+)
+
+// Item ist ein Zwischenablage-Inhalt in einem MIME-Typ.
+type Item struct {
+	Mime string
+	Data []byte
+}
+
+// Clipboard liest, schreibt und beobachtet die Zwischenablage.
+type Clipboard interface {
+	Read(ctx context.Context) (Item, error)
+	Write(ctx context.Context, it Item) error
+	// Watch ruft changed bei jeder Änderung auf, bis ctx endet.
+	Watch(ctx context.Context, changed func()) error
+}
+
+// Typer fügt Text an der Schreibmarke ein.
+type Typer interface {
+	Type(ctx context.Context, text string) error
+}
+
+// Rect ist ein Monitor in logischen Pixeln.
+type Rect struct{ X, Y, W, H int }
+
+// Pointer liest die Monitore (für Hinweise in `seamwalk pruefen`); den Zeiger setzt das Eingabe-Backend.
+type Pointer interface {
+	Monitors(ctx context.Context) ([]Rect, error)
+}
+
+// Recorder nimmt vom Standard-Mikrofon als WAV (16 kHz, mono) auf; stop beendet die Aufnahme.
+type Recorder interface {
+	Start(ctx context.Context, path string) (stop func() error, err error)
+}
+
+// Desktop ist ein Adapter. Pointer darf nil sein (dann kennt seamwalk die Monitore nicht).
+type Desktop struct {
+	Name      string
+	Clipboard Clipboard
+	Typer     Typer
+	Pointer   Pointer
+	Recorder  Recorder
+	Notify    func(title, body string)
+	// Lock sperrt die Sitzung (Standard: loginctl lock-session).
+	Lock func(ctx context.Context) error
+	// Missing nennt Werkzeuge, die für diesen Desktop fehlen.
+	Missing []string
+}
+
+// ErrUnavailable heißt: für diese Fähigkeit fehlt ein Werkzeug.
+var ErrUnavailable = errors.New("auf diesem Desktop nicht verfügbar")
+
+// Env ist die Umgebung, aus der Detect den Desktop erkennt.
+type Env struct {
+	Getenv   func(string) string
+	LookPath func(string) (string, error)
+}
+
+// OSEnv liest die echte Umgebung.
+func OSEnv() Env { return Env{Getenv: os.Getenv, LookPath: exec.LookPath} }
+
+// Kind erkennt die Art des Desktops: hyprland, wlroots, kde, gnome, x11 oder "".
+func Kind(env Env) string {
+	if env.Getenv("HYPRLAND_INSTANCE_SIGNATURE") != "" {
+		return "hyprland"
+	}
+	cur := strings.ToLower(env.Getenv("XDG_CURRENT_DESKTOP"))
+	wayland := env.Getenv("WAYLAND_DISPLAY") != ""
+	switch {
+	case wayland && strings.Contains(cur, "kde"):
+		return "kde"
+	case wayland && strings.Contains(cur, "gnome"):
+		return "gnome"
+	case wayland:
+		return "wlroots"
+	case env.Getenv("DISPLAY") != "":
+		return "x11"
+	}
+	return ""
+}
+
+// Detect baut den Adapter für kind ("" = erkennen).
+func Detect(kind string, env Env) (*Desktop, error) {
+	if kind == "" {
+		kind = Kind(env)
+	}
+	need := func(tools ...string) []string {
+		var miss []string
+		for _, t := range tools {
+			if _, err := env.LookPath(t); err != nil {
+				miss = append(miss, t)
+			}
+		}
+		return miss
+	}
+	notify := func(title, body string) {
+		if _, err := env.LookPath("notify-send"); err == nil {
+			exec.Command("notify-send", "-a", "seamwalk", title, body).Run()
+		}
+	}
+	rec := pickRecorder(env)
+	d := &Desktop{Name: kind, Notify: notify, Recorder: rec, Lock: func(ctx context.Context) error {
+		return exec.CommandContext(ctx, "loginctl", "lock-session").Run()
+	}}
+	if rec == nil {
+		d.Missing = append(d.Missing, "pw-record oder parecord")
+	}
+	switch kind {
+	case "hyprland":
+		d.Clipboard = wlClipboard{}
+		d.Typer = cmdTyper{"wtype", []string{"-"}}
+		d.Pointer = &hyprPointer{}
+		d.Missing = append(d.Missing, need("wl-copy", "wl-paste", "wtype", "hyprctl")...)
+	case "wlroots":
+		d.Clipboard = wlClipboard{}
+		d.Typer = cmdTyper{"wtype", []string{"-"}}
+		d.Missing = append(d.Missing, need("wl-copy", "wl-paste", "wtype")...)
+	case "kde", "gnome":
+		d.Clipboard = wlClipboard{}
+		d.Typer = cmdTyper{"ydotool", []string{"type", "--file", "-"}}
+		d.Missing = append(d.Missing, need("wl-copy", "wl-paste", "ydotool")...)
+	case "x11":
+		d.Clipboard = &xClipboard{}
+		d.Typer = cmdTyper{"xdotool", []string{"type", "--clearmodifiers", "--file", "-"}}
+		d.Pointer = xPointer{}
+		d.Missing = append(d.Missing, need("xclip", "xdotool")...)
+	case "fake":
+		return NewFake("fake").Desktop(), nil
+	default:
+		return nil, errors.New("kein Desktop erkannt (weder Wayland noch X11): Der Dienst sieht die Sitzungsvariablen nicht. Einmal in der Sitzung `systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP DISPLAY` ausführen (bei Hyprland ohne uwsm gehört das in die hyprland.conf: exec-once), dann den Dienst neu starten; `\"desktop\"` in config.json legt nur die Art fest")
+	}
+	return d, nil
+}
+
+func pickRecorder(env Env) Recorder {
+	if _, err := env.LookPath("pw-record"); err == nil {
+		return cmdRecorder{"pw-record", []string{"--rate", "16000", "--channels", "1", "--format", "s16"}}
+	}
+	if _, err := env.LookPath("parecord"); err == nil {
+		return cmdRecorder{"parecord", []string{"--file-format=wav", "--rate=16000", "--channels=1"}}
+	}
+	return nil
+}
