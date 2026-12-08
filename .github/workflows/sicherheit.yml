@@ -34,9 +34,12 @@ jobs:
           advanced-security: false # Befunde lassen den Job scheitern, statt nur im Security-Tab zu landen
 
   scorecard:
-    if: github.event_name != 'pull_request'
+    # Scorecard bewertet nur öffentliche Repos; im privaten Repo würde der Job scheitern.
+    if: github.event_name != 'pull_request' && !github.event.repository.private
     runs-on: ubuntu-latest
     permissions:
+      contents: read         # Job-Rechte ersetzen die des Workflows: ohne das scheitert der Checkout
+      actions: read
       security-events: write # Ergebnis in den Security-Tab
       id-token: write        # Ergebnis signiert veröffentlichen
     steps:
