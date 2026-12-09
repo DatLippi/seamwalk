@@ -50,7 +50,7 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 			ui.Fail(os.Stdout, "%-16s %s  %s", p.Name+seat, where, ui.Dim(shortErr(err)))
 		} else {
 			ui.OK(os.Stdout, "%-16s %s  %s", p.Name+seat, where, ui.Dim(strings.Replace(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000), ".", ",", 1)))
-			if msg := node.SideMismatch(e.cfg.Name, p, hdr.Meta["seite_von_dir"]); msg != "" {
+			if msg := node.SideMismatch(e.cfg.Name, p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"]); msg != "" {
 				ui.Warn(os.Stdout, "%s", msg)
 			}
 		}
@@ -73,7 +73,9 @@ func shortErr(err error) string {
 }
 
 func cmdArrange(ctx context.Context, args []string) error {
-	pos, err := parse(newFlags("anordnen", "[NAME links|rechts|oben|unten]"), args)
+	fs := newFlags("anordnen", "[NAME links|rechts|oben|unten [--drueben SEITE]]")
+	drueben := fs.String("drueben", "", "über Eck: an welcher Kante dieser Rechner drüben steht (sonst gegenüber)")
+	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
@@ -103,13 +105,19 @@ func cmdArrange(ctx context.Context, args []string) error {
 		return nil
 	}
 	if len(pos) != 2 {
-		return errors.New("Aufruf: seamwalk anordnen NAME links|rechts|oben|unten")
+		return errors.New("Aufruf: seamwalk anordnen NAME links|rechts|oben|unten [--drueben SEITE]")
 	}
 	side, err := trust.ParseSide(pos[1])
 	if err != nil {
 		return err
 	}
-	note, err := arrangePeer(e, pos[0], side)
+	there := side.Opposite()
+	if *drueben != "" {
+		if there, err = trust.ParseSide(*drueben); err != nil {
+			return err
+		}
+	}
+	note, err := arrangePeer(e, pos[0], side, there)
 	if err != nil {
 		return err
 	}
@@ -121,13 +129,18 @@ func cmdArrange(ctx context.Context, args []string) error {
 		ui.Warn(os.Stdout, "%s", note)
 		return nil
 	}
-	ui.OK(os.Stdout, "%s steht %s – auf %s gilt jetzt: %s steht %s", pos[0], side, pos[0], e.cfg.Name, side.Opposite())
+	ui.OK(os.Stdout, "%s steht %s – auf %s gilt jetzt: %s steht %s", pos[0], side, pos[0], e.cfg.Name, there)
 	return nil
 }
 
 // arrangePeer stellt den Nachbarn name auf side. Ein Fehler heißt: nichts geändert. note ist ein Hinweis, wenn die
 // Anordnung nur hier gespeichert ist (Dienst läuft nicht) oder der Nachbar sie nicht übernommen hat.
-func arrangePeer(e *env, name string, side trust.Side) (note string, err error) {
+//
+// there ist die Kante, an der dieser Rechner drüben steht; leer oder die Gegenseite heißt gegenüber, sonst über Eck.
+func arrangePeer(e *env, name string, side, there trust.Side) (note string, err error) {
+	if there == "" {
+		there = side.Opposite()
+	}
 	if _, ok := e.store.Get(name); !ok {
 		if len(e.store.List()) == 0 {
 			return "", errors.New("noch kein Rechner gekoppelt – zuerst `seamwalk koppeln`")
@@ -142,12 +155,19 @@ func arrangePeer(e *env, name string, side trust.Side) (note string, err error) 
 		return "", fmt.Errorf("%s steht schon %s – an einer Kante steht nur ein Rechner (%s); nichts geändert", other, side, free)
 	}
 	if daemonRunning() {
-		if err := callDaemon(ctl.Request{Cmd: "anordnen", Args: []string{name, string(side)}}, 10*time.Second, nil); err != nil {
+		args := []string{name, string(side)}
+		if t := trust.ThereFor(side, there); t != "" {
+			args = append(args, string(t))
+		}
+		if err := callDaemon(ctl.Request{Cmd: "anordnen", Args: args}, 10*time.Second, nil); err != nil {
 			return err.Error(), nil
 		}
 		return "", nil
 	}
-	if err := e.store.Update(name, func(p *trust.Peer) { p.Side, p.SideSet = side, time.Now().UnixMilli() }); err != nil {
+	if trust.ThereFor(side, there) != "" {
+		return "", errors.New("über Eck geht nur bei laufendem Dienst: er fragt den Nachbarn, ob er es kennt – erst `seamwalk dienst` starten; nichts geändert")
+	}
+	if err := e.store.Update(name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, "", time.Now().UnixMilli() }); err != nil {
 		return "", err
 	}
 	return "hier gespeichert; der Dienst läuft nicht – sobald er läuft, übernimmt " + name + " die Anordnung beim nächsten Ping von selbst", nil

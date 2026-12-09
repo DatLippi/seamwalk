@@ -153,7 +153,13 @@ func handler(n *node.Node, e *env) ctl.Handler {
 			if err != nil {
 				return err
 			}
-			return n.Arrange(ctx, arg(0), side)
+			var there trust.Side
+			if arg(2) != "" { // über Eck: Kante, an der dieser Rechner drüben steht
+				if there, err = trust.ParseSide(arg(2)); err != nil {
+					return err
+				}
+			}
+			return n.Arrange(ctx, arg(0), side, there)
 		case "sperren":
 			locked, failed := n.LockOthers(ctx)
 			return emit(map[string][]string{"gesperrt": locked, "fehlgeschlagen": failed})

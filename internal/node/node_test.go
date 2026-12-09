@@ -415,15 +415,153 @@ func TestEscapesDir(t *testing.T) {
 // Sieht der Nachbar die Anordnung anders (er war beim Umstellen aus), sagt SideMismatch es – sonst schweigt es.
 func TestSideMismatch(t *testing.T) {
 	p := trust.Peer{Name: "rechner-b", Side: trust.Left}
-	if msg := SideMismatch("rechner-a", p, "rechts"); msg != "" {
+	if msg := SideMismatch("rechner-a", p, "rechts", ""); msg != "" {
 		t.Fatalf("stimmt, aber gemeldet: %s", msg)
 	}
-	if msg := SideMismatch("rechner-a", p, ""); msg != "" {
+	if msg := SideMismatch("rechner-a", p, "rechts", "links"); msg != "" {
+		t.Fatalf("stimmt (neue Version), aber gemeldet: %s", msg)
+	}
+	if msg := SideMismatch("rechner-a", p, "", ""); msg != "" {
 		t.Fatalf("unbekannt, aber gemeldet: %s", msg)
 	}
-	msg := SideMismatch("rechner-a", p, "links")
+	msg := SideMismatch("rechner-a", p, "links", "")
 	if !strings.Contains(msg, "anders") || !strings.Contains(msg, "seamwalk anordnen rechner-b rechts") {
 		t.Fatalf("Hinweis fehlt oder falsch: %q", msg)
+	}
+	// Über Eck: hier links, drüben unten.
+	c := trust.Peer{Name: "rechner-b", Side: trust.Left, SideThere: trust.Bottom}
+	if msg := SideMismatch("rechner-a", c, "unten", "links"); msg != "" {
+		t.Fatalf("über Eck stimmt, aber gemeldet: %s", msg)
+	}
+	if msg := SideMismatch("rechner-a", c, "rechts", "links"); msg == "" {
+		t.Fatal("drüben gegenüber statt über Eck: nicht gemeldet")
+	}
+	if msg := SideMismatch("rechner-a", p, "oben", "rechts"); !strings.Contains(msg, "seamwalk anordnen rechner-b rechts --drueben oben") {
+		t.Fatalf("Vorschlag über Eck fehlt: %q", msg)
+	}
+}
+
+// O418: drei Rechner, a links von b, b über c. Über Eck: c links hinaus führt zu a unten hinein, und zurück.
+// Die Anordnung übersteht Ping-Runden auf beiden Seiten.
+func TestCornerCrossingAndBack(t *testing.T) {
+	a := start(t, "rechner-a", false, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", true, nil, nil)
+	link(b, a, trust.Left)   // b: a links; a: b rechts
+	link(b, c, trust.Bottom) // b: c unten; c: b oben
+	link(c, a, trust.Right)  // vorerst gegenüber: c: a rechts; a: c links
+	up(a, c)
+	up(b, c)
+	if err := c.n.Arrange(context.Background(), "rechner-a", trust.Left, trust.Bottom); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := a.n.store.Get("rechner-c"); p.Side != trust.Bottom || p.There() != trust.Left {
+		t.Fatalf("a sieht c nicht unten mit Rückweg links: %+v", p)
+	}
+	for i := 0; i < 2; i++ {
+		up(a, c)
+	}
+	if p, _ := c.n.store.Get("rechner-a"); p.Side != trust.Left || p.There() != trust.Bottom {
+		t.Fatalf("Ping-Abgleich drehte c zurück: %+v", p)
+	}
+	if p, _ := a.n.store.Get("rechner-c"); p.Side != trust.Bottom || p.There() != trust.Left {
+		t.Fatalf("Ping-Abgleich drehte a zurück: %+v", p)
+	}
+	if c.n.drift["rechner-a"] != "" || a.n.drift["rechner-c"] != "" {
+		t.Fatalf("Abweichung gemeldet: %q / %q", c.n.drift["rechner-a"], a.n.drift["rechner-c"])
+	}
+	a.n.Reload()
+	c.n.Reload()
+	waitUntil(t, "c hat den Streifen links", func() bool { return c.edgeKind(input.Left) == input.EdgeGrab })
+	c.in.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.3})
+	waitUntil(t, "a hat die Maus", func() bool { return a.n.Status().Active == "rechner-a" && c.n.Status().Active == "rechner-a" })
+	waitUntil(t, "a setzt den Zeiger", func() bool { _, w, _ := a.in.Snapshot(); return len(w) > 0 })
+	if _, w, _ := a.in.Snapshot(); len(w) != 1 || w[0].Side != input.Bottom || w[0].Frac != 0.3 {
+		t.Fatalf("a setzte den Zeiger an %+v, erwartet unten 30 %%", w)
+	}
+	a.in.Push(input.Event{Kind: input.Cross, Side: input.Bottom, Frac: 0.6})
+	waitUntil(t, "c hat die Maus zurück", func() bool { return c.n.Status().Active == "rechner-c" })
+	waitUntil(t, "c gibt den Zeiger frei", func() bool { _, _, u := c.in.Snapshot(); return len(u) > 0 })
+	if _, _, u := c.in.Snapshot(); len(u) != 1 || u[0].Side != input.Left || u[0].Frac != 0.6 {
+		t.Fatalf("c gab den Zeiger frei an %+v, erwartet links 60 %%", u)
+	}
+}
+
+// Über Eck nur zu einem Nachbarn, der es kennt; sonst bleibt alles, wie es war.
+func TestCornerNeedsPeerSupport(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	if err := a.n.Arrange(context.Background(), "rechner-b", trust.Left, trust.Top); err == nil {
+		t.Fatal("ohne Ping (Fähigkeit unbekannt) angenommen")
+	}
+	if p, _ := a.n.store.Get("rechner-b"); p.SideThere != "" {
+		t.Fatalf("trotz Fehler geändert: %+v", p)
+	}
+	up(a, b)
+	if err := a.n.Arrange(context.Background(), "rechner-b", trust.Left, trust.Top); err != nil {
+		t.Fatal(err)
+	}
+	// Zurück auf gegenüber: drüben wird wieder leer gespeichert.
+	if err := a.n.Arrange(context.Background(), "rechner-b", trust.Left, ""); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := b.n.store.Get("rechner-a"); p.Side != trust.Right || p.SideThere != "" {
+		t.Fatalf("b nicht zurück auf gegenüber: %+v", p)
+	}
+}
+
+// Ein Nachbar darf per anordnen keinen anderen Rechner von dessen Kante schieben.
+func TestArrangeFromPeerRefusesTakenSide(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Left) // b: a rechts
+	link(b, c, trust.Left) // b: c links; c: b rechts
+	up(a, b)
+	up(b, c)
+	// c behauptet, bei b rechts zu stehen – dort steht a.
+	if err := c.n.Arrange(context.Background(), "rechner-b", trust.Left, trust.Right); err == nil {
+		t.Fatal("b hat a von seiner Kante schieben lassen")
+	}
+	if p, _ := b.n.store.Get("rechner-a"); p.Side != trust.Right {
+		t.Fatalf("a steht bei b nicht mehr rechts: %+v", p)
+	}
+	if p, _ := b.n.store.Get("rechner-c"); p.Side != trust.Left {
+		t.Fatalf("c bei b verändert: %+v", p)
+	}
+	if p, _ := c.n.store.Get("rechner-b"); p.Side != trust.Right || p.SideThere != "" {
+		t.Fatalf("c hat die abgelehnte Anordnung behalten: %+v", p)
+	}
+	// Auch der Abgleich im Ping schiebt niemanden weg, wenn c (neuer) es so eingetragen hätte.
+	c.n.store.Update("rechner-b", func(p *trust.Peer) {
+		p.Side, p.SideThere, p.SideSet = trust.Left, trust.Right, time.Now().UnixMilli()+1000
+	})
+	b.n.PingAll(context.Background())
+	if p, _ := b.n.store.Get("rechner-a"); p.Side != trust.Right {
+		t.Fatalf("Ping-Abgleich schob a weg: %+v", p)
+	}
+	if p, _ := b.n.store.Get("rechner-c"); p.Side != trust.Left {
+		t.Fatalf("Ping-Abgleich setzte c auf die Kante von a: %+v", p)
+	}
+	if !strings.Contains(b.n.drift["rechner-c"], "nicht übernommen") {
+		t.Fatalf("Hinweis fehlt: %q", b.n.drift["rechner-c"])
+	}
+}
+
+// Stellt b über Eck um, während a aus ist, übernimmt a beim Ping beide Seiten.
+func TestNewerCornerWinsAfterDrift(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left) // a: b links; b: a rechts
+	now := time.Now().UnixMilli()
+	b.n.store.Update("rechner-a", func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = trust.Top, trust.Right, now })
+	a.n.PingAll(context.Background())
+	if p, _ := a.n.store.Get("rechner-b"); p.Side != trust.Right || p.There() != trust.Top || p.SideSet != now {
+		t.Fatalf("a hat die neuere Anordnung über Eck nicht übernommen: %+v", p)
+	}
+	if a.n.drift["rechner-b"] != "" {
+		t.Fatal("Abweichung bleibt gemeldet")
 	}
 }
 

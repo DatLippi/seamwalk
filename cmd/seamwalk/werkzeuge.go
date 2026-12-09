@@ -351,7 +351,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 		} else {
 			ms := strings.Replace(fmt.Sprintf("%.1f", float64(time.Since(start).Microseconds())/1000), ".", ",", 1) // deutsch wie die Oberfläche
 			ui.OK(os.Stdout, "%s (%s, %s): %s ms", p.Name, p.Addr, p.Side, ms)
-			if msg := node.SideMismatch(e.cfg.Name, p, hdr.Meta["seite_von_dir"]); msg != "" {
+			if msg := node.SideMismatch(e.cfg.Name, p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"]); msg != "" {
 				warn("%s", msg)
 			}
 		}

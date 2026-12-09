@@ -311,7 +311,7 @@ func (c *Client) Call(ctx context.Context, peer trust.Peer, kind string, meta ma
 		return Header{}, nil, fmt.Errorf("keine Antwort von %s: %s", p.Name, dialReason(err))
 	}
 	if hdr.Error != "" {
-		return hdr, nil, fmt.Errorf("%s: %s", p.Name, hdr.Error)
+		return hdr, nil, &RemoteError{Peer: p.Name, Msg: hdr.Error}
 	}
 	if hdr.Length > maxResp {
 		return hdr, nil, fmt.Errorf("Antwort von %s zu groß (%d Bytes)", p.Name, hdr.Length)
@@ -360,7 +360,7 @@ func (c *Client) Stream(ctx context.Context, peer trust.Peer, kind string, meta 
 	}
 	if hdr.Error != "" {
 		conn.Close()
-		return nil, fmt.Errorf("%s: %s", p.Name, hdr.Error)
+		return nil, &RemoteError{Peer: p.Name, Msg: hdr.Error}
 	}
 	conn.SetDeadline(time.Time{})
 	return &bufConn{Conn: conn, r: br}, nil
@@ -415,3 +415,10 @@ func dialReason(err error) string {
 	}
 	return err.Error()
 }
+
+// RemoteError ist eine Antwort, in der der Nachbar die Anfrage abgelehnt hat (er war erreichbar und hat geantwortet).
+type RemoteError struct {
+	Peer, Msg string
+}
+
+func (e *RemoteError) Error() string { return e.Peer + ": " + e.Msg }

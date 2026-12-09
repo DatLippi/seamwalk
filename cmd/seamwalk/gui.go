@@ -353,16 +353,22 @@ func (b *guiBackend) Ping(ctx context.Context) map[string]float64 {
 	return ms
 }
 
-func (b *guiBackend) Arrange(ctx context.Context, name, side string) error {
+func (b *guiBackend) Arrange(ctx context.Context, name, side, there string) error {
 	s, err := trust.ParseSide(side)
 	if err != nil {
 		return err
+	}
+	var t trust.Side
+	if there != "" {
+		if t, err = trust.ParseSide(there); err != nil {
+			return err
+		}
 	}
 	e, err := load()
 	if err != nil {
 		return err
 	}
-	note, err := arrangePeer(e, name, s)
+	note, err := arrangePeer(e, name, s, t)
 	if err != nil {
 		return err
 	}

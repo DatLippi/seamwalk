@@ -96,6 +96,7 @@ type Node struct {
 	online     map[string]bool
 	canInput   map[string]bool // Nachbar meldet im Ping, dass er die Maus empfangen kann
 	canKeymap  map[string]bool // Nachbar meldet im Ping, dass er die Tastaturbelegung des Senders annimmt
+	canCorner  map[string]bool // Nachbar meldet im Ping, dass er Übergänge über Eck kennt (ueber_eck=ja)
 	subs       map[chan Status]struct{}
 	recordings map[string]*recording
 	recMu      sync.Mutex // macht Prüfen, Starten und Eintragen einer Nachbar-Aufnahme zu einem Schritt
@@ -171,7 +172,7 @@ func New(o Options) (*Node, error) {
 		active:  o.Cfg.Name,
 		dict:    dictState{phase: DictReady},
 		resolve: o.Resolve, misses: map[string]int{}, drift: map[string]string{},
-		online: map[string]bool{}, canInput: map[string]bool{}, canKeymap: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
+		online: map[string]bool{}, canInput: map[string]bool{}, canKeymap: map[string]bool{}, canCorner: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
 	}
 	if o.Cfg.Seat {
 		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping
@@ -288,7 +289,8 @@ func (n *Node) PingAll(ctx context.Context) map[string]time.Duration {
 			if err == nil {
 				n.learnSeat(p.Name, hdr.Meta["platz"])
 				n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
-				n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_zeit"])
+				n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"])
+				n.setCanCorner(p.Name, hdr.Meta["ueber_eck"] == "ja")
 				n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
 				n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")
 			}
@@ -408,6 +410,19 @@ func (n *Node) setCanKeymap(name string, can bool) {
 	n.mu.Unlock()
 }
 
+// setCanCorner merkt sich, ob der Nachbar Übergänge über Eck kennt.
+func (n *Node) setCanCorner(name string, can bool) {
+	n.mu.Lock()
+	n.canCorner[name] = can
+	n.mu.Unlock()
+}
+
+func (n *Node) takesCorner(name string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.canCorner[name]
+}
+
 // takesKeymap sagt dem Besuch, ob er die Belegung mitschicken darf.
 func (n *Node) takesKeymap(name string) bool {
 	n.mu.Lock()
@@ -522,11 +537,13 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 	n.learnActive(r.Meta["aktiv"], r.Meta["aktiv_zaehler"])
 	n.setCanInput(r.From.Name, r.Meta["eingabe"] == "ja")
 	n.setCanKeymap(r.From.Name, r.Meta["belegung"] == "ja")
+	n.setCanCorner(r.From.Name, r.Meta["ueber_eck"] == "ja")
 	meta := n.pingMeta()
 	meta["name"] = n.cfg.Name
 	// Wo ich den Anfragenden sehe: Er gleicht es mit seiner eigenen Anordnung ab.
 	if p, ok := n.store.Get(r.From.Name); ok {
 		meta["seite_von_dir"] = string(p.Side)
+		meta["seite_bei_dir"] = string(p.There()) // wo ich mich bei dir sehe (über Eck nicht die Gegenseite)
 		meta["seite_zeit"] = strconv.FormatInt(p.SideSet, 10)
 	}
 	return channel.Response{Meta: meta}
@@ -542,6 +559,7 @@ func (n *Node) pingMeta() map[string]string {
 		"platz":         strconv.FormatBool(n.cfg.Seat),
 		"port":          strconv.Itoa(n.cfg.Port),
 		"eingabe":       map[bool]string{true: "ja", false: "nein"}[n.vis != nil], // kann dieser Rechner die Maus empfangen?
+		"ueber_eck":     "ja",                                                     // kennt Übergänge über Eck (seite_bei_dir, anordnen drueben)
 	}
 	if n.keymaps && n.vis != nil {
 		m["belegung"] = "ja" // nimmt die Tastaturbelegung des Senders an (wire.TKeymap)
@@ -625,14 +643,26 @@ func (n *Node) learnEndpoint(name, host, port string) {
 }
 
 // SideMismatch sagt auf Deutsch, wenn der Nachbar p die Anordnung anders sieht als dieser Rechner (self). theirView
-// ist die Seite, auf der p diesen Rechner sieht; passend wäre die Gegenseite von p.Side. "" = stimmt oder unbekannt.
-func SideMismatch(self string, p trust.Peer, theirView string) string {
+// ist die Seite, auf der p diesen Rechner sieht (passend: p.There()); theirThere die Seite, auf der p sich hier sieht
+// (passend: p.Side; leer bei älteren Versionen, die nur die Gegenseite kennen). "" = stimmt oder unbekannt.
+func SideMismatch(self string, p trust.Peer, theirView, theirThere string) string {
 	their, err := trust.ParseSide(theirView)
-	if err != nil || their.Opposite() == p.Side {
+	if err != nil {
 		return ""
 	}
-	return fmt.Sprintf("%s sieht die Anordnung anders: dort %s, hier %s – abgleichen mit `seamwalk anordnen %s %s`",
-		p.Name, sidePhrase(self, p.Name, their), sidePhrase(p.Name, self, p.Side), p.Name, their.Opposite())
+	mine := their.Opposite()
+	if t, err := trust.ParseSide(theirThere); err == nil {
+		mine = t
+	}
+	if their == p.There() && mine == p.Side {
+		return ""
+	}
+	cmd := fmt.Sprintf("seamwalk anordnen %s %s", p.Name, mine)
+	if mine.Opposite() != their {
+		cmd += " --drueben " + string(their)
+	}
+	return fmt.Sprintf("%s sieht die Anordnung anders: dort %s, hier %s – abgleichen mit `%s`",
+		p.Name, sidePhrase(self, p.Name, their), sidePhrase(p.Name, self, p.Side), cmd)
 }
 
 // sidePhrase sagt, wo who von other aus steht: "a steht links von b", "a steht oberhalb von b".
@@ -649,13 +679,19 @@ func sidePhrase(who, other string, side trust.Side) string {
 // noteSideDrift gleicht die Anordnung mit einem Nachbarn ab, der sie anders sieht (etwa weil er beim Umstellen aus
 // war): Die neuere Einstellung gilt. Ist die des Nachbarn neuer, übernimmt dieser Rechner sie; ist die eigene neuer,
 // übernimmt der Nachbar sie bei seinem nächsten Ping. Ohne Zeitangabe (ältere Version) bleibt es bei einem Hinweis.
-func (n *Node) noteSideDrift(p trust.Peer, theirView, theirTime string) {
-	msg := SideMismatch(n.cfg.Name, p, theirView)
+func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime string) {
+	msg := SideMismatch(n.cfg.Name, p, theirView, theirThere)
 	if msg != "" {
 		their, _ := trust.ParseSide(theirView)
+		mine := their.Opposite()
+		if t, err := trust.ParseSide(theirThere); err == nil {
+			mine = t
+		}
 		at, _ := strconv.ParseInt(theirTime, 10, 64)
-		if at > p.SideSet {
-			if err := n.store.Update(p.Name, func(x *trust.Peer) { x.Side, x.SideSet = their.Opposite(), at }); err == nil {
+		if other := n.sideHolder(mine, p.Name); other != "" && at > p.SideSet {
+			msg += fmt.Sprintf(" (nicht übernommen: hier steht %s schon %s)", other, mine)
+		} else if at > p.SideSet {
+			if err := n.store.Update(p.Name, func(x *trust.Peer) { x.Side, x.SideThere, x.SideSet = mine, trust.ThereFor(mine, their), at }); err == nil {
 				q, _ := n.store.Get(p.Name)
 				n.refreshEdges()
 				n.publish()
@@ -987,16 +1023,37 @@ func (n *Node) handleActive(_ context.Context, r *channel.Request) channel.Respo
 	return channel.Response{}
 }
 
-// Arrange setzt die Seite eines Nachbarn, sagt dem Nachbarn die Gegenseite.
-func (n *Node) Arrange(ctx context.Context, name string, side trust.Side) error {
+// Arrange setzt die Seite eines Nachbarn und sagt dem Nachbarn, wo dieser Rechner bei ihm steht. there ist die Kante
+// drüben; leer oder die Gegenseite heißt: wie üblich gegenüber. Über Eck (etwa hier links, drüben unten) geht nur zu
+// einem Nachbarn, der im Ping „ueber_eck=ja“ meldet, sonst würde er die Anordnung beim nächsten Abgleich zurückdrehen.
+func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side) error {
+	there = trust.ThereFor(side, there)
+	if there != "" && !n.takesCorner(name) {
+		return fmt.Errorf("%s meldet keinen Übergang über Eck (älteres seamwalk oder gerade nicht erreichbar) – nichts geändert", name)
+	}
+	before, ok := n.store.Get(name)
+	if !ok {
+		return fmt.Errorf("%q ist nicht gekoppelt", name)
+	}
 	now := time.Now().UnixMilli()
-	if err := n.store.Update(name, func(p *trust.Peer) { p.Side, p.SideSet = side, now }); err != nil {
+	if err := n.store.Update(name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, there, now }); err != nil {
 		return err
 	}
 	p, _ := n.store.Get(name)
 	n.refreshEdges()
 	n.publish()
-	_, _, err := n.client.Call(ctx, p, "anordnen", map[string]string{"seite": string(side.Opposite()), "zeit": strconv.FormatInt(now, 10)}, nil, 0, 1<<10)
+	meta := map[string]string{"seite": string(p.There()), "zeit": strconv.FormatInt(now, 10)}
+	if there != "" {
+		meta["drueben"] = string(side)
+	}
+	_, _, err := n.client.Call(ctx, p, "anordnen", meta, nil, 0, 1<<10)
+	var refused *channel.RemoteError
+	if errors.As(err, &refused) { // der Nachbar hat abgelehnt (etwa: dort steht schon einer): hier zurücknehmen
+		n.store.Update(name, func(x *trust.Peer) { x.Side, x.SideThere, x.SideSet = before.Side, before.SideThere, before.SideSet })
+		n.refreshEdges()
+		n.publish()
+		return fmt.Errorf("%v – nichts geändert", err)
+	}
 	if err != nil {
 		return fmt.Errorf("hier eingetragen; %v – %s übernimmt die Anordnung beim nächsten Ping von selbst, sobald er wieder da ist", err, name)
 	}
@@ -1024,16 +1081,36 @@ func (n *Node) handleFarewell(_ context.Context, r *channel.Request) channel.Res
 	return channel.Response{}
 }
 
+// sideHolder nennt den Nachbarn außer except, der hier an side steht ("" = frei).
+func (n *Node) sideHolder(side trust.Side, except string) string {
+	for _, q := range n.store.List() {
+		if q.Name != except && q.Side == side {
+			return q.Name
+		}
+	}
+	return ""
+}
+
 func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Response {
 	side, err := trust.ParseSide(r.Meta["seite"])
 	if err != nil {
 		return channel.Response{Err: err}
 	}
+	there := side.Opposite()
+	if d := r.Meta["drueben"]; d != "" {
+		if there, err = trust.ParseSide(d); err != nil {
+			return channel.Response{Err: err}
+		}
+	}
 	at, err := strconv.ParseInt(r.Meta["zeit"], 10, 64)
 	if err != nil || at <= 0 {
 		at = time.Now().UnixMilli()
 	}
-	if err := n.store.Update(r.From.Name, func(p *trust.Peer) { p.Side, p.SideSet = side, at }); err != nil {
+	// An einer Kante steht nur ein Rechner: Ein Nachbar darf uns keinen anderen von seiner Kante schieben.
+	if other := n.sideHolder(side, r.From.Name); other != "" {
+		return channel.Response{Err: fmt.Errorf("%s steht bei %s schon %s", other, n.cfg.Name, side)}
+	}
+	if err := n.store.Update(r.From.Name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, trust.ThereFor(side, there), at }); err != nil {
 		return channel.Response{Err: err}
 	}
 	n.refreshEdges()
