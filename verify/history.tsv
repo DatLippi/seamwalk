@@ -698,3 +698,7 @@ ts	id	event	commit	hash	note	result
 2026-12-09T21:56:58Z	anordnung-eck	amend	d01c8be	d108171fc156ef74	was {"property":"Eine Anordnung (auch über Eck) gilt nur, wenn beide Seiten frei sind und der Nachbar über Eck kann; lehnt der Nachbar ab, wird sie lokal zurückgenommen; bei Abweichung gewinnt die neuere, nie auf eine belegte Seite; der aktiv-Zähler nimmt keine riesigen Werte an","covers":"internal/node/anordnung.go,internal/node/ping.go","command":"go test -count=1 -race -run '^Test(CornerCrossingAndBack|CornerNeedsPeerSupport|ArrangeFromPeerRefusesTakenSide|NewerCornerWinsAfterDrift|SideMismatch|SideDriftNoticedByPing|NewerSideWinsAfterDrift|EqualCounterTiesAreSettled|ActiveCounterIgnoresHugeValues)$' ./internal/node/","level":"sampled"} evidence: Runde 7: Ablehnung des Nachbarn und Löschen des Hinweises nach dem Abgleich gehören zur Anordnung; zwei Tests ergänzt	unchecked
 2026-12-09T21:57:12Z	anordnung-eck	mutate	d01c8be	d108171fc156ef74	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/anordnung-eck.txt	killed 11 of 11
 2026-12-09T21:58:18Z	anordnung-eck	run	d01c8be	d108171fc156ef74	exit 0, 2.2 s	holds
+2026-12-09T22:02:46Z	gui-zugang	run	b1598b0	b15693c01ce94fd7	exit 0, 1.1 s	holds
+2026-12-09T22:02:47Z	kanal-vertrauen	run	b1598b0	e561610f02fda56c	exit 0, 0.6 s	holds
+2026-12-09T22:02:48Z	besuch-besitzer	run	b1598b0	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T22:02:50Z	anordnung-eck	run	b1598b0	d108171fc156ef74	exit 0, 1.7 s	holds
