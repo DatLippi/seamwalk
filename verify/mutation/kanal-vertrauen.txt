@@ -1,17 +1,11 @@
-$ go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|DropPeerEndsStream)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
+$ go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
 mutate kanal-vertrauen
 files internal/channel/channel.go, internal/trust/store.go
 planted 8 edits from the list you wrote.
-killed    6. The check failed on a planted defect.
-survived  2. The check passed with the defect in place.
+killed    8 (1 by a timeout). The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     6 of 8 caught of the defects that ran, 75%.
-
-survivors. Each is a defect the check did not notice.
-  internal/channel/channel.go:127  edit: Client-Zertifikat freiwillig
-  internal/channel/channel.go:193  edit: entkoppelter Rechner nach Handschlag bedient
-
-next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+score     8 of 8 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 7 of 8, 87.5%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -21,9 +15,9 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 every defect
   killed    internal/channel/channel.go:116  edit: Server prüft Fingerabdruck nicht. exit 1
   killed    internal/channel/channel.go:111  edit: Client prüft Server nicht. exit 1
-  survived  internal/channel/channel.go:127  edit: Client-Zertifikat freiwillig
-  killed    internal/trust/store.go:252  edit: Entkoppeln löscht nicht. exit 1
-  survived  internal/channel/channel.go:193  edit: entkoppelter Rechner nach Handschlag bedient
-  killed    internal/channel/channel.go:209  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
-  killed    internal/channel/channel.go:157  edit: Entkoppeln lässt laufende Ströme offen. exit 1
-  killed    internal/trust/store.go:166  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
+  killed    internal/channel/channel.go:127  edit: Client-Zertifikat freiwillig. exit 1
+  killed    internal/trust/store.go:261  edit: Entkoppeln löscht nicht. exit 1
+  killed    internal/channel/channel.go:139  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
+  killed    internal/channel/channel.go:216  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
+  killed    internal/channel/channel.go:165  edit: Entkoppeln lässt laufende Ströme offen. timed out after 10 s
+  killed    internal/trust/store.go:169  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1

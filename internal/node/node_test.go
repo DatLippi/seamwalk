@@ -30,6 +30,8 @@ func TestSafeName(t *testing.T) {
 		"/etc/passwd":            "passwd",
 		"..":                     "",
 		".":                      "",
+		"...":                    "",
+		"a/..":                   "",
 		"":                       "",
 		"a\\..\\..\\b.txt":       "b.txt",
 		"zeile\nzwei.txt":        "zeilezwei.txt",

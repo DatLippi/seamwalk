@@ -25,9 +25,9 @@
  },
  {
   "file": "internal/channel/channel.go",
-  "find": "\tif _, ok := s.store.ByFingerprint(fp); !ok { // Vertrauensliste hat sich seit dem Handschlag geändert",
-  "replace": "\tif false { // Vertrauensliste hat sich seit dem Handschlag geändert",
-  "why": "entkoppelter Rechner nach Handschlag bedient"
+  "find": "\tif _, ok := s.store.ByFingerprint(fp); !ok {\n\t\treturn false\n\t}",
+  "replace": "\t_ = fp",
+  "why": "entkoppelter Rechner nach Handschlag geführt"
  },
  {
   "file": "internal/channel/channel.go",

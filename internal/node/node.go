@@ -782,7 +782,7 @@ func SafeName(name string) string {
 		return r
 	}, name)
 	name = strings.TrimSpace(name)
-	if name == "" || name == "." || name == ".." || strings.HasPrefix(name, ".") && strings.Trim(name, ".") == "" {
+	if strings.Trim(name, ".") == "" { // leer, „.“, „..“ und jede reine Punktfolge
 		return ""
 	}
 	if len(name) > 200 {

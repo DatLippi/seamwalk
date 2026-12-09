@@ -419,3 +419,12 @@ ts	id	event	commit	hash	note	result
 2026-12-09T09:54:10Z	tray-menue	run	cef6a4e	5d4d42412cc0915c	exit 0, 0.6 s	holds
 2026-12-09T09:54:10Z	belegung-reist	run	cef6a4e	6d89247c3e313cda	exit 0, 1.3 s	holds
 2026-12-09T09:56:12Z	waived-scripts-readme-sprachen-py	waive	65296a8		Es ist ein Hilfsskript für README-Übersetzungen ohne Zustand im Programm; seine Prüfung ist readme-sprachen pruefen --oeffentlich, und es kam aus einer anderen Sitzung (4b7da74).	waived
+2026-12-09T12:32:21Z	kanal-vertrauen	amend	105e7db	11da66fab203928d	was {"property":"Ein Rechner ohne Fingerabdruck in der Vertrauensliste bekommt kein Byte Anwendungsdaten; ein entkoppelter Rechner verliert den Zugang sofort; der Client prüft den Server","covers":"internal/channel/channel.go,internal/trust/store.go","command":"go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|DropPeerEndsStream)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/","level":"sampled"} evidence: O433: Prüfen und Führen einer Verbindung atomar (trackIfTrusted), zwei Tests für die bisher überlebenden Defekte	unchecked
+2026-12-09T12:32:38Z	kanal-vertrauen	mutate	105e7db	11da66fab203928d	killed 8 (1 by a timeout), survived 0, invalid 0. 8 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 8 of 8
+2026-12-09T12:32:45Z	datei-ablage	mutate	105e7db	286263d28588d59e	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/datei-ablage.txt	killed 6 of 6
+2026-12-09T12:32:51Z	kanal-vertrauen	run	105e7db	11da66fab203928d	exit 0, 1.5 s	holds
+2026-12-09T12:32:52Z	datei-ablage	run	105e7db	286263d28588d59e	exit 0, 1.3 s	holds
+2026-12-09T12:32:58Z	datei-ablage	sync	105e7db	286263d28588d59e	O433: SafeName prüft reine Punktfolgen in einer Bedingung (strings.Trim), Test um ... und a/.. ergänzt; Mutant '.. durchgelassen' wird jetzt gefangen	holds
+2026-12-09T12:33:03Z	system-ende-zu-ende	run	105e7db	3e6629c1df97c7a2	exit 0, 1.9 s	holds
+2026-12-09T12:33:05Z	system-ende-zu-ende	sync	105e7db	3e6629c1df97c7a2	O433: nur SafeName in node.go vereinfacht (gleiche Annahmeregel), Ende-zu-Ende-Lauf grün	holds
+2026-12-09T12:36:14Z	datei-ablage	run	105e7db	286263d28588d59e	exit 0, 0.9 s	holds

@@ -158,6 +158,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Unpairing must end everything the peer still holds: `node.forget` closes its waiting connections and streams
   (`channel.Server.DropPeer`), its visit (`visit.Controller.Drop`), its recording and its „active“ claim. `serveConn` checks
   the trust list again after reading the header, so a connection held open across the unpairing gets no answer.
+  The check after the handshake and the tracking happen in one step under the server lock (`trackIfTrusted`), and
+  unpairing removes the entry before it calls `DropPeer`: a connection is either refused or closed by `DropPeer`.
   `Reload` finds peers removed by another process via `trust.Store.TakeGone`.
 - The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
   `peers.json.sperre` before writing, so a stale copy never restores a removed peer.
