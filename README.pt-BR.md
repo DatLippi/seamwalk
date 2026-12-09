@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:2f047d6efdb0 -->
+<!-- translated-from: README.md sha256:9d05d83c69fd -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -80,7 +80,7 @@ seamwalk koppeln 192.0.2.10        # oder den Namen, wenn mDNS ihn findet (seamw
   Code von 192.0.2.10: 481207
 ```
 
-Depois disso, ambas se conhecem de forma permanente e ambas mostram o mapa. Nada é salvo até que os dois lados concordem; se um recusar, nenhum guarda nada, e o código continua válido. Uma máquina com o mesmo nome que a sua é recusada (então altere `name` no config.json), e também uma máquina nova sob um nome que já está pareado. Se for a mesma máquina, apenas reinstalada, use `seamwalk koppeln --ersetzen` no lado com a entrada antiga. O código vale por dois minutos, uma única vez, e fica bloqueado após três entradas erradas. Se o endereço de um vizinho mudar (novo IP do roteador, outra porta), o serviço o aprende do próximo ping desse vizinho. Se as duas máquinas receberam endereços novos, o serviço procura o vizinho pelo nome na rede (mDNS ou Tailscale) após três pings perdidos. Se já houver uma máquina no lado escolhido, o lado que já tem um vizinho ali recusa o pareamento e indica o `--seite` correspondente (só pode haver uma máquina em cada borda); o código continua válido.
+Depois disso, ambas se conhecem de forma permanente e ambas mostram o mapa. Nada é salvo até que os dois lados concordem; se um recusar, nenhum guarda nada, e o código continua válido. Uma máquina com o mesmo nome que a sua é recusada (então altere `name` no config.json), e também uma máquina nova sob um nome que já está pareado. Se for a mesma máquina, apenas reinstalada, use `seamwalk koppeln --ersetzen` no lado com a entrada antiga (no `seamwalk gui`: o interruptor „gleichnamigen, früher gekoppelten Rechner ersetzen“ em Koppeln, tanto em „Code zeigen“ quanto em „Beitreten“). O código vale por dois minutos, uma única vez, e fica bloqueado após três entradas erradas. Se o endereço de um vizinho mudar (novo IP do roteador, outra porta), o serviço o aprende do próximo ping desse vizinho. Se as duas máquinas receberam endereços novos, o serviço procura o vizinho pelo nome na rede (mDNS ou Tailscale) após três pings perdidos. Se já houver uma máquina no lado escolhido, o lado que já tem um vizinho ali recusa o pareamento e indica o `--seite` correspondente (só pode haver uma máquina em cada borda); o código continua válido.
 
 `seamwalk pruefen` verifica tudo: protocolos Wayland para o mouse, ferramentas do desktop, ditado, serviço e cada vizinho com o seu tempo de resposta.
 

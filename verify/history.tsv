@@ -436,3 +436,5 @@ ts	id	event	commit	hash	note	result
 2026-12-09T12:46:21Z	datei-ablage	sync	a39b0c7	28338c6c4f1a2c09	node.go: pingLoop schließt firstPing nach der ersten Runde (nur Signal für Tests), Lauf grün	holds
 2026-12-09T12:46:22Z	system-ende-zu-ende	run	a39b0c7	b3590f5e8e93b47a	exit 0, 1.3 s	holds
 2026-12-09T12:46:23Z	system-ende-zu-ende	sync	a39b0c7	b3590f5e8e93b47a	node.go: pingLoop schließt firstPing nach der ersten Runde (nur Signal für Tests), Lauf grün	holds
+2026-12-09T12:50:48Z	gui-zugang	run	2814b0d	0a711077bcc80c3c	exit 0, 2.5 s	holds
+2026-12-09T12:50:51Z	gui-zugang	sync	2814b0d	0a711077bcc80c3c	O422: POST koppeln/warten liest optional {ersetzen}; leerer Inhalt bleibt erlaubt, unlesbarer gibt 400 nach dem Wächter; Wächter unverändert	holds

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Zwei echte seamwalk-Dienste auf diesem Rechner (eigene Ordner, eigene Ports, Fake-Desktop, Fake-Diktat):
-# koppeln über die Befehlszeile, dann Status, Senden, Kante, Diktat, Anordnen, Nachbarn, die Oberfläche (gui), Entkoppeln.
+# koppeln über die Befehlszeile, dann Status, Senden, Kante, Diktat, Anordnen, Nachbarn, die Oberfläche (gui, auch Ersetzen
+# eines neu installierten Rechners), Entkoppeln.
 # Fasst weder Maus, Tastatur, Mikrofon oder Zwischenablage an; meldet sich nicht per mDNS.
 set -euo pipefail
 [ -n "${DEBUG_ZWEI:-}" ] && set -x
@@ -136,6 +137,22 @@ cmp "$T/gruss.txt" "$T/rechner-b/Downloads/seamwalk/aus der gui.txt"
 ok "gui: Datei hochgeladen und an rechner-b gesendet, Name erhalten"
 G "$BASE/api/pruefen" | python3 -c 'import json,sys; l=json.load(sys.stdin); assert any(x["art"]=="ok" and "Dienst läuft" in x["text"] for x in l), l'
 ok "gui: Prüfung liefert dieselben Zeilen wie seamwalk pruefen"
+# Neuinstallation über die Oberfläche: ohne Ersetzen nennt die Absage den Schalter (keinen Terminal-Befehl),
+# mit eingeschaltetem Ersetzen auf „Code zeigen“ übernimmt A den neuen rechner-b.
+fp_b() { python3 -c 'import json,sys;print([p["fingerabdruck"] for p in json.load(open(sys.argv[1])) if p["name"]=="rechner-b"][0])' "$T/rechner-a/peers.json"; }
+ALT=$(fp_b)
+CODE4=$(G -X POST -H 'Content-Type: application/json' -d '{}' "$BASE/api/koppeln/warten" | python3 -c 'import json,sys;print(json.load(sys.stdin)["code"])')
+if NB koppeln "127.0.0.1:$KA" --seite rechts --code "$CODE4" > "$T/nb-gui.txt" 2>&1; then echo "GUI: Neuinstallation ohne Ersetzen angenommen"; exit 1; fi
+grep -q "„gleichnamigen, früher gekoppelten Rechner ersetzen“" "$T/nb-gui.txt"
+if grep -q "seamwalk koppeln --ersetzen" "$T/nb-gui.txt"; then echo "GUI-Absage nennt Terminal-Befehl"; cat "$T/nb-gui.txt"; exit 1; fi
+G -X DELETE "$BASE/api/koppeln/warten" >/dev/null
+CODE5=$(G -X POST -H 'Content-Type: application/json' -d '{"ersetzen":true}' "$BASE/api/koppeln/warten" | python3 -c 'import json,sys;v=json.load(sys.stdin);assert v["ersetzen"],v;print(v["code"])')
+NB koppeln "127.0.0.1:$KA" --seite rechts --code "$CODE5" > "$T/nb-gui2.txt" 2>&1
+for _ in $(seq 50); do G "$BASE/api/koppeln/warten" | grep -q '"zustand":"gekoppelt"' && break; sleep 0.1; done
+G "$BASE/api/koppeln/warten" | grep -q '"zustand":"gekoppelt"'
+[ "$(fp_b)" != "$ALT" ]
+[ "$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$T/rechner-a/peers.json")" = 1 ]
+ok "gui: Neuinstallation ohne Ersetzen abgelehnt (Hinweis auf den Schalter), mit Ersetzen auf „Code zeigen“ übernommen"
 [ "$(A gui --kein-fenster)" = "$URL" ]
 ok "gui: ein zweiter Aufruf findet den laufenden Server"
 kill "$GUI" 2>/dev/null || true; wait "$GUI" 2>/dev/null || true

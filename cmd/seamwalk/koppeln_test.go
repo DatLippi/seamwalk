@@ -37,3 +37,26 @@ func TestWaitingSideRefusesTakenSide(t *testing.T) {
 		t.Fatalf("Hello ohne Seite: %v", err)
 	}
 }
+
+// Ein neu installierter Rechner unter bekanntem Namen wird ohne Ersetzen abgelehnt. Der Hinweis nennt im Terminal den
+// Befehl, in der Oberfläche den Schalter (ohne Terminal-Befehl); mit Ersetzen geht er durch.
+func TestReplaceHintFitsWhereThePersonIs(t *testing.T) {
+	st := trust.Memory()
+	if err := st.Add(trust.Peer{Name: "b", Fingerprint: fpx("bb"), Addr: "10.0.0.2", Side: trust.Left}); err != nil {
+		t.Fatal(err)
+	}
+	neu := pairing.Hello{Name: "b", Fingerprint: fpx("cc")}
+	e := &env{cfg: config.Default("a"), store: st}
+	if err := pairCheck(e, false)(neu); err == nil || !strings.Contains(err.Error(), "seamwalk koppeln --ersetzen") {
+		t.Fatalf("Terminal: %v", err)
+	}
+	e.viaGUI = true
+	err := pairCheck(e, false)(neu)
+	if err == nil || strings.Contains(err.Error(), "`") || strings.Contains(err.Error(), "seamwalk koppeln") ||
+		!strings.Contains(err.Error(), "„gleichnamigen, früher gekoppelten Rechner ersetzen“") {
+		t.Fatalf("Oberfläche: %v", err)
+	}
+	if err := pairCheck(e, true)(neu); err != nil {
+		t.Fatalf("mit Ersetzen abgelehnt: %v", err)
+	}
+}

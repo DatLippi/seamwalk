@@ -160,6 +160,8 @@ type env struct {
 	cfg   config.Config
 	id    *identity.Identity
 	store *trust.Store
+	// viaGUI: Meldungen nennen die Schalter der Oberfläche statt Terminal-Befehle (gesetzt von seamwalk gui).
+	viaGUI bool
 }
 
 func load() (*env, error) {

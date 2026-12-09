@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:2f047d6efdb0 -->
+<!-- translated-from: README.md sha256:9d05d83c69fd -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -105,7 +105,8 @@ seamwalk koppeln 192.0.2.10        # oder den Namen, wenn mDNS ihn findet (seamw
 Danach kennen sich beide dauerhaft und beide zeigen die Karte. Gespeichert wird erst, wenn beide Seiten einverstanden sind; lehnt eine ab, behält keine etwas, und der Code gilt
 weiter. Abgelehnt wird ein Rechner mit demselben Namen wie man selbst (dann auf einem `name` in der config.json
 ändern) und ein neuer Rechner unter einem Namen, der schon gekoppelt ist. Ist es derselbe Rechner, nur neu
-installiert, auf der Seite mit dem alten Eintrag `seamwalk koppeln --ersetzen` nehmen. Der Code gilt zwei Minuten,
+installiert, auf der Seite mit dem alten Eintrag `seamwalk koppeln --ersetzen` nehmen (in `seamwalk gui`: unter Koppeln
+den Schalter „gleichnamigen, früher gekoppelten Rechner ersetzen“, bei „Code zeigen“ wie bei „Beitreten“). Der Code gilt zwei Minuten,
 nur einmal, und nach drei falschen Eingaben ist er gesperrt. Ändert sich die Adresse eines Nachbarn (neue IP vom
 Router, anderer Port), lernt der Dienst sie aus dessen nächstem Ping. Haben beide
 Rechner neue Adressen bekommen, sucht der Dienst nach drei verpassten Pings den Nachbarn unter seinem Namen im Netz

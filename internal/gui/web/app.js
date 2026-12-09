@@ -507,6 +507,7 @@ function renderPair() {
 
   // -- Code zeigen --
   let timer = null;
+  const waitReplace = h('input', { type: 'checkbox', id: 'wait-replace' });
   const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
   onLeave(stopTimer);
   async function drawWait(v) {
@@ -519,6 +520,7 @@ function renderPair() {
       kids.push(h('div', { class: 'code-box', 'aria-label': 'Kopplungs-Code ' + v.code.slice(0, 3) + ' ' + v.code.slice(3) },
         h('div', { class: 'grp' }, digits.slice(0, 3)), h('div', { class: 'gap' }), h('div', { class: 'grp' }, digits.slice(3))));
       kids.push(h('div', { class: 'progress timer' }, bar), left);
+      if (v.ersetzen) kids.push(h('p', { class: 'small dim' }, 'Ein gleichnamiger, früher gekoppelter Rechner wird ersetzt.'));
       kids.push(h('ol', { class: 'steps' },
         h('li', {}, 'Auf dem anderen Rechner ', h('strong', {}, 'seamwalk gui'), ' öffnen, ', h('strong', {}, 'Koppeln'), ' wählen.'),
         h('li', {}, 'Unter „Beitreten“ eintragen: ', h('code', {}, v.adressen[0]), v.adressen.length > 1 ? h('span', { class: 'dim' }, ' (oder ' + v.adressen.slice(1).join(', ') + ')') : null),
@@ -542,6 +544,7 @@ function renderPair() {
       }, 1000);
     } else if (v.zustand === 'gekoppelt') {
       stopTimer();
+      waitReplace.checked = false;
       kids.push(h('div', { class: 'banner', style: 'border-color:var(--good)' }, h('span', { class: 'dot good' }), h('div', { class: 'msg' }, h('strong', {}, 'Gekoppelt mit ' + v.rechner + '.'))));
       kids.push(h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/' }, 'Zur Übersicht'), action('Weiteren Rechner koppeln', async () => { await startWait(); })));
     } else {
@@ -549,11 +552,12 @@ function renderPair() {
       if (v.zustand === 'fehler') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, v.fehler)));
       if (v.zustand === 'abgebrochen') kids.push(h('p', { class: 'dim' }, 'Abgebrochen.'));
       if (v.zustand === 'abgelaufen') kids.push(h('p', { class: 'dim' }, 'Der Code ist abgelaufen. Für einen neuen Versuch einfach einen neuen Code anzeigen.'));
+      kids.push(h('label', { class: 'switch' }, waitReplace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'einen gleichnamigen, früher gekoppelten Rechner ersetzen (nach Neuinstallation)')));
       kids.push(action(v.zustand === 'abgelaufen' ? 'Neuen Code anzeigen' : 'Code anzeigen', startWait, 'btn primary', 'koppeln'));
     }
     pw.replaceChildren(...kids);
   }
-  async function startWait() { drawWait(await api('POST', 'koppeln/warten')); }
+  async function startWait() { drawWait(await api('POST', 'koppeln/warten', { ersetzen: waitReplace.checked })); }
 
   // -- Beitreten --
   const target = h('input', { type: 'text', id: 'join-target', placeholder: 'z. B. 192.0.2.10 oder rechner-b', autocomplete: 'off', spellcheck: 'false' });

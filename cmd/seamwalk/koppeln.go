@@ -218,7 +218,11 @@ func pairCheck(e *env, replace bool) func(pairing.Hello) error {
 			return fmt.Errorf("beide Rechner heißen %q – auf einem der beiden `name` in config.json ändern", h.Name)
 		}
 		if q, ok := e.store.Get(h.Name); ok && q.Fingerprint != h.Fingerprint && !replace {
-			return fmt.Errorf("auf %s ist schon ein anderer Rechner namens %q gekoppelt; neu installiert? Dann auf %s `seamwalk koppeln --ersetzen` nehmen", e.cfg.Name, h.Name, e.cfg.Name)
+			how := "`seamwalk koppeln --ersetzen` nehmen"
+			if e.viaGUI {
+				how = "unter Koppeln den Schalter „gleichnamigen, früher gekoppelten Rechner ersetzen“ einschalten und neu koppeln"
+			}
+			return fmt.Errorf("auf %s ist schon ein anderer Rechner namens %q gekoppelt; neu installiert? Dann auf %s %s", e.cfg.Name, h.Name, e.cfg.Name, how)
 		}
 		// Wartende Seite: h.Side sagt, wo wir aus Sicht des Beitretenden stehen; er steht also auf der Gegenseite.
 		if hs, err := trust.ParseSide(h.Side); err == nil {

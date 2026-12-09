@@ -21,15 +21,16 @@ import (
 
 // fake ist ein Backend, das jeden Aufruf zählt.
 type fake struct {
-	mu       sync.Mutex
-	calls    int
-	arranged [][2]string
-	sent     []string // name:inhalt
-	sentTo   string
-	sendErr  error
-	cfg      config.Config
-	edge     string
-	follow   chan State
+	mu          sync.Mutex
+	calls       int
+	arranged    [][2]string
+	sent        []string // name:inhalt
+	sentTo      string
+	sendErr     error
+	cfg         config.Config
+	edge        string
+	waitReplace bool
+	follow      chan State
 }
 
 func (f *fake) hit() { f.mu.Lock(); f.calls++; f.mu.Unlock() }
@@ -72,9 +73,12 @@ func (f *fake) Unpair(context.Context, string) (Unpaired, error) {
 	return Unpaired{Told: true}, nil
 }
 func (f *fake) Find(context.Context) ([]Found, error) { f.hit(); return nil, nil }
-func (f *fake) PairWaitStart(context.Context) (PairView, error) {
+func (f *fake) PairWaitStart(_ context.Context, r WaitReq) (PairView, error) {
 	f.hit()
-	return PairView{State: "wartet", Code: "123456"}, nil
+	f.mu.Lock()
+	f.waitReplace = r.Replace
+	f.mu.Unlock()
+	return PairView{State: "wartet", Code: "123456", Replace: r.Replace}, nil
 }
 func (f *fake) PairWaitView() PairView { f.hit(); return PairView{} }
 func (f *fake) PairWaitCancel()        { f.hit() }
@@ -483,5 +487,35 @@ func TestURLAndToken(t *testing.T) {
 	}
 	if u := URL("127.0.0.1:99", "a b"); u != "http://127.0.0.1:99/?t=a+b" {
 		t.Errorf("URL %q", u)
+	}
+}
+
+// „Code zeigen“ reicht den Schalter Ersetzen an das Backend weiter; ohne Inhalt bleibt er aus.
+func TestPairWaitPassesReplace(t *testing.T) {
+	_, be, ts := newTest(t)
+	h := authed()
+	h["Content-Type"] = "application/json"
+	res := do(t, ts, "POST", "/api/koppeln/warten", strings.NewReader(`{"ersetzen":true}`), h)
+	var v PairView
+	if err := json.NewDecoder(res.Body).Decode(&v); err != nil || res.StatusCode != 200 {
+		t.Fatalf("Antwort %d: %v", res.StatusCode, err)
+	}
+	be.mu.Lock()
+	got := be.waitReplace
+	be.mu.Unlock()
+	if !got || !v.Replace {
+		t.Fatalf("Ersetzen kam nicht an: Backend %v, Antwort %v", got, v.Replace)
+	}
+	if res := do(t, ts, "POST", "/api/koppeln/warten", nil, authed()); res.StatusCode != 200 {
+		t.Fatalf("ohne Inhalt: %d", res.StatusCode)
+	}
+	be.mu.Lock()
+	got = be.waitReplace
+	be.mu.Unlock()
+	if got {
+		t.Fatal("ohne Inhalt wurde ersetzt")
+	}
+	if res := do(t, ts, "POST", "/api/koppeln/warten", strings.NewReader("kaputt"), h); res.StatusCode != 400 {
+		t.Fatalf("unlesbarer Inhalt: %d, erwartet 400", res.StatusCode)
 	}
 }

@@ -98,6 +98,13 @@ type PairView struct {
 	Attempts []string `json:"versuche,omitempty"`
 	Peer     string   `json:"rechner,omitempty"`
 	Err      string   `json:"fehler,omitempty"`
+	Replace  bool     `json:"ersetzen,omitempty"` // ersetzt einen gleichnamigen, früher gekoppelten Rechner
+}
+
+// WaitReq startet eine wartende Kopplung. Replace erlaubt, einen gleichnamigen, früher gekoppelten Rechner zu
+// ersetzen (nach einer Neuinstallation), wie `seamwalk koppeln --ersetzen`.
+type WaitReq struct {
+	Replace bool `json:"ersetzen"`
 }
 
 // JoinReq ist die Anfrage, einem wartenden Rechner beizutreten.
@@ -149,7 +156,7 @@ type Backend interface {
 	Arrange(ctx context.Context, name, side string) error
 	Unpair(ctx context.Context, name string) (Unpaired, error)
 	Find(ctx context.Context) ([]Found, error)
-	PairWaitStart(ctx context.Context) (PairView, error)
+	PairWaitStart(ctx context.Context, r WaitReq) (PairView, error)
 	PairWaitView() PairView
 	PairWaitCancel()
 	PairJoin(ctx context.Context, r JoinReq) (Joined, error)
@@ -446,7 +453,11 @@ func (s *Server) find(w http.ResponseWriter, r *http.Request) {
 // ---- Koppeln ----
 
 func (s *Server) pairWaitStart(w http.ResponseWriter, r *http.Request) {
-	v, err := s.be.PairWaitStart(context.WithoutCancel(r.Context()))
+	var in WaitReq
+	if r.ContentLength != 0 && !readJSON(w, r, &in) { // ohne Inhalt: nichts ersetzen
+		return
+	}
+	v, err := s.be.PairWaitStart(context.WithoutCancel(r.Context()), in)
 	if err != nil {
 		fail(w, http.StatusBadRequest, err)
 		return
