@@ -253,3 +253,55 @@ func TestDropPeerEndsStream(t *testing.T) {
 		t.Fatal("Client-Seite des Stroms ist noch offen")
 	}
 }
+
+// Ein Client ohne Zertifikat scheitert schon im TLS-Handschlag mit „certificate required“, nicht erst an der
+// Vertrauensliste: Der Server verlangt das Zertifikat selbst, die Prüfung danach ist die zweite Sicherung.
+func TestClientWithoutCertIsRefusedInHandshake(t *testing.T) {
+	a := newID(t, "a")
+	port, calls, _ := startServer(t, a, trust.Memory())
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true}
+	conn, err := tls.Dial("tcp", "127.0.0.1:"+strconv.Itoa(port), cfg)
+	if err == nil {
+		defer conn.Close()
+		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_, err = conn.Read(make([]byte, 1)) // TLS 1.3: die Absage kommt nach dem eigenen Finished
+	}
+	if err == nil || !strings.Contains(err.Error(), "certificate required") {
+		t.Fatalf("Absage ohne Zertifikat = %v, erwartet „certificate required“", err)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("Handler lief %d-mal ohne Zertifikat", calls.Load())
+	}
+}
+
+// Ist der Rechner entkoppelt (Eintrag weg, DropPeer gelaufen), wird eine danach fertige Verbindung nicht mehr
+// geführt, sondern abgewiesen; sonst wartete sie ungeführt bis zur Frist. Dass Prüfen und Führen unter einer Sperre
+// geschehen, zeigt der Test nicht: das steht in trackIfTrusted und der Reihenfolge in node.forget.
+func TestUnpairedPeerIsNotTracked(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	store := trust.Memory()
+	srv := NewServer(a, store)
+	store.Add(peer("rechner-b", b, 0))
+	vorher, gegen := net.Pipe()
+	defer gegen.Close()
+	if !srv.trackIfTrusted(b.Fingerprint, vorher) {
+		t.Fatal("gekoppelter Rechner wurde nicht geführt")
+	}
+	store.Remove("rechner-b")
+	srv.DropPeer(b.Fingerprint)
+	if _, err := vorher.Write([]byte{1}); err == nil {
+		t.Fatal("DropPeer hat die geführte Verbindung nicht geschlossen")
+	}
+	danach, gegen2 := net.Pipe()
+	defer danach.Close()
+	defer gegen2.Close()
+	if srv.trackIfTrusted(b.Fingerprint, danach) {
+		t.Fatal("entkoppelter Rechner wurde nach dem Handschlag noch geführt")
+	}
+	srv.mu.RLock()
+	n := len(srv.live[b.Fingerprint])
+	srv.mu.RUnlock()
+	if n != 0 {
+		t.Fatalf("%d Verbindungen des entkoppelten Rechners geführt", n)
+	}
+}

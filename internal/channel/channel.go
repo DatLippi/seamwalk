@@ -7,7 +7,8 @@
 //
 // Die Vertrauensliste wird zweimal gefragt: nach dem Handschlag und noch einmal, wenn der Kopf angekommen ist. Bis
 // zum Kopf gilt eine Frist. Offene Ströme und wartende Verbindungen führt der Server je Fingerabdruck; DropPeer
-// schließt sie, damit ein entkoppelter Rechner nichts weiter tun kann.
+// schließt sie, damit ein entkoppelter Rechner nichts weiter tun kann. Die erste Frage und das Führen geschehen
+// unter derselben Sperre wie DropPeer (trackIfTrusted), so rutscht keine Verbindung zwischen beiden hindurch.
 package channel
 
 import (
@@ -129,13 +130,21 @@ func (s *Server) tlsConfig() *tls.Config {
 	}
 }
 
-func (s *Server) track(fp string, c net.Conn) {
+// trackIfTrusted führt c unter dem Fingerabdruck fp, wenn der Rechner noch in der Vertrauensliste steht, und meldet,
+// ob das geschah. Prüfen und Eintragen geschehen unter s.mu: Entkoppeln entfernt erst den Eintrag und ruft dann
+// DropPeer, das dieselbe Sperre nimmt. Eine Verbindung ist also entweder abgewiesen oder wird von DropPeer
+// geschlossen; eine Lücke, in der ein entkoppelter Rechner ungeführt wartet, gibt es nicht.
+func (s *Server) trackIfTrusted(fp string, c net.Conn) bool {
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.store.ByFingerprint(fp); !ok {
+		return false
+	}
 	if s.live[fp] == nil {
 		s.live[fp] = map[net.Conn]struct{}{}
 	}
 	s.live[fp][c] = struct{}{}
-	s.mu.Unlock()
+	return true
 }
 
 func (s *Server) untrack(fp string, c net.Conn) {
@@ -190,14 +199,13 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn) {
 		return
 	}
 	fp := identity.Fingerprint(conn.ConnectionState().PeerCertificates[0].Raw)
-	if _, ok := s.store.ByFingerprint(fp); !ok { // Vertrauensliste hat sich seit dem Handschlag geändert
+	if !s.trackIfTrusted(fp, conn) { // Vertrauensliste hat sich seit dem Handschlag geändert
 		return
 	}
 	if tc, ok := conn.NetConn().(*net.TCPConn); ok {
 		tc.SetNoDelay(true)
 	}
 	// Die Frist gilt weiter, bis der Kopf da ist: Eine leere Verbindung auf Vorrat gibt es nicht.
-	s.track(fp, conn)
 	br := bufio.NewReader(conn)
 	hdr, err := readHeader(br)
 	if err != nil {

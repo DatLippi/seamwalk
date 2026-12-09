@@ -154,10 +154,14 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - At start, the existing clipboard is only noted (`clip.Sync.Baseline`), not sent.
 - The X11 clipboard poller reads the whole content every 700 ms; a comparison of the TARGETS alone would miss changed text
   of the same type (open, noticeable only with large images).
+- `Run` pings at once (`pingLoop`) and closes `firstPing` after that first round; the node tests' `start()` waits for it,
+  otherwise a late first round runs beside the test's own `PingAll` calls (race on `drift`, `TestNewerSideWinsAfterDrift`).
 - Unix socket paths are limited to 108 bytes: tests with sockets put them under a short folder.
 - Unpairing must end everything the peer still holds: `node.forget` closes its waiting connections and streams
   (`channel.Server.DropPeer`), its visit (`visit.Controller.Drop`), its recording and its „active“ claim. `serveConn` checks
   the trust list again after reading the header, so a connection held open across the unpairing gets no answer.
+  The check after the handshake and the tracking happen in one step under the server lock (`trackIfTrusted`), and
+  unpairing removes the entry before it calls `DropPeer`: a connection is either refused or closed by `DropPeer`.
   `Reload` finds peers removed by another process via `trust.Store.TakeGone`.
 - The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
   `peers.json.sperre` before writing, so a stale copy never restores a removed peer.

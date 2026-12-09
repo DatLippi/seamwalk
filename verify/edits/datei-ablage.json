@@ -25,8 +25,8 @@
  },
  {
   "file": "internal/node/node.go",
-  "find": "\tif name == \"\" || name == \".\" || name == \"..\" ||",
-  "replace": "\tif name == \"\" ||",
+  "find": "\tif strings.Trim(name, \".\") == \"\" {",
+  "replace": "\tif name == \"\" {",
   "why": ".. durchgelassen"
  },
  {

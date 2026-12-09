@@ -30,6 +30,8 @@ func TestSafeName(t *testing.T) {
 		"/etc/passwd":            "passwd",
 		"..":                     "",
 		".":                      "",
+		"...":                    "",
+		"a/..":                   "",
 		"":                       "",
 		"a\\..\\..\\b.txt":       "b.txt",
 		"zeile\nzwei.txt":        "zeilezwei.txt",
@@ -91,6 +93,12 @@ func start(t *testing.T, name string, seat bool, backend dictation.Backend, mut 
 	tn.stop = cancel
 	tn.n = n
 	go n.Run(ctx, ln)
+	// Die erste Ping-Runde von Run läuft sofort; erst danach legen Tests Nachbarn an, sonst pingt sie neben ihnen.
+	select {
+	case <-n.firstPing:
+	case <-time.After(5 * time.Second):
+		t.Fatal("erste Ping-Runde kam nicht")
+	}
 	return tn
 }
 
