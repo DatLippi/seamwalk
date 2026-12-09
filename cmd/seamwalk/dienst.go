@@ -70,7 +70,10 @@ func cmdDaemon(ctx context.Context, args []string) error {
 			return err
 		}
 	}
-	host := listenHost(e.cfg)
+	host, err := listenHost(e.cfg)
+	if err != nil {
+		return err
+	}
 	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(e.cfg.Port)))
 	if err != nil {
 		return fmt.Errorf("Port %d: %w", e.cfg.Port, err)

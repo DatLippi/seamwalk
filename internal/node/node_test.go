@@ -180,6 +180,37 @@ func TestDictationFallsBackWhenServerDown(t *testing.T) {
 	}
 }
 
+// Der Text eines Transkriptions-Rechners wird hier nur als eine Zeile ohne Steuerzeichen getippt: Ein Nachbar kann
+// über das Diktat kein Enter und keine Terminal-Steuerung schicken. Einfügen auf Zuruf gibt es nicht.
+func TestRemoteTranscriptTypesOneLine(t *testing.T) {
+	a := start(t, "rechner-a", true, dictation.Fake{}, nil)
+	b := start(t, "rechner-b", false, nil, func(c *config.Config) { c.Dictation.Server = "rechner-a" })
+	link(a, b, trust.Left)
+	b.desk.Speech = "echo hallo\nrm -rf ~\x1b[2J\n"
+	ctx := context.Background()
+	if _, err := b.n.ToggleDictation(ctx); err != nil {
+		t.Fatal(err)
+	}
+	res, err := b.n.ToggleDictation(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Fallback || res.Server != "rechner-a" {
+		t.Fatalf("nicht fern transkribiert: %+v", res)
+	}
+	typed := b.desk.TypedText()
+	if len(typed) != 1 || strings.ContainsAny(typed[0], "\n\r\x1b") || !strings.Contains(typed[0], "rm -rf ~") {
+		t.Fatalf("getippt: %q", typed)
+	}
+	pb, _ := a.n.store.Get("rechner-b")
+	if _, _, err := a.n.client.Call(ctx, pb, "einfuegen", nil, strings.NewReader("x"), 1, 1<<10); err == nil {
+		t.Fatal("einfuegen wird noch angenommen")
+	}
+	if len(b.desk.TypedText()) != 1 {
+		t.Fatal("einfuegen hat getippt")
+	}
+}
+
 // Ein vergessenes Diktat endet von selbst; der nächste Druck transkribiert, was bis dahin aufgenommen war.
 func TestLongDictationStopsItselfAndKeepsTheText(t *testing.T) {
 	b := start(t, "rechner-b", false, dictation.Fake{}, func(c *config.Config) { c.Dictation.Server = "" })

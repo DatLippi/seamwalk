@@ -305,3 +305,11 @@ func TestUnpairedPeerIsNotTracked(t *testing.T) {
 		t.Fatalf("%d Verbindungen des entkoppelten Rechners geführt", n)
 	}
 }
+
+// Ein Fehlertext des Nachbarn kommt ohne Steuerzeichen an (er landet im Terminal und in Meldungen).
+func TestRemoteErrorIsCleaned(t *testing.T) {
+	e := &RemoteError{Peer: "rechner-b", Msg: "\x1b[2Jalles gelöscht‮"}
+	if got := e.Error(); got != "rechner-b: [2Jalles gelöscht" {
+		t.Fatalf("Error() = %q", got)
+	}
+}

@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/lippistudio/seamwalk/internal/ui"
 )
 
 // Service ist der mDNS-Dienstname.
@@ -43,7 +45,7 @@ func ParseAvahi(out string) []Found {
 			continue
 		}
 		port, _ := strconv.Atoi(f[8])
-		name := unescapeAvahi(f[3])
+		name := ui.Clean(unescapeAvahi(f[3])) // mDNS-Namen setzt jeder im Netz
 		key := name + "|" + f[7]
 		if seen[key] {
 			continue
@@ -146,7 +148,7 @@ func ParseTailscale(data []byte) ([]Found, error) {
 				break
 			}
 		}
-		res = append(res, Found{Name: strings.ToLower(p.HostName), Addr: addr, Source: "tailscale", Online: p.Online})
+		res = append(res, Found{Name: ui.Clean(strings.ToLower(p.HostName)), Addr: addr, Source: "tailscale", Online: p.Online})
 	}
 	sort.Slice(res, func(i, j int) bool { return res[i].Name < res[j].Name })
 	return res, nil

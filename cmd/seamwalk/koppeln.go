@@ -51,7 +51,10 @@ func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) err
 	if err != nil {
 		return err
 	}
-	host := listenHost(e.cfg)
+	host, err := listenHost(e.cfg)
+	if err != nil {
+		return err
+	}
 	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(e.cfg.PairPort)))
 	if err != nil {
 		if errors.Is(err, syscall.EADDRINUSE) {
@@ -369,22 +372,35 @@ func resolveTarget(ctx context.Context, cfg config.Config, target string) (strin
 	return "", fmt.Errorf("%q nicht gefunden – die IP-Adresse angeben, die der andere Rechner zeigt", host)
 }
 
-// listenHost: im Tailscale-Modus nur auf der Tailnet-Adresse lauschen.
-func listenHost(cfg config.Config) string {
+// tailscaleIP fragt Tailscale nach der eigenen Tailnet-Adresse (in Tests ersetzt).
+var tailscaleIP = func() ([]byte, error) { return exec.Command("tailscale", "ip", "-4").Output() }
+
+// listenHost: im Tailscale-Modus nur auf der Tailnet-Adresse lauschen, sonst auf allen Schnittstellen (""). Liefert
+// Tailscale keine Adresse, ist das ein Fehler: Auf alle Schnittstellen auszuweichen, öffnete den Port im Heimnetz,
+// obwohl die Einstellung ihn nur im Tailnet will.
+func listenHost(cfg config.Config) (string, error) {
 	if cfg.Net != config.NetTailscale {
-		return ""
+		return "", nil
 	}
-	out, err := exec.Command("tailscale", "ip", "-4").Output()
-	if err != nil {
-		return ""
+	out, err := tailscaleIP()
+	ip := net.ParseIP(strings.TrimSpace(strings.Split(string(out), "\n")[0]))
+	if err != nil || ip == nil || ip.To4() == nil {
+		why := "keine IPv4-Adresse"
+		if err != nil {
+			why = err.Error()
+		}
+		return "", fmt.Errorf("Tailscale-Modus, aber `tailscale ip -4` liefert keine Adresse (%s) – Tailscale starten oder in den Einstellungen das Netz auf lan stellen", why)
 	}
-	return strings.TrimSpace(strings.Split(string(out), "\n")[0])
+	return ip.String(), nil
 }
 
 // localAddrs liefert die IPv4-Adressen, unter denen andere diesen Rechner erreichen.
 func localAddrs(cfg config.Config) []string {
-	if h := listenHost(cfg); h != "" {
-		return []string{h}
+	if cfg.Net == config.NetTailscale {
+		if h, err := listenHost(cfg); err == nil {
+			return []string{h}
+		}
+		return nil
 	}
 	ifs, _ := net.Interfaces()
 	var out []string

@@ -37,3 +37,21 @@ func TestMapSides(t *testing.T) {
 		t.Fatalf("rechner-c steht nicht oben:\n%s", out)
 	}
 }
+
+// Fremder Text verliert Steuerzeichen und Richtungsumkehr; Umlaute bleiben.
+func TestCleanStripsControls(t *testing.T) {
+	cases := map[string]string{
+		"\x1b[2Jweg":          "[2Jweg",
+		"a\u009b31mb":         "a31mb",
+		"zeile\neins\tzwei":   "zeile eins zwei",
+		"datei‮gnp.exe":       "dateignp.exe",
+		"Grüße aus Köln – ok": "Grüße aus Köln – ok",
+		"kaputt\xff":          "kaputt�",
+		"\x07klingel\x7f":     "klingel",
+	}
+	for in, want := range cases {
+		if got := Clean(in); got != want {
+			t.Errorf("Clean(%q) = %q, erwartet %q", in, got, want)
+		}
+	}
+}

@@ -198,7 +198,6 @@ func New(o Options) (*Node, error) {
 	n.server.Handle("aufnahme", n.handleRecord)
 	n.server.Handle("aktiv", n.handleActive)
 	n.server.Handle("anordnen", n.handleArrange)
-	n.server.Handle("einfuegen", n.handleInsert)
 	n.server.Handle("sperren", n.handleLock)
 	n.server.Handle("abmelden", n.handleFarewell)
 	return n, nil

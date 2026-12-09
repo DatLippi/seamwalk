@@ -15,6 +15,7 @@ import (
 	"github.com/lippistudio/seamwalk/internal/channel"
 	"github.com/lippistudio/seamwalk/internal/config"
 	"github.com/lippistudio/seamwalk/internal/dictation"
+	"github.com/lippistudio/seamwalk/internal/ui"
 )
 
 // ---- Diktat ----
@@ -203,7 +204,7 @@ func (n *Node) transcribe(ctx context.Context, wav []byte) (text, server string,
 		if ok {
 			_, out, cerr := n.client.Call(ctx, p, "transkribieren", nil, strings.NewReader(string(wav)), int64(len(wav)), 1<<20)
 			if cerr == nil {
-				return string(out), srv, false, nil
+				return remoteText(out), srv, false, nil
 			}
 			n.log.Printf("Transkription auf %s: %v", srv, cerr)
 			err = cerr
@@ -324,13 +325,8 @@ func (n *Node) handleRecord(ctx context.Context, r *channel.Request) channel.Res
 	return channel.Response{Err: fmt.Errorf("unbekannte Aktion %q", r.Meta["aktion"])}
 }
 
-func (n *Node) handleInsert(ctx context.Context, r *channel.Request) channel.Response {
-	text, err := readAll(r, 1<<20)
-	if err != nil {
-		return channel.Response{Err: err}
-	}
-	if n.desk == nil || n.desk.Typer == nil {
-		return channel.Response{Err: errors.New("kein Programm zum Einfügen")}
-	}
-	return channel.Response{Err: n.desk.Typer.Type(ctx, string(text))}
+// remoteText macht den Text eines Transkriptions-Rechners zu einer Zeile ohne Steuerzeichen, bevor er hier getippt
+// wird: Ein Zeilenumbruch wäre ein Enter, und ein Nachbar soll über das Diktat keinen Befehl abschicken können.
+func remoteText(b []byte) string {
+	return strings.TrimSpace(ui.Clean(string(b)))
 }

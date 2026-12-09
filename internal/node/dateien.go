@@ -16,6 +16,7 @@ import (
 
 	"github.com/lippistudio/seamwalk/internal/channel"
 	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/lippistudio/seamwalk/internal/ui"
 )
 
 // ---- Dateien ----
@@ -27,7 +28,7 @@ func SafeName(name string) string {
 	name = strings.ReplaceAll(name, "\\", "/")
 	name = filepath.Base(name)
 	name = strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f || r == '/' {
+		if r < 0x20 || r == 0x7f || r >= 0x80 && r <= 0x9f || r == '/' || ui.Clean(string(r)) == "" {
 			return -1
 		}
 		return r

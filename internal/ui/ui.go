@@ -203,3 +203,21 @@ func stripANSI(s string) string {
 
 // Plain entfernt Farbcodes (für Tests und Dateien).
 func Plain(s string) string { return stripANSI(s) }
+
+// Clean macht fremden Text (Namen aus dem Netz, Fehlertexte eines Nachbarn, Dateinamen) sicher für Terminal und
+// Meldungen: Steuerzeichen (C0, DEL, C1 – darunter ESC und CSI) und Zeichen, die die Schreibrichtung umdrehen, fallen
+// weg, Zeilenumbrüche und Tabs werden zu Leerzeichen, ungültiges UTF-8 zu „�“. Umlaute und übriges Unicode bleiben.
+func Clean(s string) string {
+	s = strings.ToValidUTF8(s, "\uFFFD")
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n' || r == '\t' || r == '\r':
+			return ' '
+		case r < 0x20 || r == 0x7f || r >= 0x80 && r <= 0x9f:
+			return -1
+		case r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069 || r == 0x200e || r == 0x200f || r == 0x061c:
+			return -1
+		}
+		return r
+	}, s)
+}

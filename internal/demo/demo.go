@@ -341,15 +341,15 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		xs := trust.Memory()
 		xs.Add(trust.Peer{Name: a.Name, Fingerprint: a.ID.Fingerprint, Addr: "127.0.0.1", Port: a.Port})
 		pa, _ := xs.Get(a.Name)
-		before := len(a.Desk.TypedText())
-		_, _, err = channel.NewClient(x, xs).Call(ctx, pa, "einfuegen", nil, strings.NewReader("rm -rf ~"), 8, 1<<10)
+		before := a.Desk.LockCount()
+		_, _, err = channel.NewClient(x, xs).Call(ctx, pa, "sperren", nil, nil, 0, 1<<10)
 		if err == nil {
 			return nil, errors.New("Fremder wurde angenommen")
 		}
-		if len(a.Desk.TypedText()) != before {
-			return nil, errors.New("Fremder konnte tippen")
+		if a.Desk.LockCount() != before {
+			return nil, errors.New("Fremder konnte den Bildschirm sperren")
 		}
-		return []string{"TLS-Handschlag scheitert, nichts eingefügt"}, nil
+		return []string{"TLS-Handschlag scheitert, nichts gesperrt"}, nil
 	})
 
 	rep.Total = time.Since(start)

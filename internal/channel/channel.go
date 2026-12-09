@@ -29,6 +29,7 @@ import (
 
 	"github.com/lippistudio/seamwalk/internal/identity"
 	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/lippistudio/seamwalk/internal/ui"
 )
 
 // Grenzen des Kanals.
@@ -421,4 +422,4 @@ type RemoteError struct {
 	Peer, Msg string
 }
 
-func (e *RemoteError) Error() string { return e.Peer + ": " + e.Msg }
+func (e *RemoteError) Error() string { return e.Peer + ": " + ui.Clean(e.Msg) }

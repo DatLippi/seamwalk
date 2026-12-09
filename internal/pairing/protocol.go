@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"filippo.io/cpace"
+	"github.com/lippistudio/seamwalk/internal/ui"
 	"golang.org/x/crypto/hkdf"
 )
 
@@ -48,10 +49,11 @@ type Rejected struct {
 }
 
 func (r *Rejected) Error() string {
+	reason := ui.Clean(r.Reason) // kommt bei einer Ablehnung vom anderen Rechner
 	if r.By == "" {
-		return "abgelehnt: " + r.Reason
+		return "abgelehnt: " + reason
 	}
-	return r.By + " lehnt ab: " + r.Reason
+	return r.By + " lehnt ab: " + reason
 }
 
 // confirm ist die letzte Nachricht des Beitretenden: Er hat die Antwort des wartenden Rechners geprüft.
