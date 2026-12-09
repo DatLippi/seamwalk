@@ -46,3 +46,9 @@ Kopflos (`tests/kopflos.sh`, alle Szenarien) grün. An echten Rechnern noch zu b
 - O423: Feinschliff der Karte (Schild „gesperrt“, freie Plätze oben/unten zweizeilig, „automatisch“ mittig, Meldung bei
   beendeter Oberfläche). Bilder lokal in `.100x/shots/o423-*` (nicht im Repo).
 - O424: `internal/node/node.go` und `cmd/seamwalk/gui.go` in Dateien nach Aufgabe geteilt; Ledger-Zeilen nachgezogen.
+
+## Nachtrag Judge-Runde 1
+
+Mutationsbelege für O356 ergänzt: Ledger-Zeilen `lauschen-tailnet` (3 von 3 gefangen) und `fern-tippen` (Ferntranskript
+gesäubert, keine Anfrage `einfuegen`; 3 von 3 gefangen). Der Test verlangt die Abweisung als unbekannte Anfrage, nicht
+nur irgendeinen Fehler.
