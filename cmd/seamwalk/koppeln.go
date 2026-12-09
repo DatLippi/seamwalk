@@ -175,7 +175,7 @@ func joinWithSides(ctx context.Context, e *env, self pairing.Hello, addr, code s
 			return err
 		}
 		if other := sideTaken(e.store.List(), side, h.Name); other != "" {
-			hint := "alle Seiten sind belegt – erst `seamwalk entkoppeln " + other + "`"
+			hint := "alle vier Seiten sind belegt – erst einen Rechner entkoppeln (`seamwalk entkoppeln NAME`)"
 			if fs := freeSides(e.store.List(), h.Name); len(fs) > 0 {
 				hint = "mit --seite " + strings.Join(fs, " oder --seite ") + " koppeln"
 			}
@@ -235,7 +235,7 @@ func pairCheck(e *env, replace bool) func(pairing.Hello) error {
 					fs, _ := trust.ParseSide(s)
 					free = append(free, "--seite "+string(fs.Opposite()))
 				}
-				hint := "alle Seiten sind belegt – auf " + e.cfg.Name + " erst `seamwalk entkoppeln " + other + "`"
+				hint := "alle vier Seiten von " + e.cfg.Name + " sind belegt – dort erst einen Rechner entkoppeln"
 				if len(free) > 0 {
 					hint = "beim Beitreten " + strings.Join(free, " oder ") + " angeben (so steht " + h.Name + " auf einer freien Seite von " + e.cfg.Name + ")"
 				}
@@ -342,7 +342,7 @@ func mapNeighbours(ps []trust.Peer, online map[string]bool) []ui.Neighbour {
 		if online != nil {
 			on = online[p.Name]
 		}
-		ns = append(ns, ui.Neighbour{Name: p.Name, Side: string(p.Side), Online: on})
+		ns = append(ns, ui.Neighbour{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: on})
 	}
 	return ns
 }

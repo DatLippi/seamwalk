@@ -120,7 +120,8 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 func (b *guiBackend) PairWaitView() gui.PairView {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.pair == nil {
+	if b.pair == nil || b.pair.stale(time.Now()) {
+		b.pair = nil
 		return gui.PairView{}
 	}
 	return b.pair.view()

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:29854edc4d0d -->
+<!-- translated-from: README.md sha256:0a95c125d90a -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -15,7 +15,7 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 > (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, zuletzt mit dem Stand nach Judge-Runde 2). **In zwei
 > unsichtbaren Sway-Desktops geprüft (`tests/kopflos.sh`), noch nicht an echter Hardware:** die mitreisende
 > Tastaturbelegung (AltGr, Shift, Z/Y), Tastenwiederholung, Esc nach Klick und Scrollen, mehrfaches Hin und Zurück, der
-> Sperrbildschirm auf beiden Seiten, mehrere Monitore samt Ab- und Anstecken. **Nur gegen Nachbildungen geprüft:**
+> Sperrbildschirm auf beiden Seiten, mehrere Monitore samt Ab- und Anstecken, der Weg über Eck (links hinaus, unten hinein). **Nur gegen Nachbildungen geprüft:**
 > Unterdrückung der Tastenkürzel während des Besuchs, kürzere Totzeit bei einem WLAN-Aussetzer. KDE, GNOME und X11
 > fehlen noch (Details unter „Grenzen“).
 
@@ -125,8 +125,8 @@ seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fe
 - **Übersicht:** Karte mit diesem Rechner in der Mitte und den Nachbarn an ihren Seiten; Erreichbarkeit, Antwortzeit,
   wer die Maus hat. Eine Karte auf einen freien Platz ziehen stellt den Rechner dorthin (die Gegenseite stellt sich
   drüben von selbst ein). Das „…“-Menü einer Karte stellt den Übergang zu diesem Rechner ein (wie alle Kanten,
-  nahtlos, nur mit Taste, gesperrt); ein gesperrter Übergang zeigt ein Schloss auf der Karte und an der Naht. Daneben Kantenmodus samt Freigabe, Diktat, Sperren, Zwischenablage-Zähler und der Text zur
-  Notbremse; unten der Verlauf („Maus ist bei …“).
+  nahtlos, nur mit Taste, gesperrt); ein gesperrter Übergang zeigt ein Schloss auf der Karte und an der Naht. Unter der Karte Notbremse und Zwischenablage-Zähler, daneben Kantenmodus samt Freigabe, Diktat und Sperren; unten der
+  Verlauf („Maus ist bei …“). Eine Karte über Eck nennt den Weg in Worten („hier links hinaus, bei rechner-b unten hinein“).
 - **Koppeln:** „Code zeigen“ (große Ziffern, Adresse, Rest der Gültigkeit, Fehlversuche) oder „Beitreten“ mit Adresse und
   Code; die im Netz gefundenen Rechner stehen oben in „Beitreten“, ein Klick trägt die Adresse ein.
 - **Dateien:** Dateien hineinziehen oder auswählen, Ziel wählen; darunter die empfangenen Dateien mit „Ordner öffnen“.
@@ -264,6 +264,7 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Die Tastenwiederholung macht der empfangende Rechner, in seinem eigenen Tempo. Stockt das Netz länger als die
   Verzögerung bis zur Wiederholung (meist 0,6 s), während eine Taste gehalten wird, wiederholt sich das Zeichen drüben,
   bis das Loslassen ankommt.
+- Höchstens vier Nachbarn je Rechner, einer je Kante; für einen fünften erst einen entkoppeln.
 - Ziehen über die Kante gibt es unter Wayland nicht – Dateien mit `seamwalk senden`.
 - KDE und GNOME: Das Diktat tippt dort über `ydotool type`, das Zeichen als US-Tastencodes schickt – auf einer deutschen
   Belegung können y/z vertauscht sein und Umlaute fehlen. Unter Hyprland, Sway und X11 tippt `wtype` bzw. `xdotool`.
@@ -328,7 +329,7 @@ Stand: 2026-12-09 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0)
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09: Code, Verhalten, Oberfläche, Ship-Test), 18 Eigenschaften im Ledger, alle halten; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09: Code, Verhalten, Oberfläche, Ship-Test), 20 Eigenschaften im Ledger, alle halten; Bericht
   `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/berichte/2026-12-09-sicherheitspruefung.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon

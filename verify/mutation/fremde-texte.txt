@@ -1,0 +1,21 @@
+$ go test -count=1 -run '^(TestCleanStripsControls|TestFoundNamesAreCleaned|TestRejectedReasonIsCleaned)$' ./internal/ui/ ./internal/discovery/ ./internal/pairing/
+mutate fremde-texte
+files internal/discovery/discovery.go, internal/pairing/protocol.go, internal/ui/ui.go
+planted 6 edits from the list you wrote.
+killed    6. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     6 of 6 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/discovery/discovery.go:48  edit: mDNS-Name ungesäubert. exit 1
+  killed    internal/discovery/discovery.go:151  edit: Tailscale-Name ungesäubert. exit 1
+  killed    internal/pairing/protocol.go:52  edit: Ablehnungsgrund ungesäubert. exit 1
+  killed    internal/ui/ui.go:218  edit: Bidi U+202A bleibt. exit 1
+  killed    internal/ui/ui.go:216  edit: ESC bleibt. exit 1
+  killed    internal/ui/ui.go:218  edit: Bidi U+2066 bleibt. exit 1

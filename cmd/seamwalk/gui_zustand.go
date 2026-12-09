@@ -31,12 +31,27 @@ type pairRun struct {
 	cancel context.CancelFunc
 	mu     sync.Mutex
 	v      gui.PairView
+	ended  time.Time // wann der Versuch endete (gekoppelt, abgelaufen, Fehler)
 }
+
+// pairShown ist, wie lange die Seite das Ende eines Versuchs noch zeigt. Danach beginnt sie wieder bei „Code zeigen“,
+// auch wenn man das Fenster geschlossen hat, statt über die Seite zu gehen.
+const pairShown = 2 * time.Minute
 
 func (p *pairRun) set(f func(v *gui.PairView)) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	f(&p.v)
+	if p.v.State != "wartet" && p.ended.IsZero() {
+		p.ended = time.Now()
+	}
+}
+
+// stale sagt, ob das Ende des Versuchs länger als pairShown zurückliegt.
+func (p *pairRun) stale(now time.Time) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return !p.ended.IsZero() && now.Sub(p.ended) > pairShown
 }
 
 func (p *pairRun) view() gui.PairView {

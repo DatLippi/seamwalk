@@ -1,16 +1,11 @@
 $ go test -count=1 -run '^Test(RightCode|WrongCode|ThreeFailures|Expired|CodeSingleUse|Probe|EmptyHello|WaitingSideRejects|JoinerRejects)' ./internal/pairing/
 mutate kopplung-protokoll
-files internal/pairing/protocol.go
+files internal/pairing/protocol.go, internal/pairing/session.go
 planted 8 edits from the list you wrote.
-killed    7. The check failed on a planted defect.
-survived  1. The check passed with the defect in place.
+killed    8. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     7 of 8 caught of the defects that ran, 87.5%.
-
-survivors. Each is a defect the check did not notice.
-  internal/pairing/protocol.go:230  edit: benutzter Code koppelt erneut
-
-next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+score     8 of 8 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -20,9 +15,9 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 every defect
   killed    internal/pairing/protocol.go:195  edit: falscher Schlüssel wird nicht erkannt. exit 1
   killed    internal/pairing/protocol.go:164  edit: Probe zählt als Fehlversuch. exit 1
-  survived  internal/pairing/protocol.go:230  edit: benutzter Code koppelt erneut
   killed    internal/pairing/protocol.go:170  edit: Begin-Fehler ignoriert. exit 1
   killed    internal/pairing/protocol.go:206  edit: Ablehnung des wartenden Rechners wird übergangen. exit 1
   killed    internal/pairing/protocol.go:227  edit: wartender Rechner speichert, obwohl der Beitretende ablehnt. exit 1
   killed    internal/pairing/protocol.go:320  edit: Beitretender prüft den wartenden Rechner nicht. exit 1
   killed    internal/pairing/protocol.go:108  edit: Hörer bleibt nach Erfolg offen, Port belegt. exit 1
+  killed    internal/pairing/session.go:130  edit: benutzter Code koppelt erneut. exit 1

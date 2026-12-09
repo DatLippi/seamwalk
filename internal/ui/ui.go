@@ -88,6 +88,7 @@ func BigCode(code string) string {
 type Neighbour struct {
 	Name   string
 	Side   string // links, rechts, oben, unten
+	There  string // über Eck: Kante drüben; leer = gegenüber
 	Online bool
 	Active bool
 }
@@ -99,8 +100,11 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 	for _, n := range ns {
 		by[n.Side] = append(by[n.Side], n)
 	}
-	box := func(name string, active, online, me bool) [3]string {
+	box := func(name, there string, active, online, me bool) [3]string {
 		label := name
+		if there != "" {
+			label += " ↪ " + there // über Eck: kommt drüben an dieser Kante an
+		}
 		if me {
 			label = "▸ " + name + " ◂"
 		} else if !online && !active {
@@ -134,12 +138,12 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 	group := func(side string) [3]string {
 		var bs [][3]string
 		for _, n := range by[side] {
-			bs = append(bs, box(n.Name, n.Active, n.Online, false))
+			bs = append(bs, box(n.Name, n.There, n.Active, n.Online, false))
 		}
 		return join(bs, " ")
 	}
 	left, right := group("links"), group("rechts")
-	center := box(self, selfActive, true, true)
+	center := box(self, "", selfActive, true, true)
 	arrowL, arrowR := "", ""
 	if len(by["links"]) > 0 {
 		arrowL = Dim(" ◀▶ ")

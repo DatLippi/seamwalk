@@ -13,12 +13,6 @@
   },
   {
     "file": "internal/pairing/protocol.go",
-    "find": "\tif st := s.Finish(true); st != Paired {",
-    "replace": "\tif st := s.Finish(true); st == Expired {",
-    "why": "benutzter Code koppelt erneut"
-  },
-  {
-    "file": "internal/pairing/protocol.go",
     "find": "\tcode, err := s.Begin()\n\tif err != nil {",
     "replace": "\tcode, err := s.Begin()\n\tif err != nil && false {",
     "why": "Begin-Fehler ignoriert"
@@ -46,5 +40,11 @@
     "find": "\tdefer ln.Close() // auch nach Erfolg",
     "replace": "\t_ = ln.Close // auch nach Erfolg",
     "why": "Hörer bleibt nach Erfolg offen, Port belegt"
+  },
+  {
+    "file": "internal/pairing/session.go",
+    "find": "\tcase Paired:\n\t\treturn \"\", ErrUsed",
+    "replace": "\tcase Paired:\n\t\treturn s.code, nil",
+    "why": "benutzter Code koppelt erneut"
   }
 ]

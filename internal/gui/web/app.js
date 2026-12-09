@@ -234,7 +234,7 @@ function setConn(on) {
     renderBanners();
   }
   const c = $('#conn');
-  c.replaceChildren(h('span', { class: 'dot ' + (on ? 'good' : 'bad') }), on ? 'verbunden' : 'Oberfläche beendet');
+  c.replaceChildren(h('span', { class: 'dot ' + (on ? 'good' : 'bad') }), on ? 'Oberfläche verbunden' : 'Oberfläche beendet');
 }
 
 function connect() {
@@ -459,10 +459,16 @@ async function moveTo(name, side, there) {
     const r = await api('POST', 'anordnen', { name, seite: side, drueben: there || '' });
     let msg = there ? 'Die Maus geht jetzt ' + cornerPhrase({ name }, side, there) + '.' : name + ' steht jetzt ' + side + '.';
     if (!there && before && before.drueben) msg += ' Über Eck aufgehoben.';
-    if (r && r.hinweis) toast(r.hinweis, 'warn', 7000);
-    else toast(msg);
+    if (r && r.hinweis) toast(r.hinweis, 'warn', 7000, 'nachbar-' + name);
+    else toast(msg, 'good', 4500, 'nachbar-' + name);
   } catch (e) {
-    toast(e.message, 'bad');
+    // Belegt drüben: gleich den Weg zeigen, der geht (über Eck).
+    if (!there && before && /über Eck kann die Maus/.test(e.message)) {
+      toast(e.message.replace(/ – nichts geändert$/, '') + ' – nichts geändert. Über Eck wählt dort eine freie Kante.', 'bad', 9000, 'nachbar-' + name);
+      cornerMenu({ ...before, seite: side, drueben: '' });
+      return;
+    }
+    toast(e.message, 'bad', 7000, 'nachbar-' + name);
   }
 }
 
@@ -622,7 +628,12 @@ function renderPair() {
         h('li', {}, 'Unter „Beitreten“ eintragen: ', h('code', {}, v.adressen[0]), v.adressen.length > 1 ? h('span', { class: 'dim' }, ' (oder ' + v.adressen.slice(1).join(', ') + ')') : null),
         h('li', {}, 'Den Code eintippen. Oder im Terminal: ', h('code', {}, 'seamwalk koppeln ' + v.adressen[0]))));
       if (v.ersetzen) kids.push(h('p', { class: 'small dim' }, 'Ersetzt einen gleichnamigen, früher gekoppelten Rechner.'));
-      if (v.versuche && v.versuche.length) kids.push(h('ul', { class: 'check' }, v.versuche.map((a) => h('li', {}, h('span', { class: 'ic hinweis' }, icon('hinweis')), h('span', { class: 'txt' }, a)))));
+      // Versuche, aus Sicht dieses Rechners gesagt: „auf rechner-a ist schon …“ heißt hier „Hier ist schon …“.
+      const attempt = (a) => {
+        const m = /ist schon ein anderer Rechner namens "([^"]+)" gekoppelt/.exec(a);
+        return m ? 'Hier ist schon ein anderer „' + m[1] + '“ gekoppelt. Neu installiert? Dann:' : human(a);
+      };
+      if (v.versuche && v.versuche.length) kids.push(h('ul', { class: 'check' }, v.versuche.map((a) => h('li', {}, h('span', { class: 'ic hinweis' }, icon('hinweis')), h('span', { class: 'txt' }, attempt(a))))));
       const clash = !v.ersetzen && (v.versuche || []).some((a) => a.includes('„Ersetzen“'));
       kids.push(h('div', { class: 'row' },
         clash ? action('Neuer Code mit „Ersetzen“', () => startWait(true), 'btn primary', 'koppeln') : null,
@@ -737,7 +748,12 @@ function renderPair() {
           : h('p', { class: 'dim small', style: 'margin-top:6px' }, 'Kein anderer seamwalk-Rechner gefunden. Auf dem anderen Rechner muss der Dienst laufen (oder dort „Code zeigen“ und hier die Adresse eintragen).'));
   }
 
-  page.replaceChildren(head('Koppeln', 'Einmal koppeln, danach reden die Rechner verschlüsselt miteinander.'), h('div', { class: 'grid cols-2' }, pw, joinCard));
+  // Ein Rechner hat höchstens vier Nachbarn, einen je Kante.
+  const full = ((state && state.nachbarn) || []).length >= SIDES.length && SIDES.every((x) => (state.nachbarn || []).some((n) => n.seite === x));
+  page.replaceChildren(head('Koppeln', 'Einmal koppeln, danach reden die Rechner verschlüsselt miteinander.'),
+    full ? h('div', { class: 'banner', style: 'margin-bottom:16px' }, h('span', { class: 'dot warn' }), h('div', { class: 'msg' },
+      h('strong', {}, 'Alle vier Seiten sind belegt.'), ' An jeder Kante steht schon ein Rechner; erst einen auf der Übersicht über ••• entkoppeln, dann ist hier wieder Platz.')) : null,
+    h('div', { class: 'grid cols-2' }, pw, joinCard));
   if (routeQuery.get('zeigen')) startWait(); else drawWait();
   search();
   if (routeQuery.get('seite')) target.focus();
@@ -1017,5 +1033,7 @@ if (!SESSION) {
   window.addEventListener('dragend', () => { if (dragging) endDrag(); });
   $('#conn').replaceChildren(h('span', { class: 'dot' }), 'verbinde …');
   api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
-  setInterval(() => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); }, 20000);
+  const measureNow = () => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); };
+  setTimeout(measureNow, 1500); // gleich einmal messen, sonst steht bis zu 20 s nur „erreichbar“
+  setInterval(measureNow, 20000);
 }

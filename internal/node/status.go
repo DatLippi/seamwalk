@@ -15,6 +15,7 @@ import (
 type Neighbour struct {
 	Name   string `json:"name"`
 	Side   string `json:"seite"`
+	There  string `json:"seite_drueben,omitempty"` // über Eck: Kante, an der dieser Rechner drüben steht; leer = gegenüber
 	Online bool   `json:"erreichbar"`
 	Seat   bool   `json:"platz,omitempty"`
 	Edge   string `json:"kante,omitempty"` // eigener Modus des Übergangs dorthin; leer = wie alle
@@ -69,7 +70,7 @@ func (n *Node) Status() Status {
 		st.Desktop = n.desk.Name
 	}
 	for _, p := range n.store.List() {
-		st.Neighbours = append(st.Neighbours, Neighbour{Name: p.Name, Side: string(p.Side), Online: n.online[p.Name], Seat: p.Seat,
+		st.Neighbours = append(st.Neighbours, Neighbour{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: n.online[p.Name], Seat: p.Seat,
 			Edge: p.Edge, Open: n.edge.Allowed(p, n.cfg.Seat), Why: n.why[p.Name]})
 	}
 	return st

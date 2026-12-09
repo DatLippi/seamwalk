@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lippistudio/seamwalk/internal/gui"
 	"github.com/lippistudio/seamwalk/internal/node"
@@ -251,5 +252,22 @@ func TestStateCarriesUnreachableReason(t *testing.T) {
 	}
 	if !strings.Contains(string(b), `"grund":"Dienst läuft dort nicht"`) {
 		t.Fatalf("Grund fehlt im Zustand: %s", b)
+	}
+}
+
+// Das Ende eines Kopplungsversuchs bleibt nur kurz stehen: Wer das Fenster schließt und später wiederkommt, sieht
+// wieder „Code zeigen“ statt eines alten „Gekoppelt mit …“.
+func TestFinishedPairingIsForgottenLater(t *testing.T) {
+	run := &pairRun{}
+	run.set(func(v *gui.PairView) { v.State = "wartet" })
+	if run.stale(time.Now().Add(time.Hour)) {
+		t.Fatal("wartender Versuch verfällt")
+	}
+	run.set(func(v *gui.PairView) { v.State, v.Peer = "gekoppelt", "rechner-c" })
+	if run.stale(time.Now()) {
+		t.Fatal("Erfolg sofort vergessen")
+	}
+	if !run.stale(time.Now().Add(pairShown + time.Second)) {
+		t.Fatal("Erfolg steht nach pairShown noch da")
 	}
 }

@@ -96,3 +96,23 @@ kompakter mit Erklärung unter der Auswahl (F13), Touch-Ziele 44 px (F14), Meldu
 eigenes Eck-Zeichen und „über Eck“ im Verlauf (F16), „Code anzeigen“ in einer Zeile (F17), Notbremse und
 Zwischenablage-Zähler stehen unter der Karte, die rechte Spalte hat drei Karten (F18), Zurück nach „Abbrechen“ wirkt
 (F19).
+
+## Nachtrag Judge-Runde 5 (Ship-Test, Antwort „no“)
+
+F1 (major): `seamwalk pruefen` und `nachbarn` pingen ohne Angaben; `handlePing` setzte daraus beim Nachbarn Eingabe,
+Belegung und über Eck auf „nein“, die Kante zu diesem Rechner war bis zum nächsten Ping des Dienstes zu. Jetzt
+übernimmt nur ein Ping mit `eingabe` (jeder Dienst schickt es) die Fähigkeiten; `TestBarePingKeepsCapabilities` ist
+ohne die Korrektur rot, Ledger `ping-nackt` 2 von 2. F2 (major): Säuberung fremder Texte hat jetzt Tests für mDNS-,
+Tailscale-Namen, Ablehnungsgrund und Bidi-Zeichen, Ledger `fremde-texte` 6 von 6. F10: Die überlebende Mutation
+„benutzter Code koppelt erneut“ war gleichwertig (Versuche laufen nacheinander, beim letzten `Finish` ist der Zustand
+nur Waiting oder Expired); ersetzt durch eine Mutation in `Session.Begin`, `kopplung-protokoll` 8 von 8. F4: Szenario
+`eck` in `tests/kopflos.sh` (A links hinaus, bei B unten hinein, dreimal hin und zurück). F5: Über Eck in Hilfe,
+Terminal-Karte („↪ unten“), `status --json` (`seite_drueben`) und als elfter Schritt der Vorführung; `--drueben` ohne
+NAME ist ein Fehler. Oberfläche: Namen brechen am Bindestrich um (höchstens drei Zeilen, F6), eine Ablehnung beim
+Umstellen öffnet „Über Eck“ (F7), das Ende eines Kopplungsversuchs verfällt nach zwei Minuten (F8), volle vier Seiten
+stehen als Hinweis auf „Koppeln“ und in den Grenzen der README (F9), Übergangs-Menü rollt mit sichtbarem „Schließen“
+(F11), Namensgleichheit aus eigener Sicht (F12), Meldungen unten rechts und je Nachbar nur eine (F13). `senden` säubert
+den eigenen Namen, `SafeName` nimmt führende Bindestriche (F14). Kleinkram F15 a–f behoben.
+
+F3 (PR und CI): Der Branch geht als ein PR mit Squash-Merge auf `main`; so landen die Betreffzeilen der Runden nicht
+im CHANGELOG. Eine Aufteilung in vier PRs nachträglich hätte dieselben Änderungen ohne neue Prüfung zerlegt.

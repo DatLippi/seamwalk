@@ -36,6 +36,12 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 	}
 	// Direkt anpingen: dafür braucht es den Dienst nicht.
 	cl := channel.NewClient(e.id, e.store)
+	nameW := 16 // Spalte so breit wie der längste Name, damit lange Namen die Spalten nicht verschieben
+	for _, p := range peers {
+		if w := len([]rune(p.Name)) + 8; w > nameW {
+			nameW = w
+		}
+	}
 	for _, p := range peers {
 		start := time.Now()
 		cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
@@ -50,9 +56,9 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 			where += ui.Dim(" (über Eck, drüben " + string(p.There()) + ")")
 		}
 		if err != nil {
-			ui.Fail(os.Stdout, "%-16s %s  %s", p.Name+seat, where, ui.Dim(shortErr(err)))
+			ui.Fail(os.Stdout, "%s %s  %s", pad(p.Name+seat, nameW), where, ui.Dim(shortErr(err)))
 		} else {
-			ui.OK(os.Stdout, "%-16s %s  %s", p.Name+seat, where, ui.Dim(strings.Replace(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000), ".", ",", 1)))
+			ui.OK(os.Stdout, "%s %s  %s", pad(p.Name+seat, nameW), where, ui.Dim(strings.Replace(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000), ".", ",", 1)))
 			if msg := node.SideMismatch(e.cfg.Name, p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"]); msg != "" {
 				ui.Warn(os.Stdout, "%s", msg)
 			}
@@ -73,6 +79,9 @@ func cmdArrange(ctx context.Context, args []string) error {
 	e, err := load()
 	if err != nil {
 		return err
+	}
+	if len(pos) == 0 && *drueben != "" {
+		return errors.New("--drueben braucht NAME und SEITE: seamwalk anordnen NAME SEITE --drueben SEITE")
 	}
 	if len(pos) == 0 {
 		var st node.Status
@@ -139,7 +148,7 @@ func arrangePeer(e *env, name string, side, there trust.Side) (note string, err 
 		return "", fmt.Errorf("%q ist nicht gekoppelt (gekoppelt: %s)", name, joinNames(e.store.List()))
 	}
 	if other := sideTaken(e.store.List(), side, name); other != "" {
-		free := "alle Seiten sind belegt – erst `seamwalk entkoppeln " + other + "`"
+		free := "alle vier Seiten sind belegt – erst einen Rechner entkoppeln (`seamwalk entkoppeln NAME`)"
 		if fs := freeSides(e.store.List(), name); len(fs) > 0 {
 			free = "frei: " + strings.Join(fs, ", ")
 		}
@@ -480,7 +489,7 @@ func cmdSend(ctx context.Context, args []string) error {
 		if secs > 0.05 {
 			speed = fmt.Sprintf(", %.0f MB/s", mb/secs)
 		}
-		ui.OK(os.Stdout, "%s → %s:%s %s", filepath.Base(r.File), r.To, r.Remote, ui.Dim(fmt.Sprintf("(%s in %d ms%s)", humanSize(r.Bytes), r.Took.Milliseconds(), speed)))
+		ui.OK(os.Stdout, "%s → %s:%s %s", ui.Clean(filepath.Base(r.File)), r.To, ui.Clean(r.Remote), ui.Dim(fmt.Sprintf("(%s in %d ms%s)", humanSize(r.Bytes), r.Took.Milliseconds(), speed)))
 	}
 	// Jede Datei für sich: Was angekommen ist, wird sofort gemeldet, und ein Fehler hält die übrigen nicht auf.
 	var send func(f string) (node.SendResult, error)
@@ -706,4 +715,12 @@ func humanSize(n int64) string {
 		return fmt.Sprintf("%.1f KB", float64(n)/(1<<10))
 	}
 	return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
+}
+
+// pad füllt s auf n sichtbare Zeichen auf (Farbcodes zählen nicht).
+func pad(s string, n int) string {
+	if w := len([]rune(ui.Plain(s))); w < n {
+		return s + strings.Repeat(" ", n-w)
+	}
+	return s
 }

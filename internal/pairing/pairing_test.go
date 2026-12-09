@@ -299,3 +299,11 @@ func TestJoinerRejectsWaitingSideStoresNothing(t *testing.T) {
 		t.Fatalf("Serve: %v", err)
 	}
 }
+
+// Den Grund einer Ablehnung schreibt der andere Rechner; er kommt ohne Steuerzeichen in Meldung und Terminal.
+func TestRejectedReasonIsCleaned(t *testing.T) {
+	got := (&Rejected{By: "rechner-b", Reason: "nein\x1b[2J\u202eweg"}).Error()
+	if got != "rechner-b lehnt ab: nein[2Jweg" {
+		t.Fatalf("%q", got)
+	}
+}

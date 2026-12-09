@@ -2,6 +2,7 @@ package node
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -38,6 +39,8 @@ func TestSafeName(t *testing.T) {
 		"zeile\nzwei.txt":        "zeilezwei.txt",
 		"  leer am rand.txt  ":   "leer am rand.txt",
 		"Urlaub 2026 (1).jpg":    "Urlaub 2026 (1).jpg",
+		"-u critical\nzwei.txt":  "u criticalzwei.txt",
+		"--":                     "",
 		strings.Repeat("x", 300): strings.Repeat("x", 200),
 	}
 	for in, want := range cases {
@@ -1113,5 +1116,33 @@ func TestFileSizeAndDiskLimits(t *testing.T) {
 	freeBytes = func(string) (int64, error) { return 1 << 40, nil }
 	if err := fitsOnDisk(dir, MaxFile+1); err == nil {
 		t.Error("über MaxFile angenommen")
+	}
+}
+
+// `seamwalk pruefen` und `nachbarn` pingen ohne Angaben. Das darf beim Nachbarn nichts von dem löschen, was der Dienst
+// dort gemeldet hat: sonst schließt sich die Kante, bis der nächste Ping des Dienstes kommt.
+func TestBarePingKeepsCapabilities(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	up(a, b)
+	caps := func() string {
+		a.n.mu.Lock()
+		defer a.n.mu.Unlock()
+		return fmt.Sprintf("eingabe=%v belegung=%v eck=%v", a.n.canInput["rechner-b"], a.n.canKeymap["rechner-b"], a.n.canCorner["rechner-b"])
+	}
+	before, edge := caps(), a.edgeKind(input.Left)
+	if !a.n.canInput["rechner-b"] || edge == input.EdgeOff {
+		t.Fatalf("Ausgangslage falsch: %s, Kante %v", before, edge)
+	}
+	p, _ := b.n.store.Get("rechner-a")
+	if _, _, err := channel.NewClient(b.id, b.n.store).Call(context.Background(), p, "ping", nil, nil, 0, 1<<10); err != nil {
+		t.Fatal(err)
+	}
+	if after := caps(); after != before {
+		t.Fatalf("nackter Ping hat Fähigkeiten geändert: vorher %s, nachher %s", before, after)
+	}
+	if got := a.edgeKind(input.Left); got != edge {
+		t.Fatalf("Kante zu rechner-b nach nacktem Ping %v, vorher %v", got, edge)
 	}
 }

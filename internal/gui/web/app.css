@@ -135,9 +135,10 @@ nav .badge-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%;
 }
 .pill.good { background: var(--good-soft); color: var(--good); border-color: transparent; }
 .pill.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
-.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.accent { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
 .pill svg { width: 12px; height: 12px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: none; }
+.dot.warn { background: var(--accent); }
 .dot.good { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
 .dot.bad { background: var(--bad); }
 .dot.accent { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -178,7 +179,7 @@ label.field > span:first-child { font-size: .85rem; font-weight: 560; color: var
 .banner .msg { flex: 1; min-width: 220px; }
 .empty { text-align: center; color: var(--dim); padding: 26px 10px; }
 
-.toasts { position: fixed; right: 18px; top: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; max-width: min(420px, calc(100vw - 36px)); }
+.toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; max-width: min(420px, calc(100vw - 36px)); }
 .toast {
   background: var(--surface-3); border: 1px solid var(--border-strong); border-left: 4px solid var(--good); color: var(--text);
   padding: 11px 15px; border-radius: var(--radius-s); box-shadow: var(--shadow); animation: rise .18s ease-out; overflow-wrap: anywhere;
@@ -205,7 +206,7 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
 }
 .map {
   display: grid; gap: 20px; align-items: center; justify-items: stretch;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr);
   grid-template-areas: ". top ." "left me right" ". bottom .";
 }
 .slot-oben { grid-area: top; } .slot-links { grid-area: left; } .slot-rechts { grid-area: right; } .slot-unten { grid-area: bottom; } .slot-me { grid-area: me; }
@@ -235,9 +236,15 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
 .brake-line.warn strong { color: var(--accent); }
 dialog.sheet .stack { gap: 8px; }
 .node .holder svg { width: 15px; height: 15px; }
-.node .nm { min-width: 0; flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.node .more { position: absolute; top: 9px; right: 9px; padding: 2px 6px; }
-.node:has(.more) .name { padding-right: 34px; }
+.node .nm { /* lange Namen: am Bindestrich umbrechen, höchstens drei Zeilen, erst dann kürzen */
+  min-width: 0; flex: 1 1 auto; overflow-wrap: break-word; word-break: normal; hyphens: manual;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+.node .name { align-items: flex-start; line-height: 1.3; gap: 6px; }
+.node:not(.me) .nm { font-size: .97rem; }
+.node .name .dot { margin-top: .45em; flex: none; }
+.node .more { position: absolute; top: 6px; right: 4px; padding: 2px 4px; }
+.node:has(.more) .name { padding-right: 22px; }
 .node .more svg { width: 18px; height: 18px; }
 /* Schmale Plätze links und rechts: Name bekommt mehr Raum, damit er nicht mitten im Wort bricht. */
 .slot { container-type: inline-size; }
@@ -468,3 +475,7 @@ main.deny h1 { font-size: 1.4rem; margin-bottom: 8px; }
 
 .toast-x { margin-left: 10px; background: none; border: 0; font: inherit; font-size: 1.2rem; line-height: 1; color: inherit; cursor: pointer; padding: 0 4px; min-width: 32px; min-height: 32px; }
 .toast:has(.toast-x) { display: flex; align-items: flex-start; justify-content: space-between; }
+
+/* niedrige Fenster: Auswahl rollt, „Schließen“ bleibt sichtbar */
+dialog.sheet { max-height: calc(100dvh - 24px); overflow-y: auto; }
+dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; background: var(--surface); box-shadow: 0 -8px 12px var(--surface); }

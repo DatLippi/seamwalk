@@ -44,7 +44,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `rahmen-gueltig` and `belegung-reist` (mutations in `verify/edits/`; after changes to `visit`/`wire`, renew them with
   `100x verify mutate <id> --edits verify/edits/<id>.json`).
 - `tests/kopflos.sh [szenario …]` runs the real Wayland backend and `visit.Controller` between two headless Sways
-  (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore; `ROH=1` prints each log).
+  (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore, eck; `ROH=1` prints each log).
   `./pruefen.sh` runs it when both are installed and otherwise prints that it skipped it (CI has no sway, so CI does
   not cover the Wayland backend). Each run uses its own folder under `$XDG_RUNTIME_DIR` (`swk.XXXXXX`, passed to the
   helper as `KOPFLOS_RUN`) and stops only the PIDs it started. It never touches the real desktop.
@@ -134,6 +134,9 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Pairing saves only after both sides agree: after the hello of the waiting machine, the joining one sends a sealed
   confirmation (third key from HKDF; each key seals exactly one message), and the waiting machine answers with a receipt byte.
   New messages in the protocol need their own key.
+- `seamwalk pruefen` and `nachbarn` ping without meta. `handlePing` learns endpoint, seat, active and the capabilities
+  (`eingabe`, `belegung`, `ueber_eck`) only from a ping that carries `eingabe` (every service sends it); a bare ping
+  only marks the sender online (`TestBarePingKeepsCapabilities`, ledger row `ping-nackt`).
 - A neighbor's address and port are learned by the service from its ping (sender IP, `port`); in tests this is always 127.0.0.1.
 - The waiting side also checks the side during pairing (`pairCheck`): if the opposite side of the proposal is already taken
   there, it refuses and names the matching `--seite`. The hello of the joining machine carries `seite` for this.
@@ -161,7 +164,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Clipboard entries of the type `x-kde-passwordManagerHint` (password managers) are never read by the adapter (`desktop.IsSecret`).
 - Recordings end by themselves after `dictation.MaxRecording` (`limitRecording`); `stop` may be called any number of times afterwards.
 - The channel certificate carries the neutral name „seamwalk“; for existing identities the old name stays in the
-  certificate until `identity/` is generated anew.
+  certificate until `cert.pem` and `key.pem` are generated anew.
 - „Who has the mouse“ carries a counter (`activeSeq`, meta `aktiv`, in the ping as `aktiv_zaehler`): the higher one wins, so
   a machine that is not directly paired with the target also learns who has the mouse. The seat machine starts with counter 1.
 - If the active neighbor fails (two missed pings) or is unpaired, „active“ goes back to the seat machine
@@ -182,7 +185,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   The check after the handshake and the tracking happen in one step under the server lock (`trackIfTrusted`), and
   unpairing removes the entry before it calls `DropPeer`: a connection is either refused or closed by `DropPeer`.
   `Reload` finds peers removed by another process via `trust.Store.TakeGone`.
-- The identity (`identity/cert.pem`, `key.pem`) is created under the file lock `identitaet.sperre` and written via a
+- The identity (`cert.pem`, `key.pem` directly in the settings folder) is created under the file lock `identitaet.sperre` and written via a
   temporary name, certificate last: service, GUI, tray and a command often start at the same time on a fresh folder,
   and two identities would leave a freshly paired neighbor „unreachable“ (`TestConcurrentLoadOrCreateMakesOneIdentity`).
 - Why a neighbor is unreachable comes from the last failed call (`node.setReachable`, `node.Reason`; status field

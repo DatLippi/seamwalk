@@ -34,6 +34,7 @@ func SafeName(name string) string {
 		}
 		return r
 	}, name)
+	name = strings.TrimLeft(strings.TrimSpace(name), "-") // ein Name wie „-rf“ sähe in einer Befehlszeile wie eine Option aus
 	name = strings.TrimSpace(name)
 	if strings.Trim(name, ".") == "" { // leer, „.“, „..“ und jede reine Punktfolge
 		return ""
@@ -109,7 +110,7 @@ func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Respo
 		os.Remove(path)
 		return channel.Response{Err: errors.New("Pfad außerhalb des Zielordners")}
 	}
-	n.log.Printf("Datei von %s: %s (%d Bytes)", r.From.Name, path, written)
+	n.log.Printf("Datei von %s: %s (%s)", r.From.Name, path, map[bool]string{true: "1 Byte", false: fmt.Sprintf("%d Bytes", written)}[written == 1])
 	if n.desk != nil {
 		n.desk.Notify("Datei von "+r.From.Name, filepath.Base(path))
 	}

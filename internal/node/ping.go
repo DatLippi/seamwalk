@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"strconv"
+	"strings"
 
 	"github.com/lippistudio/seamwalk/internal/channel"
 	"github.com/lippistudio/seamwalk/internal/trust"
@@ -16,13 +17,17 @@ import (
 // ---- Anfragen ----
 
 func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Response {
-	n.learnEndpoint(r.From.Name, r.RemoteHost, r.Meta["port"])
 	n.setOnline(r.From.Name, true)
-	n.learnSeat(r.From.Name, r.Meta["platz"])
-	n.learnActive(r.Meta["aktiv"], r.Meta["aktiv_zaehler"])
-	n.setCanInput(r.From.Name, r.Meta["eingabe"] == "ja")
-	n.setCanKeymap(r.From.Name, r.Meta["belegung"] == "ja")
-	n.setCanCorner(r.From.Name, r.Meta["ueber_eck"] == "ja")
+	// Ein Dienst schickt immer „eingabe“ mit. Fehlt es, fragt ein Befehl (`seamwalk pruefen`, `nachbarn`) nur nach:
+	// Dann bleibt alles, was der Dienst dort zuletzt gemeldet hat – sonst schlössen sich hier die Kanten zu ihm.
+	if _, service := r.Meta["eingabe"]; service {
+		n.learnEndpoint(r.From.Name, r.RemoteHost, r.Meta["port"])
+		n.learnSeat(r.From.Name, r.Meta["platz"])
+		n.learnActive(r.Meta["aktiv"], r.Meta["aktiv_zaehler"])
+		n.setCanInput(r.From.Name, r.Meta["eingabe"] == "ja")
+		n.setCanKeymap(r.From.Name, r.Meta["belegung"] == "ja")
+		n.setCanCorner(r.From.Name, r.Meta["ueber_eck"] == "ja")
+	}
 	meta := n.pingMeta()
 	meta["name"] = n.cfg.Name
 	// Wo ich den Anfragenden sehe: Er gleicht es mit seiner eigenen Anordnung ab.
@@ -171,6 +176,11 @@ func sidePhrase(who, other string, side trust.Side) string {
 	return fmt.Sprintf("steht %s %s von %s", who, side, other)
 }
 
+// wherePhrase sagt es als Satz mit dem Rechner vorn: "a steht oberhalb von b".
+func wherePhrase(who, other string, side trust.Side) string {
+	return who + " " + strings.Replace(sidePhrase(who, other, side), "steht "+who+" ", "steht ", 1)
+}
+
 // noteSideDrift gleicht die Anordnung mit einem Nachbarn ab, der sie anders sieht (etwa weil er beim Umstellen aus
 // war): Die neuere Einstellung gilt. Ist die des Nachbarn neuer, übernimmt dieser Rechner sie; ist die eigene neuer,
 // übernimmt der Nachbar sie bei seinem nächsten Ping. Ohne Zeitangabe (ältere Version) bleibt es bei einem Hinweis.
@@ -190,9 +200,9 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime stri
 				q, _ := n.store.Get(p.Name)
 				n.refreshEdges()
 				n.publish()
-				n.log.Printf("%s hat die Anordnung geändert – übernommen: %s", p.Name, sidePhrase(p.Name, n.cfg.Name, q.Side))
+				n.log.Printf("%s hat die Anordnung geändert – übernommen: %s", p.Name, wherePhrase(p.Name, n.cfg.Name, q.Side))
 				if n.desk != nil {
-					n.desk.Notify("Anordnung übernommen", sidePhrase(p.Name, n.cfg.Name, q.Side))
+					n.desk.Notify("Anordnung übernommen", wherePhrase(p.Name, n.cfg.Name, q.Side))
 				}
 				msg = ""
 			}

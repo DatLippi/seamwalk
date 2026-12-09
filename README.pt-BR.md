@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:29854edc4d0d -->
+<!-- translated-from: README.md sha256:0a95c125d90a -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -12,7 +12,7 @@ Mouse, teclado, área de transferência, arquivos e ditado entre várias máquin
 O programa em si (comandos, mensagens, interface) está em alemão.
 
 > **Estado dos testes:** Em duas máquinas reais com Hyprland, cada uma com um monitor, foram confirmados a passagem de ida e volta, o freio de emergência (pausa e Esc três vezes), digitar, rolar, clicar, arrastar, a área de transferência e os arquivos
-> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, a mais recente com o estado após a rodada 2 de revisão). **Testado em dois desktops Sway invisíveis (`tests/kopflos.sh`), ainda não em hardware real:** o layout de teclado que viaja junto (AltGr, Shift, Z/Y), a repetição de teclas, Esc após cliques e rolagem, ir e voltar várias vezes, a tela de bloqueio dos dois lados, vários monitores inclusive desconectar e reconectar. **Testado apenas contra simulações:** a supressão de atalhos de teclado durante uma visita, um tempo limite mais curto após uma queda do Wi-Fi. Ainda faltam KDE, GNOME e X11 (ver „Limites“).
+> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, a mais recente com o estado após a rodada 2 de revisão). **Testado em dois desktops Sway invisíveis (`tests/kopflos.sh`), ainda não em hardware real:** o layout de teclado que viaja junto (AltGr, Shift, Z/Y), a repetição de teclas, Esc após cliques e rolagem, ir e voltar várias vezes, a tela de bloqueio dos dois lados, vários monitores inclusive desconectar e reconectar, a passagem em diagonal (sai pela esquerda, entra por baixo). **Testado apenas contra simulações:** a supressão de atalhos de teclado durante uma visita, um tempo limite mais curto após uma queda do Wi-Fi. Ainda faltam KDE, GNOME e X11 (ver „Limites“).
 
 ```
   ┌───────────┐    ┌───────────────┐    ┌─────────┐
@@ -91,7 +91,7 @@ seamwalk gui        # Fenster öffnen (Chrome, Chromium, Brave …; sonst der St
 seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fenster
 ```
 
-- **Visão geral:** um mapa com esta máquina no centro e os vizinhos nas suas laterais; alcance, tempo de resposta, quem está com o mouse. Arrastar um cartão para um lugar livre coloca essa máquina ali (o lado oposto se ajusta sozinho do outro lado). O menu „…“ de um cartão ajusta a transição para essa máquina (como todas as bordas, contínua, só com tecla, bloqueada); uma transição bloqueada mostra um cadeado no cartão e na emenda. Ao lado: modo da borda com a liberação, ditado, bloqueio, um contador da área de transferência e o texto do freio de emergência; embaixo, o histórico („o mouse está em …“).
+- **Visão geral:** um mapa com esta máquina no centro e os vizinhos nas suas laterais; alcance, tempo de resposta, quem está com o mouse. Arrastar um cartão para um lugar livre coloca essa máquina ali (o lado oposto se ajusta sozinho do outro lado). O menu „…“ de um cartão ajusta a transição para essa máquina (como todas as bordas, contínua, só com tecla, bloqueada); uma transição bloqueada mostra um cadeado no cartão e na emenda. Abaixo do mapa: o freio de emergência e o contador da área de transferência. Ao lado: modo da borda com a liberação, ditado e bloqueio; embaixo, o histórico („o mouse está em …“). Um cartão em diagonal descreve o caminho em palavras („aqui sai pela esquerda, em rechner-b entra por baixo“).
 - **Parear:** „mostrar código“ (dígitos grandes, endereço, validade restante, tentativas falhas) ou „entrar“ com endereço e código; as máquinas encontradas na rede aparecem no topo de „entrar“, e um clique preenche o endereço.
 - **Arquivos:** arraste arquivos para dentro ou selecione-os, escolha o destino; abaixo, os arquivos recebidos, com „abrir pasta“.
 - **Configurações:** todos os campos do config.json com uma explicação, exceto o modo da borda, que a visão geral troca na hora; valores que quebrariam uma função sem aviso (um limite de cópia abaixo de 1 MB, um idioma sem sentido) são recusados ao salvar; um reinício do serviço (botão no banner) os aplica.
@@ -192,6 +192,7 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 - Tela de bloqueio: se a máquina que envia bloquear durante uma visita, a visita termina e o mouse volta para casa. Se a que recebe bloquear, o seu teclado digita no campo de senha dela; o caminho de volta pela borda reaparece depois de desbloquear, e o freio de emergência funciona a qualquer momento.
 - Layout de teclado: a máquina que envia manda o seu layout no início da visita; a receptora o usa durante essa visita e depois volta ao próprio. Uma máquina com seamwalk v0.1.0 não entende isso; lá continua valendo o layout dela, como antes.
 - A repetição de teclas acontece na máquina receptora, no ritmo dela. Se a rede travar por mais tempo que o atraso de repetição (normalmente 0,6 s) enquanto uma tecla estiver pressionada, o caractere se repete lá até chegar a soltura.
+- No máximo quatro vizinhos por máquina, um por borda; para um quinto, primeiro desemparelhe um.
 - Arrastar através da borda não existe no Wayland – para arquivos, use `seamwalk senden`.
 - KDE e GNOME: lá o ditado digita com `ydotool type`, que envia os caracteres como códigos de tecla dos EUA – num layout alemão, y e z podem estar trocados e faltar os umlauts. Sob Hyprland, Sway e X11, digitam `wtype` ou `xdotool`, respectivamente.
 - GNOME: a área de transferência compartilhada precisa do protocolo Wayland data-control, que o GNOME não oferece; o `seamwalk pruefen` tenta e informa isso. KDE e GNOME não foram testados em máquinas reais.
@@ -228,6 +229,6 @@ Status: 2026-12-09 · ativo, público desde 2026-12-08 (versão v0.1.0), reformu
 - Em aberto: testes manuais em hardware real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
 - Não construído (pedidos extras): `seamwalk springen` (levar o ponteiro a uma máquina por tecla) e um plugin próprio para a barra do Omarchy; o módulo do Waybar cobre a exibição.
 - Revisão de segurança 2026-12-09 (relatório `docs/berichte/2026-12-09-sicherheitspruefung.md`): desparear encerra na hora conexões retidas, visitas e gravações; a lista de confiança é gravada sob um bloqueio de arquivo; por padrão só a máquina do posto empresta o microfone; a chave da interface não aparece mais na linha de comando do navegador. Desde então a interface usa um tíquete de uso único e um cabeçalho de sessão em vez de um cookie, textos alheios são limpos de caracteres de controle antes de chegar ao terminal ou a uma notificação, a requisição remota `einfuegen` foi removida e o canal limita conexões abertas, tamanho de arquivos e espaço em disco (relatório `docs/berichte/2026-12-09-offene-punkte.md`).
-- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09: código, comportamento, interface, teste de lançamento); 18 propriedades no ledger, todas se mantêm; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
+- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09: código, comportamento, interface, teste de lançamento); 20 propriedades no ledger, todas se mantêm; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
 - Ditados terminam sozinhos após dez minutos (com aviso); o próximo toque transcreve o que foi gravado até então.
 - Em aberto: `offen liste --projekt seamwalk-100x` (pontos da nova construção) e `offen liste --projekt seamwalk`

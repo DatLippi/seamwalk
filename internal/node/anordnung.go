@@ -133,7 +133,7 @@ func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Resp
 	}
 	// An einer Kante steht nur ein Rechner: Ein Nachbar darf uns keinen anderen von seiner Kante schieben.
 	if other := n.sideHolder(side, r.From.Name); other != "" {
-		return channel.Response{Err: fmt.Errorf("%s steht bei %s schon %s", other, n.cfg.Name, side)}
+		return channel.Response{Err: fmt.Errorf("bei %s steht %s schon %s; über Eck kann die Maus dort an einer anderen Kante ankommen", n.cfg.Name, other, side)}
 	}
 	if err := n.store.Update(r.From.Name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, trust.ThereFor(side, there), at }); err != nil {
 		return channel.Response{Err: err}
