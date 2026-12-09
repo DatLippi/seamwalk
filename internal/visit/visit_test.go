@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/lippistudio/seamwalk/internal/input"
+	"github.com/lippistudio/seamwalk/internal/wire"
 )
 
 // rig: Rechner A (links) und B (rechts); A hat B als Nachbarn rechts, B hat A links.
@@ -395,5 +396,58 @@ func TestNoKeymapForOldReceiver(t *testing.T) {
 	waitFor(t, "B spielt die Taste ein", func() bool { inj, _, _ := r.b.Snapshot(); return len(inj) == 1 })
 	if u := r.b.Keymaps(); len(u) != 0 {
 		t.Fatalf("Belegung an einen Empfänger ohne „belegung=ja“ geschickt: %d", len(u))
+	}
+}
+
+// Drei Rechner: A (mit Belegung) besucht B, dann löst C (ohne Belegung) den Besuch ab. C tippt mit der eigenen
+// Belegung von B, nicht mit der von A, und nach dem Ende gilt sie weiter.
+func TestReplacingVisitWithoutKeymapRestoresOwn(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	fb := input.NewFake()
+	t.Cleanup(func() { fb.Close() })
+	cb := New(Config{Backend: fb, Allowed: func(input.Side) bool { return true },
+		Neighbors: func() map[input.Side]string { return map[input.Side]string{input.Left: "a", input.Right: "c"} }})
+	visit := func(from string, side input.Side, km []byte) net.Conn {
+		c1, c2 := net.Pipe()
+		go cb.Accept(ctx, from, c2)
+		go func() { // Pings von B lesen, damit Schreiben nicht hängt
+			for {
+				if _, err := wire.Read(c1); err != nil {
+					return
+				}
+			}
+		}()
+		if err := wire.Write(c1, wire.Frame{Type: wire.TEnter, Event: input.Event{Side: side, Frac: 0.5}}); err != nil {
+			t.Fatal(err)
+		}
+		if km != nil {
+			fs, err := wire.KeymapFrames(km)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range fs {
+				if err := wire.Write(c1, f); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		return c1
+	}
+	ca := visit("a", input.Left, keymapA)
+	defer ca.Close()
+	waitFor(t, "B spielt die Belegung von A ein", func() bool { return len(fb.Keymaps()) == 1 })
+	cc := visit("c", input.Right, nil)
+	waitFor(t, "B empfängt von C", func() bool { return cb.State().ReceivingFrom == "c" })
+	// Solange C noch zu Besuch ist (nicht erst, wenn der Besuch nach deadAfter abläuft).
+	waitFor(t, "B nimmt für C die eigene Belegung", func() bool {
+		u := fb.Keymaps()
+		return len(u) == 2 && u[1] == nil && cb.State().ReceivingFrom == "c"
+	})
+	cc.Close()
+	waitFor(t, "Besuch von C beendet", func() bool { return cb.State().ReceivingFrom == "" })
+	time.Sleep(50 * time.Millisecond)
+	if u := fb.Keymaps(); len(u) != 2 {
+		t.Fatalf("nach dem Ende noch einmal umgestellt: %d Aufrufe", len(u))
 	}
 }

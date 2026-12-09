@@ -84,7 +84,7 @@ nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent
 nav .badge-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
 .side-foot { margin-top: auto; padding: 0 8px; display: flex; flex-direction: column; gap: 6px; }
 .conn { display: flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--dim); }
-.main { padding: 30px clamp(18px, 4vw, 44px) 60px; max-width: 1180px; width: 100%; min-width: 0; }
+.main { padding: 30px clamp(18px, 4vw, 44px) 60px; max-width: 1180px; width: 100%; min-width: 0; margin-inline: auto; }
 #page { outline: none; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
 .page-head .sub { color: var(--dim); margin-top: 4px; }
@@ -96,7 +96,7 @@ nav .badge-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%;
 }
 .card > h2 + .dim, .card > h2 + p { margin-top: 4px; }
 .grid { display: grid; gap: 18px; }
-.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -134,6 +134,7 @@ nav .badge-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%;
 .pill.good { background: var(--good-soft); color: var(--good); border-color: transparent; }
 .pill.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
 .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill svg { width: 12px; height: 12px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: none; }
 .dot.good { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
 .dot.bad { background: var(--bad); }
@@ -191,7 +192,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 dialog .row { margin-top: 20px; justify-content: flex-end; }
 
 /* ---- Karte ---- */
-.stage-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
+.stage-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 310px; grid-template-areas: "map ctl" "feed ctl"; gap: 18px; align-items: start; }
+.stage-wrap > .stage { grid-area: map; } .stage-wrap > .side-col { grid-area: ctl; } .stage-wrap > .feed-card { grid-area: feed; }
 .stage {
   position: relative; padding: 26px; border-radius: var(--radius); border: 1px solid var(--border);
   background:
@@ -200,7 +202,7 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
 }
 .map {
   display: grid; gap: 20px; align-items: center; justify-items: stretch;
-  grid-template-columns: minmax(140px, 1fr) minmax(190px, 1.1fr) minmax(140px, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
   grid-template-areas: ". top ." "left me right" ". bottom .";
 }
 .slot-oben { grid-area: top; } .slot-links { grid-area: left; } .slot-rechts { grid-area: right; } .slot-unten { grid-area: bottom; } .slot-me { grid-area: me; }
@@ -209,8 +211,10 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
   padding: 15px 16px; display: flex; flex-direction: column; gap: 6px; min-height: 104px;
   transition: border-color .2s, box-shadow .25s, background .2s;
 }
-.node .name { font-weight: 650; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.node .name { font-weight: 650; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; overflow-wrap: break-word; }
 .node .meta { color: var(--dim); font-size: .84rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.node .side-tag { display: none; }
+.node .meta.mono { overflow-wrap: anywhere; min-width: 0; }
 .node.me { background: var(--surface); border-color: var(--border-strong); }
 .node.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 28px var(--accent-soft); }
 .node.offline { opacity: .62; }
@@ -218,10 +222,18 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
 .node.dragging { opacity: .35; }
 .node .holder { position: absolute; bottom: 12px; right: 13px; color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 650; }
 .node .holder svg { width: 15px; height: 15px; }
-.node .nm { min-width: 0; overflow-wrap: anywhere; }
+.node .nm { min-width: 0; overflow-wrap: break-word; }
 .node .more { position: absolute; top: 9px; right: 9px; padding: 2px 6px; }
 .node:has(.more) .name { padding-right: 34px; }
 .node .more svg { width: 18px; height: 18px; }
+/* Schmale Plätze links und rechts: Name bekommt mehr Raum, damit er nicht mitten im Wort bricht. */
+.slot { container-type: inline-size; }
+@container (max-width: 170px) {
+  .node { padding: 12px 10px; }
+  .node .name { font-size: .95rem; gap: 6px; }
+  .node:has(.more) .name { padding-right: 22px; }
+  .node .more { top: 6px; right: 3px; padding: 2px 3px; }
+}
 .seg.tight button { padding: 6px 9px; }
 .slot-empty {
   border-radius: var(--radius); border: 1.5px dashed var(--border-strong); min-height: 104px; display: flex; flex-direction: column;
@@ -236,6 +248,16 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
 .slot { position: relative; }
 .seam { position: absolute; color: var(--border-strong); pointer-events: none; transition: color .2s; }
 .seam.on { color: var(--accent); }
+/* Übergang mit eigenem Modus, gerade zu: rote Linie mit Schloss in der Mitte. */
+.seam.shut { color: var(--bad); }
+.seam-lock { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 1px solid currentColor; }
+.seam-lock svg { width: 12px; height: 12px; }
+.slot-links .seam-lock, .slot-rechts .seam-lock { top: 50%; transform: translate(-50%, -50%); }
+.slot-links .seam-lock { left: 100%; } .slot-rechts .seam-lock { left: -1px; }
+.slot-oben .seam-lock, .slot-unten .seam-lock { left: 50%; transform: translate(-50%, -50%); }
+.slot-oben .seam-lock { top: 100%; } .slot-unten .seam-lock { top: -1px; }
+dialog .btn.current { border-color: var(--accent); color: var(--accent); }
+dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font-weight: 500; }
 .slot-links .seam { right: -11px; top: 14%; bottom: 14%; border-right: 2px dashed currentColor; }
 .slot-rechts .seam { left: -11px; top: 14%; bottom: 14%; border-left: 2px dashed currentColor; }
 .slot-oben .seam { bottom: -11px; left: 14%; right: 14%; border-bottom: 2px dashed currentColor; }
@@ -329,14 +351,27 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 /* ---- Schmale Fenster ---- */
+/* Unter 1200 px steht die Karte allein in der Breite; das App-Fenster öffnet mit 1120 px. */
+@media (max-width: 1200px) {
+  /* Bedienung direkt unter der Karte, Verlauf zuletzt; die Karten der Bedienung nebeneinander. */
+  .stage-wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "ctl" "feed"; }
+  .stage-wrap > .side-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); align-items: start; }
+  /* Karte flacher, damit die Bedienung im ersten Bild beginnt. */
+  .stage { padding: 18px; }
+  .slot-oben .slot-empty, .slot-unten .slot-empty { min-height: 64px; flex-direction: row; gap: 10px; }
+  .ctl .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ctl .seg button { padding: 6px 2px; font-size: .84rem; text-align: center; justify-content: center; }
+}
 @media (max-width: 960px) {
-  .stage-wrap { grid-template-columns: 1fr; }
   .cols-2, .cols-3 { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
   .app { grid-template-columns: minmax(0, 1fr); }
   .map { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "left" "me" "right" "bottom"; }
   .seam { display: none; }
+  /* Untereinander gestapelt sagt die Karte selbst, wo der Rechner steht; freie Plätze flach. */
+  .node .side-tag { display: inline-flex; }
+  .slot-empty { min-height: 56px; flex-direction: row; gap: 10px; }
   .side { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; padding: 12px 14px; gap: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
   nav { flex-direction: row; flex-wrap: wrap; }
   nav a span { display: none; }
@@ -349,3 +384,50 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Touch screens (Flip-Laptops): Bedienelemente mindestens 44 px hoch. */
+@media (pointer: coarse) {
+  .btn, .seg button { min-height: 44px; }
+  .brand { min-height: 44px; }
+  .btn.ghost { min-width: 44px; }
+  .seg button { display: inline-flex; align-items: center; }
+}
+/* Leiste oben (schmale Fenster) auf Touch: Symbole 44 px. */
+@media (pointer: coarse) and (max-width: 720px) {
+  nav a { min-width: 44px; min-height: 44px; justify-content: center; }
+}
+
+/* Feld mit ungültigem Wert (Einstellungen). */
+input[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+
+/* Koppeln: „automatisch“ über vier gleichen Spalten, belegte Seite sagt es; Fehler direkt am Feld. */
+.side-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.side-seg button:first-child { grid-column: 1 / -1; }
+.side-seg button { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: .84rem; }
+.side-seg .taken { font-size: .7rem; font-weight: 500; }
+.field-err { color: var(--bad); font-size: .86rem; min-height: 0; }
+.field-err:empty { display: none; }
+.found-box { border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 12px; background: var(--surface-2); }
+.found-box h3 { margin: 0; }
+
+/* Erster Start ohne Nachbarn. */
+.first-run h2 { margin: 0 0 6px; }
+.first-run .steps { margin-top: 12px; }
+a.btn { text-decoration: none; }
+
+/* Oberfläche nicht erreichbar: Seite ausgegraut und nicht bedienbar, das Banner sagt warum. */
+body.gui-gone #page { opacity: .45; pointer-events: none; filter: grayscale(.6); }
+
+/* Telefonbreite: Text der Speicherleiste über den Knöpfen, Knöpfe teilen sich die Breite. */
+@media (max-width: 480px) {
+  .savebar { flex-wrap: wrap; }
+  .savebar .spacer { flex: 1 1 calc(100% - 30px); }
+  .savebar .btn { flex: 1 1 0; }
+}
+
+/* Einstellungen: Feld mit Fehler darunter; Meldungen und Seitenende über der Speicherleiste. */
+.ctl-field { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+#page:has(.savebar:not(.hidden)) { padding-bottom: 90px; }
+html:has(.savebar:not(.hidden)) { scroll-padding-bottom: 120px; }
+.savebar .spacer.jump { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+body:has(.savebar:not(.hidden)) #toasts { bottom: 96px; }

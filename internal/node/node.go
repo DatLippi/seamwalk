@@ -425,6 +425,8 @@ type Neighbour struct {
 	Side   string `json:"seite"`
 	Online bool   `json:"erreichbar"`
 	Seat   bool   `json:"platz,omitempty"`
+	Edge   string `json:"kante,omitempty"` // eigener Modus des Übergangs dorthin; leer = wie alle
+	Open   bool   `json:"offen"`           // der Übergang dorthin ist nach seinem Modus gerade offen
 }
 
 // Status ist der Zustand für Anzeige und `seamwalk status`.
@@ -454,7 +456,8 @@ func (n *Node) Status() Status {
 		st.Desktop = n.desk.Name
 	}
 	for _, p := range n.store.List() {
-		st.Neighbours = append(st.Neighbours, Neighbour{Name: p.Name, Side: string(p.Side), Online: n.online[p.Name], Seat: p.Seat})
+		st.Neighbours = append(st.Neighbours, Neighbour{Name: p.Name, Side: string(p.Side), Online: n.online[p.Name], Seat: p.Seat,
+			Edge: p.Edge, Open: n.edge.Allowed(p, n.cfg.Seat)})
 	}
 	return st
 }
@@ -1142,8 +1145,9 @@ func (n *Node) EdgeCommand(what string) error {
 	case "loslassen":
 		n.edge.Release()
 	case "wechseln":
-		if n.edge.Kind() == config.EdgeSeamless {
+		if n.edge.Kind() == config.EdgeSeamless && !n.anyOwnToggle() {
 			// Im nahtlosen Modus heißt „wechseln“: sperren (umschalten, zu). Ein zweiter Druck öffnet wieder.
+			// Hat ein einzelner Übergang „umschalten“, gilt die Taste nur ihm; die übrigen bleiben nahtlos.
 			n.edge.Set(config.EdgeToggle)
 		} else {
 			n.edge.Toggle()
@@ -1155,6 +1159,36 @@ func (n *Node) EdgeCommand(what string) error {
 	n.publish()
 	return nil
 }
+
+// anyOwnToggle sagt, ob ein Übergang einen eigenen Modus „umschalten“ hat.
+func (n *Node) anyOwnToggle() bool {
+	for _, p := range n.store.List() {
+		if p.Edge == config.EdgeToggle {
+			return true
+		}
+	}
+	return false
+}
+
+// SetPeerEdge gibt dem Übergang zu name einen eigenen Modus (nahtlos, halten, umschalten, gesperrt) oder nimmt ihn
+// mit "standard" bzw. "" zurück (dann gilt der allgemeine). Er steht in peers.json und gilt nur auf diesem Rechner.
+func (n *Node) SetPeerEdge(name, kind string) error {
+	if kind == PeerEdgeDefault {
+		kind = ""
+	}
+	if !config.ValidPeerEdge(kind) {
+		return fmt.Errorf("unbekannt: %q (nahtlos, halten, umschalten, gesperrt, %s)", kind, PeerEdgeDefault)
+	}
+	if err := n.store.Update(name, func(p *trust.Peer) { p.Edge = kind }); err != nil {
+		return err
+	}
+	n.refreshEdges()
+	n.publish()
+	return nil
+}
+
+// PeerEdgeDefault nimmt den eigenen Modus eines Übergangs zurück.
+const PeerEdgeDefault = "standard"
 
 // ---- Diktat ----
 

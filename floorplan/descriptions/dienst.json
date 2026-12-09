@@ -6,7 +6,7 @@
     },
     "internal/node/node.go": {
       "name": "Dienst-Kern",
-      "description": "Ping, Zwischenablage, Dateien, Diktat (mit Stopp nach zehn Minuten), Anordnen und Sperre; setzt die Randstreifen für die Maus, hält nach, wer die Maus hat; lernt neue Adressen, sucht verlorene Nachbarn neu und meldet abweichende Anordnung."
+      "description": "Ping, Zwischenablage, Dateien, Diktat (mit Stopp nach zehn Minuten), Anordnen und Sperre; setzt die Randstreifen für die Maus je Übergang (eigener Modus pro Nachbar möglich, z. B. gesperrt), hält nach, wer die Maus hat; lernt neue Adressen, sucht verlorene Nachbarn neu und meldet abweichende Anordnung."
     }
   }
 }

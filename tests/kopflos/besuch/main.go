@@ -19,7 +19,13 @@ import (
 	"github.com/lippistudio/seamwalk/internal/visit"
 )
 
-func runtimeDir(name string) string { return fmt.Sprintf("/run/user/%d/%s", os.Getuid(), name) }
+// runtimeDir: Ordner des kopflosen Sways name; die Wurzel setzt tests/kopflos.sh je Lauf in KOPFLOS_RUN.
+func runtimeDir(name string) string {
+	if root := os.Getenv("KOPFLOS_RUN"); root != "" {
+		return filepath.Join(root, name)
+	}
+	return fmt.Sprintf("/run/user/%d/%s", os.Getuid(), name)
+}
 
 func open(name string) *wayland.Backend {
 	os.Setenv("XDG_RUNTIME_DIR", runtimeDir(name))

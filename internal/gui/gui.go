@@ -53,6 +53,8 @@ type Neighbour struct {
 	Seat   bool   `json:"platz,omitempty"`
 	Addr   string `json:"adresse,omitempty"`
 	Port   int    `json:"port,omitempty"`
+	Edge   string `json:"kante,omitempty"` // eigener Modus des Übergangs dorthin; leer = wie alle
+	Open   bool   `json:"offen"`           // der Übergang ist gerade offen (nur bei laufendem Dienst)
 }
 
 // State ist, was die Seite von „jetzt“ wissen muss.
@@ -158,6 +160,8 @@ type Backend interface {
 	ToggleDictation(ctx context.Context) (string, error)
 	Lock(ctx context.Context) (locked, failed []string, err error)
 	SetEdge(ctx context.Context, what string) error
+	// SetPeerEdge gibt dem Übergang zu name einen eigenen Modus (nahtlos, halten, umschalten, gesperrt, standard).
+	SetPeerEdge(ctx context.Context, name, what string) error
 	Settings() (config.Config, error)
 	SaveSettings(c config.Config) error
 	Service(ctx context.Context, action string) error
@@ -605,13 +609,18 @@ func nonNil(s []string) []string {
 func (s *Server) edge(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		What string `json:"was"`
+		Peer string `json:"nachbar"` // gesetzt: nur der Übergang zu diesem Rechner
 	}
 	if !readJSON(w, r, &in) {
 		return
 	}
 	ctx, cancel := ctxTimeout(r, 10*time.Second)
 	defer cancel()
-	if err := s.be.SetEdge(ctx, in.What); err != nil {
+	set := func() error { return s.be.SetEdge(ctx, in.What) }
+	if in.Peer != "" {
+		set = func() error { return s.be.SetPeerEdge(ctx, in.Peer, in.What) }
+	}
+	if err := set(); err != nil {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}

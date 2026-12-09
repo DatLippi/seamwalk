@@ -81,3 +81,27 @@ func TestStaleStoreDoesNotRestoreRemovedPeer(t *testing.T) {
 		t.Fatal("Update holt einen entkoppelten Rechner zurück")
 	}
 }
+
+// Neu koppeln (gleicher Rechner, auch unter neuem Namen) behält den eigenen Modus des Übergangs.
+func TestAddKeepsTransitionMode(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := fp("ab")
+	if err := s.Add(Peer{Name: "rechner-b", Fingerprint: f, Addr: "192.0.2.2", Port: 4243, Side: Left, Edge: "gesperrt"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Add(Peer{Name: "rechner-b", Fingerprint: f, Addr: "192.0.2.3", Port: 4243, Side: Left}); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := s.Get("rechner-b"); p.Edge != "gesperrt" {
+		t.Fatalf("nach dem Neukoppeln: %q", p.Edge)
+	}
+	if err := s.Add(Peer{Name: "rechner-neu", Fingerprint: f, Addr: "192.0.2.3", Port: 4243, Side: Left}); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := s.Get("rechner-neu"); p.Edge != "gesperrt" {
+		t.Fatalf("nach dem Umbenennen: %q", p.Edge)
+	}
+}

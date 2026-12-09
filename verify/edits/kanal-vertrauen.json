@@ -19,14 +19,32 @@
  },
  {
   "file": "internal/trust/store.go",
-  "find": "\tdelete(s.peers, name)\n\treturn s.save()",
-  "replace": "\treturn s.save()",
+  "find": "\t\tdelete(m, name)\n\t\treturn nil",
+  "replace": "\t\treturn nil",
   "why": "Entkoppeln löscht nicht"
  },
  {
   "file": "internal/channel/channel.go",
-  "find": "\tif !ok { // Vertrauensliste hat sich seit dem Handschlag geändert\n\t\treturn\n\t}",
-  "replace": "\tif !ok { // Vertrauensliste hat sich seit dem Handschlag geändert\n\t\tpeer.Name = \"?\"\n\t}",
+  "find": "\tif _, ok := s.store.ByFingerprint(fp); !ok { // Vertrauensliste hat sich seit dem Handschlag geändert",
+  "replace": "\tif false { // Vertrauensliste hat sich seit dem Handschlag geändert",
   "why": "entkoppelter Rechner nach Handschlag bedient"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tpeer, ok := s.store.ByFingerprint(fp)\n\tif !ok {\n\t\ts.untrack(fp, conn)\n\t\treturn",
+  "replace": "\tpeer, _ := s.store.ByFingerprint(fp)\n\tif false {\n\t\ts.untrack(fp, conn)\n\t\treturn",
+  "why": "zwischen Handschlag und Kopf entkoppelter Rechner wird bedient"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tfor c := range conns {\n\t\tc.Close()\n\t}",
+  "replace": "\tfor c := range conns {\n\t\t_ = c\n\t}",
+  "why": "Entkoppeln lässt laufende Ströme offen"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\ts.replaceLocked(m)\n\tif err := f(s.peers); err != nil {",
+  "replace": "\tif err := f(s.peers); err != nil {",
+  "why": "veraltete Liste im Speicher holt einen entkoppelten Rechner zurück"
  }
 ]

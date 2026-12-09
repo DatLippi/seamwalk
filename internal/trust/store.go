@@ -64,6 +64,9 @@ type Peer struct {
 	Side        Side   `json:"seite"`
 	Seat        bool   `json:"platz,omitempty"`         // dieser Nachbar ist der Platz-Rechner
 	SideSet     int64  `json:"seite_gesetzt,omitempty"` // wann die Seite zuletzt gesetzt wurde (Unix-Millisekunden); bei Abweichung gilt die neuere
+	// Edge ist der Modus des Übergangs von hier zu diesem Nachbarn: leer = wie alle (config.kante), sonst nahtlos,
+	// halten, umschalten oder gesperrt. Gilt nur auf diesem Rechner.
+	Edge string `json:"kante,omitempty"`
 }
 
 // Store ist die Vertrauensliste. Alle Methoden sind nebenläufig sicher.
@@ -222,7 +225,13 @@ func (s *Store) Add(p Peer) error {
 		for n, q := range m {
 			if q.Fingerprint == p.Fingerprint && n != p.Name {
 				delete(m, n) // derselbe Rechner unter neuem Namen
+				if p.Edge == "" {
+					p.Edge = q.Edge
+				}
 			}
+		}
+		if q, ok := m[p.Name]; ok && p.Edge == "" {
+			p.Edge = q.Edge // neu gekoppelt: der eigene Modus des Übergangs bleibt
 		}
 		m[p.Name] = p
 		return nil

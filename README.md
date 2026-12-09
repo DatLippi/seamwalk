@@ -1,3 +1,5 @@
+<img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
+
 # seamwalk
 
 <!-- languages:start -->
@@ -5,6 +7,8 @@
 <!-- languages:end -->
 
 Mouse, keyboard, clipboard, files and dictation across several Linux machines – set up with a 6-digit code, as easy as „Mouse without Borders“.
+
+The program itself (commands, messages, interface) speaks German.
 
 > **Test status:** On two real Hyprland machines, each with one monitor, moving over and back, the emergency brake (pause and Esc three times), typing, scrolling, clicking, dragging, clipboard and files are confirmed
 > (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, latest with the state after judge round 2). **Checked in two invisible Sway desktops (`tests/kopflos.sh`), not yet on real hardware:** the keyboard layout traveling along (AltGr, Shift, Z/Y), key repeat, Esc after clicks and scrolling, crossing back and forth repeatedly, the lock screen on either side, several monitors including unplugging and plugging back in. **Checked only against simulations:** suppressing keyboard shortcuts during a visit, a shorter timeout after a Wi-Fi dropout. KDE, GNOME and X11 are still missing (see „Limits“).
@@ -21,7 +25,7 @@ Mouse, keyboard, clipboard, files and dictation across several Linux machines �
   Files copied in the file manager do not travel – use `seamwalk senden` for those.
 - **Files:** `seamwalk senden urlaub.jpg` lands in `~/Downloads/seamwalk/` on the machine where the mouse is – or was just now, on the one it last visited; with `--an NAME` you name the target yourself.
 - **Dictation:** press the key, speak, press the key again – transcribed on the machine with the GPU (whisper.cpp), inserted where the mouse is. If that machine fails, your own machine transcribes.
-- **Edge mode:** seamless, or locked and open only with a release key (hold or toggle). The way back to the seat machine is never locked.
+- **Edge mode:** seamless, or locked and open only with a release key (hold or toggle). A single transition can have its own mode, including fully locked: for example, the laptop below stays seamless while the one on the left can only be reached with the key, or not at all. The way back to the seat machine is never locked.
 - **Interface:** `seamwalk gui` opens a window with a map (drag machines to arrange them), pairing with a code, sending files, settings and checks; `seamwalk tray` puts an icon in the bar.
 - **Status display:** `seamwalk status`, a Waybar module, notifications.
 - **Shared lock:** if you lock the seat machine, the others lock too (`seamwalk sperren`, e.g. from hypridle).
@@ -86,10 +90,10 @@ seamwalk gui        # Fenster öffnen (Chrome, Chromium, Brave …; sonst der St
 seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fenster
 ```
 
-- **Overview:** a map with this machine in the middle and the neighbors at their sides; reachability, response time, who has the mouse. Dragging a card to a free spot places that machine there (the opposite side adjusts itself over there). Beside it: edge mode including the release, dictation, lock, a clipboard counter and the text for the emergency brake; at the bottom the history („mouse is at …“).
-- **Pairing:** „show code“ (large digits, address, remaining validity, failed attempts) or „join“ with address and code; at the bottom the machines found on the network.
+- **Overview:** a map with this machine in the middle and the neighbors at their sides; reachability, response time, who has the mouse. Dragging a card to a free spot places that machine there (the opposite side adjusts itself over there). The „…“ menu of a card sets the transition to that machine (like all edges, seamless, key only, locked); a locked transition shows a lock on the card and on the seam. Beside it: edge mode including the release, dictation, lock, a clipboard counter and the text for the emergency brake; at the bottom the history („mouse is at …“).
+- **Pairing:** „show code“ (large digits, address, remaining validity, failed attempts) or „join“ with address and code; the machines found on the network are listed at the top of „join“, one click fills in the address.
 - **Files:** drag files in or select them, choose the target; below them the received files, with „open folder“.
-- **Settings:** all fields of config.json with an explanation; a restart of the service (button in the banner) applies them.
+- **Settings:** all fields of config.json with an explanation, except the edge mode, which the overview switches at once; values that would silently break a feature (a copy limit under 1 MB, a nonsense language) are refused when saving; a restart of the service (button in the banner) applies them.
 - **Check:** the same lines as `seamwalk pruefen`.
 
 The server listens only on `127.0.0.1` (random port) and is inside the binary; there is nothing to install. Every request needs the access key (then a cookie); `seamwalk gui` hands the browser only a start page in its own runtime folder that only you can read, so the key never shows up in the browser's command line, the correct Host header and, for changes, the `X-Seamwalk` header; foreign web pages in the same browser cannot get at it this way. A second call of `seamwalk gui` only opens another window on the running server; the server ends on its own when the window is closed (`--bleiben` keeps it, `--kein-fenster` only prints the address). `seamwalk einrichten --dienst` writes, next to the service unit, also `seamwalk-tray.service`, the starter `~/.local/share/applications/seamwalk.desktop` and the icon (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); the package ships both under `/usr/share`. The icon in the system area needs a bar with a system area (Omarchy: widget `omarchy.tray`, Waybar: module `tray`).
@@ -108,6 +112,7 @@ The server listens only on `127.0.0.1` (random port) and is inside the binary; t
 | `diktat umschalten` | recording on · off, transcribe, insert |
 | `kante nahtlos\|halten\|umschalten` | edge mode (stays saved) |
 | `kante druecken\|loslassen\|wechseln` | release key |
+| `kante nahtlos\|halten\|umschalten\|gesperrt\|standard --nachbar NAME` | own mode only for the way from here to NAME (`standard`: like all edges again); stored in `peers.json` |
 | `sperren` | lock the paired machines too (for hypridle `lock_cmd`) |
 | `gui [--kein-fenster] [--bleiben]` | graphical interface (window); `--kein-fenster` only prints the address |
 | `tray` | icon in the system area: mouse status, menu (dictation, lock, start the service), click opens the interface |
@@ -182,7 +187,7 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 
 - Passing on and receiving the mouse works today only under Wayland with the wlroots protocols (Hyprland, Sway). KDE and GNOME (portals) and X11 need their own backends and are still missing; such machines take part in clipboard, files and dictation, but not in the mouse.
 - Several monitors: each edge lies at the outermost monitor of its side (position via xdg-output); entry happens at the edge of that monitor. When a monitor is unplugged or plugged in, the strips move along. Checked in invisible Sway desktops with offset monitors and scaling, not yet on a real multi-monitor setup. If the compositor does not offer xdg-output, `seamwalk pruefen` warns.
-- The edge strip is 8 pixels wide and invisible: on edges with a neighbor you cannot reach scrollbars, hot corners and the outermost edge of a bar. Where you need something there, lock the edge (`kante halten` or `umschalten`) or leave the side without a neighbor.
+- The edge strip is 8 pixels wide and invisible: on edges with a neighbor you cannot reach scrollbars, hot corners and the outermost edge of a bar. Where you need something there, lock the edge (`kante halten` or `umschalten`), lock just that transition (`kante gesperrt --nachbar NAME`) or leave the side without a neighbor.
 - Lock screen: if the sending machine locks during a visit, the visit ends and the mouse is back home. If the receiving machine locks, your keyboard types into its password field; the way back over the edge is there again after unlocking, and the emergency brake works at any time.
 - Keyboard layout: the sending machine sends its layout at the start of a visit; the receiver uses it for that visit and then returns to its own. A machine with seamwalk v0.1.0 does not understand this; there its own layout applies, as before.
 - Key repeat happens on the receiving machine, at its own rate. If the network stalls for longer than the repeat delay (usually 0.6 s) while a key is held, the character repeats there until the release arrives.
@@ -199,6 +204,8 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 ./pruefen.sh        # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, kopflos, PKGBUILD
 tests/kopflos.sh    # nur der Wayland-Lauf: zwei unsichtbare Sways (braucht sway und xkbcli), etwa 1,5 Minuten
 ```
+
+Without `sway` and `xkbcli`, `./pruefen.sh` says that it skips the Wayland run. The CI runner has neither, so CI does not check the Wayland backend; run `tests/kopflos.sh` locally before a release. Version numbers: release-please writes them into `cmd/seamwalk/main.go` and `PKGBUILD` (marker `x-release-please-version`, settings in `release-please-config.json`).
 
 Properties that must never break are listed in `verify/ledger.tsv` (pairing, channel, edge, visit, frame format, clipboard, file storage, access protection of the interface, tray menu, whole system); the checks are the `props_test.go` files, exhaustive over small models or as a sample. `verify/red/` shows, per property, an implanted fault on which the check fails.
 
@@ -219,7 +226,7 @@ Status: 2026-12-09 · active, public since 2026-12-08 (release v0.1.0), rework o
 - Done: pairing, own channel, mouse and keyboard across the edge (own core), arrangement, clipboard, files, dictation with fallback, status and Waybar, finding via mDNS/Tailscale, package and systemd unit, graphical interface (`seamwalk gui`) and icon in the system area (`seamwalk tray`; decision `docs/entscheidungen/2026-12-08-gui.md`).
 - Open: hand checks on real hardware (keyboard shortcuts, several monitors, AltGr, lock screen); backends for KDE/GNOME and X11; testing the clipboard under KDE/GNOME.
 - Not built (extra wishes): `seamwalk springen` (move the pointer to a machine by key) and an own Omarchy bar plugin; the Waybar module covers the display.
-- Checked: twelve judge rounds before the rework (with lan-mouse) and the rounds after it (running grind round); 11 properties in the ledger; report `docs/berichte/2026-12-07-pruefung.md`. Map of the project: `floorplan/index.html`.
+- Checked: twelve judge rounds before the rework (with lan-mouse) and the judge rounds after it (2026-12-09: code, behavior, interface, ship test); 14 properties in the ledger, all holding; report `docs/berichte/2026-12-07-pruefung.md`. Map of the project: `floorplan/index.html`.
 - Security audit 2026-12-09 (report `docs/berichte/2026-12-09-sicherheitspruefung.md`): unpairing now ends held connections, visits and recordings at once, the trust list is written under a file lock, the microphone is lent only by the seat machine by default, the GUI key no longer appears in the browser's command line.
 - Dictation ends by itself after ten minutes (with a message); the next press transcribes what was recorded until then.
 - Open: `offen liste --projekt seamwalk-100x` (points from the new build) and `offen liste --projekt seamwalk`

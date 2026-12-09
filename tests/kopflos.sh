@@ -9,14 +9,18 @@ cd "$(dirname "$0")/.."
 for t in sway swaymsg xkbcli; do
   command -v "$t" >/dev/null || { echo "übersprungen: $t fehlt"; exit 0; }
 done
-BIN=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/seamwalk-kopflos.XXXXXX")
-RUN=/run/user/$(id -u)
-trap 'stop; rm -rf "$BIN"' EXIT
+# Eigener Ordner je Lauf (kurz halten: Wayland-Sockets vertragen höchstens 108 Zeichen Pfad); Programme laufen mit.
+RUN=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/swk.XXXXXX")
+BIN=$RUN/bin; mkdir -p "$BIN"
+PIDS=()
+trap 'stop; rm -rf "$RUN"' EXIT
 for p in sitz fenster sperre besuch; do go build -o "$BIN/$p" "./tests/kopflos/$p" || exit 1; done
 
+# stop beendet genau die Prozesse, die dieser Lauf gestartet hat (nach PID, nicht nach Namen).
 stop() {
-  pkill -f "sway -c $RUN/sw[ab]/config"; pkill -f "$BIN/(sitz|fenster)"
-  for _ in $(seq 50); do pgrep -f "sway -c $RUN/sw[ab]/config" >/dev/null || break; sleep 0.1; done
+  [ ${#PIDS[@]} -gt 0 ] && kill "${PIDS[@]}" 2>/dev/null
+  for _ in $(seq 50); do kill -0 "${PIDS[@]}" 2>/dev/null || break; sleep 0.1; done
+  PIDS=()
   rm -rf "$RUN/swa" "$RUN/swb"
 }
 
@@ -26,8 +30,10 @@ start() {
   env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u SWAYSOCK XDG_RUNTIME_DIR="$R" \
     WLR_HEADLESS_OUTPUTS="$(grep -c '^output' "$R/config")" WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 \
     WLR_RENDERER=pixman setsid sway -c "$R/config" >"$R/sway.log" 2>&1 &
+  PIDS+=($!)
   for _ in $(seq 50); do [ -S "$R/wayland-1" ] && break; sleep 0.1; done
   XDG_RUNTIME_DIR="$R" WAYLAND_DISPLAY=wayland-1 setsid "$BIN/sitz" "$3" >"$R/sitz.log" 2>&1 &
+  PIDS+=($!)
   sleep 0.5
 }
 
@@ -41,8 +47,9 @@ lauf() {
   local name=$1; stop
   start swa "$2" "$4"; start swb "$3" "$5"
   XDG_RUNTIME_DIR=$RUN/swb WAYLAND_DISPLAY=wayland-1 setsid "$BIN/fenster" >"$RUN/swb/fenster.log" 2>&1 &
+  PIDS+=($!)
   sleep 0.8
-  OUT=$(env "${@:7}" timeout 120 "$BIN/besuch" "$6" 2>&1); local rc=$?
+  OUT=$(env KOPFLOS_RUN="$RUN" "${@:7}" timeout 120 "$BIN/besuch" "$6" 2>&1); local rc=$?
   [ -z "${ROH:-}" ] || { echo "=== $name"; echo "$OUT"; } >&2
   FENSTER=$(cat "$RUN/swb/fenster.log")
   if [ $rc -ne 0 ] || grep -q '^FEHLER' <<<"$OUT"; then

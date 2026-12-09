@@ -14,7 +14,9 @@ import (
 // Übergänge:    Set(nahtlos|halten|umschalten), Press, Release, Toggle.
 // Nachbed.:     Set setzt den Modus und löst Taste und Umschalter.
 // Invarianten:  nahtlos ⇒ offen; halten ⇒ offen ⇔ gedrückt; umschalten ⇒ offen ⇔ umgeschaltet;
-//               der Weg zum Platz-Rechner ist von einem anderen Rechner aus immer offen.
+//               ein Übergang mit eigenem Modus folgt diesem statt dem allgemeinen, gesperrt ⇒ zu,
+//               ein unbekannter eigener Modus gilt als „wie alle“;
+//               der Weg zum Platz-Rechner ist von einem anderen Rechner aus immer offen, auch wenn er gesperrt ist.
 // Annahmen:     Ereignisse nacheinander; der Platz-Rechner selbst sperrt seine Kanten wie jeder andere.
 
 type edgeSpec struct {
@@ -22,14 +24,30 @@ type edgeSpec struct {
 	held, toggled bool
 }
 
-func (s edgeSpec) open() bool {
-	switch s.kind {
+func (s edgeSpec) open() bool { return s.openAs(s.kind) }
+
+func (s edgeSpec) openAs(kind string) bool {
+	switch kind {
 	case config.EdgeHold:
 		return s.held
 	case config.EdgeToggle:
 		return s.toggled
+	case config.EdgeLocked:
+		return false
 	}
 	return true
+}
+
+// allowed ist die Beschreibung von Allowed: eigener Modus des Übergangs vor dem allgemeinen, Platz-Rückweg zuerst.
+func (s edgeSpec) allowed(p trust.Peer, selfSeat bool) bool {
+	if p.Seat && !selfSeat {
+		return true
+	}
+	switch p.Edge {
+	case config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, config.EdgeLocked:
+		return s.openAs(p.Edge)
+	}
+	return s.open()
 }
 
 func TestPropEdgeMode(t *testing.T) {
@@ -50,6 +68,10 @@ func TestPropEdgeMode(t *testing.T) {
 	)
 	seat := trust.Peer{Name: "platz", Seat: true}
 	other := trust.Peer{Name: "anderer"}
+	var own []trust.Peer // Übergänge mit eigenem Modus, auch zum Platz-Rechner und mit kaputtem Eintrag
+	for _, e := range []string{config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, config.EdgeLocked, "kaputt"} {
+		own = append(own, trust.Peer{Name: "eigen", Edge: e}, trust.Peer{Name: "platz", Seat: true, Edge: e})
+	}
 	const depth = 7
 	n := 0
 	idx := make([]int, depth)
@@ -71,6 +93,13 @@ func TestPropEdgeMode(t *testing.T) {
 				}
 				if m.Allowed(other, false) != s.open() || m.Allowed(seat, true) != s.open() {
 					t.Fatalf("Allowed weicht von offen ab (Modus %s)", s.kind)
+				}
+				for _, p := range own {
+					for _, selfSeat := range []bool{false, true} {
+						if got, want := m.Allowed(p, selfSeat), s.allowed(p, selfSeat); got != want {
+							t.Fatalf("Übergang %s (eigener Modus %q, Platz %v, hier Platz %v) offen=%v, erwartet %v (allgemein %s)", p.Name, p.Edge, p.Seat, selfSeat, got, want, s.kind)
+						}
+					}
 				}
 			}
 			n++

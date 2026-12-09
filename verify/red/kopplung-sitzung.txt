@@ -2,10 +2,10 @@
 # command: go test -count=1 -run '^TestPropSession$' ./internal/pairing/
 # defect: internal/pairing/session.go:153 edit: Sperre erst nach dem 4. Fehlversuch
 # exit: 1
-# digest: 9f53f1b21a5eafa3
+# digest: 0ea007b2ed736555
 FAIL  kopplung-sitzung. a planted defect made the check fail at internal/pairing/session.go:153: edit: Sperre erst nach dem 4. Fehlversuch (exit 1)
 --- FAIL: TestPropSession (0.00s)
     props_test.go:122: Folge [0 0 0], Schritt 2: Zustand wartend/3, erwartet gesperrt/3
 FAIL
-FAIL	github.com/lippistudio/seamwalk/internal/pairing	0.003s
+FAIL	github.com/lippistudio/seamwalk/internal/pairing	0.004s
 FAIL

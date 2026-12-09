@@ -28,5 +28,29 @@
   "find": "\tcase config.EdgeSeamless, config.EdgeHold, config.EdgeToggle:\n\tdefault:",
   "replace": "\tcase config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, \"offen\":\n\tdefault:",
   "why": "unbekannter Modus angenommen"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tcase config.EdgeLocked:\n\t\treturn false\n",
+  "replace": "",
+  "why": "gesperrter Übergang ist offen"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif peer.Edge != \"\" && config.ValidPeerEdge(peer.Edge) {",
+  "replace": "\tif false {",
+  "why": "eigener Modus des Übergangs wird übergangen"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif peer.Edge != \"\" && config.ValidPeerEdge(peer.Edge) {",
+  "replace": "\tif peer.Edge != \"\" {",
+  "why": "kaputter Eintrag in peers.json gilt statt „wie alle“"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\treturn m.openLocked(kind)\n}",
+  "replace": "\treturn m.openLocked(m.kind)\n}",
+  "why": "Allowed nimmt den allgemeinen statt des eigenen Modus"
  }
 ]

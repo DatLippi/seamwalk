@@ -49,7 +49,7 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 		if err != nil {
 			ui.Fail(os.Stdout, "%-16s %s  %s", p.Name+seat, where, ui.Dim(shortErr(err)))
 		} else {
-			ui.OK(os.Stdout, "%-16s %s  %s", p.Name+seat, where, ui.Dim(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000)))
+			ui.OK(os.Stdout, "%-16s %s  %s", p.Name+seat, where, ui.Dim(strings.Replace(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000), ".", ",", 1)))
 			if msg := node.SideMismatch(e.cfg.Name, p, hdr.Meta["seite_von_dir"]); msg != "" {
 				ui.Warn(os.Stdout, "%s", msg)
 			}
@@ -347,7 +347,20 @@ func printStatus(st node.Status) {
 	}
 	fmt.Printf("  Maus       %s\n", where)
 	fmt.Printf("  Kante      %s\n", edge)
-	fmt.Printf("  Mikro      %s\n", st.Mic)
+	for _, n := range st.Neighbours {
+		if n.Edge == "" {
+			continue
+		}
+		word := peerEdgeWord(n.Edge) + map[bool]string{true: ", gerade offen", false: ", zu"}[n.Open]
+		switch {
+		case n.Edge == config.EdgeSeamless:
+			word = peerEdgeWord(n.Edge)
+		case n.Seat && n.Open:
+			word = peerEdgeWord(n.Edge) + " – wirkt nicht: der Weg zum Platz-Rechner bleibt offen"
+		}
+		fmt.Printf("  Übergang   zu %s: %s\n", n.Name, word)
+	}
+	fmt.Printf("  Mikro      %s\n", micWord(st.Mic))
 	fmt.Printf("  Diktat     %s\n", st.Dictation)
 	fmt.Printf("  Ablage     %d gesendet, %d empfangen\n", st.ClipSent, st.ClipRecv)
 	fmt.Println()
@@ -388,7 +401,7 @@ func Waybar(st node.Status) WaybarOut {
 		neighbours = strings.Join(on, ", ")
 	}
 	out.Tooltip = fmt.Sprintf("Maus: %s\nKante: %s\nMikro: %s\nDiktat: %s\nNachbarn: %s",
-		st.Active, st.Edge, st.Mic, st.Dictation, neighbours)
+		st.Active, st.Edge, micWord(st.Mic), st.Dictation, neighbours)
 	return out
 }
 
@@ -518,7 +531,7 @@ func cmdDictation(ctx context.Context, args []string) error {
 	}
 	switch r.Phase {
 	case node.DictRecording:
-		ui.OK(os.Stdout, "Aufnahme läuft (Mikro: %s) – noch einmal umschalten zum Beenden", r.Mic)
+		ui.OK(os.Stdout, "Aufnahme läuft (Mikro: %s) – noch einmal umschalten zum Beenden", micWord(r.Mic))
 	default:
 		if r.Note != "" {
 			ui.Warn(os.Stdout, "%s", r.Note)
@@ -530,15 +543,29 @@ func cmdDictation(ctx context.Context, args []string) error {
 	return nil
 }
 
+// peerEdgeWord beschreibt den eigenen Modus eines Übergangs für Menschen (ohne den Tastenzustand).
+func peerEdgeWord(kind string) string {
+	switch kind {
+	case config.EdgeLocked, config.EdgeSeamless:
+		return kind
+	}
+	return "nur mit Taste (" + kind + ")"
+}
+
 func cmdEdge(ctx context.Context, args []string) error {
-	pos, err := parse(newFlags("kante", "MODUS|TASTE\n  Modus: nahtlos, halten, umschalten\n  Taste: druecken, loslassen, wechseln"), args)
+	fs := newFlags("kante", "MODUS|TASTE [--nachbar NAME]\n  Modus: nahtlos, halten, umschalten\n  Taste: druecken, loslassen, wechseln\n  Mit --nachbar gilt der Modus nur für den Übergang zu diesem Rechner: nahtlos, halten, umschalten,\n  gesperrt oder standard (wieder wie alle)")
+	peer := fs.String("nachbar", "", "nur der Übergang von hier zu diesem Rechner")
+	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("Aufruf: seamwalk kante MODUS|TASTE – Modus: nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln")
+		return errors.New("Aufruf: seamwalk kante MODUS|TASTE [--nachbar NAME] – Modus: nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln")
 	}
 	what := pos[0]
+	if *peer != "" {
+		return setPeerEdge(*peer, what)
+	}
 	switch what {
 	case config.EdgeSeamless, config.EdgeHold, config.EdgeToggle:
 		// Modus bleibt über einen Neustart erhalten.
@@ -551,6 +578,8 @@ func cmdEdge(ctx context.Context, args []string) error {
 			return err
 		}
 	case "druecken", "loslassen", "wechseln":
+	case config.EdgeLocked:
+		return errors.New("gesperrt gibt es nur für einen Übergang: seamwalk kante gesperrt --nachbar NAME")
 	default:
 		return fmt.Errorf("unbekannt: %q – Modus: nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln", what)
 	}
@@ -576,6 +605,49 @@ func cmdEdge(ctx context.Context, args []string) error {
 			state = "gesperrt"
 		}
 		ui.OK(os.Stdout, "Kante: %s (%s)", st.Edge, state)
+	}
+	return nil
+}
+
+// setPeerEdge gibt dem Übergang zu name einen eigenen Modus und sagt es.
+func setPeerEdge(name, what string) error {
+	if err := setPeerEdgeQuiet(name, what); err != nil {
+		return err
+	}
+	if what == node.PeerEdgeDefault || what == "" {
+		ui.OK(os.Stdout, "Übergang zu %s: wie alle Kanten", name)
+		return nil
+	}
+	ui.OK(os.Stdout, "Übergang zu %s: %s", name, peerEdgeWord(what))
+	if e, err := load(); err == nil && what != config.EdgeSeamless {
+		if p, ok := e.store.Get(name); ok && p.Seat && !e.cfg.Seat {
+			ui.Warn(os.Stdout, "gespeichert, wirkt aber nicht: %s ist der Platz-Rechner, der Weg dorthin bleibt immer offen", name)
+		}
+	}
+	return nil
+}
+
+// setPeerEdgeQuiet gibt dem Übergang zu name einen eigenen Modus: über den Dienst, sonst direkt in peers.json.
+func setPeerEdgeQuiet(name, what string) error {
+	kind := what
+	if kind == node.PeerEdgeDefault {
+		kind = ""
+	}
+	if !config.ValidPeerEdge(kind) {
+		return fmt.Errorf("unbekannt: %q – für einen Übergang: nahtlos, halten, umschalten, gesperrt, %s", what, node.PeerEdgeDefault)
+	}
+	if daemonRunning() {
+		if err := callDaemon(ctl.Request{Cmd: "kante", Args: []string{what, name}}, 5*time.Second, nil); err != nil {
+			return err
+		}
+	} else {
+		e, err := load()
+		if err != nil {
+			return err
+		}
+		if err := e.store.Update(name, func(p *trust.Peer) { p.Edge = kind }); err != nil {
+			return err
+		}
 	}
 	return nil
 }

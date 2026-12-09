@@ -233,7 +233,8 @@
       "paths": [
         "**/*_test.go",
         "tests",
-        "pruefen.sh"
+        "pruefen.sh",
+        "scripts"
       ]
     },
     {

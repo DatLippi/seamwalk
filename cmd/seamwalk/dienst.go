@@ -144,6 +144,9 @@ func handler(n *node.Node, e *env) ctl.Handler {
 			}
 			return emit(r)
 		case "kante":
+			if arg(1) != "" { // seamwalk kante MODUS --nachbar NAME
+				return n.SetPeerEdge(arg(1), arg(0))
+			}
 			return n.EdgeCommand(arg(0))
 		case "anordnen":
 			side, err := trust.ParseSide(arg(1))

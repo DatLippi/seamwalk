@@ -16,6 +16,6 @@ every defect
   killed    internal/clip/clip.go:80  edit: kein Echo-Schutz. exit 1
   killed    internal/clip/clip.go:50  edit: altes 10-Minuten-Fenster (der gefundene Fehler). exit 1
   killed    internal/clip/clip.go:83  edit: gleicher Inhalt doppelt gesendet. exit 1
-  killed    internal/clip/clip.go:102  edit: Remote merkt lastSent nicht. exit 1
+  killed    internal/clip/clip.go:113  edit: Remote merkt lastSent nicht. exit 1
   killed    internal/clip/clip.go:70  edit: leerer Inhalt gesendet. exit 1
   killed    internal/clip/clip.go:62  edit: Grenze um ein Byte zu weit. exit 1

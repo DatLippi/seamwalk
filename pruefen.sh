@@ -13,6 +13,8 @@ step "Vorführung";   NO_COLOR=1 ./seamwalk vorfuehren
 step "Zwei Dienste"; ./tests/zwei-dienste.sh
 if command -v sway >/dev/null && command -v xkbcli >/dev/null; then
   step "Kopflos (zwei unsichtbare Sways)"; ./tests/kopflos.sh
+else
+  step "Kopflos übersprungen: sway oder xkbcli (libxkbcommon) fehlt – das Wayland-Backend bleibt hier ungeprüft"
 fi
 if command -v makepkg >/dev/null; then
   step "PKGBUILD";   makepkg --printsrcinfo >/dev/null && echo ok

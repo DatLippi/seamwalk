@@ -88,7 +88,6 @@ type receiver struct {
 	buttons map[uint32]bool
 	once    sync.Once
 	asm     wire.KeymapAssembler // nur die Leseschleife in Accept benutzt ihn
-	keymap  bool                 // die Belegung des Senders ist eingespielt (unter kmu)
 }
 
 // Controller steuert Kanten, Besuche und die Rückkehr.
@@ -97,6 +96,9 @@ type Controller struct {
 	mu  sync.Mutex
 	snd *sender
 	rcv *receiver
+	// kmMu ordnet alle Belegungswechsel; foreign: eine fremde Belegung ist eingespielt. Reihenfolge: kmMu vor mu.
+	kmMu    sync.Mutex
+	foreign bool
 }
 
 // New baut einen Controller.
@@ -422,6 +424,8 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	if old != nil {
 		c.endReceive(old, "ersetzt")
 	}
+	// Ein neuer Besuch beginnt mit der eigenen Belegung; bringt er eine mit, kommt sie gleich nach dem Eintritt.
+	c.resetKeymap(func() bool { return true })
 	if err != nil {
 		c.logf("Kanten nicht gesetzt: %v", err)
 	}
@@ -486,13 +490,37 @@ func (c *Controller) takeKeymap(r *receiver, f wire.Frame) {
 	if !ok {
 		return
 	}
-	r.kmu.Lock()
-	defer r.kmu.Unlock()
+	c.kmMu.Lock()
+	defer c.kmMu.Unlock()
+	c.mu.Lock()
+	current := c.rcv == r
+	c.mu.Unlock()
+	if !current { // der Besuch ist schon vorbei oder ersetzt: seine Belegung gilt nicht mehr
+		return
+	}
 	if err := kmr.UseKeymap(km); err != nil {
 		c.logf("Belegung von %s nicht eingespielt: %v", r.peer, err)
 		return
 	}
-	r.keymap = true
+	c.foreign = true
+}
+
+// resetKeymap spielt die eigene Belegung zurück, wenn eine fremde eingespielt ist und when() unter kmMu zustimmt.
+func (c *Controller) resetKeymap(when func() bool) {
+	kmr, ok := c.cfg.Backend.(input.Keymapper)
+	if !ok {
+		return
+	}
+	c.kmMu.Lock()
+	defer c.kmMu.Unlock()
+	if !c.foreign || !when() {
+		return
+	}
+	if err := kmr.UseKeymap(nil); err != nil {
+		c.logf("eigene Belegung nicht zurückgesetzt: %v", err)
+		return
+	}
+	c.foreign = false
 }
 
 func (c *Controller) pingReceiver(ctx context.Context, r *receiver) {
@@ -552,18 +580,14 @@ func (c *Controller) endReceive(r *receiver, why string) {
 				c.cfg.Backend.Inject(input.Event{Kind: input.Button, Code: code, State: 0})
 			}
 		}
-		hadKeymap := r.keymap
 		r.kmu.Unlock()
 		c.cfg.Backend.Inject(input.Event{Kind: input.Mods})
-		// Eigene Belegung zurück, außer ein neuerer Besuch läuft schon (der bringt seine eigene mit).
-		c.mu.Lock()
-		idle := c.rcv == nil
-		c.mu.Unlock()
-		if kmr, ok := c.cfg.Backend.(input.Keymapper); ok && hadKeymap && idle {
-			if err := kmr.UseKeymap(nil); err != nil {
-				c.logf("eigene Belegung nicht zurückgesetzt: %v", err)
-			}
-		}
+		// Eigene Belegung zurück, wenn kein Besuch mehr läuft. Einen neueren Besuch setzt Accept selbst zurück.
+		c.resetKeymap(func() bool {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			return c.rcv == nil
+		})
 		time.AfterFunc(time.Second, func() { r.conn.Close() }) // dem Sender Zeit geben, den Rückweg zu lesen
 		c.logf("Besuch von %s beendet: %s", r.peer, why)
 		c.Refresh()

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"os"
@@ -32,7 +33,6 @@ func TestParseCheckReadsMarkers(t *testing.T) {
 		{Kind: "info", Text: "Notbremse beim Weitergeben: Pause"},
 		{Kind: "kopf", Text: "Grenzen"},
 		{Kind: "info", Text: "Sway ist nicht erprobt"},
-		{Kind: "kopf", Text: "1 Punkt offen"},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("%d Zeilen, erwartet %d: %+v", len(got), len(want), got)
@@ -212,5 +212,30 @@ func TestLauncherKeepsTokenOutOfArgv(t *testing.T) {
 	data, _ := os.ReadFile(p)
 	if !strings.Contains(string(data), "geheim&#34;&lt;x&gt;") || strings.Contains(string(data), `geheim"<x>`) {
 		t.Fatalf("Startseite: %s", data)
+	}
+}
+
+func TestSettingWordsMatchTheInterface(t *testing.T) {
+	for in, want := range map[string]string{"ziel": "Rechner mit der Maus", "": "Rechner mit der Maus", "platz": "Platz-Rechner", "rechner-b": "rechner-b"} {
+		if got := micWord(in); got != want {
+			t.Errorf("micWord(%q) = %q, erwartet %q", in, got, want)
+		}
+	}
+	for in, want := range map[string]string{"lan": "Heimnetz", "": "Heimnetz", "tailscale": "Tailscale"} {
+		if got := netWord(in); got != want {
+			t.Errorf("netWord(%q) = %q, erwartet %q", in, got, want)
+		}
+	}
+}
+
+// Die GUI nennt beim nicht erreichbaren Ziel den Weg in der Oberfläche, keinen Terminal-Befehl in Backticks.
+func TestGuiJoinErrSpeaksGUI(t *testing.T) {
+	_, err := net.Dial("tcp", "127.0.0.1:1")
+	if err == nil {
+		t.Skip("Port 1 ist offen")
+	}
+	msg := guiJoinErr(context.Background(), err, "rechner-b", "192.0.2.10:4244").Error()
+	if strings.Contains(msg, "`") || !strings.Contains(msg, "„Code anzeigen“") || !strings.Contains(msg, "4244/tcp") {
+		t.Fatalf("GUI-Fehler: %q", msg)
 	}
 }

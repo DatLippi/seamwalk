@@ -843,3 +843,63 @@ func TestRecordingDirIsPrivate(t *testing.T) {
 		t.Fatalf("%s %v %v", d, fi.Mode(), err)
 	}
 }
+
+// Ein Übergang mit eigenem Modus: A sperrt den Weg zu B, der zu C bleibt nahtlos. Die Taste öffnet einen gesperrten
+// Übergang nicht; „umschalten“ für B allein lässt C und den allgemeinen Modus in Ruhe.
+func TestPeerEdgeOnlyThatTransition(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Left)
+	link(a, c, trust.Right)
+	up(a, b)
+	up(a, c)
+	a.n.Reload()
+	open := func(side input.Side) bool { return a.edgeKind(side) == input.EdgeGrab }
+	if !open(input.Left) || !open(input.Right) {
+		t.Fatal("nahtlos: Streifen fehlen")
+	}
+	if err := a.n.SetPeerEdge("rechner-b", config.EdgeLocked); err != nil {
+		t.Fatal(err)
+	}
+	if open(input.Left) || !open(input.Right) {
+		t.Fatal("gesperrt: nur der Übergang zu B soll zu sein")
+	}
+	if p, _ := a.n.store.Get("rechner-b"); p.Edge != config.EdgeLocked {
+		t.Fatalf("nicht in peers.json: %q", p.Edge)
+	}
+	a.n.EdgeCommand("druecken")
+	if open(input.Left) {
+		t.Fatal("gesperrt öffnet mit der Taste")
+	}
+	a.n.EdgeCommand("loslassen")
+	if err := a.n.SetPeerEdge("rechner-b", config.EdgeToggle); err != nil {
+		t.Fatal(err)
+	}
+	a.n.EdgeCommand("wechseln")
+	if !open(input.Left) || !open(input.Right) || a.n.Status().Edge != config.EdgeSeamless {
+		t.Fatalf("wechseln mit eigenem umschalten: links %v, rechts %v, allgemein %s", open(input.Left), open(input.Right), a.n.Status().Edge)
+	}
+	a.n.EdgeCommand("wechseln")
+	if open(input.Left) || !open(input.Right) {
+		t.Fatal("zweites wechseln sperrt den Übergang zu B nicht wieder")
+	}
+	st := a.n.Status()
+	for _, nb := range st.Neighbours {
+		if nb.Name == "rechner-b" && (nb.Edge != config.EdgeToggle || nb.Open) {
+			t.Fatalf("Status B: %+v", nb)
+		}
+		if nb.Name == "rechner-c" && (nb.Edge != "" || !nb.Open) {
+			t.Fatalf("Status C: %+v", nb)
+		}
+	}
+	if err := a.n.SetPeerEdge("rechner-b", PeerEdgeDefault); err != nil || !open(input.Left) {
+		t.Fatalf("standard öffnet nicht wieder: %v", err)
+	}
+	if err := a.n.SetPeerEdge("rechner-b", "offen"); err == nil {
+		t.Fatal("unbekannter Modus angenommen")
+	}
+	if err := a.n.SetPeerEdge("rechner-x", config.EdgeLocked); err == nil {
+		t.Fatal("ungekoppelter Rechner angenommen")
+	}
+}

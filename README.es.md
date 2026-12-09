@@ -1,4 +1,6 @@
-<!-- translated-from: README.md sha256:e3dda09bde9a -->
+<!-- translated-from: README.md sha256:b1b36da37e32 -->
+<img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
+
 # seamwalk
 
 <!-- languages:start -->
@@ -6,6 +8,8 @@
 <!-- languages:end -->
 
 Ratón, teclado, portapapeles, archivos y dictado entre varias máquinas Linux – configurado con un código de 6 dígitos, tan fácil como „Mouse without Borders“.
+
+El programa en sí (comandos, mensajes, interfaz) está en alemán.
 
 > **Estado de las pruebas:** En dos máquinas reales con Hyprland, cada una con un monitor, se han confirmado el paso de ida y vuelta, el freno de emergencia (pausa y Esc tres veces), escribir, desplazar, hacer clic, arrastrar, el portapapeles y los archivos
 > (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, la última con el estado tras la ronda 2 de revisión). **Probado en dos escritorios Sway invisibles (`tests/kopflos.sh`), aún no en hardware real:** la distribución de teclado que viaja con la visita (AltGr, Shift, Z/Y), la repetición de teclas, Esc tras clics y desplazamiento, ir y volver varias veces, la pantalla de bloqueo en ambos lados, varios monitores incluido desconectarlos y volver a conectarlos. **Probado solo contra simulaciones:** la supresión de atajos de teclado durante una visita, un tiempo de espera más corto tras una caída del Wi-Fi. Aún faltan KDE, GNOME y X11 (ver „Límites“).
@@ -22,7 +26,7 @@ Ratón, teclado, portapapeles, archivos y dictado entre varias máquinas Linux �
   Los archivos copiados en el gestor de archivos no viajan – para eso está `seamwalk senden`.
 - **Archivos:** `seamwalk senden urlaub.jpg` aterriza en `~/Downloads/seamwalk/` de la máquina donde está el ratón – o donde estaba hace un momento, en la que visitó por última vez; con `--an NOMBRE` indicas el destino tú mismo.
 - **Dictado:** pulsa la tecla, habla, pulsa la tecla otra vez – se transcribe en la máquina con la GPU (whisper.cpp) y se inserta donde está el ratón. Si esa máquina falla, transcribe la propia.
-- **Modo de borde:** continuo, o bloqueado y abierto solo con una tecla de liberación (mantener o alternar). El camino de vuelta a la máquina de trabajo nunca se bloquea.
+- **Modo de borde:** continuo, o bloqueado y abierto solo con una tecla de liberación (mantener o alternar). Una transición concreta puede tener su propio modo, incluso bloqueada del todo: por ejemplo, el portátil de abajo sigue siendo continuo y al de la izquierda solo se llega con la tecla, o no se llega. El camino de vuelta a la máquina de trabajo nunca se bloquea.
 - **Interfaz:** `seamwalk gui` abre una ventana con un mapa (arrastra las máquinas para colocarlas), emparejamiento con código, envío de archivos, ajustes y comprobaciones; `seamwalk tray` pone un icono en la barra.
 - **Estado en pantalla:** `seamwalk status`, un módulo de Waybar, notificaciones.
 - **Bloqueo compartido:** si bloqueas la máquina de trabajo, las demás también se bloquean (`seamwalk sperren`, p. ej. desde hypridle).
@@ -87,10 +91,10 @@ seamwalk gui        # Fenster öffnen (Chrome, Chromium, Brave …; sonst der St
 seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fenster
 ```
 
-- **Vista general:** un mapa con esta máquina en el centro y los vecinos en sus lados; alcanzabilidad, tiempo de respuesta, quién tiene el ratón. Arrastrar una tarjeta a un lugar libre coloca esa máquina allí (el lado opuesto se ajusta solo al otro lado). Junto a ello: modo de borde con la liberación, dictado, bloqueo, un contador del portapapeles y el texto del freno de emergencia; abajo el historial („el ratón está en …“).
-- **Emparejar:** „mostrar código“ (dígitos grandes, dirección, validez restante, intentos fallidos) o „unirse“ con dirección y código; abajo las máquinas encontradas en la red.
+- **Vista general:** un mapa con esta máquina en el centro y los vecinos en sus lados; alcanzabilidad, tiempo de respuesta, quién tiene el ratón. Arrastrar una tarjeta a un lugar libre coloca esa máquina allí (el lado opuesto se ajusta solo al otro lado). El menú „…“ de una tarjeta ajusta la transición a esa máquina (como todos los bordes, continua, solo con tecla, bloqueada); una transición bloqueada muestra un candado en la tarjeta y en la costura. Junto a ello: modo de borde con la liberación, dictado, bloqueo, un contador del portapapeles y el texto del freno de emergencia; abajo el historial („el ratón está en …“).
+- **Emparejar:** „mostrar código“ (dígitos grandes, dirección, validez restante, intentos fallidos) o „unirse“ con dirección y código; las máquinas encontradas en la red aparecen arriba en „unirse“ y un clic rellena la dirección.
 - **Archivos:** arrastra archivos o selecciónalos, elige el destino; debajo, los archivos recibidos, con „abrir carpeta“.
-- **Ajustes:** todos los campos de config.json con una explicación; un reinicio del servicio (botón en el banner) los aplica.
+- **Ajustes:** todos los campos de config.json con una explicación, salvo el modo de borde, que la vista general cambia al instante; los valores que romperían una función sin avisar (un límite de copia por debajo de 1 MB, un idioma sin sentido) se rechazan al guardar; un reinicio del servicio (botón en el banner) los aplica.
 - **Comprobación:** las mismas líneas que `seamwalk pruefen`.
 
 El servidor escucha solo en `127.0.0.1` (puerto aleatorio) y está dentro del binario; no hay nada que instalar. Cada petición necesita la clave de acceso (después una cookie); `seamwalk gui` solo entrega al navegador una página de inicio en su propia carpeta de ejecución que solo tú puedes leer, así la clave nunca aparece en la línea de comandos del navegador, la cabecera Host correcta y, para los cambios, la cabecera `X-Seamwalk`; las páginas web ajenas en el mismo navegador no llegan así. Una segunda llamada a `seamwalk gui` solo abre otra ventana en el servidor en marcha; el servidor termina por sí mismo al cerrarse la ventana (`--bleiben` lo mantiene, `--kein-fenster` solo muestra la dirección). `seamwalk einrichten --dienst` escribe, junto a la unidad del servicio, también `seamwalk-tray.service`, el lanzador `~/.local/share/applications/seamwalk.desktop` y el icono (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); el paquete los instala bajo `/usr/share`. El icono en el área del sistema necesita una barra con área de sistema (Omarchy: widget `omarchy.tray`, Waybar: módulo `tray`).
@@ -109,6 +113,7 @@ El servidor escucha solo en `127.0.0.1` (puerto aleatorio) y está dentro del bi
 | `diktat umschalten` | grabación activada · desactivada, transcribir, insertar |
 | `kante nahtlos\|halten\|umschalten` | modo de borde (se guarda) |
 | `kante druecken\|loslassen\|wechseln` | tecla de liberación |
+| `kante nahtlos\|halten\|umschalten\|gesperrt\|standard --nachbar NAME` | modo propio solo para el camino de aquí a NAME (`standard`: otra vez como todos los bordes); se guarda en `peers.json` |
 | `sperren` | bloquear también las máquinas emparejadas (para `lock_cmd` de hypridle) |
 | `gui [--kein-fenster] [--bleiben]` | interfaz gráfica (ventana); `--kein-fenster` solo muestra la dirección |
 | `tray` | icono en el área del sistema: estado del ratón, menú (dictado, bloqueo, iniciar el servicio), clic abre la interfaz |
@@ -183,7 +188,7 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 
 - Ceder y recibir el ratón funciona hoy solo bajo Wayland con los protocolos de wlroots (Hyprland, Sway). KDE y GNOME (portales) y X11 necesitan sus propios backends y aún faltan; esas máquinas participan en el portapapeles, los archivos y el dictado, pero no en el ratón.
 - Varios monitores: cada borde está en el monitor más externo de su lado (posición mediante xdg-output); la entrada ocurre en el borde de ese monitor. Al desconectar o conectar un monitor, las franjas se mueven con él. Probado en escritorios Sway invisibles con monitores desplazados y escalado, aún no en una configuración real de varios monitores. Si el compositor no ofrece xdg-output, `seamwalk pruefen` avisa.
-- La franja del borde tiene 8 píxeles de ancho y es invisible: en los bordes con vecino no se llega a barras de desplazamiento, esquinas activas ni al borde más externo de una barra. Si allí necesitas algo, bloquea el borde (`kante halten` o `umschalten`) o deja ese lado sin vecino.
+- La franja del borde tiene 8 píxeles de ancho y es invisible: en los bordes con vecino no se llega a barras de desplazamiento, esquinas activas ni al borde más externo de una barra. Si allí necesitas algo, bloquea el borde (`kante halten` o `umschalten`), bloquea solo esa transición (`kante gesperrt --nachbar NAME`) o deja ese lado sin vecino.
 - Pantalla de bloqueo: si la máquina que envía se bloquea durante una visita, la visita termina y el ratón vuelve a casa. Si se bloquea la que recibe, tu teclado escribe en su campo de contraseña; el camino de vuelta por el borde reaparece tras desbloquear, y el freno de emergencia funciona en todo momento.
 - Distribución de teclado: la máquina que envía manda su distribución al empezar la visita; la receptora la usa durante esa visita y después vuelve a la suya. Una máquina con seamwalk v0.1.0 no lo entiende; allí sigue valiendo su propia distribución.
 - La repetición de teclas la hace la máquina receptora, a su propio ritmo. Si la red se atasca más que el retardo de repetición (normalmente 0,6 s) mientras se mantiene una tecla, el carácter se repite allí hasta que llega la liberación.
@@ -200,6 +205,8 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 ./pruefen.sh        # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, kopflos, PKGBUILD
 tests/kopflos.sh    # nur der Wayland-Lauf: zwei unsichtbare Sways (braucht sway und xkbcli), etwa 1,5 Minuten
 ```
+
+Sin `sway` y `xkbcli`, `./pruefen.sh` avisa de que se salta la prueba de Wayland. El equipo de CI no tiene ninguno de los dos, así que la CI no comprueba el backend de Wayland; ejecuta `tests/kopflos.sh` en local antes de publicar una versión. Los números de versión los escribe release-please en `cmd/seamwalk/main.go` y `PKGBUILD` (marca `x-release-please-version`, ajustes en `release-please-config.json`).
 
 Las propiedades que nunca deben romperse están en `verify/ledger.tsv` (emparejamiento, canal, borde, visita, formato de trama, portapapeles, almacenamiento de archivos, protección de acceso de la interfaz, menú de la bandeja, sistema completo); las comprobaciones son los archivos `props_test.go`, exhaustivas sobre modelos pequeños o como muestra. `verify/red/` muestra, por propiedad, un fallo implantado con el que la comprobación falla.
 
@@ -221,6 +228,6 @@ Estado: 2026-12-09 · activo, público desde el 2026-12-08 (versión v0.1.0), re
 - Pendiente: pruebas a mano en hardware real (atajos de teclado, varios monitores, AltGr, pantalla de bloqueo); backends para KDE/GNOME y X11; prueba del portapapeles en KDE/GNOME.
 - No construido (deseos adicionales): `seamwalk springen` (mover el puntero a una máquina con una tecla) y un plugin propio para la barra de Omarchy; el módulo de Waybar cubre la visualización.
 - Revisión de seguridad 2026-12-09 (informe `docs/berichte/2026-12-09-sicherheitspruefung.md`): desemparejar termina al instante las conexiones retenidas, las visitas y las grabaciones; la lista de confianza se escribe bajo un bloqueo de archivo; por defecto solo la máquina del puesto presta el micrófono; la clave de la interfaz ya no aparece en la línea de comandos del navegador.
-- Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas posteriores (ronda de grind en curso); 11 propiedades en el ledger; informe `docs/berichte/2026-12-07-pruefung.md`. Mapa del proyecto: `floorplan/index.html`.
+- Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas de revisión posteriores (2026-12-09: código, comportamiento, interfaz, prueba de lanzamiento); 14 propiedades en el ledger, todas se cumplen; informe `docs/berichte/2026-12-07-pruefung.md`. Mapa del proyecto: `floorplan/index.html`.
 - Los dictados terminan solos tras diez minutos (con aviso); la siguiente pulsación transcribe lo grabado hasta entonces.
 - Pendiente: `offen liste --projekt seamwalk-100x` (puntos de la nueva versión) y `offen liste --projekt seamwalk`

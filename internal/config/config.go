@@ -34,12 +34,42 @@ const (
 	MicSeat   = "platz" // Mikro des Platz-Rechners
 )
 
+// MinClipBytes ist die kleinste erlaubte Grenze für eine geteilte Kopie.
+const MinClipBytes = 1 << 20
+
+// validLang: leer, auto oder ein Sprachkürzel aus zwei oder drei Kleinbuchstaben (whisper.cpp -l).
+func validLang(l string) bool {
+	if l == "" || l == "auto" {
+		return true
+	}
+	if len(l) < 2 || len(l) > 3 {
+		return false
+	}
+	for _, r := range l {
+		if r < 'a' || r > 'z' {
+			return false
+		}
+	}
+	return true
+}
+
 // Kantenmodi.
 const (
 	EdgeSeamless = "nahtlos"
 	EdgeHold     = "halten"
 	EdgeToggle   = "umschalten"
+	// EdgeLocked gibt es nur für einen einzelnen Übergang: zu, auch mit Taste.
+	EdgeLocked = "gesperrt"
 )
+
+// ValidPeerEdge sagt, ob kind als Modus für einen einzelnen Übergang taugt ("" = wie alle).
+func ValidPeerEdge(kind string) bool {
+	switch kind {
+	case "", EdgeSeamless, EdgeHold, EdgeToggle, EdgeLocked:
+		return true
+	}
+	return false
+}
 
 // Werte für diktat.mikro_verleihen.
 const (
@@ -189,6 +219,12 @@ func (c Config) Validate() error {
 	default:
 		return fmt.Errorf("kante %q: erlaubt sind nahtlos, halten, umschalten", c.Edge)
 	}
+	if c.ClipMaxBytes < MinClipBytes {
+		return fmt.Errorf("zwischenablage_max_bytes %d: mindestens 1 MB (%d), sonst wird jede Kopie abgewiesen", c.ClipMaxBytes, MinClipBytes)
+	}
+	if !validLang(c.Dictation.Lang) {
+		return fmt.Errorf("diktat.sprache %q: zwei oder drei Kleinbuchstaben wie de oder en, auto oder leer", c.Dictation.Lang)
+	}
 	switch c.Dictation.Lend {
 	case "", LendSeat, LendAll, LendOff:
 	default:
@@ -198,6 +234,9 @@ func (c Config) Validate() error {
 		if p <= 0 || p > 65535 {
 			return fmt.Errorf("Port %d ungültig", p)
 		}
+	}
+	if c.Port == c.PairPort {
+		return fmt.Errorf("port und kopplungs_port sind beide %d: Kanal und Koppeln brauchen verschiedene Ports", c.Port)
 	}
 	return nil
 }

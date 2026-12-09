@@ -45,11 +45,15 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `100x verify mutate <id> --edits verify/edits/<id>.json`).
 - `tests/kopflos.sh [szenario …]` runs the real Wayland backend and `visit.Controller` between two headless Sways
   (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore; `ROH=1` prints each log).
-  `./pruefen.sh` runs it when both are installed. It never touches the real desktop.
+  `./pruefen.sh` runs it when both are installed and otherwise prints that it skipped it (CI has no sway, so CI does
+  not cover the Wayland backend). Each run uses its own folder under `$XDG_RUNTIME_DIR` (`swk.XXXXXX`, passed to the
+  helper as `KOPFLOS_RUN`) and stops only the PIDs it started. It never touches the real desktop.
 - Before every commit, bring the docs and `floorplan/` up to date (rule A10).
 - `main` is protected: force-push and deletion are blocked for everyone (ruleset `main-schutz`). A PR with green checks
   `pruefen`, `secrets`, `workflows` (ruleset `main-pruefungen`); admins may push directly. Versions and CHANGELOG
-  come from the release PR of release-please, so commit messages follow Conventional Commits.
+  come from the release PR of release-please, so commit messages follow Conventional Commits. release-please also
+  writes the version into `cmd/seamwalk/main.go` and `PKGBUILD` (marker `x-release-please-version`,
+  `release-please-config.json`, `.release-please-manifest.json`); keep the markers on those lines.
 - Public repo: after every floorplan build, replace `"root":"/home/…"` in `floorplan/graph.json` and `floorplan/index.html`
   with `"root":null` (the local path does not belong in the repo); before the push, run
   `vor-veroeffentlichung.sh .` from the filing template `oeffentlich`.
@@ -97,7 +101,16 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Keyboard layout: the sender sends its XKB keymap right after entry (kinds 9/10, `wire/keymap.go`), only to
   neighbors whose ping says `belegung=ja` (`canKeymap`). The receiver sets it on its virtual keyboard and returns to its
   own (`UseKeymap(nil)`) after the visit. The backend's own keymap is only updated while `foreign` is false, otherwise
-  the keymap event of the foreign one overwrites it.
+  the keymap event of the foreign one overwrites it. In `visit` the controller owns the keymap state (`kmMu`,
+  `foreign`; lock order `kmMu` before `mu`): every new visit starts on the own keymap (reset in `Accept`), a replaced
+  visit can no longer apply its keymap, and the reset after the last visit happens under the same lock as the idle
+  check (`TestReplacingVisitWithoutKeymapRestoresOwn`, three machines).
+- Per-transition edge mode: `trust.Peer.Edge` (`kante` in `peers.json`, empty = like all) overrides `config.kante`
+  for the way from here to that neighbor; `gesperrt` exists only there (`config.ValidPeerEdge`). `edge.Mode.Allowed`
+  applies it after the seat rule, so the way back to the seat machine stays open even if locked. `kante wechseln` in
+  seamless mode only switches the general mode to `umschalten` when no transition has its own `umschalten`; otherwise
+  the key toggles just those. Set via `seamwalk kante MODUS --nachbar NAME`, ctl `kante [MODUS, NAME]`, GUI POST
+  `kante {was, nachbar}`; property row `kante-modus`.
 - go-wayland panics on events for objects already destroyed (e.g. keyboard leave for a destroyed strip);
   `wl.Session.dispatch` recovers and counts them in `Discarded`.
 - Clipboard: `PreferMime` takes text before image (table cells offer both).
@@ -164,3 +177,11 @@ Plans `docs/plaene/`, decisions `docs/entscheidungen/`, reports `docs/berichte/`
 `README.es.md` and `README.pt-BR.md` are the Spanish and Brazilian Portuguese translations: whoever changes `README.md`
 updates all translations in the same commit and runs `readme-sprachen stempeln .`. Plans, decisions and reports in `docs/`
 stay German.
+
+## README translations
+
+`.github/workflows/readme-uebersetzen.yml` runs when `README.md` changes on the main branch: if a
+translation (`README.de.md`, in public repos also `README.es.md`, `README.pt-BR.md`) is stale, it opens an issue for
+the Copilot coding agent, which translates, stamps and opens a pull request; review it before merging.
+`scripts/readme_sprachen.py` is a copy from `dev/ablage`; update both files with
+`dev/readme-vorlage/scripts/readme-einbauen <repo> --nur-uebersetzen`.

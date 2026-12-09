@@ -90,9 +90,15 @@ async function api(method, path, body) {
   return data;
 }
 
-function toast(msg, kind = 'good', ms = 4500) {
-  const t = h('div', { class: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status' }, msg);
-  $('#toasts').append(t);
+// Höchstens TOAST_MAX Meldungen zugleich: die neueste verdrängt die älteste, damit nichts die Bedienung zudeckt.
+const TOAST_MAX = 2;
+// key: eine neue Meldung mit demselben Schlüssel ersetzt die alte (etwa „Aufnahme läuft“ durch „eingefügt“).
+function toast(msg, kind = 'good', ms = 4500, key) {
+  const box = $('#toasts');
+  if (key) box.querySelectorAll('[data-key="' + key + '"]').forEach((o) => o.remove());
+  const t = h('div', { class: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status', 'data-key': key || null }, msg);
+  box.append(t);
+  while (box.children.length > TOAST_MAX) box.firstElementChild.remove();
   setTimeout(() => t.remove(), kind === 'bad' ? Math.max(ms, 7000) : ms);
 }
 
@@ -109,10 +115,12 @@ function confirmBox(title, text, okLabel, danger = true) {
   });
 }
 
-function sheet(title, items) {
+function sheet(title, items, note) {
   const d = h('dialog', {}, h('h2', {}, title),
+    note ? h('p', { class: 'dim', style: 'margin-top:6px' }, note) : null,
     h('div', { class: 'stack', style: 'margin-top:14px' },
-      items.map((it) => h('button', { class: 'btn ' + (it.danger ? 'danger' : ''), onclick: () => { d.close(); it.run(); } }, it.label)),
+      items.map((it) => h('button', { class: 'btn ' + (it.danger ? 'danger' : '') + (it.current ? ' current' : ''), 'aria-pressed': it.current ? 'true' : null, onclick: () => { d.close(); it.run(); } },
+        it.icon ? icon(it.icon) : null, it.label, it.current ? h('span', { class: 'cur' }, 'aktuell') : null)),
       h('button', { class: 'btn ghost', onclick: () => d.close() }, 'Schließen')));
   d.addEventListener('close', () => d.remove());
   document.body.append(d);
@@ -138,6 +146,8 @@ const SIDE_ARROW = { links: '←', rechts: '→', oben: '↑', unten: '↓' };
 let state = null;
 let latency = {}; // Rechner → ms
 let feed = [];
+let feedAll = false;
+const FEED_SHORT = 5;
 let restartPending = false;
 let dragging = false;
 const leaveHooks = [];
@@ -159,6 +169,7 @@ function diffFeed(a, b) {
     if (!p) addFeed(n.name + ' ist gekoppelt');
     else if (p.erreichbar !== n.erreichbar) addFeed(n.name + (n.erreichbar ? ' ist erreichbar' : ' ist nicht erreichbar'));
     else if (p.seite !== n.seite) addFeed(n.name + ' steht jetzt ' + n.seite);
+    if (p && (p.kante || '') !== (n.kante || '')) addFeed('Übergang zu ' + n.name + ': ' + transitionWord(n));
   }
   const now = new Set((b.nachbarn || []).map((n) => n.name));
   for (const n of a.nachbarn || []) if (!now.has(n.name)) addFeed(n.name + ' ist nicht mehr gekoppelt');
@@ -182,9 +193,15 @@ function applyState(s) {
 }
 let pendingRender = false;
 
+let connected = true;
 function setConn(on) {
+  if (connected !== on) {
+    connected = on;
+    document.body.classList.toggle('gui-gone', !on); // ohne Verbindung zur Oberfläche ist jede Bedienung wirkungslos
+    renderBanners();
+  }
   const c = $('#conn');
-  c.replaceChildren(h('span', { class: 'dot ' + (on ? 'good' : 'bad') }), on ? 'verbunden' : 'getrennt – versuche es neu …');
+  c.replaceChildren(h('span', { class: 'dot ' + (on ? 'good' : 'bad') }), on ? 'verbunden' : 'Oberfläche beendet');
 }
 
 function connect() {
@@ -198,6 +215,11 @@ function renderBanners() {
   const box = $('#banners');
   const out = [];
   const s = state;
+  if (!connected) {
+    box.replaceChildren(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, h('strong', {}, 'Keine Verbindung zur Oberfläche. '),
+      'Die Oberfläche wurde beendet. Dieses Fenster schließen und mit „seamwalk gui“ neu öffnen (jeder Start bekommt eine neue Adresse).')));
+    return;
+  }
   if (s && s.problem) {
     out.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, h('strong', {}, 'Einstellungen unlesbar: '), s.problem)));
   }
@@ -295,7 +317,8 @@ function renderOverview() {
     const card = h('div', { class: 'node' + (active ? ' active' : '') + (!n.erreichbar ? ' offline' : ''), draggable: 'true', tabindex: '0', 'aria-label': n.name + ', steht ' + side },
       h('div', { class: 'name' }, h('span', { class: 'dot ' + (n.erreichbar ? 'good' : 'bad') }, ''), h('span', { class: 'nm' }, n.name),
         h('button', { class: 'btn ghost small more', type: 'button', title: 'Mehr', 'aria-label': 'Aktionen für ' + n.name, onclick: () => neighbourMenu(n) }, icon('mehr'))),
-      h('div', { class: 'meta' }, h('span', {}, n.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'erreichbar') : (s.dienst ? 'nicht erreichbar' : 'unbekannt')), n.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
+      h('div', { class: 'meta' }, h('span', { class: 'pill side-tag' }, SIDE_ARROW[side] + ' ' + side), h('span', {}, n.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'erreichbar') : (s.dienst ? 'nicht erreichbar' : 'unbekannt')), n.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
+      n.kante && n.kante !== 'nahtlos' && !(!s.platz && n.platz) ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'Übergang gesperrt' : 'Übergang mit Taste')) : null,
       h('div', { class: 'meta mono' }, n.adresse ? n.adresse + (n.port ? ':' + n.port : '') : ''),
       active ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
     card.addEventListener('dragstart', (e) => {
@@ -313,24 +336,42 @@ function renderOverview() {
       endDrag();
       if (dropped && dropped !== n.name) toast('Dort steht schon ' + n.name + ' – an einer Kante steht nur ein Rechner.', 'warn');
     });
-    wrap.append(card, h('i', { class: 'seam' + (active ? ' on' : '') }));
+    const toSeat = !s.platz && n.platz; // der Weg zum Platz-Rechner ist nie zu
+    const shut = !!n.kante && n.kante !== 'nahtlos' && !toSeat && !(s.dienst && n.offen);
+    wrap.append(card, h('i', { class: 'seam' + (active ? ' on' : '') + (shut ? ' shut' : ''), title: n.kante ? 'Übergang zu ' + n.name + ': ' + transitionWord(n) : null },
+      shut ? h('b', { class: 'seam-lock' }, icon('schloss')) : null));
     return wrap;
   };
 
-  const stage = h('div', { class: 'stage' },
+  // Noch nichts gekoppelt: statt leerer Plätze ein klarer erster Schritt.
+  const first = !(s.nachbarn || []).length ? h('div', { class: 'stage first-run' },
+    h('h2', {}, 'Zweiten Rechner koppeln'),
+    h('p', { class: 'dim' }, 'Einmal koppeln, dann geht die Maus über die Bildschirmkante hinüber, und Zwischenablage und Dateien wandern mit.'),
+    h('ol', { class: 'steps' },
+      h('li', {}, 'Auf dem anderen Rechner seamwalk installieren und ', h('strong', {}, 'seamwalk gui'), ' öffnen.'),
+      h('li', {}, 'Ein Rechner zeigt einen sechsstelligen Code, der andere tritt mit diesem Code bei. Wer was macht, ist egal.'),
+      h('li', {}, 'Danach steht der andere Rechner hier auf der Karte; über ••• stellst du ihn auf die richtige Seite.')),
+    h('div', { class: 'row', style: 'margin-top:14px' },
+      h('a', { class: 'btn primary', href: '#/koppeln?zeigen=1' }, icon('koppeln'), 'Hier den Code zeigen'),
+      h('a', { class: 'btn', href: '#/koppeln' }, 'Code vom anderen eintragen'))) : null;
+  const stage = first || h('div', { class: 'stage' },
     h('div', { class: 'map' }, slot('oben'), slot('links'), h('div', { class: 'slot slot-me' }, meNode), slot('rechts'), slot('unten')),
     h('div', { class: 'stage-foot' },
-      h('span', { class: 'legend' }, (s.nachbarn || []).length ? 'Karten auf freie Plätze ziehen, um die Anordnung zu ändern.' : 'Noch kein Rechner gekoppelt – auf einen freien Platz klicken.'),
+      h('span', { class: 'legend' }, (s.nachbarn || []).length ? (matchMedia('(pointer: coarse), (max-width: 720px)').matches ? 'Über ••• auf eine andere Seite stellen.' : 'Karten auf freie Plätze ziehen oder über ••• umstellen.') : 'Noch kein Rechner gekoppelt – auf einen freien Platz klicken.'),
       action('Neu messen', measure, 'btn ghost small', 'neu')));
 
-  const left = h('div', { class: 'stack' }, stage,
-    h('div', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, 'Verlauf'), feed.length ? h('button', { class: 'btn ghost small', onclick: () => { feed = []; renderOverview(); } }, 'Leeren') : null),
-      feed.length ? h('ul', { class: 'feed', style: 'margin-top:10px' }, feed.map((f) => h('li', {}, h('time', {}, f.t), h('span', {}, f.text))))
-        : h('p', { class: 'dim', style: 'margin-top:8px' }, 'Hier erscheint, wohin die Maus wandert und was sich ändert.')));
+  // Verlauf zeigt die letzten FEED_SHORT Einträge, auf Wunsch alle; so schiebt er nichts aus dem Blick.
+  const shown = feedAll ? feed : feed.slice(0, FEED_SHORT);
+  const feedCard = h('div', { class: 'card feed-card' }, h('div', { class: 'row between' }, h('h2', {}, 'Verlauf'),
+    h('div', { class: 'row' },
+      feed.length > FEED_SHORT ? h('button', { class: 'btn ghost small', onclick: () => { feedAll = !feedAll; renderOverview(); } }, feedAll ? 'weniger' : 'alle ' + feed.length + ' zeigen') : null,
+      feed.length ? h('button', { class: 'btn ghost small', onclick: () => { feed = []; feedAll = false; renderOverview(); } }, 'Leeren') : null)),
+    feed.length ? h('ul', { class: 'feed', style: 'margin-top:10px' }, shown.map((f) => h('li', {}, h('time', {}, f.t), h('span', {}, f.text))))
+      : h('p', { class: 'dim', style: 'margin-top:8px' }, 'Hier erscheint, wohin die Maus wandert und was sich ändert.'));
 
   page.replaceChildren(
-    head('Übersicht', s.dienst ? (s.aktiv === s.rechner ? 'Die Maus ist auf diesem Rechner.' : 'Die Maus ist auf ' + s.aktiv + '.') : 'Der Dienst läuft nicht.'),
-    h('div', { class: 'stage-wrap' }, left, controls(s)));
+    head('Übersicht', s.dienst ? (s.aktiv === s.rechner ? 'Die Maus ist auf diesem Rechner.' : 'Die Maus ist auf ' + s.aktiv + '.') : null), // ohne Dienst sagt es das Banner
+    h('div', { class: 'stage-wrap' }, stage, controls(s, !!first), first ? null : feedCard));
 }
 
 function endDrag() {
@@ -352,7 +393,8 @@ async function moveTo(name, side) {
 
 function neighbourMenu(n) {
   const taken = new Set((state.nachbarn || []).map((x) => x.seite));
-  const items = SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Nach ' + x + ' stellen ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) }));
+  const items = [{ label: 'Übergang: ' + transitionWord(n) + ' …', icon: 'schloss', run: () => transitionMenu(n) }];
+  items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Nach ' + x + ' stellen ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
   items.push({
     label: n.name + ' entkoppeln …', danger: true, run: async () => {
       if (!(await confirmBox(n.name + ' entkoppeln?', 'Beide Rechner vergessen sich. Danach muss neu gekoppelt werden, bevor Maus, Zwischenablage und Dateien wieder gehen.', 'Entkoppeln'))) return;
@@ -365,15 +407,46 @@ function neighbourMenu(n) {
   sheet(n.name, items);
 }
 
+// Übergang von hier zu einem Nachbarn: eigener Modus oder wie alle Kanten.
+const TRANSITION = { nahtlos: 'nahtlos', halten: 'nur mit Taste (halten)', umschalten: 'nur mit Taste (umschalten)', gesperrt: 'gesperrt' };
+function transitionWord(n) {
+  return n.kante ? TRANSITION[n.kante] || n.kante : 'wie alle (' + ((state && state.kante) || 'nahtlos') + ')';
+}
+
+function transitionMenu(n) {
+  const set = async (was) => {
+    try {
+      state = await api('POST', 'kante', { was, nachbar: n.name });
+      const now = (state.nachbarn || []).find((x) => x.name === n.name) || { kante: was === 'standard' ? '' : was };
+      toast('Übergang zu ' + n.name + ': ' + transitionWord(now) + '.', 'good', undefined, 'uebergang-' + n.name);
+      if (currentPage === 'uebersicht') renderOverview();
+    } catch (e) { toast(e.message, 'bad'); }
+  };
+  const opt = (was, label) => ({ label, current: (n.kante || 'standard') === was, run: () => set(was) });
+  const note = (state && !state.platz && n.platz)
+    ? n.name + ' ist der Platz-Rechner: Der Weg dorthin bleibt immer offen, egal was hier steht.'
+    : 'Gilt für den Weg von diesem Rechner zu ' + n.name + '. Die übrigen Kanten bleiben, wie sie sind. Die Taste ist dieselbe wie bei „halten“ und „umschalten“ für alle Kanten.';
+  sheet('Übergang zu ' + n.name, [
+    opt('standard', 'Wie alle Kanten (' + ((state && state.kante) || 'nahtlos') + ')'),
+    opt('nahtlos', 'Nahtlos'),
+    opt('halten', 'Nur mit Taste: gedrückt halten'),
+    opt('umschalten', 'Nur mit Taste: umschalten'),
+    opt('gesperrt', 'Gesperrt, auch mit Taste'),
+  ], note);
+}
+
 async function measure(btn) {
   if (!state || !state.dienst) { toast('Messen geht nur bei laufendem Dienst.', 'warn'); return; }
   latency = (await api('GET', 'pingen')) || {};
   if (currentPage === 'uebersicht') renderOverview();
 }
 
-function controls(s) {
+// alone: noch kein Nachbar – nur das Diktat (geht auch allein), Kante, Sperre und Notbremse kommen mit dem ersten Koppeln.
+function controls(s, alone) {
   const modes = [['nahtlos', 'nahtlos'], ['halten', 'halten'], ['umschalten', 'umschalten']];
-  const edgeHint = { nahtlos: 'Die Maus geht über jede Kante mit Nachbar.', halten: 'Die Kante ist zu, solange du die Freigabe nicht gedrückt hältst.', umschalten: 'Die Kante ist zu, bis du sie freigibst; ein weiterer Klick sperrt sie wieder.' }[s.kante] || '';
+  const own = (s.nachbarn || []).filter((n) => n.kante);
+  const edgeHint = ({ nahtlos: 'Die Maus geht über jede Kante mit Nachbar.', halten: 'Die Kante ist zu, solange du die Freigabe nicht gedrückt hältst.', umschalten: 'Die Kante ist zu, bis du sie freigibst; ein weiterer Klick sperrt sie wieder.' }[s.kante] || '')
+    + (own.length ? ' Außer: ' + own.map((n) => 'Übergang zu ' + n.name.replace(/-/g, '\u2011') + ' ' + (TRANSITION[n.kante] || n.kante)).join(', ') + '.' : '');
   const edgeExtra = [];
   if (s.kante === 'halten') {
     const b = h('button', { class: 'btn big-btn hold-btn', type: 'button', disabled: !s.dienst }, 'Gedrückt halten = Kante offen');
@@ -398,7 +471,7 @@ function controls(s) {
     h('h3', {}, 'Diktat'),
     action(rec ? 'Aufnahme beenden und einfügen' : busyDict ? 'transkribiert …' : 'Aufnahme starten', async () => {
       const r = await api('POST', 'diktat');
-      toast(r.text, 'good', 7000);
+      toast(r.text, 'good', 7000, 'diktat');
     }, 'btn big-btn' + (rec ? ' danger' : ''), 'mikro'),
     h('div', { class: 'row small dim' }, rec ? h('span', { class: 'mic-wave', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')) : null, 'Mikro: ' + micName));
   dictCard.querySelector('button').disabled = !s.dienst || busyDict;
@@ -407,16 +480,16 @@ function controls(s) {
     h('h3', {}, 'Sperre & Zwischenablage'),
     action('Andere Rechner sperren', async () => {
       const r = await api('POST', 'sperren');
-      if (r.gesperrt.length) toast('Gesperrt: ' + r.gesperrt.join(', '));
+      if (r.gesperrt.length) { toast('Gesperrt: ' + r.gesperrt.join(', ')); addFeed('Gesperrt: ' + r.gesperrt.join(', ')); renderOverview(); }
       if (r.fehlgeschlagen.length) toast('Nicht gesperrt (aus oder nicht erreichbar): ' + r.fehlgeschlagen.join(', '), 'warn');
       if (!r.gesperrt.length && !r.fehlgeschlagen.length) toast('Kein anderer Rechner gekoppelt.', 'warn');
     }, 'btn big-btn', 'schloss'),
     h('div', { class: 'row between small dim' }, h('span', {}, '↑ ' + (s.zwischenablage_gesendet || 0) + ' gesendet'), h('span', {}, '↓ ' + (s.zwischenablage_empfangen || 0) + ' empfangen')));
   lockCard.querySelector('button').disabled = !s.dienst;
 
-  const brakeCard = h('div', { class: 'card ctl' }, h('h3', {}, 'Notbremse'), h('p', { class: s.notbremse_an ? 'small' : 'small', style: s.notbremse_an ? '' : 'color:var(--accent)' }, s.notbremse || '–'));
+  const brakeCard = h('div', { class: 'card ctl' }, h('h3', {}, 'Notbremse'), h('p', { class: 'small', style: s.notbremse_an ? '' : 'color:var(--accent)' }, (s.notbremse || '–').replace(/^Notbremse beim Weitergeben: /, '')));
 
-  return h('div', { class: 'side-col' }, edgeCard, dictCard, lockCard, brakeCard);
+  return alone ? h('div', { class: 'side-col' }, dictCard) : h('div', { class: 'side-col' }, edgeCard, dictCard, lockCard, brakeCard);
 }
 
 // ----- Koppeln -----
@@ -475,7 +548,8 @@ function renderPair() {
       stopTimer();
       if (v.zustand === 'fehler') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, v.fehler)));
       if (v.zustand === 'abgebrochen') kids.push(h('p', { class: 'dim' }, 'Abgebrochen.'));
-      kids.push(action('Code anzeigen', startWait, 'btn primary', 'koppeln'));
+      if (v.zustand === 'abgelaufen') kids.push(h('p', { class: 'dim' }, 'Der Code ist abgelaufen. Für einen neuen Versuch einfach einen neuen Code anzeigen.'));
+      kids.push(action(v.zustand === 'abgelaufen' ? 'Neuen Code anzeigen' : 'Code anzeigen', startWait, 'btn primary', 'koppeln'));
     }
     pw.replaceChildren(...kids);
   }
@@ -489,48 +563,64 @@ function renderPair() {
     code.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d;
   });
   const replace = h('input', { type: 'checkbox', id: 'join-replace' });
-  const sideRow = h('div', { class: 'seg tight', role: 'group', 'aria-label': 'Wo steht der andere Rechner' });
+  const sideRow = h('div', { class: 'seg tight side-seg', role: 'group', 'aria-label': 'Wo steht der andere Rechner' });
   function drawSides() {
     sideRow.replaceChildren(h('button', { type: 'button', 'aria-pressed': String(joinSide === ''), onclick: () => { joinSide = ''; drawSides(); } }, 'automatisch'),
-      ...SIDES.map((s) => h('button', { type: 'button', 'data-side-btn': s, 'aria-pressed': String(joinSide === s), disabled: takenSides.has(s), title: takenSides.has(s) ? 'dort steht schon ein Rechner' : null, onclick: () => { joinSide = s; drawSides(); } }, SIDE_ARROW[s] + ' ' + s)));
+      ...SIDES.map((s) => h('button', { type: 'button', 'data-side-btn': s, 'aria-pressed': String(joinSide === s), disabled: takenSides.has(s), title: takenSides.has(s) ? 'dort steht schon ein Rechner' : null, onclick: () => { joinSide = s; drawSides(); } },
+        SIDE_ARROW[s] + ' ' + s, takenSides.has(s) ? h('small', { class: 'taken' }, 'belegt') : null)));
   }
   refreshTakenSides();
   drawSides();
+  const joinErr = h('p', { class: 'field-err', role: 'alert' });
+  const targetErr = h('p', { class: 'field-err', role: 'alert', id: 'join-target-err' });
+  const codeErr = h('p', { class: 'field-err', role: 'alert', id: 'join-code-err' });
+  target.setAttribute('aria-describedby', 'join-target-err');
+  code.setAttribute('aria-describedby', 'join-code-err');
+  const errFor = (input) => (input === target ? targetErr : codeErr);
+  const fieldError = (input, msg) => { errFor(input).textContent = msg; input.setAttribute('aria-invalid', 'true'); input.focus(); };
+  [target, code].forEach((i) => i.addEventListener('input', () => { i.removeAttribute('aria-invalid'); errFor(i).textContent = ''; joinErr.textContent = ''; }));
   const joinBtn = action('Koppeln', async () => {
-    const r = await api('POST', 'koppeln/beitreten', { ziel: target.value, code: code.value, seite: joinSide, ersetzen: replace.checked });
+    joinErr.textContent = ''; targetErr.textContent = ''; codeErr.textContent = '';
+    if (!target.value.trim()) { fieldError(target, 'Adresse oder Name des wartenden Rechners eintragen – oder oben bei „Im Netz gefunden“ auf „Beitreten“ klicken.'); return; }
+    if (code.value.replace(/\D/g, '').length !== 6) { fieldError(code, 'Der Code hat sechs Ziffern; er steht auf dem anderen Rechner unter „Code zeigen“.'); return; }
+    let r;
+    try {
+      r = await api('POST', 'koppeln/beitreten', { ziel: target.value, code: code.value, seite: joinSide, ersetzen: replace.checked });
+    } catch (e) { joinErr.textContent = e.message; return; }
     toast('Gekoppelt mit ' + r.rechner + ' (' + r.seite + ').');
     location.hash = '#/';
   }, 'btn primary', 'koppeln');
   code.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinBtn.click(); });
   target.addEventListener('keydown', (e) => { if (e.key === 'Enter') code.focus(); });
-  joinCard.replaceChildren(h('h2', {}, 'Beitreten'), h('p', { class: 'dim' }, 'Der andere Rechner zeigt einen Code. Hier Adresse und Code eintragen.'),
-    h('label', { class: 'field' }, h('span', {}, 'Adresse oder Name des wartenden Rechners'), target),
-    h('label', { class: 'field' }, h('span', {}, 'Code'), code),
+  const found = h('div', { class: 'found-box' });
+  joinCard.replaceChildren(h('h2', {}, 'Beitreten'), h('p', { class: 'dim' }, 'Der andere Rechner zeigt einen Code. Rechner aus der Liste wählen oder die Adresse eintragen, dann den Code.'),
+    found,
+    h('label', { class: 'field' }, h('span', {}, 'Adresse oder Name des wartenden Rechners'), target), targetErr,
+    h('label', { class: 'field' }, h('span', {}, 'Code'), code), codeErr,
     h('div', { class: 'field' }, h('span', { class: 'dim small', style: 'font-weight:560' }, 'Wo steht der andere Rechner von hier aus?'), sideRow),
     h('label', { class: 'switch' }, replace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'einen gleichnamigen, früher gekoppelten Rechner ersetzen (nach Neuinstallation)')),
-    h('div', { class: 'row' }, joinBtn));
+    joinErr, h('div', { class: 'row' }, joinBtn));
 
-  // -- Gefunden --
-  const found = h('div', { class: 'card' });
+  // -- Gefunden (oben in „Beitreten“) --
   async function search() {
-    found.replaceChildren(h('div', { class: 'row between' }, h('h2', {}, 'Im Netz gefunden')), h('div', { class: 'stack', style: 'margin-top:14px' }, h('div', { class: 'skeleton', style: 'width:60%' }), h('div', { class: 'skeleton', style: 'width:45%' })));
+    found.replaceChildren(h('div', { class: 'row between' }, h('h3', {}, 'Im Netz gefunden')), h('div', { class: 'stack', style: 'margin-top:10px' }, h('div', { class: 'skeleton', style: 'width:60%' })));
     let list = [];
     let err = '';
     try { list = await api('GET', 'finden'); } catch (e) { err = e.message; }
     if (currentPage !== 'koppeln') return;
     found.replaceChildren(
-      h('div', { class: 'row between' }, h('h2', {}, 'Im Netz gefunden'), action('Neu suchen', search, 'btn ghost small', 'neu')),
+      h('div', { class: 'row between' }, h('h3', {}, 'Im Netz gefunden'), action('Neu suchen', search, 'btn ghost small', 'neu')),
       err ? h('div', { class: 'banner bad', style: 'margin-top:12px' }, h('div', { class: 'msg' }, err))
         : list.length ? h('div', { class: 'found', style: 'margin-top:6px' }, list.map((f) =>
           h('div', { class: 'found-row' },
             h('span', { class: 'dot ' + (f.erreichbar ? 'good' : 'bad') }),
             h('div', { class: 'who' }, h('strong', {}, f.name), h('div', { class: 'small dim mono' }, f.adresse)),
-            f.gekoppelt ? h('span', { class: 'pill good' }, 'gekoppelt') : h('button', { class: 'btn small', onclick: () => { target.value = f.adresse + (f.kopplungs_port && f.kopplungs_port !== 4244 ? ':' + f.kopplungs_port : ''); code.focus(); } }, 'Beitreten'))))
-          : h('p', { class: 'dim', style: 'margin-top:10px' }, 'Kein anderer seamwalk-Rechner gefunden. Auf dem anderen Rechner muss der Dienst laufen (oder dort „Code zeigen“ und hier die Adresse eintragen).'));
+            f.gekoppelt ? h('span', { class: 'pill good' }, 'gekoppelt') : h('button', { class: 'btn small', onclick: () => { target.value = f.adresse + (f.kopplungs_port && f.kopplungs_port !== 4244 ? ':' + f.kopplungs_port : ''); target.removeAttribute('aria-invalid'); targetErr.textContent = ''; joinErr.textContent = ''; code.focus(); } }, 'Beitreten'))))
+          : h('p', { class: 'dim small', style: 'margin-top:6px' }, 'Kein anderer seamwalk-Rechner gefunden. Auf dem anderen Rechner muss der Dienst laufen (oder dort „Code zeigen“ und hier die Adresse eintragen).'));
   }
 
-  page.replaceChildren(head('Koppeln', 'Einmal koppeln, danach reden die Rechner verschlüsselt miteinander.'), h('div', { class: 'grid cols-2' }, pw, joinCard), h('div', { style: 'margin-top:18px' }, found));
-  drawWait();
+  page.replaceChildren(head('Koppeln', 'Einmal koppeln, danach reden die Rechner verschlüsselt miteinander.'), h('div', { class: 'grid cols-2' }, pw, joinCard));
+  if (routeQuery.get('zeigen')) startWait(); else drawWait();
   search();
   if (routeQuery.get('seite')) target.focus();
 }
@@ -541,7 +631,7 @@ function renderFiles() {
   const targetSel = h('select', { id: 'file-target', 'aria-label': 'Zielrechner' });
   const fillTargets = () => {
     const v = targetSel.value;
-    targetSel.replaceChildren(h('option', { value: '' }, 'dorthin, wo die Maus ist'), ...((state && state.nachbarn) || []).map((n) => h('option', { value: n.name }, n.name + (n.erreichbar ? '' : ' (nicht erreichbar)'))));
+    targetSel.replaceChildren(h('option', { value: '' }, 'automatisch (wo die Maus zuletzt war)'), ...((state && state.nachbarn) || []).map((n) => h('option', { value: n.name }, n.name + (n.erreichbar ? '' : ' (nicht erreichbar)'))));
     targetSel.value = v;
   };
   fillTargets();
@@ -644,7 +734,20 @@ async function renderSettings() {
   }
   if (currentPage !== 'einstellungen') return;
   const orig = JSON.stringify(cfg);
+  // Felder mit Regel: Fehler steht unter dem Feld, in Worten der Seite; solange einer offen ist, speichert nichts.
+  const checks = [];
+  const validated = (input, check) => {
+    const err = h('p', { class: 'field-err', role: 'alert' });
+    checks.push(() => {
+      const msg = check();
+      err.textContent = msg;
+      input.setAttribute('aria-invalid', String(!!msg));
+      return !msg;
+    });
+    return h('div', { class: 'ctl-field' }, input, err);
+  };
   const save = action('Speichern', async () => {
+    if (!checks.map((c) => c()).every(Boolean)) return;
     await api('PUT', 'einstellungen', cfg);
     restartPending = true;
     renderBanners();
@@ -656,7 +759,23 @@ async function renderSettings() {
   const discard = h('button', { class: 'btn', type: 'button', onclick: () => renderSettings() }, 'Verwerfen');
   const savebar = h('div', { class: 'savebar hidden' }, h('span', { class: 'dot accent' }), h('span', { class: 'spacer' }, 'Ungespeicherte Änderungen'), discard, save);
   let snapshot = orig;
-  const touch = () => savebar.classList.toggle('hidden', JSON.stringify(cfg) === snapshot);
+  const savebarText = savebar.querySelector('.spacer');
+  // Die Leiste klebt unten: das bearbeitete Feld samt Fehler bleibt darüber sichtbar (scroll-padding in app.css),
+  // und ein Klick auf „… ungültig“ springt zum ersten ungültigen Feld.
+  const firstInvalid = () => page.querySelector('[aria-invalid="true"]');
+  savebarText.addEventListener('click', () => {
+    const f = firstInvalid();
+    if (f) { f.closest('.ctl-field').scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); }
+  });
+  const touch = () => {
+    const bad = checks.map((c) => c()).filter((ok) => !ok).length;
+    savebarText.textContent = bad ? (bad === 1 ? 'Ein Feld ist ungültig – zeigen' : bad + ' Felder sind ungültig – zeigen') : 'Ungespeicherte Änderungen';
+    savebarText.classList.toggle('jump', bad > 0);
+    save.disabled = bad > 0;
+    savebar.classList.toggle('hidden', JSON.stringify(cfg) === snapshot);
+    const field = document.activeElement && document.activeElement.closest('.ctl-field');
+    if (field && !savebar.classList.contains('hidden')) field.scrollIntoView({ block: 'nearest' });
+  };
 
   const row = (title, desc, control) => h('div', { class: 'set-row' }, h('div', {}, h('div', { class: 't' }, title), desc ? h('div', { class: 'd' }, desc) : null), h('div', { class: 'ctl-r' }, control));
   const toggle = (get, set) => {
@@ -684,11 +803,20 @@ async function renderSettings() {
     i.addEventListener('input', () => { set(i.value.trim()); touch(); });
     return i;
   };
-  const number = (get, set, min, max) => {
+  const number = (get, set, min, max, extra) => {
     const i = h('input', { type: 'number', min, max });
     i.value = get();
-    i.addEventListener('input', () => { set(Number(i.value)); touch(); });
-    return i;
+    // Leer, keine ganze Zahl oder außerhalb der Grenzen: Fehler unter dem Feld (config.Validate prüft noch einmal).
+    i.addEventListener('input', () => {
+      const v = i.value.trim() === '' ? NaN : Number(i.value);
+      set(Number.isNaN(v) ? 0 : v);
+      touch();
+    });
+    return validated(i, () => {
+      const v = i.value.trim() === '' ? NaN : Number(i.value);
+      if (!(Number.isInteger(v) && v >= min && v <= max)) return 'Bitte eine ganze Zahl von ' + min + ' bis ' + max + ' eintragen.';
+      return extra ? extra(v) : '';
+    });
   };
   const group = (title, ...rows) => h('div', { class: 'card' }, h('h2', {}, title), h('div', { class: 'set-group', style: 'margin-top:6px' }, rows));
   const neighbours = ((state && state.nachbarn) || []).map((n) => n.name);
@@ -705,7 +833,7 @@ async function renderSettings() {
         row('Netz', 'Heimnetz findet Rechner per mDNS; Tailscale nutzt das Tailnet.', segment([['lan', 'Heimnetz'], ['tailscale', 'Tailscale']], () => cfg.netz, (v) => (cfg.netz = v))),
         row('Im Netz sichtbar', 'Andere Rechner finden diesen per mDNS (nur Heimnetz).', toggle(() => cfg.im_netz_melden, (v) => (cfg.im_netz_melden = v)))),
       group('Kante und Notbremse',
-        row('Kante', 'nahtlos: immer offen · halten / umschalten: nur mit Freigabe.', segment([['nahtlos', 'nahtlos'], ['halten', 'halten'], ['umschalten', 'umschalten']], () => cfg.kante, (v) => (cfg.kante = v))),
+        row('Kante', 'Kantenmodus und einzelne Übergänge stellst du auf der Übersicht ein; das gilt sofort.', h('a', { class: 'btn small', href: '#/' }, 'Zur Übersicht')),
         row('Notbremse-Taste', 'Beendet beim Weitergeben den Besuch und holt die Maus zurück.', select(BRAKE_KEYS, () => cfg.notbremse_taste, (v) => (cfg.notbremse_taste = Number(v)))),
         row('Dreimal Esc', 'Beendet den Besuch wie die Notbremse-Taste – für Tastaturen ohne Pause.', toggle(() => cfg.notbremse_esc, (v) => (cfg.notbremse_esc = v)))),
       group('Zwischenablage und Dateien',
@@ -717,11 +845,15 @@ async function renderSettings() {
         row('Programm', 'whisper.cpp ist offen; Superwhisper ist ein Zusatz.', select([['whisper', 'whisper.cpp'], ['superwhisper', 'Superwhisper']], () => cfg.diktat.backend || 'whisper', (v) => (cfg.diktat.backend = v))),
         row('Transkribiert auf', 'Der Rechner mit der GPU; fällt er aus, übernimmt dieser.', select([['', 'diesem Rechner'], ...neighbours.map((n) => [n, n])], () => cfg.diktat.server || '', (v) => (cfg.diktat.server = v))),
         row('Mikrofon', null, select([['ziel', 'des Rechners mit der Maus'], ['platz', 'des Platz-Rechners'], ...neighbours.map((n) => [n, n])], () => cfg.diktat.mikro || 'ziel', (v) => (cfg.diktat.mikro = v))),
-        row('Sprache', 'Kürzel wie de oder en.', text(() => cfg.diktat.sprache, (v) => (cfg.diktat.sprache = v), 'de')),
+        row('Sprache', 'Kürzel wie de oder en, auto für automatisch.', (() => {
+          const t = text(() => cfg.diktat.sprache, (v) => (cfg.diktat.sprache = v), 'de');
+          return validated(t, () => (/^(|auto|[a-z]{2,3})$/.test(t.value.trim()) ? '' : 'Zwei oder drei Kleinbuchstaben wie de oder en, oder auto.'));
+        })()),
         row('Modell', 'Pfad zum whisper.cpp-Modell; leer: Standard.', text(() => cfg.diktat.modell, (v) => (cfg.diktat.modell = v), '/pfad/zum/modell.bin'))),
       group('Erweitert',
         row('Port des Kanals', 'TCP-Port für alles außer dem Koppeln. In der Firewall freigeben.', number(() => cfg.port, (v) => (cfg.port = v), 1, 65535)),
-        row('Port zum Koppeln', null, number(() => cfg.kopplungs_port, (v) => (cfg.kopplungs_port = v), 1, 65535)))),
+        row('Port zum Koppeln', null, number(() => cfg.kopplungs_port, (v) => (cfg.kopplungs_port = v), 1, 65535,
+          (v) => (v === cfg.port ? 'Muss sich vom Port des Kanals unterscheiden.' : ''))))),
     savebar);
 }
 
@@ -751,6 +883,6 @@ function renderCheck() {
 // ---------- Start ----------
 window.addEventListener('hashchange', route);
 window.addEventListener('dragend', () => { if (dragging) endDrag(); });
-setConn(false);
+$('#conn').replaceChildren(h('span', { class: 'dot' }), 'verbinde …');
 api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
 setInterval(() => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); }, 20000);

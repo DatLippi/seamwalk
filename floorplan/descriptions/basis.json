@@ -2,7 +2,7 @@
   "files": {
     "internal/config/config.go": {
       "name": "Einstellungen",
-      "description": "Liest und schreibt config.json mit Standardwerten: Name, Ports, Netz, Kante, Diktat, Downloads."
+      "description": "Liest und schreibt config.json mit Standardwerten: Name, Ports, Netz, Kante, Diktat, Downloads; weist Werte ab, die etwas still abschalten würden (zu kleine Kopie, falsche Sprache, gleicher Port für Kanal und Koppeln), und kennt die Modi für einzelne Übergänge."
     },
     "internal/ui/ui.go": {
       "name": "Terminal-Anzeige",

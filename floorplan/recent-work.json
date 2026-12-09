@@ -1,14 +1,20 @@
-{ "tasks": [ {
-  "title": "Spike-Reste erledigt",
-  "request": "O283 angehen",
-  "summary": "Tastaturbelegung reist mit dem Besuch, Monitore werden verfolgt, die Zeigersperre übersteht späten Fokuswechsel, und ein neuer Lauf auf zwei unsichtbaren Desktops prüft das alles. An echter Hardware noch nicht bestätigt.",
-  "items": [
-    {"ref":"internal/wire/keymap.go","change":"new","note":"Schickt die Belegung des Senders mit, damit AltGr, Z/Y und Sonderzeichen drüben stimmen."},
-    {"ref":"internal/wire/wire.go","change":"changed","note":"Zwei neue Rahmenarten für die Belegung, mit Grenzen gegen kaputte Stücke."},
-    {"ref":"internal/visit/visit.go","change":"changed","note":"Sendet die Belegung beim Eintritt und setzt drüben danach die eigene zurück."},
-    {"ref":"internal/node/node.go","change":"changed","note":"Meldet im Lebenszeichen, ob der Rechner Belegungen annimmt; nur dann wird sie geschickt."},
-    {"ref":"internal/input/wayland/backend.go","change":"changed","note":"Setzt die Belegung, gibt der Zeigersperre eine kurze Frist und baut Streifen neu bei Monitorwechsel."},
-    {"ref":"internal/input/wayland/outputs.go","change":"changed","note":"Verfolgt an- und abgesteckte Monitore statt sie nur beim Start zu lesen."},
-    {"ref":"internal/input/wayland/wl/session.go","change":"changed","note":"Meldet Monitorwechsel und stürzt nicht mehr bei Nachrichten für entfernte Flächen ab."},
-    {"ref":"tests/kopflos.sh","change":"new","note":"Prüft die Spike-Reste zwischen zwei unsichtbaren Sway-Desktops."}
-  ] } ] }
+{ "tasks": [
+  { "title": "Übergänge einzeln sperren",
+    "request": "einzelne Übergänge sperren oder nur mit Taste freigeben, während andere nahtlos bleiben",
+    "summary": "Jeder Übergang zu einem Nachbarn hat jetzt einen eigenen Modus (wie alle, nahtlos, halten, umschalten, gesperrt), einstellbar auf der Übersicht und mit seamwalk kante … --nachbar.",
+    "items": [
+      { "ref": "internal/edge/edge.go", "change": "changed", "note": "Entscheidet je Übergang, ob die Maus durchgeht; gesperrt schließt nur diesen einen, der Weg zum Platz-Rechner bleibt offen." },
+      { "ref": "internal/node/node.go", "change": "changed", "note": "Speichert den Modus pro Nachbar und setzt die Randstreifen danach." },
+      { "ref": "internal/trust/store.go", "change": "changed", "note": "Merkt sich den Modus beim Nachbarn, auch nach erneutem Koppeln." },
+      { "ref": "cmd/seamwalk/befehle.go", "change": "changed", "note": "Befehl seamwalk kante MODUS --nachbar NAME; warnt, wenn ein Modus zum Platz-Rechner nicht wirken kann." },
+      { "ref": "internal/gui/web/app.js", "change": "changed", "note": "Menü je Übergang auf der Übersicht, Schloss auf der Naht und Ausnahmen im Hinweis." }
+    ] },
+  { "title": "Prüfrunden bis zur Freigabe",
+    "request": "",
+    "summary": "Befunde der Judge-Runden behoben: Einstellungen prüfen jedes Feld vor dem Speichern, Koppeln spricht in Worten der Oberfläche, die Tastaturbelegung gehört dem Besuch, Kopflos-Lauf in eigenem Ordner.",
+    "items": [
+      { "ref": "internal/visit/visit.go", "change": "changed", "note": "Die mitgereiste Tastaturbelegung wird auch zurückgegeben, wenn ein neuer Besuch den alten ablöst." },
+      { "ref": "internal/config/config.go", "change": "changed", "note": "Weist Werte ab, die still etwas abschalten würden, auch gleiche Ports für Kanal und Koppeln." },
+      { "ref": "cmd/seamwalk/gui.go", "change": "changed", "note": "Abgelaufener Code ist kein Fehler mehr; Beitrittsfehler nennen „Code anzeigen“ statt eines Terminal-Befehls." },
+      { "ref": "internal/gui/web/app.css", "change": "changed", "note": "Übersicht passt in die Fenstergröße, Speicherleiste verdeckt kein Feld, Inhalt mittig." }
+    ] } ] }

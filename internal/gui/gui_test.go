@@ -102,9 +102,14 @@ func (f *fake) OpenFolder() error                                { f.hit(); retu
 func (f *fake) ToggleDictation(context.Context) (string, error)  { f.hit(); return "ok", nil }
 func (f *fake) Lock(context.Context) ([]string, []string, error) { f.hit(); return nil, nil, nil }
 func (f *fake) SetEdge(_ context.Context, w string) error        { f.hit(); f.edge = w; return nil }
-func (f *fake) Settings() (config.Config, error)                 { f.hit(); return f.cfg, nil }
-func (f *fake) SaveSettings(c config.Config) error               { f.hit(); f.cfg = c; return c.Validate() }
-func (f *fake) Service(context.Context, string) error            { f.hit(); return nil }
+func (f *fake) SetPeerEdge(_ context.Context, n, w string) error {
+	f.hit()
+	f.edge = n + ":" + w
+	return nil
+}
+func (f *fake) Settings() (config.Config, error)      { f.hit(); return f.cfg, nil }
+func (f *fake) SaveSettings(c config.Config) error    { f.hit(); f.cfg = c; return c.Validate() }
+func (f *fake) Service(context.Context, string) error { f.hit(); return nil }
 func (f *fake) Check(context.Context) ([]CheckLine, error) {
 	f.hit()
 	return []CheckLine{{Kind: "ok", Text: "x"}}, nil

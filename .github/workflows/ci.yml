@@ -1,5 +1,6 @@
 # CI: prüft jeden Pull Request und jeden Push auf main.
-# Einziger Einstieg ist ./pruefen.sh (Vorlage: vorlagen/pruefen.sh). Was dort grün wird, wird hier grün.
+# Einziger Einstieg ist ./pruefen.sh (Vorlage: vorlagen/pruefen.sh). Der Runner hat kein sway: der kopflose
+# Wayland-Lauf (tests/kopflos.sh) wird hier übersprungen und läuft nur lokal.
 name: CI
 
 on:

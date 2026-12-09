@@ -22,7 +22,7 @@
     },
     "cmd/seamwalk/gui.go": {
       "name": "Oberfläche und Symbol starten",
-      "description": "gui und tray: starten den Server, öffnen das Fenster (Chromium-App-Fenster oder Standardbrowser) und verbinden die Seite mit Dienst, Kopplung, Dateien, Einstellungen und Prüfung."
+      "description": "gui und tray: starten den Server, öffnen das Fenster (Chromium-App-Fenster oder Standardbrowser) und verbinden die Seite mit Dienst, Kopplung, Dateien, Einstellungen, Prüfung und dem Modus einzelner Übergänge; Kopplungsfehler in Worten der Oberfläche."
     }
   }
 }

@@ -257,11 +257,13 @@ func cmdCheck(ctx context.Context, args []string) error {
 		fail("Einstellungen: %v", err)
 		return errQuiet
 	}
-	ui.OK(os.Stdout, "Rechner %s, Netz %s, Kante %s%s", ui.Bold(e.cfg.Name), e.cfg.Net, e.cfg.Edge, map[bool]string{true: ", Platz-Rechner"}[e.cfg.Seat])
+	ui.OK(os.Stdout, "Rechner %s, Netz %s, Kante %s%s", ui.Bold(e.cfg.Name), netWord(e.cfg.Net), e.cfg.Edge, map[bool]string{true: ", Platz-Rechner"}[e.cfg.Seat])
 	ui.OK(os.Stdout, "Zertifikat %s", ui.Dim(e.id.Fingerprint[:23]+"…"))
 
 	// Eingabe: Abfangen und Einspielen
-	if wayland.Available() {
+	if e.cfg.Desktop == "fake" {
+		ui.OK(os.Stdout, "Maus weitergeben: Test-Desktop (desktop: fake) – echte Maus und Tastatur bleiben unberührt")
+	} else if wayland.Available() {
 		missing, err := wayland.Probe()
 		switch {
 		case err != nil:
@@ -317,7 +319,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 
 	// Diktat
 	if srv := e.cfg.Dictation.Server; srv != "" && srv != e.cfg.Name {
-		ui.OK(os.Stdout, "Diktat: transkribiert auf %s, Mikro %s", srv, e.cfg.Dictation.Mic)
+		ui.OK(os.Stdout, "Diktat: transkribiert auf %s, Mikrofon %s", srv, micWord(e.cfg.Dictation.Mic))
 	}
 	if _, err := dictation.New(dictation.Options{Kind: e.cfg.Dictation.Backend, Model: e.cfg.Dictation.Model, Lang: e.cfg.Dictation.Lang}); err != nil {
 		warn("Diktat hier: %v", err)
@@ -347,7 +349,8 @@ func cmdCheck(ctx context.Context, args []string) error {
 		if err != nil {
 			fail("%s (%s): %s", p.Name, p.Addr, shortErr(err))
 		} else {
-			ui.OK(os.Stdout, "%s (%s, %s): %.1f ms", p.Name, p.Addr, p.Side, float64(time.Since(start).Microseconds())/1000)
+			ms := strings.Replace(fmt.Sprintf("%.1f", float64(time.Since(start).Microseconds())/1000), ".", ",", 1) // deutsch wie die Oberfläche
+			ui.OK(os.Stdout, "%s (%s, %s): %s ms", p.Name, p.Addr, p.Side, ms)
 			if msg := node.SideMismatch(e.cfg.Name, p, hdr.Meta["seite_von_dir"]); msg != "" {
 				warn("%s", msg)
 			}
@@ -381,10 +384,10 @@ func cmdCheck(ctx context.Context, args []string) error {
 // Limits sind die ehrlichen Grenzen; dieselben stehen in der README.
 var Limits = []string{
 	"Maus und Tastatur weitergeben und empfangen geht heute nur unter Hyprland und Sway (wlroots-Protokolle). X11, KDE und GNOME nehmen an Zwischenablage, Dateien und Diktat teil, aber nicht an der Maus.",
-	"Mehrere Monitore: die Kante liegt am äußersten Monitor ihrer Seite, sofern der Compositor die Lage nennt; am echten Mehrmonitor-Aufbau noch nicht erprobt, Monitore, die später angesteckt werden, erst nach Neustart des Dienstes.",
-	"Der Randstreifen ist 8 Pixel breit und unsichtbar: Bildlaufleisten, heiße Ecken und der äußerste Rand einer Leiste sind an Kanten mit Nachbar nicht erreichbar (Kante sperren hilft).",
-	"Sway ist nicht erprobt (getestet nur unter Hyprland); die Tastenwiederholung drüben ist nicht gesondert behandelt.",
-	"AltGr-Zeichen (@, €, {) können drüben fehlen, wenn die Tastaturbelegungen verschieden sind; auf dem Sperrbildschirm geht die Maus nicht hinüber.",
+	"Mehrere Monitore: die Kante liegt am äußersten Monitor ihrer Seite, sofern der Compositor die Lage nennt, und wandert beim An- und Abstecken mit; geprüft auf unsichtbaren Sway-Desktops, am echten Mehrmonitor-Aufbau noch nicht.",
+	"Der Randstreifen ist 8 Pixel breit und unsichtbar: Bildlaufleisten, heiße Ecken und der äußerste Rand einer Leiste sind an Kanten mit Nachbar nicht erreichbar (einen Übergang sperren hilft: seamwalk kante gesperrt --nachbar NAME).",
+	"Die Tastenwiederholung macht der Rechner drüben: Stockt das Netz länger als die Wiederholverzögerung, wiederholt er eine gehaltene Taste, bis das Loslassen ankommt.",
+	"Deine Tastaturbelegung reist mit; ein Rechner mit seamwalk 0.1.0 behält seine eigene, dort können AltGr-Zeichen (@, €, {) fehlen. Sperrt sich der Rechner mit der Maus, endet der Besuch; sperrt sich der andere, tippst du in sein Sperrfeld.",
 	"Ziehen über die Kante gibt es unter Wayland nicht – Dateien mit seamwalk senden.",
 	"Gekoppelt heißt volles Vertrauen: Ein gekoppelter Nachbar darf bei dir tippen und klicken.",
 	"Diktat-Tasten bindet seamwalk nicht selbst; seamwalk einrichten zeigt die Zeilen.",
@@ -477,4 +480,26 @@ func BrakeText(c config.Config) (string, bool) {
 func brakeLine(c config.Config) string {
 	t, _ := BrakeText(c)
 	return t
+}
+
+// netWord nennt die Netz-Einstellung so, wie die Oberfläche sie zeigt.
+func netWord(n string) string {
+	switch n {
+	case "lan", "":
+		return "Heimnetz"
+	case "tailscale":
+		return "Tailscale"
+	}
+	return n
+}
+
+// micWord nennt die Mikrofon-Einstellung in Worten statt mit ihrem Schlüssel (ziel, platz).
+func micWord(m string) string {
+	switch m {
+	case "ziel", "":
+		return "Rechner mit der Maus"
+	case "platz":
+		return "Platz-Rechner"
+	}
+	return m
 }

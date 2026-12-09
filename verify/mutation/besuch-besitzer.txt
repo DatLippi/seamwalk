@@ -1,11 +1,11 @@
-$ go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver)$' ./internal/visit/
+$ go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn)$' ./internal/visit/
 mutate besuch-besitzer
 files internal/visit/visit.go
-planted 11 edits from the list you wrote.
-killed    11. The check failed on a planted defect.
+planted 14 edits from the list you wrote.
+killed    14. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     11 of 11 caught of the defects that ran, 100%.
+score     14 of 14 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,14 +13,17 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/visit/visit.go:226  edit: Notbremse-Taste beendet den Besuch nicht. exit 1
-  killed    internal/visit/visit.go:362  edit: der Zeiger wird beim Besuchsende nicht freigegeben. exit 1
-  killed    internal/visit/visit.go:205  edit: geschlossene Kante schickt trotzdem hinüber. exit 1
-  killed    internal/visit/visit.go:407  edit: Besucher an der falschen Kante wird angenommen. exit 1
-  killed    internal/visit/visit.go:265  edit: keine Freigabe bei Dial-Fehler. exit 1
-  killed    internal/visit/visit.go:182  edit: verlorenes Abfangen beendet den Besuch nicht. exit 1
-  killed    internal/visit/visit.go:253  edit: volle Warteschlange blockiert die Ereignisschleife, die Notbremse wirkt nicht. exit 1
-  killed    internal/visit/visit.go:239  edit: dreimal Esc beendet den Besuch nicht (erst beim vierten Druck). exit 1
-  killed    internal/visit/visit.go:540  edit: Kette: Weitersenden auf B bleibt nach Ende des Besuchs von A bestehen. exit 1
-  killed    internal/visit/visit.go:314  edit: Belegung geht auch an Empfänger ohne Zusage. exit 1
-  killed    internal/visit/visit.go:562  edit: eigene Belegung wird nach dem Besuch nicht zurückgesetzt. exit 1
+  killed    internal/visit/visit.go:228  edit: Notbremse-Taste beendet den Besuch nicht. exit 1
+  killed    internal/visit/visit.go:364  edit: der Zeiger wird beim Besuchsende nicht freigegeben. exit 1
+  killed    internal/visit/visit.go:207  edit: geschlossene Kante schickt trotzdem hinüber. exit 1
+  killed    internal/visit/visit.go:409  edit: Besucher an der falschen Kante wird angenommen. exit 1
+  killed    internal/visit/visit.go:267  edit: keine Freigabe bei Dial-Fehler. exit 1
+  killed    internal/visit/visit.go:184  edit: verlorenes Abfangen beendet den Besuch nicht. exit 1
+  killed    internal/visit/visit.go:255  edit: volle Warteschlange blockiert die Ereignisschleife, die Notbremse wirkt nicht. exit 1
+  killed    internal/visit/visit.go:241  edit: dreimal Esc beendet den Besuch nicht (erst beim vierten Druck). exit 1
+  killed    internal/visit/visit.go:568  edit: Kette: Weitersenden auf B bleibt nach Ende des Besuchs von A bestehen. exit 1
+  killed    internal/visit/visit.go:316  edit: Belegung geht auch an Empfänger ohne Zusage. exit 1
+  killed    internal/visit/visit.go:428  edit: ein neuer Besuch ohne Belegung tippt mit der Belegung des vorigen. exit 1
+  killed    internal/visit/visit.go:498  edit: ein ersetzter Besuch spielt seine Belegung noch ein. exit 1
+  killed    internal/visit/visit.go:589  edit: nach dem letzten Besuch bleibt die fremde Belegung. exit 1
+  killed    internal/visit/visit.go:505  edit: die fremde Belegung wird nicht vermerkt und nie zurückgesetzt. exit 1

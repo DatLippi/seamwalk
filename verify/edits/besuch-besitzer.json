@@ -61,8 +61,26 @@
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "ok && hadKeymap && idle {",
-  "replace": "false {",
-  "why": "eigene Belegung wird nach dem Besuch nicht zurückgesetzt"
+  "find": "\tc.resetKeymap(func() bool { return true })\n",
+  "replace": "",
+  "why": "ein neuer Besuch ohne Belegung tippt mit der Belegung des vorigen"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif !current { // der Besuch ist schon vorbei oder ersetzt",
+  "replace": "\tif false { // der Besuch ist schon vorbei oder ersetzt",
+  "why": "ein ersetzter Besuch spielt seine Belegung noch ein"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\t\treturn c.rcv == nil\n",
+  "replace": "\t\t\treturn false\n",
+  "why": "nach dem letzten Besuch bleibt die fremde Belegung"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tc.foreign = true\n",
+  "replace": "",
+  "why": "die fremde Belegung wird nicht vermerkt und nie zurückgesetzt"
  }
 ]

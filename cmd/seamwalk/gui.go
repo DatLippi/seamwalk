@@ -274,7 +274,7 @@ func stateFrom(st *node.Status) gui.State {
 		sort.Strings(names)
 		for _, n := range names {
 			p := peers[n]
-			out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port})
+			out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port, Edge: p.Edge})
 		}
 		return out
 	}
@@ -287,7 +287,8 @@ func stateFrom(st *node.Status) gui.State {
 	}
 	for _, n := range st.Neighbours {
 		p := peers[n.Name]
-		out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: n.Name, Side: n.Side, Online: n.Online, Seat: n.Seat, Addr: p.Addr, Port: p.Port})
+		out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: n.Name, Side: n.Side, Online: n.Online, Seat: n.Seat, Addr: p.Addr, Port: p.Port,
+			Edge: n.Edge, Open: n.Open})
 	}
 	return out
 }
@@ -465,9 +466,12 @@ func (b *guiBackend) PairWaitStart(ctx context.Context) (gui.PairView, error) {
 		})
 		if err != nil {
 			run.set(func(v *gui.PairView) {
-				if errors.Is(err, context.Canceled) {
+				switch {
+				case errors.Is(err, context.Canceled):
 					v.State = "abgebrochen"
-				} else {
+				case errors.Is(err, pairing.ErrExpired):
+					v.State = "abgelaufen" // normaler Ausgang, kein Fehler: die Seite bietet einen neuen Code an
+				default:
 					v.State, v.Err = "fehler", err.Error()
 				}
 			})
@@ -527,7 +531,7 @@ func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, e
 		return gui.Joined{}, err
 	}
 	if err := pairing.Probe(ctx, addr); err != nil {
-		return gui.Joined{}, joinErr(ctx, err, target, addr)
+		return gui.Joined{}, guiJoinErr(ctx, err, target, addr)
 	}
 	side, chosen := freeSide(e.store.List(), ""), false
 	if r.Side != "" {
@@ -539,7 +543,7 @@ func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, e
 	self := pairing.Hello{Name: e.cfg.Name, Fingerprint: e.id.Fingerprint, Port: e.cfg.Port, Seat: e.cfg.Seat}
 	res, side, err := joinWithSides(ctx, e, self, addr, code, side, chosen, r.Replace, func(next, was trust.Side) {})
 	if err != nil {
-		return gui.Joined{}, joinErr(ctx, err, target, addr)
+		return gui.Joined{}, guiJoinErr(ctx, err, target, addr)
 	}
 	p := node.PeerFromPairing(res.Peer, res.RemoteAddr, side)
 	if err := storePeer(e, p, r.Replace); err != nil {
@@ -547,6 +551,16 @@ func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, e
 	}
 	callDaemon(ctlReq("neuladen"), 5*time.Second, nil)
 	return gui.Joined{Peer: p.Name, Side: string(side)}, nil
+}
+
+// guiJoinErr ist joinErr in Worten der Oberfläche: Wer in der GUI beitritt, findet den Code auf dem anderen Rechner
+// unter Koppeln → „Code zeigen“, nicht im Terminal.
+func guiJoinErr(ctx context.Context, err error, target, addr string) error {
+	var ne net.Error
+	if ctx.Err() == nil && (errors.As(err, &ne) || strings.Contains(err.Error(), "nicht erreichbar")) {
+		return fmt.Errorf("%s antwortet nicht. Dort unter Koppeln „Code anzeigen“ wählen und den Code hier eintragen. Antwortet er dann noch nicht, Port %s/tcp in der Firewall freigeben (seamwalk einrichten)", target, portOf(addr))
+	}
+	return joinErr(ctx, err, target, addr)
 }
 
 // ---- Dateien ----
@@ -642,7 +656,7 @@ func (b *guiBackend) ToggleDictation(ctx context.Context) (string, error) {
 	}
 	switch {
 	case r.Phase == node.DictRecording:
-		return "Aufnahme läuft (Mikro: " + r.Mic + ") – noch einmal drücken zum Beenden", nil
+		return "Aufnahme läuft (Mikro: " + micWord(r.Mic) + ") – noch einmal drücken zum Beenden", nil
 	case r.Text != "":
 		msg := fmt.Sprintf("eingefügt: %q (transkribiert auf %s)", r.Text, r.Server)
 		if r.Note != "" {
@@ -664,6 +678,10 @@ func (b *guiBackend) Lock(ctx context.Context) ([]string, []string, error) {
 		return nil, nil, err
 	}
 	return r["gesperrt"], r["fehlgeschlagen"], nil
+}
+
+func (b *guiBackend) SetPeerEdge(_ context.Context, name, what string) error {
+	return setPeerEdgeQuiet(name, what)
 }
 
 func (b *guiBackend) SetEdge(ctx context.Context, what string) error {
@@ -715,6 +733,7 @@ func (b *guiBackend) SaveSettings(c config.Config) error {
 		return err
 	}
 	c.Name = e.cfg.Name // der Name steckt im Zertifikat; ihn zu ändern hieße neu koppeln
+	c.Edge = e.cfg.Edge // den Kantenmodus schaltet die Übersicht sofort; ein alter Stand der Seite überschreibt ihn nicht
 	return config.Save(e.dir, c)
 }
 
@@ -775,6 +794,10 @@ func parseCheck(out string) []gui.CheckLine {
 			kind, t = "info", strings.TrimPrefix(t, "· ")
 		}
 		lines = append(lines, gui.CheckLine{Kind: kind, Text: t})
+	}
+	// Die Schlusszeile („alles bereit“, „1 Punkt offen“) zeigt die Seite schon oben als Schild.
+	if n := len(lines); n > 0 && lines[n-1].Kind == "kopf" {
+		lines = lines[:n-1]
 	}
 	return lines
 }

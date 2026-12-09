@@ -1,4 +1,6 @@
-<!-- translated-from: README.md sha256:e3dda09bde9a -->
+<!-- translated-from: README.md sha256:b1b36da37e32 -->
+<img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
+
 # seamwalk
 
 <!-- languages:start -->
@@ -34,8 +36,9 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   war sie gerade hier, bei dem, den sie zuletzt besucht hat; mit `--an NAME` sagt man es selbst.
 - **Diktat:** Taste drücken, sprechen, Taste drücken – transkribiert auf dem Rechner mit der GPU (whisper.cpp),
   eingefügt dort, wo die Maus ist. Fällt der Rechner aus, transkribiert der eigene.
-- **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Der Weg
-  zurück zum Platz-Rechner ist nie gesperrt.
+- **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Ein einzelner
+  Übergang kann einen eigenen Modus haben, auch ganz gesperrt: etwa der Laptop unten bleibt nahtlos, der links ist
+  nur mit der Taste oder gar nicht zu erreichen. Der Weg zurück zum Platz-Rechner ist nie gesperrt.
 - **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (Rechner per Ziehen anordnen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
 - **Anzeige:** `seamwalk status`, Waybar-Modul, Benachrichtigungen.
 - **Sperre gemeinsam:** Sperrt man den Platz-Rechner, sperren die anderen mit (`seamwalk sperren`, etwa aus hypridle).
@@ -121,12 +124,13 @@ seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fe
 
 - **Übersicht:** Karte mit diesem Rechner in der Mitte und den Nachbarn an ihren Seiten; Erreichbarkeit, Antwortzeit,
   wer die Maus hat. Eine Karte auf einen freien Platz ziehen stellt den Rechner dorthin (die Gegenseite stellt sich
-  drüben von selbst ein). Daneben Kantenmodus samt Freigabe, Diktat, Sperren, Zwischenablage-Zähler und der Text zur
+  drüben von selbst ein). Das „…“-Menü einer Karte stellt den Übergang zu diesem Rechner ein (wie alle Kanten,
+  nahtlos, nur mit Taste, gesperrt); ein gesperrter Übergang zeigt ein Schloss auf der Karte und an der Naht. Daneben Kantenmodus samt Freigabe, Diktat, Sperren, Zwischenablage-Zähler und der Text zur
   Notbremse; unten der Verlauf („Maus ist bei …“).
 - **Koppeln:** „Code zeigen“ (große Ziffern, Adresse, Rest der Gültigkeit, Fehlversuche) oder „Beitreten“ mit Adresse und
-  Code; unten die im Netz gefundenen Rechner.
+  Code; die im Netz gefundenen Rechner stehen oben in „Beitreten“, ein Klick trägt die Adresse ein.
 - **Dateien:** Dateien hineinziehen oder auswählen, Ziel wählen; darunter die empfangenen Dateien mit „Ordner öffnen“.
-- **Einstellungen:** alle Felder der config.json mit Erklärung; ein Neustart des Dienstes (Knopf im Banner) übernimmt sie.
+- **Einstellungen:** alle Felder der config.json mit Erklärung, außer dem Kantenmodus, den die Übersicht sofort umschaltet; Werte, die eine Funktion still abschalten würden (Kopiergrenze unter 1 MB, unsinnige Sprache), weist Speichern ab; ein Neustart des Dienstes (Knopf im Banner) übernimmt sie.
 - **Prüfung:** dieselben Zeilen wie `seamwalk pruefen`.
 
 Der Server lauscht nur auf `127.0.0.1` (zufälliger Port) und liegt im Binary, es gibt nichts zu installieren. Jede
@@ -153,6 +157,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `diktat umschalten` | Aufnahme an · aus, transkribieren, einfügen |
 | `kante nahtlos\|halten\|umschalten` | Kantenmodus (bleibt gespeichert) |
 | `kante druecken\|loslassen\|wechseln` | Freigabe-Taste |
+| `kante nahtlos\|halten\|umschalten\|gesperrt\|standard --nachbar NAME` | eigener Modus nur für den Weg von hier zu NAME (`standard`: wieder wie alle Kanten); steht in `peers.json` |
 | `sperren` | die gekoppelten Rechner mitsperren (für hypridle `lock_cmd`) |
 | `gui [--kein-fenster] [--bleiben]` | grafische Oberfläche (Fenster); `--kein-fenster` nennt nur die Adresse |
 | `tray` | Symbol im Systemabschnitt: Maus-Stand, Menü (Diktat, Sperren, Dienst starten), Klick öffnet die Oberfläche |
@@ -247,7 +252,7 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   Monitors. Wird ein Monitor ab- oder angesteckt, ziehen die Streifen mit. Geprüft in unsichtbaren Sway-Desktops mit
   versetzten Monitoren und Skalierung, noch nicht an einem echten Mehrmonitor-Aufbau. Bietet der Compositor xdg-output
   nicht an, warnt `seamwalk pruefen`.
-- Der Randstreifen ist 8 Pixel breit und unsichtbar: An Kanten mit Nachbar kommt man an Bildlaufleisten, heiße Ecken und den äußersten Rand einer Leiste nicht mehr heran; wer dort etwas braucht, sperrt die Kante (`kante halten` oder `umschalten`) oder lässt die Seite ohne Nachbar.
+- Der Randstreifen ist 8 Pixel breit und unsichtbar: An Kanten mit Nachbar kommt man an Bildlaufleisten, heiße Ecken und den äußersten Rand einer Leiste nicht mehr heran; wer dort etwas braucht, sperrt die Kante (`kante halten` oder `umschalten`), sperrt nur diesen Übergang (`kante gesperrt --nachbar NAME`) oder lässt die Seite ohne Nachbar.
 - Sperrbildschirm: Sperrt der sendende Rechner während eines Besuchs, endet der Besuch, und die Maus ist wieder daheim.
   Sperrt der empfangende, tippt die Tastatur in sein Passwortfeld; der Rückweg über die Kante ist nach dem Entsperren
   wieder da, die Notbremse geht jederzeit.
@@ -279,6 +284,11 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 ./pruefen.sh        # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, kopflos, PKGBUILD
 tests/kopflos.sh    # nur der Wayland-Lauf: zwei unsichtbare Sways (braucht sway und xkbcli), etwa 1,5 Minuten
 ```
+
+Ohne `sway` und `xkbcli` sagt `./pruefen.sh`, dass es den Wayland-Lauf überspringt. Der CI-Rechner hat beides nicht,
+die CI prüft das Wayland-Backend also nicht; vor einem Release `tests/kopflos.sh` lokal laufen lassen.
+Versionsnummern schreibt release-please in `cmd/seamwalk/main.go` und `PKGBUILD` (Marke `x-release-please-version`,
+Einstellungen in `release-please-config.json`).
 
 Eigenschaften, die nie brechen dürfen, stehen in `verify/ledger.tsv` (Kopplung, Kanal, Kante, Besuch, Rahmenformat,
 Zwischenablage, Dateiablage, Zugangsschutz der Oberfläche, Tray-Menü, Gesamtsystem); die Prüfungen sind die `props_test.go`-Dateien, erschöpfend über kleine Modelle oder als
@@ -316,7 +326,7 @@ Stand: 2026-12-09 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0)
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Runden danach (laufende Grind-Runde), 11 Eigenschaften im Ledger; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09: Code, Verhalten, Oberfläche, Ship-Test), 14 Eigenschaften im Ledger, alle halten; Bericht
   `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/berichte/2026-12-09-sicherheitspruefung.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon

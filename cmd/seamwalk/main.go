@@ -24,7 +24,7 @@ import (
 )
 
 // Version des Programms.
-const Version = "0.1.0"
+const Version = "0.1.0" // x-release-please-version
 
 type command struct {
 	name, args, help string
@@ -43,7 +43,7 @@ func init() {
 		{"status", "[--folgen] [--json|--waybar]", "wer hat die Maus, Kante, Mikro, Diktat", cmdStatus},
 		{"senden", "DATEI… [--an NAME]", "Dateien dorthin schicken, wo die Maus ist oder zuletzt war (~/Downloads/seamwalk)", cmdSend},
 		{"diktat", "umschalten", "Aufnahme starten bzw. beenden und Text hier einfügen", cmdDictation},
-		{"kante", "MODUS|TASTE", "nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln", cmdEdge},
+		{"kante", "MODUS|TASTE [--nachbar NAME]", "nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln · ein Übergang: auch gesperrt", cmdEdge},
 		{"sperren", "", "die gekoppelten Rechner mitsperren (für hypridle: lock_cmd)", cmdLock},
 		{"gui", "[--kein-fenster] [--bleiben]", "grafische Oberfläche: Anordnung, Koppeln, Dateien, Einstellungen, Prüfung", cmdGUI},
 		{"tray", "", "Symbol im Systemabschnitt der Leiste: Maus-Stand, Menü, Klick öffnet die Oberfläche", cmdTray},

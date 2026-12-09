@@ -1,11 +1,11 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer)' ./internal/channel/
-# defect: internal/channel/channel.go:95 edit: Server prüft Fingerabdruck nicht
+# command: go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|DropPeerEndsStream)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
+# defect: internal/channel/channel.go:116 edit: Server prüft Fingerabdruck nicht
 # exit: 1
-# digest: f4b549df926fee5d
-FAIL  kanal-vertrauen. a planted defect made the check fail at internal/channel/channel.go:95: edit: Server prüft Fingerabdruck nicht (exit 1)
+# digest: 397435a321839fb0
+FAIL  kanal-vertrauen. a planted defect made the check fail at internal/channel/channel.go:116: edit: Server prüft Fingerabdruck nicht (exit 1)
 --- FAIL: TestStrangerRejected (2.01s)
-    channel_test.go:90: abgewiesen: 0
+    channel_test.go:92: abgewiesen: 0
 FAIL
-FAIL	github.com/lippistudio/seamwalk/internal/channel	2.042s
+FAIL	github.com/lippistudio/seamwalk/internal/channel	2.086s
 FAIL

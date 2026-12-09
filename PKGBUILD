@@ -1,6 +1,6 @@
 # Arch-Paket für seamwalk. Bauen aus dem Repo heraus: makepkg -si
 pkgname=seamwalk
-pkgver=0.1.0
+pkgver=0.1.0 # x-release-please-version
 pkgrel=1
 pkgdesc="Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner"
 arch=('x86_64' 'aarch64')

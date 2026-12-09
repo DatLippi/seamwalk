@@ -38,7 +38,7 @@
     },
     "internal/node/node_test.go": {
       "name": "Tests Dienst",
-      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner."
+      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang."
     },
     "internal/node/props_test.go": {
       "name": "Eigenschaft Gesamtsystem",
@@ -54,7 +54,7 @@
     },
     "internal/trust/store_test.go": {
       "name": "Tests Vertrauensliste",
-      "description": "Doppelte Namen, Umbenennen und zwei Programme mit verschiedenem Stand der Liste."
+      "description": "Doppelte Namen, Umbenennen, zwei Programme mit verschiedenem Stand der Liste und dass der Modus eines Übergangs beim erneuten Koppeln erhalten bleibt."
     },
     "internal/ui/ui_test.go": {
       "name": "Tests Anzeige",
@@ -86,7 +86,7 @@
     },
     "internal/visit/visit_test.go": {
       "name": "Tests Besuch",
-      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, falsche Kante, eingefrorene Leitung, Kette über drei Rechner, Ende beim Entkoppeln und die mitreisende Tastaturbelegung."
+      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, falsche Kante, eingefrorene Leitung, Kette über drei Rechner, Ende beim Entkoppeln, die mitreisende Tastaturbelegung und ihre Rückgabe, wenn ein neuer Besuch den alten ablöst."
     },
     "internal/wire/wire_test.go": {
       "name": "Tests Rahmenformat",
@@ -98,11 +98,11 @@
     },
     "cmd/seamwalk/gui_test.go": {
       "name": "Tests zu Oberfläche und Symbol",
-      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht."
+      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht, dass Einstellungswörter zur Oberfläche passen und Kopplungsfehler keine Terminal-Befehle nennen."
     },
     "internal/gui/gui_test.go": {
       "name": "Tests zum Zugangsschutz",
-      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dazu Hochladen, Einstellungen und den Datenstrom."
+      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang."
     },
     "internal/tray/tray_test.go": {
       "name": "Tests zum Symbol",
@@ -139,6 +139,14 @@
     "tests/kopflos/sperre/proto/lock.go": {
       "name": "Sperrbildschirm-Protokoll",
       "description": "Aus der Protokollbeschreibung erzeugter Code für den Sperrbildschirm."
+    },
+    "internal/config/config_test.go": {
+      "name": "Tests Einstellungen",
+      "description": "Prüft, dass Werte abgewiesen werden, die Zwischenablage, Diktat oder Koppeln still lahmlegen würden."
+    },
+    "scripts/readme_sprachen.py": {
+      "name": "README-Sprachen prüfen",
+      "description": "Prüft und stempelt die übersetzten READMEs (Deutsch, Spanisch, Portugiesisch) gegen die englische Fassung; genutzt vom GitHub-Ablauf, der Übersetzungen nachzieht."
     }
   }
 }

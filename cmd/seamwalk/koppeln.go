@@ -286,6 +286,9 @@ func sideTaken(ps []trust.Peer, side trust.Side, name string) string {
 func storePeer(e *env, p trust.Peer, replace bool) error {
 	if replace {
 		if q, ok := e.store.Get(p.Name); ok && q.Fingerprint != p.Fingerprint {
+			if p.Edge == "" {
+				p.Edge = q.Edge // neu installiert, derselbe Übergang: sein eigener Modus bleibt
+			}
 			if err := e.store.Remove(p.Name); err != nil {
 				return err
 			}

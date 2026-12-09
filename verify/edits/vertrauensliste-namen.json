@@ -1,8 +1,8 @@
 [
  {
   "file": "internal/trust/store.go",
-  "find": "\tif q, ok := s.peers[p.Name]; ok && q.Fingerprint != p.Fingerprint {",
-  "replace": "\tif q, ok := s.peers[p.Name]; ok && q.Fingerprint == \"\" {",
+  "find": "\t\tif q, ok := m[p.Name]; ok && q.Fingerprint != p.Fingerprint {",
+  "replace": "\t\tif q, ok := m[p.Name]; false && ok && q.Fingerprint != p.Fingerprint {",
   "why": "vergebener Name verdrängt den ersten"
  },
  {
@@ -22,5 +22,11 @@
   "find": "\t\tif q.Fingerprint == p.Fingerprint && n != p.Name {",
   "replace": "\t\tif q.Fingerprint == p.Fingerprint && n == p.Name {",
   "why": "Umbenennung lässt alten Eintrag stehen"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\ts.replaceLocked(m)\n\tif err := f(s.peers); err != nil {",
+  "replace": "\tif err := f(s.peers); err != nil {",
+  "why": "veraltete Liste im Speicher holt einen entkoppelten Rechner zurück"
  }
 ]

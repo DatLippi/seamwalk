@@ -76,7 +76,13 @@ ok "Neuinstallation unter altem Namen: beide lehnen ab, nichts gespeichert, Hinw
 
 (SEAMWALK_HOME="$T/rechner-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" dienst) > "$T/a-dienst.log" 2>&1 &  # exec: $! ist der Dienst selbst
 (SEAMWALK_HOME="$T/rechner-b" XDG_RUNTIME_DIR="$T/run-b" exec "$BIN" dienst) > "$T/b-dienst.log" 2>&1 &
-for _ in $(seq 50); do [ -S "$T/rechner-a/run/steuer.sock" ] && [ -S "$T/rechner-b/run/steuer.sock" ] && break; sleep 0.1; done
+# Warten, bis beide Dienste auf dem Steuer-Socket antworten (höchstens 15 s); sonst laut abbrechen, mit dem Protokoll.
+bereit=""
+for _ in $(seq 150); do
+  if A status --json 2>/dev/null | grep -q '"rechner"' && B status --json 2>/dev/null | grep -q '"rechner"'; then bereit=1; break; fi
+  sleep 0.1
+done
+[ -n "$bereit" ] || { echo "Dienste antworten nach 15 s nicht:"; tail -n 20 "$T/a-dienst.log" "$T/b-dienst.log"; exit 1; }
 
 A nachbarn | grep -q "rechner-b"; ok "nachbarn: $(A nachbarn | tr -s ' ' | head -1)"
 A status --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["rechner"]=="rechner-a" and s["nachbarn"][0]["seite"]=="links", s'
