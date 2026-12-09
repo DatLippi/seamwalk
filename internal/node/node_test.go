@@ -2,7 +2,6 @@ package node
 
 import (
 	"context"
-	"github.com/lippistudio/seamwalk/internal/visit"
 	"io"
 	"net"
 	"os"
@@ -12,6 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/lippistudio/seamwalk/internal/visit"
 
 	"github.com/lippistudio/seamwalk/internal/channel"
 	"github.com/lippistudio/seamwalk/internal/config"

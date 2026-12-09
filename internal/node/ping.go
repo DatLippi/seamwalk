@@ -1,0 +1,227 @@
+// Ping, „wer ist aktiv“ und der Abgleich der Anordnung mit den Nachbarn.
+
+package node
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"strconv"
+
+	"github.com/lippistudio/seamwalk/internal/channel"
+	"github.com/lippistudio/seamwalk/internal/trust"
+)
+
+// ---- Anfragen ----
+
+func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Response {
+	n.learnEndpoint(r.From.Name, r.RemoteHost, r.Meta["port"])
+	n.setOnline(r.From.Name, true)
+	n.learnSeat(r.From.Name, r.Meta["platz"])
+	n.learnActive(r.Meta["aktiv"], r.Meta["aktiv_zaehler"])
+	n.setCanInput(r.From.Name, r.Meta["eingabe"] == "ja")
+	n.setCanKeymap(r.From.Name, r.Meta["belegung"] == "ja")
+	n.setCanCorner(r.From.Name, r.Meta["ueber_eck"] == "ja")
+	meta := n.pingMeta()
+	meta["name"] = n.cfg.Name
+	// Wo ich den Anfragenden sehe: Er gleicht es mit seiner eigenen Anordnung ab.
+	if p, ok := n.store.Get(r.From.Name); ok {
+		meta["seite_von_dir"] = string(p.Side)
+		meta["seite_bei_dir"] = string(p.There()) // wo ich mich bei dir sehe (über Eck nicht die Gegenseite)
+		meta["seite_zeit"] = strconv.FormatInt(p.SideSet, 10)
+	}
+	return channel.Response{Meta: meta}
+}
+
+func (n *Node) pingMeta() map[string]string {
+	n.mu.Lock()
+	active, seq := n.active, n.activeSeq
+	n.mu.Unlock()
+	m := map[string]string{
+		"aktiv":         active,
+		"aktiv_zaehler": strconv.FormatUint(seq, 10),
+		"platz":         strconv.FormatBool(n.cfg.Seat),
+		"port":          strconv.Itoa(n.cfg.Port),
+		"eingabe":       map[bool]string{true: "ja", false: "nein"}[n.vis != nil], // kann dieser Rechner die Maus empfangen?
+		"ueber_eck":     "ja",                                                     // kennt Übergänge über Eck (seite_bei_dir, anordnen drueben)
+	}
+	if n.keymaps && n.vis != nil {
+		m["belegung"] = "ja" // nimmt die Tastaturbelegung des Senders an (wire.TKeymap)
+	}
+	return m
+}
+
+// learnEndpoint hält Adresse und Ports eines Nachbarn aktuell: Ein gekoppelter Rechner, der sich mit gültigem
+// Zertifikat meldet, ist unter seiner Absender-IP und den Ports aus seinem Ping erreichbar – auch wenn der Router
+// ihm eine neue Adresse gegeben hat.
+// raiseSeq hebt den Zähler auf mindestens den Wert des Absenders, damit der nächste Wechsel höher zählt als alles, was
+// er schon kannte.
+func (n *Node) raiseSeq(seqStr string) {
+	if seq, err := strconv.ParseUint(seqStr, 10, 64); err == nil {
+		n.mu.Lock()
+		if seq > n.activeSeq {
+			n.activeSeq = seq
+		}
+		n.mu.Unlock()
+	}
+}
+
+// learnActive übernimmt, wer laut Nachbar aktiv ist, wenn dessen Zähler höher ist als der eigene. So erfährt auch
+// ein Rechner, der nicht direkt mit dem neuen Rechner gekoppelt ist (b in b–a–c), wo die Maus ist.
+func (n *Node) learnActive(name, seqStr string) {
+	seq, err := strconv.ParseUint(seqStr, 10, 64)
+	if err != nil || !trust.ValidName(name) {
+		return
+	}
+	n.mu.Lock()
+	if seq < n.activeSeq || (seq == n.activeSeq && name <= n.active) {
+		n.mu.Unlock()
+		return // gleicher Zähler: der größere Name gewinnt, damit beide Seiten sich einigen
+	}
+	if n.cfg.Seat && name != n.cfg.Name && n.visPrev.SendingTo == "" && n.visPrev.ReceivingFrom == "" {
+		// Am Platz-Rechner ohne laufenden Besuch ist die Maus hier, ganz gleich, was ein Nachbar noch glaubt (etwa nach
+		// Entkoppeln und erneutem Koppeln). Der Zähler zieht über den eigenen Wert hinaus, damit auch er es lernt.
+		changed := n.active != n.cfg.Name
+		n.active, n.activeSeq = n.cfg.Name, seq+1
+		n.mu.Unlock()
+		if changed {
+			n.publish()
+			n.refreshEdges()
+		}
+		return
+	}
+	changed := n.active != name
+	n.active, n.activeSeq = name, seq
+	if name != n.cfg.Name {
+		n.lastVisited = name
+	}
+	n.mu.Unlock()
+	if changed {
+		n.publish()
+		if name == n.cfg.Name {
+			n.refreshEdges() // die Maus ist wieder hier: ein Nachbar meldet es mit höherem Zähler
+		}
+	}
+}
+
+func (n *Node) learnEndpoint(name, host, port string) {
+	p, ok := n.store.Get(name)
+	if !ok {
+		return
+	}
+	q := p
+	if host != "" && net.ParseIP(host) != nil && !net.ParseIP(host).IsUnspecified() {
+		q.Addr = host
+	}
+	if v, err := strconv.Atoi(port); err == nil && v > 0 && v < 65536 {
+		q.Port = v
+	}
+	if q.Addr == p.Addr && q.Port == p.Port {
+		return
+	}
+	if err := n.store.Update(name, func(x *trust.Peer) { x.Addr, x.Port = q.Addr, q.Port }); err != nil {
+		n.log.Printf("neue Adresse von %s speichern: %v", name, err)
+		return
+	}
+	n.log.Printf("%s ist jetzt unter %s erreichbar", name, net.JoinHostPort(q.Addr, strconv.Itoa(q.Port)))
+}
+
+// SideMismatch sagt auf Deutsch, wenn der Nachbar p die Anordnung anders sieht als dieser Rechner (self). theirView
+// ist die Seite, auf der p diesen Rechner sieht (passend: p.There()); theirThere die Seite, auf der p sich hier sieht
+// (passend: p.Side; leer bei älteren Versionen, die nur die Gegenseite kennen). "" = stimmt oder unbekannt.
+func SideMismatch(self string, p trust.Peer, theirView, theirThere string) string {
+	their, err := trust.ParseSide(theirView)
+	if err != nil {
+		return ""
+	}
+	mine := their.Opposite()
+	if t, err := trust.ParseSide(theirThere); err == nil {
+		mine = t
+	}
+	if their == p.There() && mine == p.Side {
+		return ""
+	}
+	cmd := fmt.Sprintf("seamwalk anordnen %s %s", p.Name, mine)
+	if mine.Opposite() != their {
+		cmd += " --drueben " + string(their)
+	}
+	return fmt.Sprintf("%s sieht die Anordnung anders: dort %s, hier %s – abgleichen mit `%s`",
+		p.Name, sidePhrase(self, p.Name, their), sidePhrase(p.Name, self, p.Side), cmd)
+}
+
+// sidePhrase sagt, wo who von other aus steht: "a steht links von b", "a steht oberhalb von b".
+func sidePhrase(who, other string, side trust.Side) string {
+	switch side {
+	case trust.Top:
+		return fmt.Sprintf("steht %s oberhalb von %s", who, other)
+	case trust.Bottom:
+		return fmt.Sprintf("steht %s unterhalb von %s", who, other)
+	}
+	return fmt.Sprintf("steht %s %s von %s", who, side, other)
+}
+
+// noteSideDrift gleicht die Anordnung mit einem Nachbarn ab, der sie anders sieht (etwa weil er beim Umstellen aus
+// war): Die neuere Einstellung gilt. Ist die des Nachbarn neuer, übernimmt dieser Rechner sie; ist die eigene neuer,
+// übernimmt der Nachbar sie bei seinem nächsten Ping. Ohne Zeitangabe (ältere Version) bleibt es bei einem Hinweis.
+func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime string) {
+	msg := SideMismatch(n.cfg.Name, p, theirView, theirThere)
+	if msg != "" {
+		their, _ := trust.ParseSide(theirView)
+		mine := their.Opposite()
+		if t, err := trust.ParseSide(theirThere); err == nil {
+			mine = t
+		}
+		at, _ := strconv.ParseInt(theirTime, 10, 64)
+		if other := n.sideHolder(mine, p.Name); other != "" && at > p.SideSet {
+			msg += fmt.Sprintf(" (nicht übernommen: hier steht %s schon %s)", other, mine)
+		} else if at > p.SideSet {
+			if err := n.store.Update(p.Name, func(x *trust.Peer) { x.Side, x.SideThere, x.SideSet = mine, trust.ThereFor(mine, their), at }); err == nil {
+				q, _ := n.store.Get(p.Name)
+				n.refreshEdges()
+				n.publish()
+				n.log.Printf("%s hat die Anordnung geändert – übernommen: %s", p.Name, sidePhrase(p.Name, n.cfg.Name, q.Side))
+				if n.desk != nil {
+					n.desk.Notify("Anordnung übernommen", sidePhrase(p.Name, n.cfg.Name, q.Side))
+				}
+				msg = ""
+			}
+		} else if at != 0 && at < p.SideSet {
+			msg = "" // der Nachbar zieht beim nächsten Ping nach
+		}
+	}
+	n.mu.Lock()
+	changed := n.drift[p.Name] != msg
+	if msg == "" {
+		delete(n.drift, p.Name)
+	} else {
+		n.drift[p.Name] = msg
+	}
+	n.mu.Unlock()
+	if changed && msg != "" {
+		n.log.Print(msg)
+	}
+}
+
+// learnSeat übernimmt, ob ein Nachbar der Platz-Rechner ist; die Einstellung kann sich nach dem Koppeln ändern.
+func (n *Node) learnSeat(name, v string) {
+	seat, err := strconv.ParseBool(v)
+	if err != nil {
+		return
+	}
+	p, ok := n.store.Get(name)
+	if !ok || p.Seat == seat {
+		return
+	}
+	if n.store.Update(name, func(q *trust.Peer) { q.Seat = seat }) == nil {
+		n.refreshEdges()
+		n.publish()
+	}
+}
+
+func readAll(r *channel.Request, max int64) ([]byte, error) {
+	if r.Length > max {
+		return nil, fmt.Errorf("zu groß: %d Bytes (Grenze %d)", r.Length, max)
+	}
+	return io.ReadAll(io.LimitReader(r.Body, max))
+}

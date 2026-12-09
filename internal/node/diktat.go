@@ -1,0 +1,336 @@
+// Diktat: Aufnahme, Mikrofon verleihen, Transkription, Einfügen.
+
+package node
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/lippistudio/seamwalk/internal/channel"
+	"github.com/lippistudio/seamwalk/internal/config"
+	"github.com/lippistudio/seamwalk/internal/dictation"
+)
+
+// ---- Diktat ----
+
+// micNode liefert, auf welchem Rechner aufgenommen wird ("" = hier).
+func (n *Node) micNode() string {
+	switch m := n.cfg.Dictation.Mic; m {
+	case "", config.MicTarget, n.cfg.Name:
+		return ""
+	case config.MicSeat:
+		if n.cfg.Seat {
+			return ""
+		}
+		for _, p := range n.store.List() {
+			if p.Seat {
+				return p.Name
+			}
+		}
+		return ""
+	default:
+		return m
+	}
+}
+
+// DictationResult ist, was ein Umschalten bewirkt hat.
+type DictationResult struct {
+	Phase    string `json:"phase"`
+	Text     string `json:"text,omitempty"`
+	Mic      string `json:"mikro"`
+	Server   string `json:"server,omitempty"`
+	Fallback bool   `json:"rueckfall,omitempty"`
+	Note     string `json:"hinweis,omitempty"`
+}
+
+// ToggleDictation startet die Aufnahme oder beendet sie, lässt transkribieren und fügt den Text hier ein.
+func (n *Node) ToggleDictation(ctx context.Context) (DictationResult, error) {
+	n.mu.Lock()
+	phase := n.dict.phase
+	n.mu.Unlock()
+	switch phase {
+	case DictReady:
+		return n.startDictation(ctx)
+	case DictRecording:
+		return n.finishDictation(ctx)
+	default:
+		return DictationResult{Phase: phase}, errors.New("Diktat wird gerade transkribiert – kurz warten")
+	}
+}
+
+func (n *Node) startDictation(ctx context.Context) (DictationResult, error) {
+	// Ohne Transkriptions-Rechner und ohne eigenes Backend wäre die Aufnahme umsonst: gar nicht erst anfangen.
+	if srv := n.cfg.Dictation.Server; n.backend == nil && (srv == "" || srv == n.cfg.Name) {
+		reason := n.backErr
+		if reason == nil {
+			reason = errors.New("kein Diktat-Backend")
+		}
+		return DictationResult{Phase: DictReady}, fmt.Errorf("Diktat nicht möglich, die Aufnahme wurde gar nicht erst gestartet: %v", reason)
+	}
+	mic := n.micNode()
+	res := DictationResult{Phase: DictRecording, Mic: n.cfg.Name}
+	n.mu.Lock()
+	defer n.publish()
+	defer n.mu.Unlock()
+	if mic == "" {
+		if n.desk == nil || n.desk.Recorder == nil {
+			return res, errors.New("kein Aufnahme-Programm (pw-record oder parecord)")
+		}
+		path := filepath.Join(n.tmp, fmt.Sprintf("seamwalk-diktat-%d.wav", time.Now().UnixNano()))
+		stop, err := n.desk.Recorder.Start(ctx, path)
+		if err != nil {
+			return res, fmt.Errorf("Aufnahme starten: %w", err)
+		}
+		stop = n.limitRecording(stop)
+		n.dict = dictState{phase: DictRecording, stopSelf: stop, path: path}
+		return res, nil
+	}
+	p, ok := n.store.Get(mic)
+	if !ok {
+		return res, fmt.Errorf("Mikro-Rechner %q ist nicht gekoppelt", mic)
+	}
+	n.mu.Unlock()
+	_, _, err := n.client.Call(ctx, p, "aufnahme", map[string]string{"aktion": "start"}, nil, 0, 1<<10)
+	n.mu.Lock()
+	if err != nil {
+		return res, fmt.Errorf("Aufnahme auf %s: %w", mic, err)
+	}
+	n.dict = dictState{phase: DictRecording, micNode: mic}
+	res.Mic = mic
+	return res, nil
+}
+
+// limitRecording beendet eine Aufnahme nach dictation.MaxRecording von selbst, damit ein vergessenes Diktat nicht
+// über die Grenze des Transkriptions-Rechners wächst. stop darf danach beliebig oft aufgerufen werden.
+func (n *Node) limitRecording(stop func() error) func() error {
+	var once sync.Once
+	var err error
+	run := func() error {
+		once.Do(func() { err = stop() })
+		return err
+	}
+	limit := n.maxRecord
+	if limit <= 0 {
+		limit = dictation.MaxRecording
+	}
+	time.AfterFunc(limit, func() {
+		first := false
+		once.Do(func() { first = true; err = stop() })
+		if first {
+			n.log.Printf("Aufnahme nach %s beendet – beim nächsten Druck wird transkribiert", limit.Round(time.Second))
+			if n.desk != nil {
+				n.desk.Notify("Aufnahme beendet", "Zehn Minuten sind voll – der nächste Druck transkribiert, was bis jetzt aufgenommen ist.")
+			}
+		}
+	})
+	return run
+}
+
+func (n *Node) finishDictation(ctx context.Context) (DictationResult, error) {
+	n.mu.Lock()
+	st := n.dict
+	n.dict.phase = DictTranscribing
+	n.mu.Unlock()
+	n.publish()
+	defer func() {
+		n.mu.Lock()
+		n.dict = dictState{phase: DictReady}
+		n.mu.Unlock()
+		n.publish()
+	}()
+	res := DictationResult{Phase: DictReady, Mic: n.cfg.Name}
+	var wav []byte
+	if st.micNode == "" {
+		err := st.stopSelf()
+		if err == nil {
+			wav, err = os.ReadFile(st.path)
+		}
+		os.Remove(st.path)
+		if err != nil {
+			return res, fmt.Errorf("Aufnahme beenden: %w", err)
+		}
+	} else {
+		res.Mic = st.micNode
+		p, ok := n.store.Get(st.micNode)
+		if !ok {
+			return res, fmt.Errorf("Mikro-Rechner %q nicht mehr gekoppelt", st.micNode)
+		}
+		var err error
+		_, wav, err = n.client.Call(ctx, p, "aufnahme", map[string]string{"aktion": "stopp"}, nil, 0, dictation.MaxWAV)
+		if err != nil {
+			return res, fmt.Errorf("Aufnahme von %s holen: %w", st.micNode, err)
+		}
+	}
+	text, server, fallback, err := n.transcribe(ctx, wav)
+	res.Server, res.Fallback = server, fallback
+	if err != nil {
+		if n.desk != nil {
+			n.desk.Notify("Diktat fehlgeschlagen", err.Error())
+		}
+		return res, err
+	}
+	res.Text = text
+	if fallback {
+		res.Note = "Transkriptions-Rechner nicht erreichbar – lokal transkribiert"
+		if n.desk != nil {
+			n.desk.Notify("Diktat", res.Note)
+		}
+	}
+	if text == "" {
+		res.Note = "nichts verstanden"
+		return res, nil
+	}
+	if n.desk == nil || n.desk.Typer == nil {
+		return res, errors.New("kein Programm zum Einfügen (wtype, ydotool oder xdotool)")
+	}
+	if err := n.desk.Typer.Type(ctx, text); err != nil {
+		return res, fmt.Errorf("einfügen: %w", err)
+	}
+	return res, nil
+}
+
+// transcribe schickt die Aufnahme an den Transkriptions-Rechner; ist er weg, nimmt es das eigene Backend.
+func (n *Node) transcribe(ctx context.Context, wav []byte) (text, server string, fallback bool, err error) {
+	srv := n.cfg.Dictation.Server
+	if srv != "" && srv != n.cfg.Name {
+		p, ok := n.store.Get(srv)
+		if ok {
+			_, out, cerr := n.client.Call(ctx, p, "transkribieren", nil, strings.NewReader(string(wav)), int64(len(wav)), 1<<20)
+			if cerr == nil {
+				return string(out), srv, false, nil
+			}
+			n.log.Printf("Transkription auf %s: %v", srv, cerr)
+			err = cerr
+		} else {
+			err = fmt.Errorf("Transkriptions-Rechner %q ist nicht gekoppelt", srv)
+		}
+		fallback = true
+	}
+	if n.backend == nil {
+		reason := n.backErr
+		if reason == nil {
+			reason = errors.New("kein Backend")
+		}
+		if err != nil {
+			return "", srv, fallback, fmt.Errorf("%v; lokal geht es auch nicht: %v", err, reason)
+		}
+		return "", "", false, fmt.Errorf("Diktat: %v", reason)
+	}
+	t, lerr := n.transcribeLocal(ctx, wav)
+	return t, n.cfg.Name, fallback, lerr
+}
+
+func (n *Node) transcribeLocal(ctx context.Context, wav []byte) (string, error) {
+	f, err := os.CreateTemp(n.tmp, "seamwalk-transkript-*.wav")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(f.Name())
+	if _, err := f.Write(wav); err != nil {
+		f.Close()
+		return "", err
+	}
+	f.Close()
+	return n.backend.Transcribe(ctx, f.Name())
+}
+
+func (n *Node) handleTranscribe(ctx context.Context, r *channel.Request) channel.Response {
+	if n.backend == nil {
+		reason := n.backErr
+		if reason == nil {
+			reason = errors.New("kein Diktat-Backend")
+		}
+		return channel.Response{Err: reason}
+	}
+	wav, err := readAll(r, dictation.MaxWAV)
+	if err != nil {
+		return channel.Response{Err: err}
+	}
+	text, err := n.transcribeLocal(ctx, wav)
+	if err != nil {
+		return channel.Response{Err: err}
+	}
+	n.log.Printf("Diktat für %s transkribiert (%d Zeichen)", r.From.Name, len(text))
+	return channel.Response{Body: []byte(text)}
+}
+
+// lendsMic sagt, ob Nachbarn hier aufnehmen dürfen (diktat.mikro_verleihen): „alle“, „aus“, oder „platz“ (Standard):
+// nur der Platz-Rechner verleiht sein Mikrofon, passend zu diktat.mikro = platz auf den anderen Rechnern.
+func (n *Node) lendsMic() bool {
+	switch n.cfg.Dictation.Lend {
+	case config.LendAll:
+		return true
+	case config.LendOff:
+		return false
+	default:
+		return n.cfg.Seat
+	}
+}
+
+func (n *Node) handleRecord(ctx context.Context, r *channel.Request) channel.Response {
+	if n.desk == nil || n.desk.Recorder == nil {
+		return channel.Response{Err: errors.New("hier gibt es kein Aufnahme-Programm")}
+	}
+	who := r.From.Name
+	switch r.Meta["aktion"] {
+	case "start":
+		if !n.lendsMic() {
+			return channel.Response{Err: fmt.Errorf("das Mikrofon von %s ist für Nachbarn ausgeschaltet (Einstellung diktat.mikro_verleihen)", n.cfg.Name)}
+		}
+		n.recMu.Lock() // Prüfen, Starten und Eintragen sind ein Schritt: höchstens ein Rekorder je Nachbar
+		defer n.recMu.Unlock()
+		if p, ok := n.store.Get(who); !ok || p.Fingerprint != r.From.Fingerprint {
+			return channel.Response{Err: errors.New("nicht mehr gekoppelt")}
+		}
+		n.dropRecording(who)
+		path := filepath.Join(n.tmp, fmt.Sprintf("seamwalk-fuer-%s-%d.wav", who, time.Now().UnixNano()))
+		stop, err := n.desk.Recorder.Start(context.WithoutCancel(ctx), path)
+		if err != nil {
+			return channel.Response{Err: err}
+		}
+		stop = n.limitRecording(stop)
+		n.mu.Lock()
+		n.recordings[who] = &recording{path: path, stop: stop}
+		n.mu.Unlock()
+		n.log.Printf("Mikrofon nimmt für %s auf", who)
+		n.desk.Notify("Mikrofon", who+" nimmt über dieses Mikrofon auf")
+		return channel.Response{}
+	case "stopp":
+		n.recMu.Lock()
+		defer n.recMu.Unlock()
+		n.mu.Lock()
+		rec := n.recordings[who]
+		delete(n.recordings, who)
+		n.mu.Unlock()
+		if rec == nil {
+			return channel.Response{Err: errors.New("keine laufende Aufnahme")}
+		}
+		defer os.Remove(rec.path)
+		if err := rec.stop(); err != nil {
+			return channel.Response{Err: err}
+		}
+		wav, err := os.ReadFile(rec.path)
+		if err != nil {
+			return channel.Response{Err: err}
+		}
+		return channel.Response{Body: wav}
+	}
+	return channel.Response{Err: fmt.Errorf("unbekannte Aktion %q", r.Meta["aktion"])}
+}
+
+func (n *Node) handleInsert(ctx context.Context, r *channel.Request) channel.Response {
+	text, err := readAll(r, 1<<20)
+	if err != nil {
+		return channel.Response{Err: err}
+	}
+	if n.desk == nil || n.desk.Typer == nil {
+		return channel.Response{Err: errors.New("kein Programm zum Einfügen")}
+	}
+	return channel.Response{Err: n.desk.Typer.Type(ctx, string(text))}
+}
