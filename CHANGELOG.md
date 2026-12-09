@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/lippistudio/seamwalk/compare/v0.2.0...v0.2.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* Kanal prüft und führt Verbindungen in einem Schritt; Tests fangen die letzten überlebenden Mutanten (O433) ([#2](https://github.com/lippistudio/seamwalk/issues/2)) ([a6e98a4](https://github.com/lippistudio/seamwalk/commit/a6e98a4661e00cfebc6b2a06b6626f02c4d31e17))
+
 ## [0.2.0](https://github.com/lippistudio/seamwalk/compare/v0.1.0...v0.2.0) (2026-12-09)
 
 
