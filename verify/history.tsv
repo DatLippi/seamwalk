@@ -477,3 +477,11 @@ ts	id	event	commit	hash	note	result
 2026-12-09T14:46:09Z	system-ende-zu-ende	amend	ccc4c2b	3f4a5fbf9ed1844a	was {"property":"Zwei Knoten: Kopplung per Code, Zwischenablage ohne Echo, Bild, Datei mit Prüfsumme, Diktat, Maus geht über die Kante hinüber und zurück (Zeiger, Bewegung und Taste kommen an, aktiv stimmt auf beiden Seiten), Fremder abgewiesen – mit den echten Paketen","covers":"internal/demo/demo.go,internal/node/node.go,internal/node/status.go,internal/node/zwischenablage.go,internal/node/kanten.go,internal/node/diktat.go,internal/node/pflege.go,internal/pairing/protocol.go,internal/channel/channel.go,internal/clip/clip.go,internal/edge/edge.go,internal/visit/visit.go,internal/wire/wire.go","command":"go test -count=1 -run '^TestEndToEnd$' ./internal/demo/","level":"sampled"} evidence: node.go geteilt; Dateiempfang liegt in dateien.go	unchecked
 2026-12-09T14:46:09Z	system-ende-zu-ende	run	ccc4c2b	3f4a5fbf9ed1844a	exit 0, 0.6 s	holds
 2026-12-09T14:46:12Z	system-ende-zu-ende	mutate	ccc4c2b	3f4a5fbf9ed1844a	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
+2026-12-09T15:01:01Z	fern-tippen	add	eb2d83c	1fc90667623a8eaa	Ein Nachbar kann hier nur über einen Besuch tippen: Ein Ferntranskript wird als eine Zeile ohne Steuerzeichen getippt, und es gibt keine Anfrage, die Text auf Zuruf einfügt	unchecked
+2026-12-09T15:01:01Z	lauschen-tailnet	add	eb2d83c	b48c7057ac947459	Im Tailscale-Modus lauscht seamwalk nur auf der Tailnet-IPv4; ohne sie (Fehler, leer, kaputt, nur IPv6) startet nichts statt auf allen Schnittstellen	unchecked
+2026-12-09T15:01:01Z	fern-tippen	run	eb2d83c	1fc90667623a8eaa	exit 0, 0.3 s	holds
+2026-12-09T15:01:03Z	fern-tippen	mutate	eb2d83c	1fc90667623a8eaa	killed 2, survived 1, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 2 of 3
+2026-12-09T15:01:03Z	lauschen-tailnet	run	eb2d83c	b48c7057ac947459	exit 0, 0.3 s	holds
+2026-12-09T15:01:07Z	lauschen-tailnet	mutate	eb2d83c	b48c7057ac947459	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/lauschen-tailnet.txt	killed 3 of 3
+2026-12-09T15:01:17Z	fern-tippen	run	eb2d83c	1fc90667623a8eaa	exit 0, 0.5 s	holds
+2026-12-09T15:01:19Z	fern-tippen	mutate	eb2d83c	1fc90667623a8eaa	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3

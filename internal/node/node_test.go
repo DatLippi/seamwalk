@@ -203,8 +203,9 @@ func TestRemoteTranscriptTypesOneLine(t *testing.T) {
 		t.Fatalf("getippt: %q", typed)
 	}
 	pb, _ := a.n.store.Get("rechner-b")
-	if _, _, err := a.n.client.Call(ctx, pb, "einfuegen", nil, strings.NewReader("x"), 1, 1<<10); err == nil {
-		t.Fatal("einfuegen wird noch angenommen")
+	// Die Anfrage muss als unbekannt abgewiesen werden, nicht nur an einem Formfehler scheitern.
+	if _, _, err := a.n.client.Call(ctx, pb, "einfuegen", nil, strings.NewReader("x"), 1, 1<<10); err == nil || !strings.Contains(err.Error(), "unbekannte Anfrage") {
+		t.Fatalf("einfuegen wird noch angenommen: %v", err)
 	}
 	if len(b.desk.TypedText()) != 1 {
 		t.Fatal("einfuegen hat getippt")
