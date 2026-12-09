@@ -30,6 +30,8 @@ type fake struct {
 	cfg      config.Config
 	edge     string
 	follow   chan State
+
+	waitReplace bool // letzte Einstellung „Ersetzen“ beim Code-Zeigen
 }
 
 func (f *fake) hit() { f.mu.Lock(); f.calls++; f.mu.Unlock() }
@@ -72,7 +74,8 @@ func (f *fake) Unpair(context.Context, string) (Unpaired, error) {
 	return Unpaired{Told: true}, nil
 }
 func (f *fake) Find(context.Context) ([]Found, error) { f.hit(); return nil, nil }
-func (f *fake) PairWaitStart(context.Context) (PairView, error) {
+func (f *fake) PairWaitStart(_ context.Context, replace bool) (PairView, error) {
+	f.waitReplace = replace
 	f.hit()
 	return PairView{State: "wartet", Code: "123456"}, nil
 }
@@ -538,5 +541,18 @@ func TestURLAndToken(t *testing.T) {
 	}
 	if u := URL("127.0.0.1:99", "a b"); u != "http://127.0.0.1:99/?t=a+b" {
 		t.Errorf("URL %q", u)
+	}
+}
+
+// O422: „Code zeigen“ kann einen gleichnamigen, neu installierten Rechner ersetzen; ohne Inhalt bleibt es aus.
+func TestPairWaitPassesReplace(t *testing.T) {
+	_, be, ts := newTest(t)
+	h := authed()
+	h["Content-Type"] = "application/json"
+	if r := do(t, ts, "POST", "/api/koppeln/warten", strings.NewReader(`{"ersetzen":true}`), h); r.StatusCode != 200 || !be.waitReplace {
+		t.Fatalf("mit ersetzen: %d, ersetzen=%v", r.StatusCode, be.waitReplace)
+	}
+	if r := do(t, ts, "POST", "/api/koppeln/warten", nil, authed()); r.StatusCode != 200 || be.waitReplace {
+		t.Fatalf("ohne Inhalt: %d, ersetzen=%v", r.StatusCode, be.waitReplace)
 	}
 }

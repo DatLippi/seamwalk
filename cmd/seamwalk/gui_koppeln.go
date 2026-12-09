@@ -21,16 +21,23 @@ import (
 
 // ---- Koppeln ----
 
-func (b *guiBackend) PairWaitStart(ctx context.Context) (gui.PairView, error) {
+func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairView, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.pair != nil && b.pair.view().State == "wartet" {
-		return b.pair.view(), nil
+		if b.pair.view().Replace == replace {
+			return b.pair.view(), nil
+		}
+		b.pair.cancel() // „Ersetzen“ umgeschaltet: neuer Code mit der neuen Einstellung
+		for i := 0; i < 20 && b.pair.view().State == "wartet"; i++ {
+			time.Sleep(50 * time.Millisecond)
+		}
 	}
 	e, err := load()
 	if err != nil {
 		return gui.PairView{}, err
 	}
+	e.gui = true
 	sess, err := pairing.NewSession(nil)
 	if err != nil {
 		return gui.PairView{}, err
@@ -56,14 +63,14 @@ func (b *guiBackend) PairWaitStart(ctx context.Context) (gui.PairView, error) {
 	if len(targets) == 0 {
 		targets = []string{e.cfg.Name}
 	}
-	run := &pairRun{v: gui.PairView{State: "wartet", Code: sess.Code(), Targets: targets, Expires: sess.Expires().Unix()}}
+	run := &pairRun{v: gui.PairView{State: "wartet", Code: sess.Code(), Targets: targets, Expires: sess.Expires().Unix(), Replace: replace}}
 	pctx, cancel := context.WithCancel(context.Background())
 	run.cancel = cancel
 	b.pair = run
 	self := pairing.Hello{Name: e.cfg.Name, Fingerprint: e.id.Fingerprint, Port: e.cfg.Port, Seat: e.cfg.Seat}
 	go func() {
 		defer cancel()
-		res, err := pairing.ServeCheck(pctx, ln, sess, self, pairCheck(e, false), func(remote string, err error) {
+		res, err := pairing.ServeCheck(pctx, ln, sess, self, pairCheck(e, replace), func(remote string, err error) {
 			msg := attemptErr(err)
 			var rj *pairing.Rejected
 			if errors.As(err, &rj) {
@@ -100,7 +107,7 @@ func (b *guiBackend) PairWaitStart(ctx context.Context) (gui.PairView, error) {
 			side = s.Opposite()
 		}
 		p := node.PeerFromPairing(res.Peer, res.RemoteAddr, side)
-		if err := storePeer(e, p, false); err != nil {
+		if err := storePeer(e, p, replace); err != nil {
 			run.set(func(v *gui.PairView) { v.State, v.Err = "fehler", err.Error() })
 			return
 		}
@@ -136,6 +143,7 @@ func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, e
 	if err != nil {
 		return gui.Joined{}, err
 	}
+	e.gui = true
 	target := strings.TrimSpace(r.Target)
 	if target == "" {
 		return gui.Joined{}, errors.New("welcher Rechner? Adresse oder Name des wartenden Rechners eintragen")

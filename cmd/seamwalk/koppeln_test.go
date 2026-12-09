@@ -63,3 +63,25 @@ func TestListenHostNeverFallsBackToAll(t *testing.T) {
 		t.Fatalf("LAN: %q, %v", h, err)
 	}
 }
+
+// O422: Ein neu installierter Rechner mit bekanntem Namen wird ohne Ersetzen abgelehnt. Die Meldung nennt im Terminal
+// den Befehl, in der Oberfläche den Schalter; mit Ersetzen geht es durch.
+func TestNameClashHintFitsTheSurface(t *testing.T) {
+	st := trust.Memory()
+	if err := st.Add(trust.Peer{Name: "b", Fingerprint: fpx("bb"), Addr: "10.0.0.2", Side: trust.Left}); err != nil {
+		t.Fatal(err)
+	}
+	fresh := pairing.Hello{Name: "b", Fingerprint: fpx("b2")}
+	e := &env{cfg: config.Default("a"), store: st}
+	if err := pairCheck(e, false)(fresh); err == nil || !strings.Contains(err.Error(), "seamwalk koppeln --ersetzen") {
+		t.Fatalf("Terminal: %v", err)
+	}
+	e.gui = true
+	err := pairCheck(e, false)(fresh)
+	if err == nil || strings.Contains(err.Error(), "seamwalk koppeln") || !strings.Contains(err.Error(), "„Ersetzen“") {
+		t.Fatalf("Oberfläche: %v", err)
+	}
+	if err := pairCheck(e, true)(fresh); err != nil {
+		t.Fatalf("mit Ersetzen abgelehnt: %v", err)
+	}
+}

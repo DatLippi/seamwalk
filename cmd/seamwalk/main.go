@@ -160,6 +160,8 @@ type env struct {
 	cfg   config.Config
 	id    *identity.Identity
 	store *trust.Store
+	// gui sagt, dass die Oberfläche koppelt: Hinweise nennen dann Schalter statt Terminal-Befehle.
+	gui bool
 }
 
 func load() (*env, error) {
