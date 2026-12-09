@@ -373,10 +373,10 @@ func printStatus(st node.Status) {
 		}
 		word := peerEdgeWord(n.Edge) + map[bool]string{true: ", gerade offen", false: ", zu"}[n.Open]
 		switch {
-		case n.Edge == config.EdgeSeamless:
-			word = peerEdgeWord(n.Edge)
-		case n.Seat && n.Open:
+		case n.Seat && n.Open && n.Edge != config.EdgeSeamless:
 			word = peerEdgeWord(n.Edge) + " – wirkt nicht: der Weg zum Platz-Rechner bleibt offen"
+		case n.Edge == config.EdgeSeamless, n.Edge == config.EdgeLocked:
+			word = peerEdgeWord(n.Edge) // gesperrt ist immer zu; „gesperrt, zu“ sagte es doppelt
 		}
 		fmt.Printf("  Übergang   zu %s: %s\n", n.Name, word)
 	}

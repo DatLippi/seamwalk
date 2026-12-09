@@ -335,7 +335,7 @@ function renderOverview() {
       h('div', { class: 'name' }, h('span', { class: 'dot ' + (n.erreichbar ? 'good' : 'bad') }, ''), h('span', { class: 'nm' }, n.name),
         h('button', { class: 'btn ghost small more', type: 'button', title: 'Mehr', 'aria-label': 'Aktionen für ' + n.name, onclick: () => neighbourMenu(n) }, icon('mehr'))),
       h('div', { class: 'meta' }, h('span', { class: 'pill side-tag' }, SIDE_ARROW[side] + ' ' + side), h('span', {}, n.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'erreichbar') : (s.dienst ? 'nicht erreichbar' : 'unbekannt')), n.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
-      n.kante && n.kante !== 'nahtlos' && !(!s.platz && n.platz) ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'Übergang gesperrt' : 'Übergang mit Taste')) : null,
+      n.kante && n.kante !== 'nahtlos' && !(!s.platz && n.platz) ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'gesperrt' : 'mit Taste')) : null,
       h('div', { class: 'meta mono' }, n.adresse ? n.adresse + (n.port ? ':' + n.port : '') : ''),
       active ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
     card.addEventListener('dragstart', (e) => {
@@ -527,7 +527,15 @@ function renderPair() {
   const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
   onLeave(stopTimer);
   async function drawWait(v) {
-    if (!v) v = await api('GET', 'koppeln/warten');
+    if (!v) {
+      try {
+        v = await api('GET', 'koppeln/warten');
+      } catch (e) { // Oberfläche beendet: sagen, statt eine leere Karte zu zeigen
+        stopTimer();
+        pw.replaceChildren(h('h2', {}, 'Code zeigen'), h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message)));
+        return;
+      }
+    }
     const kids = [h('h2', {}, 'Code zeigen'), h('p', { class: 'dim' }, 'Dieser Rechner wartet, ein anderer tritt mit dem Code bei.')];
     if (v.zustand === 'wartet') {
       const digits = v.code.split('').map((d) => h('div', { class: 'digit' }, d));

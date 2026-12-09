@@ -245,6 +245,7 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
 .stage.dragging-on .slot-empty { border-color: var(--accent); color: var(--accent); }
 .slot-empty.over { background: var(--accent-soft); border-style: solid; }
 .slot-empty .lbl { font-weight: 560; }
+.node .meta .pill { white-space: nowrap; }
 .slot { position: relative; }
 .seam { position: absolute; color: var(--border-strong); pointer-events: none; transition: color .2s; }
 .seam.on { color: var(--accent); }
@@ -358,7 +359,10 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
   .stage-wrap > .side-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); align-items: start; }
   /* Karte flacher, damit die Bedienung im ersten Bild beginnt. */
   .stage { padding: 18px; }
-  .slot-oben .slot-empty, .slot-unten .slot-empty { min-height: 64px; flex-direction: row; gap: 10px; }
+  /* Oben und unten: Symbol und „Rechner koppeln“ in einer Zeile, die freie Seite darunter – nie vierzeilig. */
+  .slot-oben .slot-empty, .slot-unten .slot-empty { min-height: 64px; flex-direction: row; flex-wrap: wrap; gap: 2px 8px; padding: 8px; }
+  .slot-oben .slot-empty .lbl, .slot-unten .slot-empty .lbl { white-space: nowrap; }
+  .slot-oben .slot-empty .small, .slot-unten .slot-empty .small { flex-basis: 100%; text-align: center; }
   .ctl .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ctl .seg button { padding: 6px 2px; font-size: .84rem; text-align: center; justify-content: center; }
 }
@@ -403,7 +407,7 @@ input[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 3px var
 /* Koppeln: „automatisch“ über vier gleichen Spalten, belegte Seite sagt es; Fehler direkt am Feld. */
 .side-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .side-seg button:first-child { grid-column: 1 / -1; }
-.side-seg button { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: .84rem; }
+.side-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 2px; font-size: .84rem; }
 .side-seg .taken { font-size: .7rem; font-weight: 500; }
 .field-err { color: var(--bad); font-size: .86rem; min-height: 0; }
 .field-err:empty { display: none; }
