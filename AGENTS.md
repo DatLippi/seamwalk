@@ -154,6 +154,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - At start, the existing clipboard is only noted (`clip.Sync.Baseline`), not sent.
 - The X11 clipboard poller reads the whole content every 700 ms; a comparison of the TARGETS alone would miss changed text
   of the same type (open, noticeable only with large images).
+- `Run` pings at once (`pingLoop`) and closes `firstPing` after that first round; the node tests' `start()` waits for it,
+  otherwise a late first round runs beside the test's own `PingAll` calls (race on `drift`, `TestNewerSideWinsAfterDrift`).
 - Unix socket paths are limited to 108 bytes: tests with sockets put them under a short folder.
 - Unpairing must end everything the peer still holds: `node.forget` closes its waiting connections and streams
   (`channel.Server.DropPeer`), its visit (`visit.Controller.Drop`), its recording and its „active“ claim. `serveConn` checks

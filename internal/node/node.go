@@ -62,16 +62,19 @@ type Options struct {
 
 // Node ist ein laufender Dienst.
 type Node struct {
-	cfg     config.Config
-	id      *identity.Identity
-	store   *trust.Store
-	desk    *desktop.Desktop
-	vis     *visit.Controller
-	keymaps bool // das Eingabe-Backend kann die Belegung des Senders übernehmen
-	backend dictation.Backend
-	backErr error
-	log     *log.Logger
-	tmp     string
+	// firstPing schließt pingLoop nach der ersten Runde; Tests warten darauf, damit diese Runde nicht später
+	// neben ihren eigenen PingAll-Aufrufen läuft.
+	firstPing chan struct{}
+	cfg       config.Config
+	id        *identity.Identity
+	store     *trust.Store
+	desk      *desktop.Desktop
+	vis       *visit.Controller
+	keymaps   bool // das Eingabe-Backend kann die Belegung des Senders übernehmen
+	backend   dictation.Backend
+	backErr   error
+	log       *log.Logger
+	tmp       string
 
 	resolve     func(context.Context) ([]discovery.Found, error)
 	visPrev     visit.State       // letzter gemeldeter Besuchsstand
@@ -158,7 +161,8 @@ func New(o Options) (*Node, error) {
 		return nil, err
 	}
 	n := &Node{
-		cfg: o.Cfg, id: o.ID, store: o.Store, desk: o.Desk,
+		firstPing: make(chan struct{}),
+		cfg:       o.Cfg, id: o.ID, store: o.Store, desk: o.Desk,
 		backend: o.Backend, backErr: o.BackendErr, log: o.Log, tmp: o.TempDir,
 		client:  channel.NewClient(o.ID, o.Store),
 		server:  channel.NewServer(o.ID, o.Store),
@@ -252,9 +256,14 @@ func (n *Node) Run(ctx context.Context, ln net.Listener) error {
 func (n *Node) pingLoop(ctx context.Context) {
 	t := time.NewTicker(15 * time.Second)
 	defer t.Stop()
+	first := true
 	for {
 		n.PingAll(ctx)
 		n.refreshEdges()
+		if first {
+			close(n.firstPing)
+			first = false
+		}
 		select {
 		case <-ctx.Done():
 			return
