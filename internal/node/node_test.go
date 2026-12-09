@@ -451,29 +451,35 @@ func TestEscapesDir(t *testing.T) {
 // Sieht der Nachbar die Anordnung anders (er war beim Umstellen aus), sagt SideMismatch es – sonst schweigt es.
 func TestSideMismatch(t *testing.T) {
 	p := trust.Peer{Name: "rechner-b", Side: trust.Left}
-	if msg := SideMismatch("rechner-a", p, "rechts", ""); msg != "" {
+	if msg := SideMismatch("rechner-a", p, nil, "rechts", ""); msg != "" {
 		t.Fatalf("stimmt, aber gemeldet: %s", msg)
 	}
-	if msg := SideMismatch("rechner-a", p, "rechts", "links"); msg != "" {
+	if msg := SideMismatch("rechner-a", p, nil, "rechts", "links"); msg != "" {
 		t.Fatalf("stimmt (neue Version), aber gemeldet: %s", msg)
 	}
-	if msg := SideMismatch("rechner-a", p, "", ""); msg != "" {
+	if msg := SideMismatch("rechner-a", p, nil, "", ""); msg != "" {
 		t.Fatalf("unbekannt, aber gemeldet: %s", msg)
 	}
-	msg := SideMismatch("rechner-a", p, "links", "")
+	msg := SideMismatch("rechner-a", p, nil, "links", "")
 	if !strings.Contains(msg, "anders") || !strings.Contains(msg, "seamwalk anordnen rechner-b rechts") {
 		t.Fatalf("Hinweis fehlt oder falsch: %q", msg)
 	}
 	// Über Eck: hier links, drüben unten.
 	c := trust.Peer{Name: "rechner-b", Side: trust.Left, SideThere: trust.Bottom}
-	if msg := SideMismatch("rechner-a", c, "unten", "links"); msg != "" {
+	if msg := SideMismatch("rechner-a", c, nil, "unten", "links"); msg != "" {
 		t.Fatalf("über Eck stimmt, aber gemeldet: %s", msg)
 	}
-	if msg := SideMismatch("rechner-a", c, "rechts", "links"); msg == "" {
+	if msg := SideMismatch("rechner-a", c, nil, "rechts", "links"); msg == "" {
 		t.Fatal("drüben gegenüber statt über Eck: nicht gemeldet")
 	}
-	if msg := SideMismatch("rechner-a", p, "oben", "rechts"); !strings.Contains(msg, "seamwalk anordnen rechner-b rechts --drueben oben") {
+	if msg := SideMismatch("rechner-a", p, nil, "oben", "rechts"); !strings.Contains(msg, "seamwalk anordnen rechner-b rechts --drueben oben") {
 		t.Fatalf("Vorschlag über Eck fehlt: %q", msg)
+	}
+	// Die vorgeschlagene Seite ist hier belegt: dann der Befehl für den Nachbarn, der dort die Sicht von hier übernimmt.
+	e := trust.Peer{Name: "rechner-e", Side: trust.Right}
+	msg = SideMismatch("rechner-a", p, []trust.Peer{p, e}, "links", "rechts")
+	if !strings.Contains(msg, "abgleichen auf rechner-b mit `seamwalk anordnen rechner-a rechts`") || strings.Contains(msg, "anordnen rechner-b") {
+		t.Fatalf("Vorschlag trotz belegter Seite: %q", msg)
 	}
 }
 
@@ -1131,6 +1137,9 @@ func TestBarePingKeepsCapabilities(t *testing.T) {
 		defer a.n.mu.Unlock()
 		return fmt.Sprintf("eingabe=%v belegung=%v eck=%v", a.n.canInput["rechner-b"], a.n.canKeymap["rechner-b"], a.n.canCorner["rechner-b"])
 	}
+	a.n.mu.Lock()
+	a.n.why["rechner-b"] = "Dienst läuft dort nicht" // alter Grund aus einem früheren Fehlschlag
+	a.n.mu.Unlock()
 	before, edge := caps(), a.edgeKind(input.Left)
 	if !a.n.canInput["rechner-b"] || edge == input.EdgeOff {
 		t.Fatalf("Ausgangslage falsch: %s, Kante %v", before, edge)
@@ -1144,5 +1153,41 @@ func TestBarePingKeepsCapabilities(t *testing.T) {
 	}
 	if got := a.edgeKind(input.Left); got != edge {
 		t.Fatalf("Kante zu rechner-b nach nacktem Ping %v, vorher %v", got, edge)
+	}
+	if st := a.n.Status(); st.Neighbours[0].Why != "" {
+		t.Fatalf("erreichbar, aber noch ein Grund: %q", st.Neighbours[0].Why)
+	}
+}
+
+// Kann ein Nachbar die neuere Anordnung nicht übernehmen (Seite dort belegt), erfährt es der Rechner, der sie
+// gesetzt hat, statt weiter „übernimmt es“ anzunehmen; beide nennen einen Befehl, der geht.
+func TestRefusedDriftIsReportedBack(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	e := start(t, "rechner-e", false, nil, nil)
+	link(a, c, trust.Bottom) // a: c unten; c: a oben
+	link(a, e, trust.Right)  // a: e rechts
+	up(a, c)
+	up(a, e)
+	// Auf c (neuer): a steht links von c – dann sähe a c rechts, wo e steht.
+	c.n.store.Update("rechner-a", func(p *trust.Peer) {
+		p.Side, p.SideThere, p.SideSet = trust.Left, "", time.Now().UnixMilli()+1000
+	})
+	a.n.PingAll(context.Background())
+	if p, _ := a.n.store.Get("rechner-c"); p.Side != trust.Bottom {
+		t.Fatalf("a hat c auf die Seite von e gestellt: %+v", p)
+	}
+	a.n.mu.Lock()
+	da := a.n.drift["rechner-c"]
+	a.n.mu.Unlock()
+	if !strings.Contains(da, "nicht übernommen") || !strings.Contains(da, "abgleichen auf rechner-c") {
+		t.Fatalf("Hinweis auf a: %q", da)
+	}
+	c.n.PingAll(context.Background())
+	c.n.mu.Lock()
+	dc := c.n.drift["rechner-a"]
+	c.n.mu.Unlock()
+	if !strings.Contains(dc, "konnte die Anordnung von hier nicht übernehmen") {
+		t.Fatalf("c erfährt nicht, dass a abgelehnt hat: %q", dc)
 	}
 }

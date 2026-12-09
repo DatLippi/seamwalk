@@ -38,7 +38,7 @@
     },
     "internal/node/node_test.go": {
       "name": "Tests Dienst",
-      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang. Ein Ping eines Befehls schließt beim Nachbarn keine Kante."
+      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang. Ein Ping eines Befehls schließt beim Nachbarn keine Kante. Kann ein Nachbar die Anordnung nicht übernehmen, erfährt es der andere."
     },
     "internal/node/props_test.go": {
       "name": "Eigenschaft Gesamtsystem",
@@ -98,7 +98,7 @@
     },
     "cmd/seamwalk/gui_test.go": {
       "name": "Tests zu Oberfläche und Symbol",
-      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht, dass Einstellungswörter zur Oberfläche passen und Kopplungsfehler keine Terminal-Befehle nennen, und dass der Grund für „nicht erreichbar“ bei der Seite ankommt. Das Ende eines Kopplungsversuchs verfällt nach kurzer Zeit."
+      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht, dass Einstellungswörter zur Oberfläche passen und Kopplungsfehler keine Terminal-Befehle nennen, und dass der Grund für „nicht erreichbar“ bei der Seite ankommt. Das Ende eines Kopplungsversuchs verfällt nach kurzer Zeit. Gesendete Namen ohne Steuerzeichen."
     },
     "internal/gui/gui_test.go": {
       "name": "Tests zum Zugangsschutz",

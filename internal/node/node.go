@@ -284,7 +284,7 @@ func (n *Node) PingAll(ctx context.Context) map[string]time.Duration {
 			if err == nil {
 				n.learnSeat(p.Name, hdr.Meta["platz"])
 				n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
-				n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"])
+				n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"])
 				n.setCanCorner(p.Name, hdr.Meta["ueber_eck"] == "ja")
 				n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
 				n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")

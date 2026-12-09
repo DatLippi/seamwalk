@@ -67,10 +67,11 @@ type Neighbour struct {
 	Seat   bool   `json:"platz,omitempty"`
 	Addr   string `json:"adresse,omitempty"`
 	Port   int    `json:"port,omitempty"`
-	Edge   string `json:"kante,omitempty"`   // eigener Modus des Übergangs dorthin; leer = wie alle
-	Open   bool   `json:"offen"`             // der Übergang ist gerade offen (nur bei laufendem Dienst)
-	There  string `json:"drueben,omitempty"` // über Eck: Kante, an der dieser Rechner drüben steht; leer = gegenüber
-	Why    string `json:"grund,omitempty"`   // warum er nicht erreichbar ist (vom Dienst)
+	Edge   string `json:"kante,omitempty"`    // eigener Modus des Übergangs dorthin; leer = wie alle
+	Open   bool   `json:"offen"`              // der Übergang ist gerade offen (nur bei laufendem Dienst)
+	There  string `json:"drueben,omitempty"`  // über Eck: Kante, an der dieser Rechner drüben steht; leer = gegenüber
+	Drift  string `json:"abgleich,omitempty"` // sieht die Anordnung anders (Text aus seamwalk nachbarn)
+	Why    string `json:"grund,omitempty"`    // warum er nicht erreichbar ist (vom Dienst)
 }
 
 // State ist, was die Seite von „jetzt“ wissen muss.
@@ -563,7 +564,9 @@ func (s *Server) find(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	found, err := s.be.Find(ctx)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, err)
+		// Kein Fehler der Oberfläche: Die Suche geht hier nur nicht (etwa ohne avahi). Die Seite sagt es und bietet die
+		// Adresse an; ein 500 stünde bei jedem Besuch von „Koppeln“ als Fehler in der Browser-Konsole.
+		writeJSON(w, map[string]string{"fehler": err.Error()})
 		return
 	}
 	if found == nil {

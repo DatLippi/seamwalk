@@ -108,7 +108,7 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 		if me {
 			label = "▸ " + name + " ◂"
 		} else if !online && !active {
-			label = name + " · aus"
+			label += " · aus"
 		}
 		w := len([]rune(label)) + 4
 		top := "┌" + strings.Repeat("─", w-2) + "┐"

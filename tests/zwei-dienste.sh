@@ -139,6 +139,34 @@ cmp "$T/gruss.txt" "$T/rechner-b/Downloads/seamwalk/aus der gui.txt"
 ok "gui: Datei hochgeladen und an rechner-b gesendet, Name erhalten"
 G "$BASE/api/pruefen" | python3 -c 'import json,sys; l=json.load(sys.stdin); assert any(x["art"]=="ok" and "Dienst läuft" in x["text"] for x in l), l'
 ok "gui: Prüfung liefert dieselben Zeilen wie seamwalk pruefen"
+# Jede Seite einmal im kopflosen Chrome (nur, wenn einer da ist; wie kopflos.sh bei sway): kein „null“, „undefined“ oder
+# „NaN“ im sichtbaren Text, kein Fehler der Seite (app.js schreibt ihn an das Wurzelelement).
+CHROME=$(command -v google-chrome-stable chromium chromium-browser google-chrome 2>/dev/null | head -1 || true)
+if [ -n "$CHROME" ]; then
+  for seite in / /koppeln /dateien /einstellungen /pruefung; do
+    timeout 40 "$CHROME" --headless=new --disable-gpu --no-first-run --user-data-dir="$T/chrome${seite//\//-}" --timeout=5000 \
+      --dump-dom "$BASE/#s=$SITZ&$seite" > "$T/seite.html" 2>/dev/null || true
+    python3 - "$T/seite.html" "$seite" <<'P'
+import html.parser, re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r'data-seitenfehler="([^"]*)"', src)
+assert not m, f"{sys.argv[2]}: Seitenfehler {m.group(1)}"
+class T(html.parser.HTMLParser):
+    skip = 0; text = []
+    def handle_starttag(self, tag, a): self.skip += tag in ("script", "style")
+    def handle_endtag(self, tag): self.skip -= tag in ("script", "style")
+    def handle_data(self, d):
+        if not self.skip: self.text.append(d)
+t = T(); t.feed(src); text = " ".join(t.text)
+assert re.search(r'id="page"[^>]*>\s*<', src), f"{sys.argv[2]}: Seite nicht gezeichnet"
+bad = re.findall(r"\b(null|undefined|NaN)\b", text)
+assert not bad, f"{sys.argv[2]}: {bad} im Text"
+P
+  done
+  ok "gui: alle fünf Seiten im kopflosen Chrome ohne „null“, „undefined“, „NaN“ und ohne Seitenfehler"
+else
+  echo "  · gui: kein Chrome/Chromium – Seitentest übersprungen"
+fi
 URL2=$(A gui --kein-fenster)
 [ "${URL2%%/\?*}" = "$BASE" ] && [ "$URL2" != "$URL" ]
 ok "gui: ein zweiter Aufruf findet den laufenden Server und bekommt ein eigenes Ticket"

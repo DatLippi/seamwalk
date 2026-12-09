@@ -479,3 +479,5 @@ main.deny h1 { font-size: 1.4rem; margin-bottom: 8px; }
 /* niedrige Fenster: Auswahl rollt, „Schließen“ bleibt sichtbar */
 dialog.sheet { max-height: calc(100dvh - 24px); overflow-y: auto; }
 dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; background: var(--surface); box-shadow: 0 -8px 12px var(--surface); }
+.node .drift-note { font-size: .8rem; color: var(--accent-text); margin-top: 4px; }
+@media (max-width: 1100px) { .node:not(.me) .nm { font-size: .9rem; } }

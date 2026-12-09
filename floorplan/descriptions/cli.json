@@ -2,7 +2,7 @@
   "files": {
     "cmd/seamwalk/befehle.go": {
       "name": "Alltagsbefehle",
-      "description": "status, nachbarn, anordnen, senden, kante, diktat, sperren und entkoppeln; dazu die Waybar-Ausgabe."
+      "description": "nachbarn, anordnen, senden, kante, diktat, sperren und entkoppeln."
     },
     "cmd/seamwalk/dienst.go": {
       "name": "Dienst starten",
@@ -43,6 +43,10 @@
     "cmd/seamwalk/tray.go": {
       "name": "Symbol in der Leiste",
       "description": "Das Symbol im Systembereich: zeigt, wer die Maus hat, und bietet Diktat, Sperre und Oberfläche im Menü."
+    },
+    "cmd/seamwalk/status.go": {
+      "name": "Status und Waybar",
+      "description": "seamwalk status: Karte mit den Nachbarn, wer die Maus hat, Kante und Mikro; dazu die Ausgabe für die Waybar-Leiste."
     }
   }
 }

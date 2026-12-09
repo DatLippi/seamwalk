@@ -17,7 +17,7 @@ import (
 // ---- Anfragen ----
 
 func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Response {
-	n.setOnline(r.From.Name, true)
+	n.setReachable(r.From.Name, nil) // er hat sich gemeldet: erreichbar, ein alter Grund gilt nicht mehr
 	// Ein Dienst schickt immer „eingabe“ mit. Fehlt es, fragt ein Befehl (`seamwalk pruefen`, `nachbarn`) nur nach:
 	// Dann bleibt alles, was der Dienst dort zuletzt gemeldet hat – sonst schlössen sich hier die Kanten zu ihm.
 	if _, service := r.Meta["eingabe"]; service {
@@ -30,6 +30,11 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 	}
 	meta := n.pingMeta()
 	meta["name"] = n.cfg.Name
+	n.mu.Lock()
+	if strings.Contains(n.drift[r.From.Name], "nicht übernommen") {
+		meta["seite_abgelehnt"] = "ja" // der Anfragende soll wissen, dass seine neuere Anordnung hier nicht gilt
+	}
+	n.mu.Unlock()
 	// Wo ich den Anfragenden sehe: Er gleicht es mit seiner eigenen Anordnung ab.
 	if p, ok := n.store.Get(r.From.Name); ok {
 		meta["seite_von_dir"] = string(p.Side)
@@ -145,7 +150,9 @@ func (n *Node) learnEndpoint(name, host, port string) {
 // SideMismatch sagt auf Deutsch, wenn der Nachbar p die Anordnung anders sieht als dieser Rechner (self). theirView
 // ist die Seite, auf der p diesen Rechner sieht (passend: p.There()); theirThere die Seite, auf der p sich hier sieht
 // (passend: p.Side; leer bei älteren Versionen, die nur die Gegenseite kennen). "" = stimmt oder unbekannt.
-func SideMismatch(self string, p trust.Peer, theirView, theirThere string) string {
+// peers sind die Nachbarn hier: Ist die Seite, auf die der Vorschlag p stellen würde, schon belegt, nennt der Hinweis
+// den Befehl für p, der dort die Sicht von hier übernimmt.
+func SideMismatch(self string, p trust.Peer, peers []trust.Peer, theirView, theirThere string) string {
 	their, err := trust.ParseSide(theirView)
 	if err != nil {
 		return ""
@@ -157,12 +164,21 @@ func SideMismatch(self string, p trust.Peer, theirView, theirThere string) strin
 	if their == p.There() && mine == p.Side {
 		return ""
 	}
+	what := fmt.Sprintf("%s sieht die Anordnung anders: dort %s, hier %s", p.Name, sidePhrase(self, p.Name, their), sidePhrase(p.Name, self, p.Side))
+	for _, q := range peers {
+		if q.Name != p.Name && q.Side == mine { // hier belegt: p übernimmt die Sicht von hier
+			cmd := fmt.Sprintf("seamwalk anordnen %s %s", self, p.There())
+			if p.There().Opposite() != p.Side {
+				cmd += " --drueben " + string(p.Side)
+			}
+			return fmt.Sprintf("%s – hier steht %s schon %s; abgleichen auf %s mit `%s`", what, q.Name, mine, p.Name, cmd)
+		}
+	}
 	cmd := fmt.Sprintf("seamwalk anordnen %s %s", p.Name, mine)
 	if mine.Opposite() != their {
 		cmd += " --drueben " + string(their)
 	}
-	return fmt.Sprintf("%s sieht die Anordnung anders: dort %s, hier %s – abgleichen mit `%s`",
-		p.Name, sidePhrase(self, p.Name, their), sidePhrase(p.Name, self, p.Side), cmd)
+	return fmt.Sprintf("%s – abgleichen mit `%s`", what, cmd)
 }
 
 // sidePhrase sagt, wo who von other aus steht: "a steht links von b", "a steht oberhalb von b".
@@ -184,8 +200,9 @@ func wherePhrase(who, other string, side trust.Side) string {
 // noteSideDrift gleicht die Anordnung mit einem Nachbarn ab, der sie anders sieht (etwa weil er beim Umstellen aus
 // war): Die neuere Einstellung gilt. Ist die des Nachbarn neuer, übernimmt dieser Rechner sie; ist die eigene neuer,
 // übernimmt der Nachbar sie bei seinem nächsten Ping. Ohne Zeitangabe (ältere Version) bleibt es bei einem Hinweis.
-func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime string) {
-	msg := SideMismatch(n.cfg.Name, p, theirView, theirThere)
+// refused ist „ja“, wenn der Nachbar die neuere Anordnung von hier nicht übernehmen konnte (Seite dort belegt).
+func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, refused string) {
+	msg := SideMismatch(n.cfg.Name, p, n.store.List(), theirView, theirThere)
 	if msg != "" {
 		their, _ := trust.ParseSide(theirView)
 		mine := their.Opposite()
@@ -206,8 +223,10 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime stri
 				}
 				msg = ""
 			}
-		} else if at != 0 && at < p.SideSet {
+		} else if at != 0 && at < p.SideSet && refused != "ja" {
 			msg = "" // der Nachbar zieht beim nächsten Ping nach
+		} else if refused == "ja" {
+			msg = p.Name + " konnte die Anordnung von hier nicht übernehmen (dort ist die Seite belegt). " + msg
 		}
 	}
 	n.mu.Lock()

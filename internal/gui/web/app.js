@@ -5,7 +5,8 @@
 // Der Sitzungsschlüssel kommt einmal im Fragment (#s=…) und bleibt im Seitenspeicher dieses Ports. Ein Cookie wäre
 // bequemer, aber Browser schicken Cookies an jeden Port derselben Adresse, also auch an fremde Programme auf 127.0.0.1.
 const SESSION = (() => {
-  const m = location.hash.match(/^#s=([0-9a-f]{16,128})$/);
+  // Optional dahinter eine Seite („#s=…&/koppeln“): so öffnet der Seitentest jede Seite direkt.
+  const m = location.hash.match(/^#s=([0-9a-f]{16,128})(?:&(\/[a-z]*))?$/);
   let v = null;
   try {
     if (m) sessionStorage.setItem('seamwalk-sitzung', m[1]);
@@ -13,13 +14,24 @@ const SESSION = (() => {
   } catch { /* Seitenspeicher gesperrt: der Schlüssel gilt dann nur, bis die Seite neu lädt */ }
   if (m) {
     v = v || m[1];
-    history.replaceState(null, '', location.pathname + '#/');
+    history.replaceState(null, '', location.pathname + '#' + (m[2] || '/'));
   }
   return v;
 })();
 
+// Fehler der Seite selbst stehen am Wurzelelement: der Seitentest (tests/seiten.sh) liest sie aus dem DOM.
+window.addEventListener('error', (e) => { document.documentElement.dataset.seitenfehler = String(e.message || e); });
+window.addEventListener('unhandledrejection', (e) => { document.documentElement.dataset.seitenfehler = String((e.reason && e.reason.message) || e.reason); });
+
 // ---------- Hilfen ----------
 const $ = (s, r = document) => r.querySelector(s);
+
+// replaceChildren und append schreiben null als Text „null“ in die Seite. Hier wie in h(): null, undefined und false
+// fallen weg, damit „bedingung ? element : null“ überall gefahrlos geht.
+for (const name of ['replaceChildren', 'append']) {
+  const orig = Element.prototype[name];
+  Element.prototype[name] = function (...kids) { return orig.apply(this, kids.filter((k) => k != null && k !== false)); };
+}
 
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -150,8 +162,8 @@ function confirmBox(title, text, okLabel, danger = true) {
 function sheet(title, items, note) {
   const d = h('dialog', { class: 'sheet' }, h('h2', {}, title),
     h('div', { class: 'stack', style: 'margin-top:14px' },
-      items.map((it) => h('button', { class: 'btn ' + (it.danger ? 'danger' : '') + (it.current ? ' current' : ''), 'aria-pressed': it.current ? 'true' : null, onclick: () => { d.close(); it.run(); } },
-        it.icon ? icon(it.icon) : null, it.label, it.current ? h('span', { class: 'cur' }, 'aktuell') : null)),
+      items.map((it) => h('button', { class: 'btn ' + (it.danger ? 'danger' : '') + (it.current ? ' current' : ''), 'aria-pressed': it.current ? 'true' : null, disabled: it.blocked || null, onclick: () => { d.close(); it.run(); } },
+        it.icon ? icon(it.icon) : null, it.label, it.current ? h('span', { class: 'cur' }, 'aktuell') : null, it.blocked ? h('span', { class: 'cur' }, it.blocked) : null)),
       note ? h('p', { class: 'dim small' }, note) : null,
       h('button', { class: 'btn ghost', onclick: () => d.close() }, 'Schließen')));
   d.addEventListener('close', () => d.remove());
@@ -333,7 +345,14 @@ function head(title, sub, ...right) {
 }
 
 // ----- Übersicht -----
+let measuredAt = 0;
 function renderOverview() {
+  // Kommt man von einer anderen Seite her und es gibt noch keine Antwortzeiten: gleich messen statt bis zu 20 s warten
+  // (höchstens alle 5 s, damit ein leeres Ergebnis nicht bei jedem Neuzeichnen wieder misst).
+  if (state && state.dienst && Date.now() - measuredAt > 5000 && !Object.keys(latency).length && (state.nachbarn || []).some((n) => n.erreichbar)) {
+    measuredAt = Date.now();
+    measure().catch(() => {});
+  }
   const page = $('#page');
   const s = state;
   if (!s) {
@@ -375,6 +394,8 @@ function renderOverview() {
       !n.erreichbar && s.dienst && n.grund ? h('div', { class: 'why' }, human(n.grund.replace(/ – neu koppeln$/, '.')),
         /neu koppeln/.test(n.grund) ? h('a', { class: 'btn small', href: '#/koppeln' }, 'Neu koppeln') : null) : null,
       n.drueben ? h('div', { class: 'corner-note' }, icon('eck'), cornerPhrase(n)) : null,
+      // Sieht der Nachbar die Anordnung anders und gleicht es sich nicht selbst ab: sagen, und den Weg über ••• nennen.
+      n.abgleich ? h('div', { class: 'drift-note' }, driftText(n.abgleich)) : null,
       n.kante && n.kante !== 'nahtlos' && !(!s.platz && n.platz) ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'gesperrt' : 'mit Taste')) : null,
       h('div', { class: 'meta mono addr', title: n.adresse && n.port ? n.adresse + ':' + n.port : null }, n.adresse || ''),
       active ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
@@ -463,13 +484,20 @@ async function moveTo(name, side, there) {
     else toast(msg, 'good', 4500, 'nachbar-' + name);
   } catch (e) {
     // Belegt drüben: gleich den Weg zeigen, der geht (über Eck).
-    if (!there && before && /über Eck kann die Maus/.test(e.message)) {
-      toast(e.message.replace(/ – nichts geändert$/, '') + ' – nichts geändert. Über Eck wählt dort eine freie Kante.', 'bad', 9000, 'nachbar-' + name);
-      cornerMenu({ ...before, seite: side, drueben: '' });
+    const m = /bei (\S+) steht (\S+) schon (\S+);/.exec(e.message);
+    if (!there && before && m) {
+      toast('Bei ' + m[1] + ' ist ' + m[3] + ' schon ' + m[2] + '. Wähle dort eine andere Kante.', 'bad', 9000, 'nachbar-' + name);
+      cornerMenu({ ...before, seite: side, drueben: '' }, m[3]);
       return;
     }
     toast(e.message, 'bad', 7000, 'nachbar-' + name);
   }
+}
+
+// driftText kürzt den Abgleich-Hinweis des Dienstes auf den ersten Satz, ohne den Terminal-Befehl dahinter.
+function driftText(t) {
+  const first = t.includes(' konnte ') ? t.slice(0, t.indexOf(').') + 2) : t.split(' – ')[0] + '.';
+  return human(first) + ' Über ••• neu stellen.';
 }
 
 function neighbourMenu(n) {
@@ -497,11 +525,13 @@ function neighbourMenu(n) {
 // Über Eck: Die Maus verlässt diesen Rechner an der Seite des Nachbarn und kommt drüben an einer anderen Kante an als
 // gegenüber (etwa hier links hinaus, drüben unten hinein). Beide Rechner brauchen dafür seamwalk mit „über Eck“.
 const OPPOSITE = { links: 'rechts', rechts: 'links', oben: 'unten', unten: 'oben' };
-function cornerMenu(n) {
+// blocked: Kante drüben, an der schon ein anderer Rechner steht (aus einer Ablehnung); sie ist nicht wählbar.
+function cornerMenu(n, blocked) {
   const opp = OPPOSITE[n.seite];
-  const now = n.drueben || opp;
-  const items = [{ label: 'Gegenüber: bei ' + n.name + ' ' + opp + ' hinein', current: now === opp, run: () => moveTo(n.name, n.seite) }];
-  items.push(...SIDES.filter((x) => x !== opp).map((x) => ({ label: 'Bei ' + n.name + ' ' + x + ' hinein', current: now === x, run: () => moveTo(n.name, n.seite, x) })));
+  const now = blocked ? null : n.drueben || opp;
+  const why = (x) => (x === blocked ? 'belegt' : null);
+  const items = [{ label: 'Gegenüber: bei ' + n.name + ' ' + opp + ' hinein', current: now === opp, blocked: why(opp), run: () => moveTo(n.name, n.seite) }];
+  items.push(...SIDES.filter((x) => x !== opp).map((x) => ({ label: 'Bei ' + n.name + ' ' + x + ' hinein', current: now === x, blocked: why(x), run: () => moveTo(n.name, n.seite, x) })));
   sheet('Über Eck zu ' + n.name, items, 'Die Maus geht hier ' + n.seite + ' hinaus. An welcher Kante von ' + n.name + ' soll sie ankommen?');
 }
 
@@ -736,6 +766,7 @@ function renderPair() {
     let list = [];
     let err = '';
     try { list = await api('GET', 'finden'); } catch (e) { err = e.message; }
+    if (list && !Array.isArray(list)) { err = list.fehler || 'unbekannt'; list = []; }
     if (currentPage !== 'koppeln') return;
     found.replaceChildren(
       h('div', { class: 'row between' }, h('h3', {}, 'Im Netz gefunden'), action('Neu suchen', search, 'btn ghost small', 'neu')),
@@ -762,7 +793,7 @@ function renderPair() {
 // ----- Dateien -----
 function renderFiles() {
   const page = $('#page');
-  const targetSel = h('select', { id: 'file-target', 'aria-label': 'Zielrechner' });
+  const targetSel = h('select', { id: 'file-target', 'aria-label': 'Zielrechner', style: 'width:100%' });
   const fillTargets = () => {
     const v = targetSel.value;
     const ns = (state && state.nachbarn) || [];

@@ -18,9 +18,10 @@ type Neighbour struct {
 	There  string `json:"seite_drueben,omitempty"` // über Eck: Kante, an der dieser Rechner drüben steht; leer = gegenüber
 	Online bool   `json:"erreichbar"`
 	Seat   bool   `json:"platz,omitempty"`
-	Edge   string `json:"kante,omitempty"` // eigener Modus des Übergangs dorthin; leer = wie alle
-	Open   bool   `json:"offen"`           // der Übergang dorthin ist nach seinem Modus gerade offen
-	Why    string `json:"grund,omitempty"` // warum er nicht erreichbar ist (kurz, für Menschen)
+	Edge   string `json:"kante,omitempty"`    // eigener Modus des Übergangs dorthin; leer = wie alle
+	Open   bool   `json:"offen"`              // der Übergang dorthin ist nach seinem Modus gerade offen
+	Why    string `json:"grund,omitempty"`    // warum er nicht erreichbar ist (kurz, für Menschen)
+	Drift  string `json:"abgleich,omitempty"` // er sieht die Anordnung anders und es gleicht sich nicht von selbst ab
 }
 
 // Reason sagt in wenigen Worten, warum ein Nachbar nicht antwortet.
@@ -71,7 +72,7 @@ func (n *Node) Status() Status {
 	}
 	for _, p := range n.store.List() {
 		st.Neighbours = append(st.Neighbours, Neighbour{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: n.online[p.Name], Seat: p.Seat,
-			Edge: p.Edge, Open: n.edge.Allowed(p, n.cfg.Seat), Why: n.why[p.Name]})
+			Edge: p.Edge, Open: n.edge.Allowed(p, n.cfg.Seat), Why: n.why[p.Name], Drift: n.drift[p.Name]})
 	}
 	return st
 }

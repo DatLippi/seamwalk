@@ -116,3 +116,21 @@ den eigenen Namen, `SafeName` nimmt führende Bindestriche (F14). Kleinkram F15 
 
 F3 (PR und CI): Der Branch geht als ein PR mit Squash-Merge auf `main`; so landen die Betreffzeilen der Runden nicht
 im CHANGELOG. Eine Aufteilung in vier PRs nachträglich hätte dieselben Änderungen ohne neue Prüfung zerlegt.
+
+## Nachtrag Judge-Runde 6 (Ship-Test, Antwort „no“)
+
+F1 (major): Der Fix zu Runde 5 F9 schrieb auf „Koppeln“ das Wort „null“ (`replaceChildren(null)`). `replaceChildren` und
+`append` lassen jetzt null weg, wie `h()`. F2: `tests/zwei-dienste.sh` öffnet alle fünf Seiten im kopflosen Chrome und
+scheitert an „null“, „undefined“, „NaN“, einer leeren Seite und an Seitenfehlern; gegengeprüft, indem der Fix
+zurückgenommen wurde (der Lauf scheitert mit „/koppeln: ['null'] im Text“). Beim ersten Versuch lieferte Chrome ab der
+zweiten Seite eine leere Seite (gemeinsamer Profilordner), und der Test hielt das für bestanden; jetzt eigener Ordner je
+Seite und die Prüfung, dass `#page` gefüllt ist. Tests für `PairWaitView` (alter Erfolg verfällt) und `sentWhere`.
+F4: Kann ein Rechner die neuere Anordnung nicht übernehmen, weil die Seite bei ihm belegt ist, nennt der Hinweis den
+Befehl für den anderen Rechner, und der andere erfährt die Ablehnung über den Ping (`seite_abgelehnt`); beide Karten
+zeigen den Hinweis (`abgleich`). F5: `status` und `pruefen` zeigen über Eck, auch bei ausgeschaltetem Nachbarn. F6: Ein
+Ping des Nachbarn löscht einen alten Grund. F7: kleinere Schrift für Namen unter 1100 px. F8: klare Meldung, die belegte
+Kante ist im Menü gesperrt. F9: Mutation baut. F10: Status und Waybar in `cmd/seamwalk/status.go`, Messung beim Wechsel
+auf die Übersicht, „Senden an“ volle Breite, `/api/finden` ohne 500.
+
+F3: Der PR heißt jetzt `feat:` (über Eck ist neu); release-please macht daraus 0.3.0. Die Version steht in der README,
+sobald der Release-PR sie festlegt.

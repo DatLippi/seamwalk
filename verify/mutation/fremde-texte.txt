@@ -16,6 +16,6 @@ every defect
   killed    internal/discovery/discovery.go:48  edit: mDNS-Name ungesäubert. exit 1
   killed    internal/discovery/discovery.go:151  edit: Tailscale-Name ungesäubert. exit 1
   killed    internal/pairing/protocol.go:52  edit: Ablehnungsgrund ungesäubert. exit 1
-  killed    internal/ui/ui.go:218  edit: Bidi U+202A bleibt. exit 1
-  killed    internal/ui/ui.go:216  edit: ESC bleibt. exit 1
-  killed    internal/ui/ui.go:218  edit: Bidi U+2066 bleibt. exit 1
+  killed    internal/ui/ui.go:222  edit: Bidi U+202A bleibt. exit 1
+  killed    internal/ui/ui.go:220  edit: ESC bleibt. exit 1
+  killed    internal/ui/ui.go:222  edit: Bidi U+2066 bleibt. exit 1

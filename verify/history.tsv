@@ -645,3 +645,53 @@ ts	id	event	commit	hash	note	result
 2026-12-09T21:04:10Z	identitaet-einmal	run	5bba427	b167156d5b9d9fa0	exit 0, 1.3 s	holds
 2026-12-09T21:04:11Z	fremde-texte	run	5bba427	27babd52fabe9bc4	exit 0, 0.2 s	holds
 2026-12-09T21:04:11Z	ping-nackt	run	5bba427	14b7ea226ffc7b29	exit 0, 0.3 s	holds
+2026-12-09T21:28:20Z	fremde-texte	mutate	851d91e	802c1ea4fd1e49f5	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/fremde-texte.txt	killed 6 of 6
+2026-12-09T21:31:31Z	kopplung-sitzung	run	851d91e	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T21:31:32Z	kopplung-protokoll	run	851d91e	247129ba25717a17	exit 0, 0.2 s	holds
+2026-12-09T21:31:32Z	kanal-vertrauen	run	851d91e	e561610f02fda56c	exit 0, 0.7 s	holds
+2026-12-09T21:31:33Z	kante-modus	run	851d91e	1bdf2fa164fbd8f6	exit 0, 3.6 s	holds
+2026-12-09T21:31:36Z	zwischenablage-echo	run	851d91e	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T21:31:37Z	datei-ablage	run	851d91e	131f734df8dacd34	exit 0, 0.6 s	holds
+2026-12-09T21:31:38Z	system-ende-zu-ende	run	851d91e	b0dc28a958f48e0b	exit 0, 0.7 s	holds
+2026-12-09T21:31:38Z	vertrauensliste-namen	run	851d91e	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T21:31:39Z	besuch-besitzer	run	851d91e	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T21:31:40Z	rahmen-gueltig	run	851d91e	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T21:31:42Z	monitor-kante	run	851d91e	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T21:31:42Z	gui-zugang	run	851d91e	b15693c01ce94fd7	exit 0, 1.2 s	holds
+2026-12-09T21:31:43Z	tray-menue	run	851d91e	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T21:31:44Z	belegung-reist	run	851d91e	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T21:31:45Z	anordnung-eck	run	851d91e	6fc54c8e6797b1d2	exit 0, 1.6 s	holds
+2026-12-09T21:31:47Z	fern-tippen	run	851d91e	77e0016d0dcdf16b	exit 0, 0.3 s	holds
+2026-12-09T21:31:47Z	lauschen-tailnet	run	851d91e	f702a63cbc195914	exit 0, 0.6 s	holds
+2026-12-09T21:31:47Z	identitaet-einmal	run	851d91e	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-09T21:31:49Z	fremde-texte	run	851d91e	802c1ea4fd1e49f5	exit 0, 0.2 s	holds
+2026-12-09T21:31:49Z	ping-nackt	run	851d91e	f06c91bb0bf2046f	exit 0, 0.3 s	holds
+2026-12-09T21:31:56Z	system-ende-zu-ende	sync	851d91e	b0dc28a958f48e0b	Änderungen gelesen: Abgleich mit belegter Seite, Feld abgleich, status.go aus befehle.go ausgelagert, Seitentest in zwei-dienste; Ablauf unverändert, pruefen.sh grün	holds
+2026-12-09T21:31:56Z	gui-zugang	sync	851d91e	b15693c01ce94fd7	gui.go gelesen: finden antwortet bei Fehler 200 mit fehler, Feld abgleich in Neighbour; Wache und Routen unverändert, Test grün	holds
+2026-12-09T21:31:56Z	anordnung-eck	sync	851d91e	6fc54c8e6797b1d2	ping.go gelesen: SideMismatch kennt belegte Seiten, noteSideDrift meldet Ablehnung zurück; Regeln für drüben gleich, TestRefusedDriftIsReportedBack grün	holds
+2026-12-09T21:31:56Z	fern-tippen	sync	851d91e	77e0016d0dcdf16b	node.go gelesen: nur der neue Parameter seite_abgelehnt im Ping-Aufruf; keine Anfrage tippt Text, Test grün	holds
+2026-12-09T21:31:57Z	fremde-texte	sync	851d91e	802c1ea4fd1e49f5	Mutation für den Ablehnungsgrund baut jetzt (ui.Clean bleibt importiert) und wird vom Test gefangen, 6 von 6	holds
+2026-12-09T21:31:57Z	ping-nackt	sync	851d91e	f06c91bb0bf2046f	ping.go gelesen: handlePing ruft setReachable statt setOnline (löscht alten Grund), Fähigkeiten nur mit eingabe; Test um Grund ergänzt, grün	holds
+2026-12-09T21:31:58Z	ping-nackt	mutate	851d91e	f06c91bb0bf2046f	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/ping-nackt.txt	killed 2 of 2
+2026-12-09T21:31:59Z	kopplung-sitzung	run	851d91e	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T21:31:59Z	kopplung-protokoll	run	851d91e	247129ba25717a17	exit 0, 0.2 s	holds
+2026-12-09T21:31:59Z	kanal-vertrauen	run	851d91e	e561610f02fda56c	exit 0, 0.6 s	holds
+2026-12-09T21:32:00Z	kante-modus	run	851d91e	1bdf2fa164fbd8f6	exit 0, 3.6 s	holds
+2026-12-09T21:32:03Z	zwischenablage-echo	run	851d91e	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T21:32:04Z	datei-ablage	run	851d91e	131f734df8dacd34	exit 0, 0.4 s	holds
+2026-12-09T21:32:05Z	system-ende-zu-ende	run	851d91e	b0dc28a958f48e0b	exit 0, 0.6 s	holds
+2026-12-09T21:32:05Z	vertrauensliste-namen	run	851d91e	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T21:32:05Z	besuch-besitzer	run	851d91e	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T21:32:07Z	rahmen-gueltig	run	851d91e	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T21:32:08Z	monitor-kante	run	851d91e	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T21:32:09Z	gui-zugang	run	851d91e	b15693c01ce94fd7	exit 0, 1.1 s	holds
+2026-12-09T21:32:10Z	tray-menue	run	851d91e	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T21:32:10Z	belegung-reist	run	851d91e	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T21:32:12Z	anordnung-eck	run	851d91e	6fc54c8e6797b1d2	exit 0, 1.6 s	holds
+2026-12-09T21:32:13Z	fern-tippen	run	851d91e	77e0016d0dcdf16b	exit 0, 0.3 s	holds
+2026-12-09T21:32:13Z	lauschen-tailnet	run	851d91e	f702a63cbc195914	exit 0, 0.3 s	holds
+2026-12-09T21:32:14Z	identitaet-einmal	run	851d91e	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-09T21:32:15Z	fremde-texte	run	851d91e	802c1ea4fd1e49f5	exit 0, 0.2 s	holds
+2026-12-09T21:32:15Z	ping-nackt	run	851d91e	f06c91bb0bf2046f	exit 0, 0.3 s	holds
+2026-12-09T21:32:26Z	system-ende-zu-ende	amend	851d91e	86595550d37a81d7	was {"property":"Zwei Knoten: Kopplung per Code, Zwischenablage ohne Echo, Bild, Datei mit Prüfsumme, Diktat, Maus geht über die Kante hinüber und zurück (Zeiger, Bewegung und Taste kommen an, aktiv stimmt auf beiden Seiten), Fremder abgewiesen – mit den echten Paketen","covers":"internal/demo/demo.go,internal/node/node.go,internal/node/status.go,internal/node/zwischenablage.go,internal/node/kanten.go,internal/node/diktat.go,internal/node/pflege.go,internal/pairing/protocol.go,internal/channel/channel.go,internal/clip/clip.go,internal/edge/edge.go,internal/visit/visit.go,internal/wire/wire.go,internal/node/dateien.go","command":"go test -count=1 -run '^TestEndToEnd$' ./internal/demo/","level":"sampled"} evidence: Status und Waybar aus befehle.go nach status.go ausgelagert; zwei-dienste prüft status --json weiter	unchecked
+2026-12-09T21:32:26Z	system-ende-zu-ende	run	851d91e	86595550d37a81d7	exit 0, 0.6 s	holds

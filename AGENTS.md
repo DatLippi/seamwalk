@@ -76,6 +76,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   and are deleted after sending.
 - The page for a trial in the browser: `seamwalk gui --kein-fenster --bleiben` with its own `SEAMWALK_HOME` and
   `desktop: fake`; the line `gui` in `tests/zwei-dienste.sh` checks key, arranging, uploading and the check without a browser.
+  If Chrome or Chromium is installed, it also opens all five pages headless (`#s=SESSION&/route`, own profile folder per
+  page) and fails on „null“, „undefined“, „NaN“ in the text, on an empty `#page` and on a page error (app.js writes it to
+  `data-seitenfehler` on the root element). `replaceChildren` and `append` drop null children (patched at the top of
+  app.js), so `cond ? el : null` is safe everywhere. `/api/finden` answers a failed search with 200 and `{fehler}`.
 
 - go-wayland (2023) is not thread-safe and writes strings with the wrong length. That is why all Wayland runs through
   `internal/input/wayland/wl` (`Session.Mu`, own `Loop`, `PutString` workaround). Handlers run while the lock is held and
@@ -144,7 +148,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `seite_zeit` where it sees the requester and since when. If that differs, the newer setting applies: the machine with the
   older one takes it over at the ping (`noteSideDrift`); if the time is missing, `nachbarn`, `pruefen` and the log warn.
   `noteSideDrift` and `handleArrange` never move a neighbor onto a side another one holds (`sideHolder`); if the neighbor
-  refuses (`*channel.RemoteError`), `Arrange` takes the local change back.
+  refuses (`*channel.RemoteError`), `Arrange` takes the local change back. If the newer setting cannot be taken over
+  (side taken here), `SideMismatch` names the command for the other machine, the ping answer carries
+  `seite_abgelehnt=ja`, and the machine that set it keeps a hint (`drift`, status field `abgleich`, shown on the map
+  card) instead of assuming it will settle (`TestRefusedDriftIsReportedBack`).
 - Across a corner: `trust.Peer.SideThere` (`seite_drueben`, empty = opposite side) is the edge over there; `Peer.There()`
   gives it. Only toward a neighbor whose ping says `ueber_eck=ja` (`takesCorner`), otherwise it would turn the arrangement
   back. The visitor's entry edge comes from the receiver's own arrangement (`visit.Accept`, `sideOf`), not from the frame.
