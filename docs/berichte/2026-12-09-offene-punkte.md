@@ -32,7 +32,8 @@ Stand: 2026-12-09 · Branch `100x/offene-punkte-haerten` · Punkte O355, O356, O
 
 Kopflos (`tests/kopflos.sh`, alle Szenarien) grün. An echten Rechnern noch zu bestätigen:
 
-1. hyprlock auf dem Empfänger während eines Besuchs: Besuch endet, Maus kommt zurück.
+1. hyprlock auf dem Empfänger während eines Besuchs: Tasten gehen ins Sperrfeld, nach dem Entsperren geht es zurück;
+   hyprlock auf dem Sender: Besuch endet, Maus ist wieder zu Hause.
 2. Hyprland ↔ Hyprland mit unterschiedlicher Belegung (de ↔ us): AltGr, Z/Y, Shift+2 tippen drüben wie hier.
 3. Echtes Mehrmonitor-Setup: Kante am äußersten Monitor, Ab- und Anstecken während des Betriebs.
 4. Über Eck (O418) an echtem Aufbau: Eintritt an der richtigen Kante, Anteil passt zur Aufstellung.
@@ -134,3 +135,19 @@ auf die Übersicht, „Senden an“ volle Breite, `/api/finden` ohne 500.
 
 F3: Der PR heißt jetzt `feat:` (über Eck ist neu); release-please macht daraus 0.3.0. Die Version steht in der README,
 sobald der Release-PR sie festlegt.
+
+## Nachtrag Judge-Runde 7 (Ship-Test, Antwort „yes“)
+
+Der Judge (Claude Fable 5.2, frisch) gab „Ready to ship: yes“ ohne Blocker und ohne Major. Die Restbefunde sind erledigt:
+
+- `Arrange` meldet den Zustand erst nach der Antwort des Nachbarn und löscht nach einem gelungenen Umstellen den
+  Abgleich-Hinweis (`TestArrangeClearsDrift`). `TestRefusedDriftIsReportedBack` setzt die Zeit der Seite jetzt so, dass
+  die Mutation „Ablehnung wird überhört“ auffällt; Ledger `anordnung-eck` fängt 11 von 11 Mutationen.
+- `/api/finden` antwortet auf eine gescheiterte Suche mit 200 und `{fehler}` (`TestFindFailureIsNoServerError`);
+  `ui.Map` zeigt „name ↪ seite · aus“ (Test in `ui_test.go`).
+- Handliste Punkt 1 und die Hilfe in `werkzeuge.go` sagen jetzt richtig, was beim Sperren passiert: Auf dem Rechner,
+  an dem du sitzt, endet der Besuch; der Empfänger zeigt das Sperrfeld.
+- Lange Rechnernamen auf der Karte brechen nur zwischen Wörtern um.
+
+Nicht umgesetzt (klein, bewusst): „Senden an“ bei 844 px gleich breit; Pfeile in `status` bei „· aus“. Die Version
+in den READMEs folgt nach dem Release 0.3.0 (O477).

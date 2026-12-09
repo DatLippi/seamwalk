@@ -38,7 +38,7 @@
     },
     "internal/node/node_test.go": {
       "name": "Tests Dienst",
-      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang. Ein Ping eines Befehls schließt beim Nachbarn keine Kante. Kann ein Nachbar die Anordnung nicht übernehmen, erfährt es der andere."
+      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang. Ein Ping eines Befehls schließt beim Nachbarn keine Kante. Kann ein Nachbar die Anordnung nicht übernehmen, erfährt es der andere. Nach gelungenem Umstellen verschwindet der Abgleich-Hinweis."
     },
     "internal/node/props_test.go": {
       "name": "Eigenschaft Gesamtsystem",
@@ -102,7 +102,7 @@
     },
     "internal/gui/gui_test.go": {
       "name": "Tests zum Zugangsschutz",
-      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang."
+      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang; eine gescheiterte Suche ist kein Serverfehler."
     },
     "internal/tray/tray_test.go": {
       "name": "Tests zum Symbol",

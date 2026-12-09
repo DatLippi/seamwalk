@@ -32,6 +32,7 @@ type fake struct {
 	follow   chan State
 
 	waitReplace bool // letzte Einstellung „Ersetzen“ beim Code-Zeigen
+	findErr     error
 }
 
 func (f *fake) hit() { f.mu.Lock(); f.calls++; f.mu.Unlock() }
@@ -73,7 +74,7 @@ func (f *fake) Unpair(context.Context, string) (Unpaired, error) {
 	f.hit()
 	return Unpaired{Told: true}, nil
 }
-func (f *fake) Find(context.Context) ([]Found, error) { f.hit(); return nil, nil }
+func (f *fake) Find(context.Context) ([]Found, error) { f.hit(); return nil, f.findErr }
 func (f *fake) PairWaitStart(_ context.Context, replace bool) (PairView, error) {
 	f.waitReplace = replace
 	f.hit()
@@ -554,5 +555,17 @@ func TestPairWaitPassesReplace(t *testing.T) {
 	}
 	if r := do(t, ts, "POST", "/api/koppeln/warten", nil, authed()); r.StatusCode != 200 || be.waitReplace {
 		t.Fatalf("ohne Inhalt: %d, ersetzen=%v", r.StatusCode, be.waitReplace)
+	}
+}
+
+// Geht die Suche im Netz hier nicht (etwa ohne avahi), ist das kein Fehler der Oberfläche: 200 mit „fehler“, damit
+// die Browser-Konsole nicht bei jedem Besuch von „Koppeln“ einen 500 zeigt.
+func TestFindFailureIsNoServerError(t *testing.T) {
+	_, be, ts := newTest(t)
+	be.findErr = errors.New("avahi-browse fehlt")
+	res := do(t, ts, "GET", "/api/finden", nil, authed())
+	b, _ := io.ReadAll(res.Body)
+	if res.StatusCode != 200 || !strings.Contains(string(b), `"fehler":"avahi-browse fehlt"`) {
+		t.Fatalf("%d %s", res.StatusCode, b)
 	}
 }

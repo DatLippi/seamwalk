@@ -1170,6 +1170,8 @@ func TestRefusedDriftIsReportedBack(t *testing.T) {
 	up(a, c)
 	up(a, e)
 	// Auf c (neuer): a steht links von c – dann sähe a c rechts, wo e steht.
+	// Echte Rechner haben immer eine Zeit: a älter, c neuer.
+	a.n.store.Update("rechner-c", func(p *trust.Peer) { p.SideSet = time.Now().UnixMilli() })
 	c.n.store.Update("rechner-a", func(p *trust.Peer) {
 		p.Side, p.SideThere, p.SideSet = trust.Left, "", time.Now().UnixMilli()+1000
 	})
@@ -1189,5 +1191,22 @@ func TestRefusedDriftIsReportedBack(t *testing.T) {
 	c.n.mu.Unlock()
 	if !strings.Contains(dc, "konnte die Anordnung von hier nicht übernehmen") {
 		t.Fatalf("c erfährt nicht, dass a abgelehnt hat: %q", dc)
+	}
+}
+
+// Nach einem gelungenen Umstellen sehen beide es gleich: Ein alter Abgleich-Hinweis verschwindet sofort.
+func TestArrangeClearsDrift(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	up(a, b)
+	a.n.mu.Lock()
+	a.n.drift["rechner-b"] = "rechner-b sieht die Anordnung anders"
+	a.n.mu.Unlock()
+	if err := a.n.Arrange(context.Background(), "rechner-b", trust.Top, ""); err != nil {
+		t.Fatal(err)
+	}
+	if st := a.n.Status(); st.Neighbours[0].Drift != "" {
+		t.Fatalf("Hinweis steht noch: %q", st.Neighbours[0].Drift)
 	}
 }

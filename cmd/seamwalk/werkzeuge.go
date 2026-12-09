@@ -414,7 +414,7 @@ var Limits = []string{
 	"Mehrere Monitore: die Kante liegt am äußersten Monitor ihrer Seite, sofern der Compositor die Lage nennt, und wandert beim An- und Abstecken mit; geprüft auf unsichtbaren Sway-Desktops, am echten Mehrmonitor-Aufbau noch nicht.",
 	"Der Randstreifen ist 8 Pixel breit und unsichtbar: Bildlaufleisten, heiße Ecken und der äußerste Rand einer Leiste sind an Kanten mit Nachbar nicht erreichbar (dagegen hilft, diesen Übergang zu sperren).",
 	"Die Tastenwiederholung macht der Rechner drüben: Stockt das Netz länger als die Wiederholverzögerung, wiederholt er eine gehaltene Taste, bis das Loslassen ankommt.",
-	"Deine Tastaturbelegung reist mit; ein Rechner mit seamwalk 0.1.0 behält seine eigene, dort können AltGr-Zeichen (@, €, {) fehlen. Sperrt sich der Rechner mit der Maus, endet der Besuch; sperrt sich der andere, tippst du in sein Sperrfeld.",
+	"Deine Tastaturbelegung reist mit; ein Rechner mit seamwalk 0.1.0 behält seine eigene, dort können AltGr-Zeichen (@, €, {) fehlen. Sperrt sich der Rechner, an dem du sitzt, endet der Besuch; sperrt sich der andere, tippst du in sein Sperrfeld.",
 	"Ziehen über die Kante gibt es unter Wayland nicht – Dateien mit seamwalk senden.",
 	"Gekoppelt heißt volles Vertrauen: Ein gekoppelter Nachbar darf bei dir tippen und klicken.",
 	"Diktat-Tasten bindet seamwalk nicht selbst; seamwalk einrichten zeigt die Zeilen.",

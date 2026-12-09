@@ -21,7 +21,7 @@ func TestMapSides(t *testing.T) {
 	Color = false
 	out := Map("rechner-a", false, []Neighbour{
 		{Name: "rechner-b", Side: "links", There: "unten", Online: true, Active: true},
-		{Name: "rechner-c", Side: "oben", Online: false},
+		{Name: "rechner-c", Side: "oben", There: "links", Online: false},
 	})
 	lines := strings.Split(out, "\n")
 	row := ""
@@ -35,6 +35,9 @@ func TestMapSides(t *testing.T) {
 	}
 	if !strings.Contains(row, "rechner-b ↪ unten") {
 		t.Fatalf("über Eck fehlt auf der Karte:\n%s", out)
+	}
+	if !strings.Contains(out, "rechner-c ↪ links · aus") {
+		t.Fatalf("aus und über Eck zugleich fehlt:\n%s", out)
 	}
 	if strings.Index(out, "rechner-c") > strings.Index(out, "rechner-a") {
 		t.Fatalf("rechner-c steht nicht oben:\n%s", out)

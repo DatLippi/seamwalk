@@ -58,7 +58,7 @@ func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side)
 	}
 	p, _ := n.store.Get(name)
 	n.refreshEdges()
-	n.publish()
+	// Erst nach der Antwort melden: Eine abgelehnte Änderung soll nicht kurz als „steht jetzt …“ im Verlauf stehen.
 	meta := map[string]string{"seite": string(p.There()), "zeit": strconv.FormatInt(now, 10)}
 	if there != "" {
 		meta["drueben"] = string(side)
@@ -73,8 +73,13 @@ func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side)
 	}
 	if err != nil {
 		n.setReachable(name, err)
+		n.publish()
 		return &NotReached{Peer: name, Why: Reason(err)}
 	}
+	n.mu.Lock()
+	delete(n.drift, name) // beide sehen es jetzt gleich: der Hinweis gilt nicht mehr
+	n.mu.Unlock()
+	n.publish()
 	return nil
 }
 

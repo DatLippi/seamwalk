@@ -237,7 +237,7 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
 dialog.sheet .stack { gap: 8px; }
 .node .holder svg { width: 15px; height: 15px; }
 .node .nm { /* lange Namen: am Bindestrich umbrechen, höchstens drei Zeilen, erst dann kürzen */
-  min-width: 0; flex: 1 1 auto; overflow-wrap: break-word; word-break: normal; hyphens: manual;
+  min-width: 0; flex: 1 1 auto; overflow-wrap: normal; word-break: normal; hyphens: none; /* nur am Bindestrich */
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
 .node .name { align-items: flex-start; line-height: 1.3; gap: 6px; }
