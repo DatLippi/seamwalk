@@ -74,10 +74,7 @@ func cmdSetup(ctx context.Context, args []string) error {
 		fmt.Println("  exec-once = " + autostartHint + "      # Sway: exec statt exec-once")
 	}
 	fmt.Println()
-	edgeKey := "Scroll_Lock" // eine Kantentaste, die nicht zugleich die Notbremse ist
-	if e.cfg.ReleaseKey == 70 {
-		edgeKey = "Menu"
-	}
+	edgeKey := edgeKeyName(e.cfg)
 	fmt.Println("  " + ui.Bold("Tasten (Hyprland: hyprland.conf, bei Omarchy ~/.config/hypr/bindings.conf)"))
 	for _, l := range []string{
 		"bind  = SUPER, F12, exec, seamwalk diktat umschalten",
@@ -365,6 +362,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 	} else {
 		warn("%s", text)
 	}
+	if usesEdgeKey(e) {
+		ui.Info(os.Stdout, "Kanten-Taste: Die Kante öffnet eine Taste, die du einmal belegst (Vorschlag: %s) – die Zeile für die Tastenbelegung zeigt „seamwalk einrichten“", edgeKeyName(e.cfg))
+	}
 	fmt.Println()
 	fmt.Println("  " + ui.Bold("Grenzen"))
 	for _, l := range Limits {
@@ -383,11 +383,32 @@ func cmdCheck(ctx context.Context, args []string) error {
 	return nil
 }
 
+// edgeKeyName schlägt eine Kanten-Taste vor, die nicht zugleich die Notbremse ist.
+func edgeKeyName(cfg config.Config) string {
+	if cfg.ReleaseKey == 70 {
+		return "Menu"
+	}
+	return "Scroll_Lock"
+}
+
+// usesEdgeKey: Steht eine Kante auf „halten“ oder „umschalten“ (allgemein oder für einen Übergang), braucht sie die Taste.
+func usesEdgeKey(e *env) bool {
+	if e.cfg.Edge == "halten" || e.cfg.Edge == "umschalten" {
+		return true
+	}
+	for _, p := range e.store.List() {
+		if p.Edge == "halten" || p.Edge == "umschalten" {
+			return true
+		}
+	}
+	return false
+}
+
 // Limits sind die ehrlichen Grenzen; dieselben stehen in der README.
 var Limits = []string{
 	"Maus und Tastatur weitergeben und empfangen geht heute nur unter Hyprland und Sway (wlroots-Protokolle). X11, KDE und GNOME nehmen an Zwischenablage, Dateien und Diktat teil, aber nicht an der Maus.",
 	"Mehrere Monitore: die Kante liegt am äußersten Monitor ihrer Seite, sofern der Compositor die Lage nennt, und wandert beim An- und Abstecken mit; geprüft auf unsichtbaren Sway-Desktops, am echten Mehrmonitor-Aufbau noch nicht.",
-	"Der Randstreifen ist 8 Pixel breit und unsichtbar: Bildlaufleisten, heiße Ecken und der äußerste Rand einer Leiste sind an Kanten mit Nachbar nicht erreichbar (einen Übergang sperren hilft: seamwalk kante gesperrt --nachbar NAME).",
+	"Der Randstreifen ist 8 Pixel breit und unsichtbar: Bildlaufleisten, heiße Ecken und der äußerste Rand einer Leiste sind an Kanten mit Nachbar nicht erreichbar (dagegen hilft, diesen Übergang zu sperren).",
 	"Die Tastenwiederholung macht der Rechner drüben: Stockt das Netz länger als die Wiederholverzögerung, wiederholt er eine gehaltene Taste, bis das Loslassen ankommt.",
 	"Deine Tastaturbelegung reist mit; ein Rechner mit seamwalk 0.1.0 behält seine eigene, dort können AltGr-Zeichen (@, €, {) fehlen. Sperrt sich der Rechner mit der Maus, endet der Besuch; sperrt sich der andere, tippst du in sein Sperrfeld.",
 	"Ziehen über die Kante gibt es unter Wayland nicht – Dateien mit seamwalk senden.",

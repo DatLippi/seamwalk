@@ -49,7 +49,7 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(e.cfg.PairPort)))
 	if err != nil {
 		if errors.Is(err, syscall.EADDRINUSE) {
-			return gui.PairView{}, fmt.Errorf("Port %d ist belegt – wartet schon ein `seamwalk koppeln` (oder nutzt der Dienst ihn)? Anderer Port: `kopplungs_port` in den Einstellungen", e.cfg.PairPort)
+			return gui.PairView{}, fmt.Errorf("Port %d ist belegt: Wartet schon ein Terminal-Fenster mit „seamwalk koppeln“? Dort abbrechen, dann noch einmal. Sonst in den Einstellungen einen anderen „Port zum Koppeln“ wählen", e.cfg.PairPort)
 		}
 		return gui.PairView{}, fmt.Errorf("Port %d gesperrt: %w", e.cfg.PairPort, err)
 	}

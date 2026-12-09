@@ -33,8 +33,11 @@ func Reason(err error) string {
 		return "Dienst läuft dort nicht"
 	case strings.Contains(s, "i/o timeout"), strings.Contains(s, "deadline"), strings.Contains(s, "no route"), strings.Contains(s, "unreachable"):
 		return "keine Antwort (aus, anderes Netz oder Firewall)"
-	case strings.Contains(s, "bad certificate"), strings.Contains(s, "unbekannt"), errors.Is(err, channel.ErrUnknownPeer):
+	case strings.Contains(s, "bad certificate"), strings.Contains(s, "unbekannt"), strings.Contains(s, "nicht (mehr) gekoppelt"), errors.Is(err, channel.ErrUnknownPeer):
 		return "kennt diesen Rechner nicht mehr – neu koppeln"
+	}
+	if r := []rune(s); len(r) > 120 {
+		return string(r[:119]) + "…"
 	}
 	return s
 }

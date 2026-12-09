@@ -105,6 +105,7 @@ func Serve(ctx context.Context, ln net.Listener, s *Session, self Hello, onAttem
 // prüft seinerseits das Hello dieses Rechners und bestätigt; erst dann ist der Code verbraucht. Eine Ablehnung
 // verbraucht weder den Code noch einen Versuch.
 func ServeCheck(ctx context.Context, ln net.Listener, s *Session, self Hello, check func(Hello) error, onAttempt func(remote string, err error)) (*Result, error) {
+	defer ln.Close() // auch nach Erfolg: sonst bleibt der Port belegt, bis Go den Hörer wegräumt (zweites Koppeln aus der Oberfläche)
 	stop := context.AfterFunc(ctx, func() { ln.Close() })
 	defer stop()
 	go func() {

@@ -127,6 +127,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - „Who is active“: the sender sets `active` to the target; the receiver reports to the other neighbors (not to the
   sender, otherwise a late report overtakes the way back) and only as long as the visit runs; when the mouse comes back,
   the sender reports to everyone. `setActive` counts `activeSeq` up only on a real change.
+- `pairing.ServeCheck` closes its listener on every path (`defer ln.Close()`), also after success: the GUI pairs a
+  second machine on the same port right after the first (`TestRightCodePairs` listens on the port again).
 - The pairing protocol reads the first message first and only then checks the state – otherwise the waiting machine
   closes before the other one has written (broken pipe instead of a clear message).
 - Pairing saves only after both sides agree: after the hello of the waiting machine, the joining one sends a sealed
@@ -187,6 +189,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `grund`); a refusal by the neighbor (`*channel.RemoteError`) means it is there. `Arrange` returns `*NotReached` when the
   change holds here but the neighbor was off; the GUI shows that as a yellow hint (`hinweis` in the answer of POST
   `anordnen`), a refusal (text ends with „nichts geändert“) as an error.
+  The reason reaches the page as `grund` in `gui.Neighbour` (`stateFrom`, `TestStateCarriesUnreachableReason`); a new
+  status field needs the same step there, or the page never sees it.
 - The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
   `peers.json.sperre` before writing, so a stale copy never restores a removed peer.
 - Neighbors record with this microphone only if `diktat.mikro_verleihen` allows it (default `platz`: only the seat machine

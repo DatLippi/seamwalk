@@ -79,3 +79,20 @@ brechen nicht mitten im Wort, Meldungen beginnen groß mit deutschen Anführungs
 Offen gelassen: die Zeilen der Prüfung zeigen weiter Terminal-Befehle (sie kommen aus `seamwalk pruefen`), und die
 rechte Spalte bleibt ein Kartenstapel (F20). Nicht geprüft: dass das atomare Schreiben der Identität ein halb
 geschriebenes Zertifikat verhindert; das hängt vom Zeitpunkt ab und hat keinen verlässlichen Test.
+
+## Nachtrag Judge-Runde 4 (Oberfläche)
+
+Behoben: Nach einem gelungenen Koppeln blieb der Hörer offen, ein zweites Koppeln aus der Oberfläche meldete „Port
+belegt“; `ServeCheck` schließt ihn jetzt auf jedem Weg, `TestRightCodePairs` lauscht danach erneut auf dem Port und
+eine neue Mutation im Ledger `kopplung-protokoll` (7 von 8 gefangen, der Überlebende ist derselbe wie vorher) hält das
+fest (F1). Der Grund für „nicht erreichbar“ kam nicht auf der Seite an, weil `gui.Neighbour` das Feld nicht hatte; jetzt
+trägt es `grund`, die Karte zeigt ihn und bei „nicht mehr gekoppelt“ den Knopf „Neu koppeln“ (F2). `seamwalk pruefen`
+nennt die Kanten-Taste (F3). Seite: Fokus bleibt beim Neuzeichnen der Übersicht (F4), Code passt in 320 px (F5),
+Entkoppeln ohne Nachbarn lässt die Meldung bis zum Schließen stehen und schreibt sie in den Verlauf (F6), Rechnernamen
+bleiben klein und das Diktat-Ergebnis läuft durch `human()` (F7), lange Namen einzeilig mit Auslassung (F8), Adresse
+ohne Port (F9), Fehler an Code- bzw. Adressfeld (F10), Kam man über einen freien Platz, steht der neue Rechner danach
+dort (F11), hellere Kontraste für Grün, Rot, Menü und gedämpften Text (F12), Übergangs-Menü in niedrigen Fenstern
+kompakter mit Erklärung unter der Auswahl (F13), Touch-Ziele 44 px (F14), Meldungen auf dem Telefon unten (F15),
+eigenes Eck-Zeichen und „über Eck“ im Verlauf (F16), „Code anzeigen“ in einer Zeile (F17), Notbremse und
+Zwischenablage-Zähler stehen unter der Karte, die rechte Spalte hat drei Karten (F18), Zurück nach „Abbrechen“ wirkt
+(F19).

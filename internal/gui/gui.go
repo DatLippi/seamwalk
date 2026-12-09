@@ -70,6 +70,7 @@ type Neighbour struct {
 	Edge   string `json:"kante,omitempty"`   // eigener Modus des Übergangs dorthin; leer = wie alle
 	Open   bool   `json:"offen"`             // der Übergang ist gerade offen (nur bei laufendem Dienst)
 	There  string `json:"drueben,omitempty"` // über Eck: Kante, an der dieser Rechner drüben steht; leer = gegenüber
+	Why    string `json:"grund,omitempty"`   // warum er nicht erreichbar ist (vom Dienst)
 }
 
 // State ist, was die Seite von „jetzt“ wissen muss.

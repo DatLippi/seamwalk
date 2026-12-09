@@ -98,7 +98,7 @@
     },
     "cmd/seamwalk/gui_test.go": {
       "name": "Tests zu Oberfläche und Symbol",
-      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht, dass Einstellungswörter zur Oberfläche passen und Kopplungsfehler keine Terminal-Befehle nennen."
+      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht, dass Einstellungswörter zur Oberfläche passen und Kopplungsfehler keine Terminal-Befehle nennen, und dass der Grund für „nicht erreichbar“ bei der Seite ankommt."
     },
     "internal/gui/gui_test.go": {
       "name": "Tests zum Zugangsschutz",

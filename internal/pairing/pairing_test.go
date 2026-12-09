@@ -61,6 +61,12 @@ func TestRightCodePairs(t *testing.T) {
 	if s.State() != Paired {
 		t.Fatalf("Zustand %v", s.State())
 	}
+	// Nach dem Erfolg ist der Port frei: Die Oberfläche zeigt gleich den nächsten Code auf demselben Port.
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		t.Fatalf("Port nach dem Koppeln noch belegt: %v", err)
+	}
+	ln.Close()
 }
 
 func TestWrongCodeRejectedAndCounted(t *testing.T) {

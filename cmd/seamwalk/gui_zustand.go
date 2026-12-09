@@ -86,7 +86,7 @@ func stateFrom(st *node.Status) gui.State {
 	for _, n := range st.Neighbours {
 		p := peers[n.Name]
 		out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: n.Name, Side: n.Side, Online: n.Online, Seat: n.Seat, Addr: p.Addr, Port: p.Port, There: string(p.SideThere),
-			Edge: n.Edge, Open: n.Open})
+			Edge: n.Edge, Open: n.Open, Why: n.Why})
 	}
 	return out
 }

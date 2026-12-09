@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/lippistudio/seamwalk/internal/gui"
+	"github.com/lippistudio/seamwalk/internal/node"
 	"github.com/lippistudio/seamwalk/internal/tray"
 )
 
@@ -237,5 +238,18 @@ func TestGuiJoinErrSpeaksGUI(t *testing.T) {
 	msg := guiJoinErr(context.Background(), err, "rechner-b", "192.0.2.10:4244").Error()
 	if strings.Contains(msg, "`") || !strings.Contains(msg, "„Code anzeigen“") || !strings.Contains(msg, "4244/tcp") {
 		t.Fatalf("GUI-Fehler: %q", msg)
+	}
+}
+
+// Der Grund, warum ein Nachbar nicht erreichbar ist, kommt vom Dienst bis in den Zustand der Seite.
+func TestStateCarriesUnreachableReason(t *testing.T) {
+	t.Setenv("SEAMWALK_HOME", t.TempDir())
+	st := &node.Status{Name: "rechner-a", Neighbours: []node.Neighbour{{Name: "rechner-b", Side: "links", Why: "Dienst läuft dort nicht"}}}
+	b, err := json.Marshal(stateFrom(st))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"grund":"Dienst läuft dort nicht"`) {
+		t.Fatalf("Grund fehlt im Zustand: %s", b)
 	}
 }
