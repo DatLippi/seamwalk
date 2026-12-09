@@ -428,3 +428,7 @@ ts	id	event	commit	hash	note	result
 2026-12-09T12:33:03Z	system-ende-zu-ende	run	105e7db	3e6629c1df97c7a2	exit 0, 1.9 s	holds
 2026-12-09T12:33:05Z	system-ende-zu-ende	sync	105e7db	3e6629c1df97c7a2	O433: nur SafeName in node.go vereinfacht (gleiche Annahmeregel), Ende-zu-Ende-Lauf grün	holds
 2026-12-09T12:36:14Z	datei-ablage	run	105e7db	286263d28588d59e	exit 0, 0.9 s	holds
+2026-12-09T12:39:00Z	kanal-vertrauen	run	71eb246	09817ff0b64b6694	exit 0, 0.8 s	holds
+2026-12-09T12:39:01Z	kanal-vertrauen	sync	71eb246	09817ff0b64b6694	O433: nur Testkommentar in channel_test.go geändert, Lauf grün	holds
+2026-12-09T12:39:01Z	system-ende-zu-ende	run	71eb246	6b717e15e88dfa6f	exit 0, 0.9 s	holds
+2026-12-09T12:39:02Z	system-ende-zu-ende	sync	71eb246	6b717e15e88dfa6f	O433: nur Testkommentar in channel_test.go geändert, Lauf grün	holds

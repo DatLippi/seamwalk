@@ -274,8 +274,9 @@ func TestClientWithoutCertIsRefusedInHandshake(t *testing.T) {
 	}
 }
 
-// Prüfen und Führen einer Verbindung sind eins: Ist der Rechner entkoppelt (Eintrag weg, DropPeer gelaufen), wird
-// eine danach fertige Verbindung nicht mehr geführt, sondern abgewiesen. Sonst wartete sie ungeführt bis zur Frist.
+// Ist der Rechner entkoppelt (Eintrag weg, DropPeer gelaufen), wird eine danach fertige Verbindung nicht mehr
+// geführt, sondern abgewiesen; sonst wartete sie ungeführt bis zur Frist. Dass Prüfen und Führen unter einer Sperre
+// geschehen, zeigt der Test nicht: das steht in trackIfTrusted und der Reihenfolge in node.forget.
 func TestUnpairedPeerIsNotTracked(t *testing.T) {
 	a, b := newID(t, "a"), newID(t, "b")
 	store := trust.Memory()
