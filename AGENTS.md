@@ -180,6 +180,13 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   The check after the handshake and the tracking happen in one step under the server lock (`trackIfTrusted`), and
   unpairing removes the entry before it calls `DropPeer`: a connection is either refused or closed by `DropPeer`.
   `Reload` finds peers removed by another process via `trust.Store.TakeGone`.
+- The identity (`identity/cert.pem`, `key.pem`) is created under the file lock `identitaet.sperre` and written via a
+  temporary name, certificate last: service, GUI, tray and a command often start at the same time on a fresh folder,
+  and two identities would leave a freshly paired neighbor „unreachable“ (`TestConcurrentLoadOrCreateMakesOneIdentity`).
+- Why a neighbor is unreachable comes from the last failed call (`node.setReachable`, `node.Reason`; status field
+  `grund`); a refusal by the neighbor (`*channel.RemoteError`) means it is there. `Arrange` returns `*NotReached` when the
+  change holds here but the neighbor was off; the GUI shows that as a yellow hint (`hinweis` in the answer of POST
+  `anordnen`), a refusal (text ends with „nichts geändert“) as an error.
 - The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
   `peers.json.sperre` before writing, so a stale copy never restores a removed peer.
 - Neighbors record with this microphone only if `diktat.mikro_verleihen` allows it (default `platz`: only the seat machine

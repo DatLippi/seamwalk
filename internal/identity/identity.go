@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -60,7 +61,10 @@ func ValidFingerprint(fp string) bool {
 	return true
 }
 
-// LoadOrCreate lädt cert.pem und key.pem aus dir oder legt beide neu an.
+// LoadOrCreate lädt cert.pem und key.pem aus dir oder legt beide neu an. Mehrere Prozesse (Dienst, Oberfläche,
+// Leiste, ein Befehl) starten oft gleichzeitig: Unter einer Dateisperre legt nur der erste das Paar an, die anderen
+// warten und laden es. Beide Dateien entstehen erst unter einem Zwischennamen und werden dann umbenannt, das
+// Zertifikat zuletzt; wer cert.pem sieht, findet also immer den passenden Schlüssel.
 func LoadOrCreate(dir, name string) (*Identity, error) {
 	certPath := filepath.Join(dir, "cert.pem")
 	keyPath := filepath.Join(dir, "key.pem")
@@ -70,17 +74,37 @@ func LoadOrCreate(dir, name string) (*Identity, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
+	lk, err := os.OpenFile(filepath.Join(dir, "identitaet.sperre"), os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	defer lk.Close()
+	if err := syscall.Flock(int(lk.Fd()), syscall.LOCK_EX); err != nil {
+		return nil, err
+	}
+	defer syscall.Flock(int(lk.Fd()), syscall.LOCK_UN)
+	if _, err := os.Stat(certPath); err == nil { // ein anderer Prozess war schneller
+		return Load(certPath, keyPath)
+	}
 	certPEM, keyPEM, err := Generate(name)
 	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(keyPath, keyPEM, 0o600); err != nil {
+	if err := writeAtomic(keyPath, keyPEM, 0o600); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(certPath, certPEM, 0o644); err != nil {
+	if err := writeAtomic(certPath, certPEM, 0o644); err != nil {
 		return nil, err
 	}
 	return Load(certPath, keyPath)
+}
+
+func writeAtomic(path string, data []byte, mode os.FileMode) error {
+	tmp := path + ".neu"
+	if err := os.WriteFile(tmp, data, mode); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
 }
 
 // Load liest ein vorhandenes Schlüsselpaar.

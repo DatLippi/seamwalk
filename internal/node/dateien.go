@@ -202,6 +202,7 @@ func (n *Node) SendFile(ctx context.Context, path, to string) (SendResult, error
 	start := time.Now()
 	hdr, _, err := n.client.Call(ctx, p, "datei", map[string]string{"name": filepath.Base(path)}, f, st.Size(), 1<<10)
 	if err != nil {
+		n.setReachable(p.Name, err)
 		return SendResult{}, err
 	}
 	return SendResult{File: path, To: p.Name, Remote: hdr.Meta["pfad"], Bytes: st.Size(), Took: time.Since(start)}, nil

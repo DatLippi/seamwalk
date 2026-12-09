@@ -15,9 +15,9 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 every defect
   killed    internal/node/anordnung.go:48  edit: über Eck zu einem Nachbarn, der es nicht kann. exit 1
   killed    internal/node/anordnung.go:68  edit: Ablehnung des Nachbarn wird nicht zurückgenommen. exit 1
-  killed    internal/node/anordnung.go:127  edit: Nachbar schiebt einen anderen von der Kante. exit 1
+  killed    internal/node/anordnung.go:135  edit: Nachbar schiebt einen anderen von der Kante. exit 1
   killed    internal/node/anordnung.go:64  edit: Kante über Eck wird dem Nachbarn nicht gesagt. exit 1
-  killed    internal/node/anordnung.go:104  edit: belegte Seite gilt als frei. exit 1
+  killed    internal/node/anordnung.go:112  edit: belegte Seite gilt als frei. exit 1
   killed    internal/node/ping.go:186  edit: Abgleich schiebt auf eine belegte Seite. exit 1
   killed    internal/node/ping.go:188  edit: die ältere Anordnung gewinnt. exit 1
   killed    internal/node/ping.go:67  edit: riesiger Zähler wird angenommen. exit 1

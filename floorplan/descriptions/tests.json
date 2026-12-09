@@ -6,8 +6,7 @@
     },
     "internal/channel/channel_test.go": {
       "name": "Tests des Kanals",
-      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte, der Strom für die Maus in beide Richtungen und dass ein entkoppelter Rechner auch über eine vorher geöffnete Verbindung nichts mehr erreicht.",
-      "review": "new exports: TestPendingTotalIsLimited"
+      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte, der Strom für die Maus in beide Richtungen und dass ein entkoppelter Rechner auch über eine vorher geöffnete Verbindung nichts mehr erreicht."
     },
     "internal/clip/clip_test.go": {
       "name": "Tests Zwischenablage",
@@ -152,6 +151,10 @@
     "internal/ctl/ctl_test.go": {
       "name": "Tests Steuer-Socket",
       "description": "Prüft, dass nur der eigene Benutzer den Dienst steuern kann und der Socket privat ist."
+    },
+    "internal/identity/identity_test.go": {
+      "name": "Tests Identität",
+      "description": "Prüft, dass gleichzeitig startende Prozesse auf einem frischen Ordner genau eine Identität anlegen."
     }
   }
 }

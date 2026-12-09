@@ -488,3 +488,32 @@ ts	id	event	commit	hash	note	result
 2026-12-09T19:20:49Z	kanal-vertrauen	amend	dafd9c2	e561610f02fda56c	was {"property":"Ein Rechner ohne Fingerabdruck in der Vertrauensliste bekommt kein Byte Anwendungsdaten; ein entkoppelter Rechner verliert den Zugang sofort; der Client prüft den Server","covers":"internal/channel/channel.go,internal/trust/store.go","command":"go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|RemoteErrorIsCleaned)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/","level":"sampled"} evidence: Judge Runde 2 F1: Grenze offener Verbindungen je Absender-Adresse, Gesamtgrenze höher	unchecked
 2026-12-09T19:20:49Z	kanal-vertrauen	run	dafd9c2	e561610f02fda56c	exit 0, 0.9 s	holds
 2026-12-09T19:21:01Z	kanal-vertrauen	mutate	dafd9c2	e561610f02fda56c	killed 12 (1 by a timeout), survived 0, invalid 0. 12 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 12 of 12
+2026-12-09T19:49:43Z	kopplung-sitzung	run	3175cf0	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T19:49:43Z	kopplung-protokoll	run	3175cf0	dfa222197be44060	exit 0, 0.2 s	holds
+2026-12-09T19:49:43Z	kanal-vertrauen	run	3175cf0	e561610f02fda56c	exit 0, 0.8 s	holds
+2026-12-09T19:49:44Z	kante-modus	run	3175cf0	1bdf2fa164fbd8f6	exit 0, 3.7 s	holds
+2026-12-09T19:49:48Z	zwischenablage-echo	run	3175cf0	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T19:49:49Z	datei-ablage	run	3175cf0	b2557cd736337707	exit 0, 0.6 s	holds
+2026-12-09T19:49:49Z	system-ende-zu-ende	run	3175cf0	29660c6da6900fea	exit 0, 0.7 s	holds
+2026-12-09T19:49:50Z	vertrauensliste-namen	run	3175cf0	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T19:49:50Z	besuch-besitzer	run	3175cf0	3c2f987f1192f14f	exit 0, 1.9 s	holds
+2026-12-09T19:49:52Z	rahmen-gueltig	run	3175cf0	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T19:49:53Z	monitor-kante	run	3175cf0	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T19:49:53Z	gui-zugang	run	3175cf0	fc5719ddf336b9d3	exit 0, 1.1 s	holds
+2026-12-09T19:49:55Z	tray-menue	run	3175cf0	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T19:49:55Z	belegung-reist	run	3175cf0	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T19:49:56Z	anordnung-eck	run	3175cf0	c083772e7377d3b5	exit 0, 1.6 s	holds
+2026-12-09T19:49:58Z	fern-tippen	run	3175cf0	42dab2f4007c6f39	exit 0, 0.3 s	holds
+2026-12-09T19:49:58Z	lauschen-tailnet	run	3175cf0	fdecc21ee8c356cf	exit 0, 0.3 s	holds
+2026-12-09T19:50:04Z	datei-ablage	sync	3175cf0	b2557cd736337707	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:04Z	system-ende-zu-ende	sync	3175cf0	29660c6da6900fea	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:05Z	gui-zugang	sync	3175cf0	fc5719ddf336b9d3	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:05Z	fern-tippen	sync	3175cf0	42dab2f4007c6f39	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:05Z	lauschen-tailnet	sync	3175cf0	fdecc21ee8c356cf	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:11Z	anordnung-eck	mutate	3175cf0	c083772e7377d3b5	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/anordnung-eck.txt	killed 9 of 9
+2026-12-09T19:50:18Z	identitaet-einmal	add	3175cf0	b167156d5b9d9fa0	Starten mehrere Prozesse gleichzeitig auf einem frischen Ordner, entsteht genau eine Identität und jeder lädt sie ohne Fehler	unchecked
+2026-12-09T19:50:18Z	identitaet-einmal	run	3175cf0	b167156d5b9d9fa0	exit 0, 1.9 s	holds
+2026-12-09T19:50:23Z	identitaet-einmal	mutate	3175cf0	b167156d5b9d9fa0	killed 2, survived 1, invalid 0. 3 planted. Report in verify/mutation/identitaet-einmal.txt	killed 2 of 3
+2026-12-09T19:50:24Z	waived-internal-identity-identity-test-go	waive	3175cf0		Testdatei; sie ist selbst die Prüfung der Zeile identitaet-einmal	waived
+2026-12-09T19:50:31Z	identitaet-einmal	mutate	3175cf0	b167156d5b9d9fa0	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/identitaet-einmal.txt	killed 2 of 2
+2026-12-09T19:50:43Z	anordnung-eck	sync	3175cf0	c083772e7377d3b5	Runde 3: Arrange meldet NotReached statt Text und markiert den Nachbarn unerreichbar; 9/9 Mutationen gefangen	holds

@@ -9,6 +9,7 @@ package node
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -88,9 +89,10 @@ type Node struct {
 	active     string
 	dict       dictState
 	online     map[string]bool
-	canInput   map[string]bool // Nachbar meldet im Ping, dass er die Maus empfangen kann
-	canKeymap  map[string]bool // Nachbar meldet im Ping, dass er die Tastaturbelegung des Senders annimmt
-	canCorner  map[string]bool // Nachbar meldet im Ping, dass er Übergänge über Eck kennt (ueber_eck=ja)
+	why        map[string]string // Grund, warum ein Nachbar nicht erreichbar ist
+	canInput   map[string]bool   // Nachbar meldet im Ping, dass er die Maus empfangen kann
+	canKeymap  map[string]bool   // Nachbar meldet im Ping, dass er die Tastaturbelegung des Senders annimmt
+	canCorner  map[string]bool   // Nachbar meldet im Ping, dass er Übergänge über Eck kennt (ueber_eck=ja)
 	subs       map[chan Status]struct{}
 	recordings map[string]*recording
 	recMu      sync.Mutex // macht Prüfen, Starten und Eintragen einer Nachbar-Aufnahme zu einem Schritt
@@ -166,7 +168,7 @@ func New(o Options) (*Node, error) {
 		active:  o.Cfg.Name,
 		dict:    dictState{phase: DictReady},
 		resolve: o.Resolve, misses: map[string]int{}, drift: map[string]string{},
-		online: map[string]bool{}, canInput: map[string]bool{}, canKeymap: map[string]bool{}, canCorner: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
+		online: map[string]bool{}, why: map[string]string{}, canInput: map[string]bool{}, canKeymap: map[string]bool{}, canCorner: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
 	}
 	if o.Cfg.Seat {
 		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping
@@ -292,7 +294,7 @@ func (n *Node) PingAll(ctx context.Context) map[string]time.Duration {
 				res[p.Name] = time.Since(start)
 			}
 			mu.Unlock()
-			n.setOnline(p.Name, err == nil)
+			n.setReachable(p.Name, err)
 			n.noteMiss(ctx, p, err != nil)
 		}(p)
 	}
@@ -421,6 +423,28 @@ func (n *Node) takesKeymap(name string) bool {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return n.canKeymap[name]
+}
+
+// setReachable hält Erreichbarkeit und Grund nach einem Aufruf fest. Eine Absage des Nachbarn (RemoteError) heißt:
+// er ist da; nur Verbindungsfehler machen ihn unerreichbar.
+func (n *Node) setReachable(name string, err error) {
+	var refused *channel.RemoteError
+	if errors.As(err, &refused) {
+		err = nil
+	}
+	n.mu.Lock()
+	old := n.why[name]
+	if err != nil {
+		n.why[name] = Reason(err)
+	} else {
+		delete(n.why, name)
+	}
+	changed := old != n.why[name]
+	n.mu.Unlock()
+	n.setOnline(name, err == nil)
+	if changed {
+		n.publish()
+	}
 }
 
 func (n *Node) setOnline(name string, on bool) {

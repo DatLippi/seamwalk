@@ -61,19 +61,7 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 	return nil
 }
 
-func shortErr(err error) string {
-	s := err.Error()
-	if strings.Contains(s, "connection refused") {
-		return "Dienst läuft dort nicht"
-	}
-	if strings.Contains(s, "i/o timeout") || strings.Contains(s, "deadline") {
-		return "keine Antwort (aus, anderes Netz oder Firewall)"
-	}
-	if strings.Contains(s, "bad certificate") || strings.Contains(s, "unbekannt") {
-		return "kennt diesen Rechner nicht mehr – neu koppeln"
-	}
-	return s
-}
+func shortErr(err error) string { return node.Reason(err) }
 
 func cmdArrange(ctx context.Context, args []string) error {
 	fs := newFlags("anordnen", "[NAME links|rechts|oben|unten [--drueben SEITE]]")
@@ -163,7 +151,10 @@ func arrangePeer(e *env, name string, side, there trust.Side) (note string, err 
 			args = append(args, string(t))
 		}
 		if err := callDaemon(ctl.Request{Cmd: "anordnen", Args: args}, 10*time.Second, nil); err != nil {
-			return err.Error(), nil
+			if strings.Contains(err.Error(), "nichts geändert") { // abgelehnt: nichts ist eingetragen
+				return "", err
+			}
+			return err.Error(), nil // eingetragen, der Nachbar zieht nach
 		}
 		return "", nil
 	}
@@ -173,7 +164,7 @@ func arrangePeer(e *env, name string, side, there trust.Side) (note string, err 
 	if err := e.store.Update(name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, "", time.Now().UnixMilli() }); err != nil {
 		return "", err
 	}
-	return "hier gespeichert; der Dienst läuft nicht – sobald er läuft, übernimmt " + name + " die Anordnung beim nächsten Ping von selbst", nil
+	return "Hier gespeichert. Der Dienst läuft nicht; sobald er läuft, übernimmt " + name + " die Anordnung beim nächsten Ping.", nil
 }
 
 func cmdUnpair(ctx context.Context, args []string) error {

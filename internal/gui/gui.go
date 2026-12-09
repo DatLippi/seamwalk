@@ -162,7 +162,8 @@ type Backend interface {
 	// Follow ruft emit bei jeder Änderung auf, bis ctx endet. Läuft der Dienst nicht, versucht es von selbst neu.
 	Follow(ctx context.Context, emit func(State))
 	Ping(ctx context.Context) map[string]float64
-	Arrange(ctx context.Context, name, side, there string) error
+	// Arrange liefert einen Hinweis, wenn die Anordnung hier gilt, der Nachbar sie aber erst später übernimmt.
+	Arrange(ctx context.Context, name, side, there string) (hint string, err error)
 	Unpair(ctx context.Context, name string) (Unpaired, error)
 	Find(ctx context.Context) ([]Found, error)
 	PairWaitStart(ctx context.Context, replace bool) (PairView, error)
@@ -531,11 +532,12 @@ func (s *Server) arrange(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := ctxTimeout(r, 15*time.Second)
 	defer cancel()
-	if err := s.be.Arrange(ctx, in.Name, in.Side, in.There); err != nil {
+	hint, err := s.be.Arrange(ctx, in.Name, in.Side, in.There)
+	if err != nil {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, s.be.State(ctx))
+	writeJSON(w, map[string]any{"zustand": s.be.State(ctx), "hinweis": hint})
 }
 
 func (s *Server) unpair(w http.ResponseWriter, r *http.Request) {

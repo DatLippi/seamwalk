@@ -223,7 +223,7 @@ func pairCheck(e *env, replace bool) func(pairing.Hello) error {
 		if q, ok := e.store.Get(h.Name); ok && q.Fingerprint != h.Fingerprint && !replace {
 			how := "`seamwalk koppeln --ersetzen` nehmen"
 			if e.gui {
-				how = "in der Oberfläche beim Koppeln „Ersetzen“ einschalten"
+				how = "in der Oberfläche einen neuen Code mit „Ersetzen“ anzeigen"
 			}
 			return fmt.Errorf("auf %s ist schon ein anderer Rechner namens %q gekoppelt; neu installiert? Dann auf %s %s", e.cfg.Name, h.Name, e.cfg.Name, how)
 		}

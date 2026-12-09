@@ -151,29 +151,22 @@ func (b *guiBackend) Ping(ctx context.Context) map[string]float64 {
 	return ms
 }
 
-func (b *guiBackend) Arrange(ctx context.Context, name, side, there string) error {
+func (b *guiBackend) Arrange(ctx context.Context, name, side, there string) (string, error) {
 	s, err := trust.ParseSide(side)
 	if err != nil {
-		return err
+		return "", err
 	}
 	var t trust.Side
 	if there != "" {
 		if t, err = trust.ParseSide(there); err != nil {
-			return err
+			return "", err
 		}
 	}
 	e, err := load()
 	if err != nil {
-		return err
+		return "", err
 	}
-	note, err := arrangePeer(e, name, s, t)
-	if err != nil {
-		return err
-	}
-	if note != "" {
-		return fmt.Errorf("%s", note)
-	}
-	return nil
+	return arrangePeer(e, name, s, t)
 }
 
 func (b *guiBackend) Unpair(ctx context.Context, name string) (gui.Unpaired, error) {

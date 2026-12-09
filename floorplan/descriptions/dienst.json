@@ -10,7 +10,7 @@
     },
     "internal/node/anordnung.go": {
       "name": "Anordnung",
-      "description": "Setzt, auf welcher Seite ein Nachbar steht (auch über Eck), sagt es dem Nachbarn und nimmt es zurück, wenn er ablehnt; Entkoppeln von drüben."
+      "description": "Setzt, auf welcher Seite ein Nachbar steht (auch über Eck), sagt es dem Nachbarn, nimmt es bei einer Absage zurück und meldet, wenn er gerade aus ist."
     },
     "internal/node/dateien.go": {
       "name": "Dateien",
@@ -34,7 +34,7 @@
     },
     "internal/node/status.go": {
       "name": "Status",
-      "description": "Was der Dienst gerade weiß: wer die Maus hat, welche Nachbarn erreichbar sind; für Befehle, Leiste und Oberfläche."
+      "description": "Was der Dienst gerade weiß: wer die Maus hat, welche Nachbarn erreichbar sind und warum einer es nicht ist; für Befehle, Leiste und Oberfläche."
     },
     "internal/node/zwischenablage.go": {
       "name": "Zwischenablage",

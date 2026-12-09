@@ -33,9 +33,9 @@
     --border-strong: #cfcabd;
     --text: #1c1e24;
     --dim: #6a7082;
-    --accent: #c97d05;
+    --accent: #9a5f00;
     --accent-ink: #ffffff;
-    --accent-soft: rgba(201, 125, 5, .12);
+    --accent-soft: rgba(154, 95, 0, .12);
     --good: #1f9d55;
     --good-soft: rgba(31, 157, 85, .12);
     --bad: #d6403f;
@@ -148,6 +148,7 @@ nav .badge-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%;
 .seg button:hover:not(:disabled) { color: var(--text); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .seg button:disabled { opacity: .4; cursor: not-allowed; }
+.side-seg button:disabled { opacity: 1; color: var(--dim); background: var(--surface-3); }
 
 input[type="text"], input[type="number"], select {
   width: 100%; padding: 9px 12px; border-radius: var(--radius-s); border: 1px solid var(--border-strong);
@@ -175,7 +176,7 @@ label.field > span:first-child { font-size: .85rem; font-weight: 560; color: var
 .banner .msg { flex: 1; min-width: 220px; }
 .empty { text-align: center; color: var(--dim); padding: 26px 10px; }
 
-.toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; max-width: min(420px, calc(100vw - 36px)); }
+.toasts { position: fixed; right: 18px; top: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; max-width: min(420px, calc(100vw - 36px)); }
 .toast {
   background: var(--surface-3); border: 1px solid var(--border-strong); border-left: 4px solid var(--good); color: var(--text);
   padding: 11px 15px; border-radius: var(--radius-s); box-shadow: var(--shadow); animation: rise .18s ease-out; overflow-wrap: anywhere;
@@ -211,18 +212,21 @@ dialog .row { margin-top: 20px; justify-content: flex-end; }
   padding: 15px 16px; display: flex; flex-direction: column; gap: 6px; min-height: 104px;
   transition: border-color .2s, box-shadow .25s, background .2s;
 }
-.node .name { font-weight: 650; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; overflow-wrap: break-word; }
+.node .name { font-weight: 650; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; overflow-wrap: normal; word-break: normal; }
 .node .meta { color: var(--dim); font-size: .84rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .node .side-tag { display: none; }
 .node .meta.mono { overflow-wrap: anywhere; min-width: 0; }
 .node.me { background: var(--surface); border-color: var(--border-strong); }
 .node.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 28px var(--accent-soft); }
-.node.offline { opacity: .62; }
+.node.offline { opacity: .85; }
+.node.offline .meta { color: var(--dim); }
 .node[draggable="true"] { cursor: grab; }
 .node.dragging { opacity: .35; }
-.node .holder { position: absolute; bottom: 12px; right: 13px; color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 650; }
+.node .holder { color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 650; margin-top: 4px; }
+.node .corner-note { color: var(--accent); font-size: .8rem; font-weight: 600; margin-top: 4px; }
+.seam-corner { color: var(--accent); font-size: .8rem; font-weight: 700; }
 .node .holder svg { width: 15px; height: 15px; }
-.node .nm { min-width: 0; overflow-wrap: break-word; }
+.node .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 .node .more { position: absolute; top: 9px; right: 9px; padding: 2px 6px; }
 .node:has(.more) .name { padding-right: 34px; }
 .node .more svg { width: 18px; height: 18px; }
@@ -407,8 +411,8 @@ input[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 3px var
 /* Koppeln: „automatisch“ über vier gleichen Spalten, belegte Seite sagt es; Fehler direkt am Feld. */
 .side-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .side-seg button:first-child { grid-column: 1 / -1; }
-.side-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 2px; font-size: .84rem; }
-.side-seg .taken { font-size: .7rem; font-weight: 500; }
+.side-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 2px; font-size: .84rem; white-space: nowrap; min-width: 0; }
+.side-seg .taken { font-size: .72rem; font-weight: 600; }
 .field-err { color: var(--bad); font-size: .86rem; min-height: 0; }
 .field-err:empty { display: none; }
 .found-box { border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 12px; background: var(--surface-2); }
@@ -434,7 +438,6 @@ body.gui-gone #page { opacity: .45; pointer-events: none; filter: grayscale(.6);
 #page:has(.savebar:not(.hidden)) { padding-bottom: 90px; }
 html:has(.savebar:not(.hidden)) { scroll-padding-bottom: 120px; }
 .savebar .spacer.jump { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-body:has(.savebar:not(.hidden)) #toasts { bottom: 96px; }
 
 /* Ohne Zugang (Seite direkt aufgerufen) */
 main.deny { max-width: 34rem; margin: 18vh auto 0; padding: 0 16px; }

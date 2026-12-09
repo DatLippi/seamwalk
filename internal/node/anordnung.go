@@ -72,9 +72,17 @@ func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side)
 		return fmt.Errorf("%v – nichts geändert", err)
 	}
 	if err != nil {
-		return fmt.Errorf("hier eingetragen; %v – %s übernimmt die Anordnung beim nächsten Ping von selbst, sobald er wieder da ist", err, name)
+		n.setReachable(name, err)
+		return &NotReached{Peer: name, Why: Reason(err)}
 	}
 	return nil
+}
+
+// NotReached heißt: hier eingetragen, der Nachbar war aber nicht da. Er übernimmt die Anordnung beim nächsten Ping.
+type NotReached struct{ Peer, Why string }
+
+func (e *NotReached) Error() string {
+	return "Hier eingetragen. " + e.Peer + " ist gerade nicht erreichbar (" + e.Why + ") und übernimmt es, sobald er wieder da ist."
 }
 
 // handleFarewell: Ein gekoppelter Nachbar hat uns vergessen und sagt es. Wir vergessen ihn auch, statt auf Dauer

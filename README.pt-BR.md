@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:5d069c680248 -->
+<!-- translated-from: README.md sha256:29854edc4d0d -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -228,6 +228,6 @@ Status: 2026-12-09 · ativo, público desde 2026-12-08 (versão v0.1.0), reformu
 - Em aberto: testes manuais em hardware real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
 - Não construído (pedidos extras): `seamwalk springen` (levar o ponteiro a uma máquina por tecla) e um plugin próprio para a barra do Omarchy; o módulo do Waybar cobre a exibição.
 - Revisão de segurança 2026-12-09 (relatório `docs/berichte/2026-12-09-sicherheitspruefung.md`): desparear encerra na hora conexões retidas, visitas e gravações; a lista de confiança é gravada sob um bloqueio de arquivo; por padrão só a máquina do posto empresta o microfone; a chave da interface não aparece mais na linha de comando do navegador. Desde então a interface usa um tíquete de uso único e um cabeçalho de sessão em vez de um cookie, textos alheios são limpos de caracteres de controle antes de chegar ao terminal ou a uma notificação, a requisição remota `einfuegen` foi removida e o canal limita conexões abertas, tamanho de arquivos e espaço em disco (relatório `docs/berichte/2026-12-09-offene-punkte.md`).
-- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09: código, comportamento, interface, teste de lançamento); 17 propriedades no ledger, todas se mantêm; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
+- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09: código, comportamento, interface, teste de lançamento); 18 propriedades no ledger, todas se mantêm; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
 - Ditados terminam sozinhos após dez minutos (com aviso); o próximo toque transcreve o que foi gravado até então.
 - Em aberto: `offen liste --projekt seamwalk-100x` (pontos da nova construção) e `offen liste --projekt seamwalk`

@@ -1,8 +1,8 @@
 {
   "files": {
     "internal/identity/identity.go": {
-      "name": "Eigenes Zertifikat",
-      "description": "Erzeugt und lädt das Zertifikat dieses Rechners und berechnet Fingerabdrücke."
+      "name": "Eigene Identität",
+      "description": "Legt Zertifikat und Schlüssel dieses Rechners einmal an (unter einer Dateisperre, auch wenn mehrere Programme gleichzeitig starten) und berechnet Fingerabdrücke."
     },
     "internal/trust/store.go": {
       "name": "Vertraute Rechner",

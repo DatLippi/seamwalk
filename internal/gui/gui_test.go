@@ -61,13 +61,13 @@ func (f *fake) Ping(context.Context) map[string]float64 {
 	f.hit()
 	return map[string]float64{"rechner-b": 1.5}
 }
-func (f *fake) Arrange(_ context.Context, name, side, _ string) error {
+func (f *fake) Arrange(_ context.Context, name, side, _ string) (string, error) {
 	f.hit()
 	f.arranged = append(f.arranged, [2]string{name, side})
 	if side == "kaputt" {
-		return errors.New("so nicht")
+		return "", errors.New("so nicht")
 	}
-	return nil
+	return "", nil
 }
 func (f *fake) Unpair(context.Context, string) (Unpaired, error) {
 	f.hit()

@@ -135,7 +135,9 @@ func (b *guiBackend) PairWaitCancel() {
 		for i := 0; i < 20 && b.pair.view().State == "wartet"; i++ {
 			time.Sleep(50 * time.Millisecond)
 		}
+		return
 	}
+	b.pair = nil // ein beendeter Versuch (gekoppelt, abgelaufen, Fehler) ist vergessen; die Seite zeigt wieder den Start
 }
 
 func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, error) {

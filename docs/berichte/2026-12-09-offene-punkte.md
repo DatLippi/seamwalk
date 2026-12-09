@@ -62,3 +62,20 @@ F1 (major): Die gemeinsame Grenze von 32 offenen Verbindungen ließ einen Fremde
 gekoppelten Rechner aussperren. Die Grenze gilt jetzt je Absender-Adresse (8), dazu 512 gesamt;
 `TestPendingConnectionsAreLimited` hält die Verbindungen des Fremden offen und verlangt, dass der gekoppelte Rechner
 trotzdem durchkommt. Ledger `kanal-vertrauen`: 12 von 12 Mutationen gefangen.
+
+## Nachtrag Judge-Runde 3 (Oberfläche)
+
+Behoben: Über Eck steht auf der Karte als Weg in Klartext („hier links hinaus, bei rechner-b unten hinein“), an der Naht
+ein Eck-Zeichen, dieselben Worte in Meldung und Menü (F1). „Senden an“ bietet „automatisch“ nur an, wenn es ein Ziel
+ergibt, sonst ist der erste erreichbare Nachbar vorgewählt (F2). Gleichzeitig startende Prozesse legen nur noch eine
+Identität an (Dateisperre, Ledger `identitaet-einmal`); die Karte nennt den Grund, warum ein Nachbar nicht erreichbar
+ist, und ein fehlgeschlagener Aufruf setzt ihn sofort auf „nicht erreichbar“ (F3, F7). Fehlende Netzsuche ist ein
+gedämpfter Hinweis (F4). „Maus“ steht im Fluss der Karte (F5). Kleinere Punkte: Umstellen sagt „Über Eck aufgehoben“,
+„Nachbar aus“ ist ein gelber Hinweis in zwei Sätzen, geschlossene Kanten zeigen das Schloss, Texte nennen die
+Kanten-Taste, der Halte-Knopf erscheint nur auf Touch, „Code zeigen“ vergisst den Erfolg beim Verlassen, Menü-Symbole
+haben Namen, Akzent im hellen Modus dunkler (Kontrast über 4,5:1), Einstellungen fragen vor dem Verlassen, lange Namen
+brechen nicht mitten im Wort, Meldungen beginnen groß mit deutschen Anführungszeichen, Meldungen oben rechts.
+
+Offen gelassen: die Zeilen der Prüfung zeigen weiter Terminal-Befehle (sie kommen aus `seamwalk pruefen`), und die
+rechte Spalte bleibt ein Kartenstapel (F20). Nicht geprüft: dass das atomare Schreiben der Identität ein halb
+geschriebenes Zertifikat verhindert; das hängt vom Zeitpunkt ab und hat keinen verlässlichen Test.
