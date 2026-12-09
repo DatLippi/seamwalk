@@ -13,3 +13,4 @@ sessions/
 work/
 .env
 .env.*
+.100x/
