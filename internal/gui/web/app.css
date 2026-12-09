@@ -431,3 +431,7 @@ body.gui-gone #page { opacity: .45; pointer-events: none; filter: grayscale(.6);
 html:has(.savebar:not(.hidden)) { scroll-padding-bottom: 120px; }
 .savebar .spacer.jump { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 body:has(.savebar:not(.hidden)) #toasts { bottom: 96px; }
+
+/* Ohne Zugang (Seite direkt aufgerufen) */
+main.deny { max-width: 34rem; margin: 18vh auto 0; padding: 0 16px; }
+main.deny h1 { font-size: 1.4rem; margin-bottom: 8px; }

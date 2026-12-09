@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -58,6 +59,28 @@ func readGUIInfo() (guiInfo, bool) {
 	return gi, true
 }
 
+// fetchTicket holt bei der laufenden Oberfläche ein Einmal-Ticket gegen den Dauer-Schlüssel aus gui.json.
+func fetchTicket(gi guiInfo) (string, error) {
+	req, err := http.NewRequest(http.MethodPost, "http://"+gi.Addr+"/api/ticket", nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set(gui.KeyHeader, gi.Token)
+	res, err := (&http.Client{Timeout: 3 * time.Second}).Do(req)
+	if err != nil {
+		return "", fmt.Errorf("laufende Oberfläche antwortet nicht: %w", err)
+	}
+	defer res.Body.Close()
+	var out struct {
+		Ticket string `json:"ticket"`
+		Err    string `json:"fehler"`
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&out); err != nil || res.StatusCode != http.StatusOK || out.Ticket == "" {
+		return "", fmt.Errorf("laufende Oberfläche gibt kein Ticket (%d %s)", res.StatusCode, out.Err)
+	}
+	return out.Ticket, nil
+}
+
 func cmdGUI(ctx context.Context, args []string) error {
 	fs := newFlags("gui", "[--kein-fenster] [--bleiben]")
 	noWindow := fs.Bool("kein-fenster", false, "nur die Adresse nennen, kein Fenster öffnen")
@@ -66,7 +89,11 @@ func cmdGUI(ctx context.Context, args []string) error {
 		return err
 	}
 	if gi, ok := readGUIInfo(); ok {
-		url := gui.URL(gi.Addr, gi.Token)
+		t, err := fetchTicket(gi)
+		if err != nil {
+			return err
+		}
+		url := gui.URL(gi.Addr, t)
 		if *noWindow {
 			fmt.Println(url)
 			return nil
@@ -105,7 +132,14 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 		os.WriteFile(path, b, 0o600)
 		defer os.Remove(path)
 	}
-	url := gui.URL(addr, token)
+	// Jedes Fenster bekommt ein eigenes Einmal-Ticket; der Dauer-Schlüssel bleibt in gui.json.
+	newURL := func() (string, error) {
+		t, err := srv.Ticket()
+		if err != nil {
+			return "", err
+		}
+		return gui.URL(addr, t), nil
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go func() {
@@ -114,17 +148,27 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 		defer c()
 		hs.Shutdown(sctx)
 	}()
-	open := func() error { return openWindow(url) }
+	open := func() error {
+		url, err := newURL()
+		if err != nil {
+			return err
+		}
+		return openWindow(url)
+	}
 	if onReady != nil {
 		onReady(open)
 	}
 	if noWindow {
 		if onReady == nil {
-			fmt.Println(url)
+			if url, err := newURL(); err == nil {
+				fmt.Println(url)
+			}
 		}
 	} else if err := open(); err != nil {
-		fmt.Println("  Fenster ließ sich nicht öffnen (" + err.Error() + ") – Adresse:")
-		fmt.Println("  " + url)
+		fmt.Println("  Fenster ließ sich nicht öffnen (" + err.Error() + ") – Adresse (gilt einmal, zwei Minuten):")
+		if url, err := newURL(); err == nil {
+			fmt.Println("  " + url)
+		}
 	}
 	if !stay && onReady == nil {
 		go func() { // Fenster zu → Server beenden

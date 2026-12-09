@@ -1,6 +1,23 @@
 /* seamwalk – Oberfläche. Reines JavaScript ohne Bausystem; alles Angezeigte kommt über textContent, nie über innerHTML. */
 'use strict';
 
+// ---------- Zugang ----------
+// Der Sitzungsschlüssel kommt einmal im Fragment (#s=…) und bleibt im Seitenspeicher dieses Ports. Ein Cookie wäre
+// bequemer, aber Browser schicken Cookies an jeden Port derselben Adresse, also auch an fremde Programme auf 127.0.0.1.
+const SESSION = (() => {
+  const m = location.hash.match(/^#s=([0-9a-f]{16,128})$/);
+  let v = null;
+  try {
+    if (m) sessionStorage.setItem('seamwalk-sitzung', m[1]);
+    v = sessionStorage.getItem('seamwalk-sitzung');
+  } catch { /* Seitenspeicher gesperrt: der Schlüssel gilt dann nur, bis die Seite neu lädt */ }
+  if (m) {
+    v = v || m[1];
+    history.replaceState(null, '', location.pathname + '#/');
+  }
+  return v;
+})();
+
 // ---------- Hilfen ----------
 const $ = (s, r = document) => r.querySelector(s);
 
@@ -72,7 +89,7 @@ const ago = (unix) => {
 };
 
 async function api(method, path, body) {
-  const opt = { method, headers: { 'X-Seamwalk': '1' } };
+  const opt = { method, headers: { 'X-Seamwalk': '1', 'X-Seamwalk-Sitzung': SESSION || '' } };
   if (body instanceof FormData) opt.body = body;
   else if (body !== undefined) {
     opt.headers['Content-Type'] = 'application/json';
@@ -205,7 +222,7 @@ function setConn(on) {
 }
 
 function connect() {
-  const es = new EventSource('/api/ereignisse');
+  const es = new EventSource('/api/ereignisse?s=' + encodeURIComponent(SESSION || ''));
   es.onmessage = (e) => { setConn(true); try { applyState(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   es.onerror = () => setConn(false);
 }
@@ -677,6 +694,7 @@ function renderFiles() {
       const x = new XMLHttpRequest();
       x.open('POST', '/api/senden');
       x.setRequestHeader('X-Seamwalk', '1');
+      x.setRequestHeader('X-Seamwalk-Sitzung', SESSION || '');
       stat.textContent = 'lädt …';
       x.upload.onprogress = (e) => { if (e.lengthComputable) bar.firstChild.style.width = (e.loaded / e.total) * 100 + '%'; };
       x.upload.onload = () => { stat.textContent = 'wird übertragen …'; bar.firstChild.style.width = '100%'; };
@@ -881,8 +899,14 @@ function renderCheck() {
 }
 
 // ---------- Start ----------
-window.addEventListener('hashchange', route);
-window.addEventListener('dragend', () => { if (dragging) endDrag(); });
-$('#conn').replaceChildren(h('span', { class: 'dot' }), 'verbinde …');
-api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
-setInterval(() => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); }, 20000);
+if (!SESSION) {
+  document.body.replaceChildren(h('main', { class: 'deny' },
+    h('h1', {}, 'Zugang nur über seamwalk'),
+    h('p', { class: 'dim' }, 'Die Oberfläche öffnet man mit „seamwalk gui“ oder über das Symbol in der Leiste.')));
+} else {
+  window.addEventListener('hashchange', route);
+  window.addEventListener('dragend', () => { if (dragging) endDrag(); });
+  $('#conn').replaceChildren(h('span', { class: 'dot' }), 'verbinde …');
+  api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
+  setInterval(() => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); }, 20000);
+}

@@ -3,9 +3,13 @@
 // selbst, sondern spricht über die Schnittstelle Backend – die setzt cmd/seamwalk um. So lässt sich alles gegen eine
 // Nachbildung testen.
 //
-// Schutz: Jede Anfrage braucht den Zugangsschlüssel (beim Öffnen per ?t=… übergeben und als Cookie gemerkt); der
-// Host-Kopf muss die eigene Adresse sein (gegen DNS-Rebinding); ändernde Anfragen brauchen den Kopf X-Seamwalk und,
-// falls vorhanden, einen passenden Origin (gegen fremde Webseiten im selben Browser).
+// Schutz: Ein Fenster öffnet sich mit einem Einmal-Ticket (?t=…, zwei Minuten gültig). Der Server tauscht es gegen
+// einen Sitzungsschlüssel, den die Seite nur im eigenen Seitenspeicher hält und bei jeder Anfrage im Kopf
+// X-Seamwalk-Sitzung mitschickt. Ein Cookie gibt es nicht: Browser schicken Cookies an jeden Port derselben Adresse,
+// also auch an fremde Programme auf 127.0.0.1. Den Dauer-Schlüssel kennt nur der Befehl `seamwalk gui` (gui.json,
+// 0600); er holt damit neue Tickets (POST /api/ticket, Kopf X-Seamwalk-Schluessel). Der Host-Kopf muss die eigene
+// Adresse sein (gegen DNS-Rebinding); ändernde Anfragen brauchen den Kopf X-Seamwalk und, falls vorhanden, einen
+// passenden Origin (gegen fremde Webseiten im selben Browser).
 package gui
 
 import (
@@ -42,8 +46,18 @@ func Icon() []byte {
 	return b
 }
 
-// CookieName heißt das Cookie mit dem Zugangsschlüssel.
-const CookieName = "seamwalk"
+// Köpfe des Zugangs.
+const (
+	SessionHeader = "X-Seamwalk-Sitzung"    // Sitzungsschlüssel der Seite
+	KeyHeader     = "X-Seamwalk-Schluessel" // Dauer-Schlüssel, nur für POST /api/ticket
+)
+
+// Grenzen des Zugangs.
+const (
+	ticketTTL   = 2 * time.Minute
+	maxTickets  = 16
+	maxSessions = 16
+)
 
 // Neighbour ist ein gekoppelter Rechner auf der Karte.
 type Neighbour struct {
@@ -175,6 +189,10 @@ type Server struct {
 	hosts  map[string]bool
 	tmpDir string
 
+	authMu   sync.Mutex
+	tickets  map[string]time.Time // Einmal-Ticket → gültig bis
+	sessions []string             // Sitzungsschlüssel, älteste zuerst
+
 	clients atomic.Int64 // offene Ereignis-Verbindungen
 	mu      sync.Mutex
 	last    time.Time // wann zuletzt eine Seite verbunden war
@@ -196,7 +214,72 @@ func New(be Backend, token, addr, tmpDir string) *Server {
 	for _, h := range []string{"127.0.0.1", "localhost", "[::1]"} {
 		hosts[h+":"+port] = true
 	}
-	return &Server{be: be, token: token, hosts: hosts, tmpDir: tmpDir, last: time.Now()}
+	return &Server{be: be, token: token, hosts: hosts, tmpDir: tmpDir, last: time.Now(), tickets: map[string]time.Time{}}
+}
+
+// Ticket liefert ein frisches Einmal-Ticket zum Öffnen eines Fensters.
+func (s *Server) Ticket() (string, error) {
+	t, err := NewToken()
+	if err != nil {
+		return "", err
+	}
+	now := time.Now()
+	s.authMu.Lock()
+	defer s.authMu.Unlock()
+	for k, until := range s.tickets {
+		if now.After(until) {
+			delete(s.tickets, k)
+		}
+	}
+	for len(s.tickets) >= maxTickets { // beliebiges altes weg; ein Fenster öffnet man nicht sechzehnmal auf Vorrat
+		for k := range s.tickets {
+			delete(s.tickets, k)
+			break
+		}
+	}
+	s.tickets[t] = now.Add(ticketTTL)
+	return t, nil
+}
+
+// takeTicket löst ein Ticket ein: gültig, unbenutzt und nicht abgelaufen. Danach gilt es nicht mehr.
+func (s *Server) takeTicket(t string) bool {
+	s.authMu.Lock()
+	defer s.authMu.Unlock()
+	for k, until := range s.tickets {
+		if subtle.ConstantTimeCompare([]byte(k), []byte(t)) == 1 {
+			delete(s.tickets, k)
+			return time.Now().Before(until)
+		}
+	}
+	return false
+}
+
+// newSession legt einen Sitzungsschlüssel an; über maxSessions fällt der älteste weg.
+func (s *Server) newSession() (string, error) {
+	v, err := NewToken()
+	if err != nil {
+		return "", err
+	}
+	s.authMu.Lock()
+	defer s.authMu.Unlock()
+	s.sessions = append(s.sessions, v)
+	if len(s.sessions) > maxSessions {
+		s.sessions = s.sessions[len(s.sessions)-maxSessions:]
+	}
+	return v, nil
+}
+
+func (s *Server) sessionOK(v string) bool {
+	if v == "" {
+		return false
+	}
+	s.authMu.Lock()
+	defer s.authMu.Unlock()
+	ok := 0
+	for _, x := range s.sessions {
+		ok |= subtle.ConstantTimeCompare([]byte(x), []byte(v))
+	}
+	return ok == 1
 }
 
 // Clients nennt die Zahl der verbundenen Seiten.
@@ -212,9 +295,9 @@ func (s *Server) LastSeen() time.Time {
 	return s.last
 }
 
-// URL liefert die Adresse, unter der man die Seite öffnet (mit Schlüssel).
-func URL(addr, token string) string {
-	return "http://" + addr + "/?t=" + url.QueryEscape(token)
+// URL liefert die Adresse, unter der man die Seite öffnet (mit Einmal-Ticket).
+func URL(addr, ticket string) string {
+	return "http://" + addr + "/?t=" + url.QueryEscape(ticket)
 }
 
 // Handler liefert den Handler des Servers.
@@ -259,18 +342,36 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
-		if t := r.URL.Query().Get("t"); t != "" && r.Method == http.MethodGet && !strings.HasPrefix(r.URL.Path, "/api/") {
-			if s.tokenOK(t) {
-				http.SetCookie(w, &http.Cookie{Name: CookieName, Value: s.token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
-				http.Redirect(w, r, "/", http.StatusSeeOther)
+		api := strings.HasPrefix(r.URL.Path, "/api/")
+		if r.Method == http.MethodPost && r.URL.Path == "/api/ticket" { // nur `seamwalk gui` mit dem Dauer-Schlüssel
+			s.issueTicket(w, r)
+			return
+		}
+		if t := r.URL.Query().Get("t"); t != "" && r.Method == http.MethodGet && !api {
+			if !s.takeTicket(t) {
+				denyPage(w)
 				return
 			}
+			v, err := s.newSession()
+			if err != nil {
+				fail(w, http.StatusInternalServerError, err)
+				return
+			}
+			// Der Schlüssel steht im Fragment: Der Browser schickt es nie an einen Server, die Seite legt es in ihren
+			// Seitenspeicher (nur dieser Port) und entfernt es aus der Adresse.
+			http.Redirect(w, r, "/#s="+v, http.StatusSeeOther)
+			return
 		}
-		c, err := r.Cookie(CookieName)
-		if err != nil || !s.tokenOK(c.Value) {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(http.StatusForbidden)
-			io.WriteString(w, `<!doctype html><meta charset=utf-8><title>seamwalk</title><body style="font:16px system-ui;padding:3rem"><h1>Zugang nur über seamwalk</h1><p>Diese Seite öffnet man mit <code>seamwalk gui</code> – der Befehl hängt den Zugangsschlüssel an.</p>`)
+		if !api { // Seite, Skript, Stil und Symbol enthalten nichts Geheimes
+			next.ServeHTTP(w, r)
+			return
+		}
+		v := r.Header.Get(SessionHeader)
+		if v == "" && r.Method == http.MethodGet && r.URL.Path == "/api/ereignisse" {
+			v = r.URL.Query().Get("s") // EventSource kann keine Köpfe setzen
+		}
+		if !s.sessionOK(v) {
+			fail(w, http.StatusForbidden, errors.New("kein gültiger Zugang – Fenster neu öffnen mit „seamwalk gui“"))
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -288,7 +389,28 @@ func (s *Server) guard(next http.Handler) http.Handler {
 }
 
 func (s *Server) tokenOK(t string) bool {
-	return subtle.ConstantTimeCompare([]byte(t), []byte(s.token)) == 1
+	return t != "" && subtle.ConstantTimeCompare([]byte(t), []byte(s.token)) == 1
+}
+
+// issueTicket gibt gegen den Dauer-Schlüssel im Kopf ein Einmal-Ticket aus.
+func (s *Server) issueTicket(w http.ResponseWriter, r *http.Request) {
+	if !s.tokenOK(r.Header.Get(KeyHeader)) {
+		fail(w, http.StatusForbidden, errors.New("falscher Schlüssel"))
+		return
+	}
+	t, err := s.Ticket()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, map[string]string{"ticket": t})
+}
+
+// denyPage sagt im Browser, wie man die Oberfläche öffnet.
+func denyPage(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusForbidden)
+	io.WriteString(w, `<!doctype html><meta charset=utf-8><title>seamwalk</title><body style="font:16px system-ui;padding:3rem"><h1>Zugang nur über seamwalk</h1><p>Dieser Link galt nur einmal. Die Oberfläche öffnet man mit <code>seamwalk gui</code>.</p>`)
 }
 
 func (s *Server) static(fsys fs.FS) http.Handler {

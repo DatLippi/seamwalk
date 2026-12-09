@@ -121,11 +121,14 @@ for _ in $(seq 50); do grep -q 'http://' "$T/a-gui.txt" 2>/dev/null && break; sl
 URL=$(head -1 "$T/a-gui.txt"); BASE=${URL%%/\?*}
 [ -n "$BASE" ] && [ "$BASE" != "$URL" ]
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/zustand")" = 403 ]
-curl -fsS -L -c "$T/jar" -o /dev/null "$URL"
-G() { curl -fsS -b "$T/jar" -H 'X-Seamwalk: 1' "$@"; }
+LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "$URL")
+SITZ=${LOC##*#s=}
+[ -n "$SITZ" ] && [ "$SITZ" != "$LOC" ]
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$URL")" = 403 ]   # Ticket gilt nur einmal
+G() { curl -fsS -H "X-Seamwalk-Sitzung: $SITZ" -H 'X-Seamwalk: 1' "$@"; }
 G "$BASE/api/zustand" | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["dienst"] and s["rechner"]=="rechner-a" and s["nachbarn"][0]["name"]=="rechner-b", s'
-ok "gui: ohne Schlüssel 403, mit Schlüssel Zustand von rechner-a mit Nachbar rechner-b"
-[ "$(curl -s -o /dev/null -w '%{http_code}' -b "$T/jar" -X POST "$BASE/api/sperren")" = 403 ]
+ok "gui: ohne Sitzung 403, Ticket gilt einmal, mit Sitzung Zustand von rechner-a mit Nachbar rechner-b"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -H "X-Seamwalk-Sitzung: $SITZ" -X POST "$BASE/api/sperren")" = 403 ]
 G -X POST -H 'Content-Type: application/json' -d '{"name":"rechner-b","seite":"links"}' "$BASE/api/anordnen" >/dev/null
 B status --json | grep -q '"seite":"rechts"'
 ok "gui: Änderung nur mit Kopf X-Seamwalk; Anordnen über die Oberfläche → rechner-b links, auf B steht rechner-a rechts"
@@ -136,8 +139,9 @@ cmp "$T/gruss.txt" "$T/rechner-b/Downloads/seamwalk/aus der gui.txt"
 ok "gui: Datei hochgeladen und an rechner-b gesendet, Name erhalten"
 G "$BASE/api/pruefen" | python3 -c 'import json,sys; l=json.load(sys.stdin); assert any(x["art"]=="ok" and "Dienst läuft" in x["text"] for x in l), l'
 ok "gui: Prüfung liefert dieselben Zeilen wie seamwalk pruefen"
-[ "$(A gui --kein-fenster)" = "$URL" ]
-ok "gui: ein zweiter Aufruf findet den laufenden Server"
+URL2=$(A gui --kein-fenster)
+[ "${URL2%%/\?*}" = "$BASE" ] && [ "$URL2" != "$URL" ]
+ok "gui: ein zweiter Aufruf findet den laufenden Server und bekommt ein eigenes Ticket"
 kill "$GUI" 2>/dev/null || true; wait "$GUI" 2>/dev/null || true
 [ ! -e "$T/rechner-a/run/gui.json" ]
 ok "gui: beim Beenden räumt der Server seine Datei auf"
