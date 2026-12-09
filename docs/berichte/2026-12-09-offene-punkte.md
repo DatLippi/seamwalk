@@ -20,7 +20,7 @@ Stand: 2026-12-09 · Branch `100x/offene-punkte-haerten` · Punkte O355, O356, O
 | Fremde Texte ungefiltert ins Terminal und an `notify-send` | `ui.Clean` (C0, DEL, C1, Bidi raus) für Discovery-Namen, Ablehnungsgründe, Fernfehler, Dateinamen, Ferntranskript; `desktop.NotifyArgs` mit `--` | `TestCleanStripsControls`, `TestNotifyArgsEndOptions`, `TestRemoteErrorIsCleaned`, `TestRemoteTranscriptTypesOneLine` |
 | `listenHost` fällt auf alle Schnittstellen zurück | gibt einen Fehler zurück | `TestListenHostNeverFallsBackToAll` |
 | `einfuegen` tippt ohne Regeln des Besuchs | Fernanfrage entfernt | Demo prüft den Fremden mit `sperren` |
-| Grenze gleichzeitiger Anfragen | `channel.MaxPending` = 32 bis zum Kopf | `TestPendingConnectionsAreLimited` |
+| Grenze gleichzeitiger Anfragen | `channel.MaxPendingPerHost` = 8 je Absender-Adresse, `MaxPending` = 512 gesamt, bis zum Kopf | `TestPendingConnectionsAreLimited`, `TestPendingTotalIsLimited` |
 | Größengrenze empfangener Dateien | `MaxFile` 16 GiB, `DiskReserve` 1 GiB | `TestFileSizeAndDiskLimits` |
 | `aktiv_zaehler` gegen Überlauf | `maxSeq` = 2^62 | `TestActiveCounterIgnoresHugeValues` |
 | `anordnen` von außen auf belegte Seite | `handleArrange` lehnt ab, `Arrange` nimmt zurück | `TestArrangeFromPeerRefusesTakenSide` |
@@ -52,3 +52,13 @@ Kopflos (`tests/kopflos.sh`, alle Szenarien) grün. An echten Rechnern noch zu b
 Mutationsbelege für O356 ergänzt: Ledger-Zeilen `lauschen-tailnet` (3 von 3 gefangen) und `fern-tippen` (Ferntranskript
 gesäubert, keine Anfrage `einfuegen`; 3 von 3 gefangen). Der Test verlangt die Abweisung als unbekannte Anfrage, nicht
 nur irgendeinen Fehler.
+
+## Nachtrag Judge-Runde 2
+
+Ab Runde 2 urteilt Claude Fable 5.2: Das Copilot-Kontingent war aufgebraucht und Codex in T3 abgeschaltet (Wahl von
+Lippi). Fable stammt vom selben Anbieter wie der Builder; die Runden ab hier sind kein Blick eines fremden Anbieters.
+
+F1 (major): Die gemeinsame Grenze von 32 offenen Verbindungen ließ einen Fremden mit 32 stummen Verbindungen alle
+gekoppelten Rechner aussperren. Die Grenze gilt jetzt je Absender-Adresse (8), dazu 512 gesamt;
+`TestPendingConnectionsAreLimited` hält die Verbindungen des Fremden offen und verlangt, dass der gekoppelte Rechner
+trotzdem durchkommt. Ledger `kanal-vertrauen`: 12 von 12 Mutationen gefangen.

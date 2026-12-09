@@ -82,17 +82,24 @@ type Server struct {
 	live     map[string]map[net.Conn]struct{} // wartende Verbindungen und laufende Ströme je Fingerabdruck
 	// Rejected wird bei jedem abgewiesenen Handschlag aufgerufen (darf nil sein).
 	Rejected func(remote string, err error)
-	// pending begrenzt Verbindungen, die noch im Handschlag oder vor dem Kopf stehen. Dort ist noch nicht klar, ob
-	// ein gekoppelter Rechner spricht; ein Fremder kann so nicht beliebig viele Handschläge gleichzeitig erzwingen.
-	pending chan struct{}
+	// pending zählt Verbindungen, die noch im Handschlag oder vor dem Kopf stehen, je Absender-Adresse. Dort ist noch
+	// nicht klar, ob ein gekoppelter Rechner spricht. Die Grenze gilt je Adresse, damit ein Fremder mit stummen
+	// Verbindungen nur sich selbst aussperrt und nicht die gekoppelten Rechner.
+	pendMu       sync.Mutex
+	pending      map[string]int
+	pendingTotal int
 }
 
-// MaxPending ist die Zahl gleichzeitiger Verbindungen vor dem Kopf; jede weitere wird sofort geschlossen.
-const MaxPending = 32
+// MaxPendingPerHost ist die Zahl gleichzeitiger Verbindungen vor dem Kopf von einer Adresse; MaxPending die aller
+// Adressen zusammen. Jede weitere wird sofort geschlossen.
+const (
+	MaxPendingPerHost = 8
+	MaxPending        = 512
+)
 
 // NewServer baut einen Server; Handler werden mit Handle angemeldet.
 func NewServer(id *identity.Identity, store *trust.Store) *Server {
-	return &Server{id: id, store: store, handlers: map[string]Handler{}, streams: map[string]StreamHandler{}, live: map[string]map[net.Conn]struct{}{}, pending: make(chan struct{}, MaxPending)}
+	return &Server{id: id, store: store, handlers: map[string]Handler{}, streams: map[string]StreamHandler{}, live: map[string]map[net.Conn]struct{}{}, pending: map[string]int{}}
 }
 
 // Handle meldet einen Handler für eine Art an.
@@ -192,20 +199,51 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 			}
 			return err
 		}
-		select {
-		case s.pending <- struct{}{}:
-		default: // zu viele offene Handschläge: nicht annehmen
+		host := remoteHost(raw.RemoteAddr())
+		if !s.takePending(host) { // zu viele offene Handschläge: nicht annehmen
 			raw.Close()
 			continue
 		}
-		go s.serveConn(ctx, tls.Server(raw, cfg))
+		go s.serveConn(ctx, tls.Server(raw, cfg), host)
 	}
 }
 
-func (s *Server) serveConn(ctx context.Context, conn *tls.Conn) {
+func remoteHost(a net.Addr) string {
+	if ta, ok := a.(*net.TCPAddr); ok {
+		return ta.IP.String()
+	}
+	h, _, err := net.SplitHostPort(a.String())
+	if err != nil {
+		return a.String()
+	}
+	return h
+}
+
+// takePending reserviert einen Platz vor dem Kopf für host; false, wenn host oder alle zusammen voll sind.
+func (s *Server) takePending(host string) bool {
+	s.pendMu.Lock()
+	defer s.pendMu.Unlock()
+	if s.pending[host] >= MaxPendingPerHost || s.pendingTotal >= MaxPending {
+		return false
+	}
+	s.pending[host]++
+	s.pendingTotal++
+	return true
+}
+
+func (s *Server) freePending(host string) {
+	s.pendMu.Lock()
+	defer s.pendMu.Unlock()
+	if s.pending[host]--; s.pending[host] <= 0 {
+		delete(s.pending, host)
+	}
+	s.pendingTotal--
+}
+
+func (s *Server) serveConn(ctx context.Context, conn *tls.Conn, host string) {
 	defer conn.Close()
 	var once sync.Once
-	free := func() { once.Do(func() { <-s.pending }) }
+	free := func() { once.Do(func() { s.freePending(host) }) }
 	defer free()
 	conn.SetDeadline(time.Now().Add(DialTimeout))
 	if err := conn.HandshakeContext(ctx); err != nil {

@@ -6,7 +6,8 @@
     },
     "internal/channel/channel_test.go": {
       "name": "Tests des Kanals",
-      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte, der Strom für die Maus in beide Richtungen und dass ein entkoppelter Rechner auch über eine vorher geöffnete Verbindung nichts mehr erreicht."
+      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte, der Strom für die Maus in beide Richtungen und dass ein entkoppelter Rechner auch über eine vorher geöffnete Verbindung nichts mehr erreicht.",
+      "review": "new exports: TestPendingTotalIsLimited"
     },
     "internal/clip/clip_test.go": {
       "name": "Tests Zwischenablage",

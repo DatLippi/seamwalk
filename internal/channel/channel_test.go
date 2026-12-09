@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -324,16 +325,23 @@ func TestPendingConnectionsAreLimited(t *testing.T) {
 	port, _, _ := startServer(t, a, storeA)
 	storeA.Add(peer("rechner-b", b, 0))
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	// Ein Fremder von einer anderen Adresse (127.0.0.2) hält stumme Verbindungen offen.
+	stranger := net.Dialer{LocalAddr: &net.TCPAddr{IP: net.ParseIP("127.0.0.2")}}
 	var idle []net.Conn
-	for i := 0; i < MaxPending; i++ {
-		c, err := net.Dial("tcp", addr)
+	t.Cleanup(func() {
+		for _, c := range idle {
+			c.Close()
+		}
+	})
+	for i := 0; i < MaxPendingPerHost; i++ {
+		c, err := stranger.Dial("tcp", addr)
 		if err != nil {
-			t.Fatal(err)
+			t.Skipf("127.0.0.2 nicht nutzbar: %v", err)
 		}
 		idle = append(idle, c)
 	}
 	time.Sleep(100 * time.Millisecond) // der Server hat alle angenommen
-	extra, err := net.Dial("tcp", addr)
+	extra, err := stranger.Dial("tcp", addr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -342,21 +350,28 @@ func TestPendingConnectionsAreLimited(t *testing.T) {
 		t.Fatalf("Verbindung über der Grenze blieb offen: %v", err)
 	}
 	extra.Close()
-	for _, c := range idle {
-		c.Close()
-	}
+	// Der gekoppelte Rechner kommt durch, während die stummen Verbindungen des Fremden noch offen sind.
 	storeB := trust.Memory()
 	storeB.Add(peer("rechner-a", a, port))
 	pa, _ := storeB.Get("rechner-a")
-	deadline := time.Now().Add(3 * time.Second)
-	for {
-		_, _, err := NewClient(b, storeB).Call(context.Background(), pa, "echo", nil, strings.NewReader("x"), 1, 1<<10)
-		if err == nil {
-			return
+	if _, _, err := NewClient(b, storeB).Call(context.Background(), pa, "echo", nil, strings.NewReader("x"), 1, 1<<10); err != nil {
+		t.Fatalf("Fremder sperrt den gekoppelten Rechner aus: %v", err)
+	}
+}
+
+// Die Grenze aller Adressen zusammen hält auch, wenn jede Adresse unter ihrer eigenen bleibt.
+func TestPendingTotalIsLimited(t *testing.T) {
+	s := NewServer(newID(t, "a"), trust.Memory())
+	for i := 0; i < MaxPending; i++ {
+		if !s.takePending(fmt.Sprintf("192.0.2.%d/%d", i%250, i)) {
+			t.Fatalf("Platz %d abgelehnt", i)
 		}
-		if time.Now().After(deadline) {
-			t.Fatalf("gekoppelter Rechner kommt nach dem Ende der stummen Verbindungen nicht durch: %v", err)
-		}
-		time.Sleep(50 * time.Millisecond)
+	}
+	if s.takePending("192.0.2.251") {
+		t.Fatal("über der Gesamtgrenze angenommen")
+	}
+	s.freePending("192.0.2.0/0")
+	if !s.takePending("192.0.2.251") {
+		t.Fatal("freier Platz nicht wieder vergeben")
 	}
 }

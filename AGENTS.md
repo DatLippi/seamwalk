@@ -147,7 +147,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Foreign text (mDNS and Tailscale names, refusal reasons, remote errors, file names, transcripts, notifications) goes through
   `ui.Clean` (control, C1 and bidi characters out); `desktop.NotifyArgs` ends options with `--`. There is no remote
   request that types text; only a visit types on another machine.
-- Limits (O356): `channel.MaxPending` (32 connections before the header), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
+- Limits (O356): `channel.MaxPendingPerHost` (8 connections before the header per sender address, so a stranger only locks out itself) and `MaxPending` (512 in total), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
   via `fitsOnDisk`, counters below `maxSeq`. `listenHost` returns an error instead of falling back to all interfaces. The
   control socket is refused unless the folder is 0700 and the socket 0600, and answers only the own user (`SO_PEERCRED`).
   The units set `UMask=0077`.
