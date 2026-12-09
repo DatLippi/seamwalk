@@ -164,6 +164,7 @@ PartOf=graphical-session.target
 ExecStart=` + exe + ` dienst
 Restart=on-failure
 RestartSec=3
+UMask=0077
 
 [Install]
 WantedBy=graphical-session.target
@@ -224,6 +225,7 @@ PartOf=graphical-session.target
 ExecStart=` + exe + ` tray
 Restart=on-failure
 RestartSec=3
+UMask=0077
 
 [Install]
 WantedBy=graphical-session.target

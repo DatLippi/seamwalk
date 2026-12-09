@@ -82,11 +82,17 @@ type Server struct {
 	live     map[string]map[net.Conn]struct{} // wartende Verbindungen und laufende Ströme je Fingerabdruck
 	// Rejected wird bei jedem abgewiesenen Handschlag aufgerufen (darf nil sein).
 	Rejected func(remote string, err error)
+	// pending begrenzt Verbindungen, die noch im Handschlag oder vor dem Kopf stehen. Dort ist noch nicht klar, ob
+	// ein gekoppelter Rechner spricht; ein Fremder kann so nicht beliebig viele Handschläge gleichzeitig erzwingen.
+	pending chan struct{}
 }
+
+// MaxPending ist die Zahl gleichzeitiger Verbindungen vor dem Kopf; jede weitere wird sofort geschlossen.
+const MaxPending = 32
 
 // NewServer baut einen Server; Handler werden mit Handle angemeldet.
 func NewServer(id *identity.Identity, store *trust.Store) *Server {
-	return &Server{id: id, store: store, handlers: map[string]Handler{}, streams: map[string]StreamHandler{}, live: map[string]map[net.Conn]struct{}{}}
+	return &Server{id: id, store: store, handlers: map[string]Handler{}, streams: map[string]StreamHandler{}, live: map[string]map[net.Conn]struct{}{}, pending: make(chan struct{}, MaxPending)}
 }
 
 // Handle meldet einen Handler für eine Art an.
@@ -186,12 +192,21 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 			}
 			return err
 		}
+		select {
+		case s.pending <- struct{}{}:
+		default: // zu viele offene Handschläge: nicht annehmen
+			raw.Close()
+			continue
+		}
 		go s.serveConn(ctx, tls.Server(raw, cfg))
 	}
 }
 
 func (s *Server) serveConn(ctx context.Context, conn *tls.Conn) {
 	defer conn.Close()
+	var once sync.Once
+	free := func() { once.Do(func() { <-s.pending }) }
+	defer free()
 	conn.SetDeadline(time.Now().Add(DialTimeout))
 	if err := conn.HandshakeContext(ctx); err != nil {
 		if s.Rejected != nil {
@@ -214,6 +229,7 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn) {
 		return
 	}
 	conn.SetDeadline(time.Time{})
+	free() // ab hier spricht ein gekoppelter Rechner; sein Platz vor dem Kopf ist frei
 	// Noch einmal fragen: Zwischen Handschlag und Kopf kann der Rechner entkoppelt worden sein.
 	peer, ok := s.store.ByFingerprint(fp)
 	if !ok {

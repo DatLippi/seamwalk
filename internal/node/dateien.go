@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -82,6 +83,9 @@ func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Respo
 	}
 	dir := n.cfg.DownloadDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return channel.Response{Err: err}
+	}
+	if err := fitsOnDisk(dir, r.Length); err != nil {
 		return channel.Response{Err: err}
 	}
 	path, f, err := freePath(dir, name)
@@ -201,4 +205,34 @@ func (n *Node) SendFile(ctx context.Context, path, to string) (SendResult, error
 		return SendResult{}, err
 	}
 	return SendResult{File: path, To: p.Name, Remote: hdr.Meta["pfad"], Bytes: st.Size(), Took: time.Since(start)}, nil
+}
+
+// MaxFile ist die größte Datei, die ein Nachbar schicken darf; dazu bleibt immer DiskReserve auf dem Ziel frei.
+const (
+	MaxFile     int64 = 16 << 30
+	DiskReserve int64 = 1 << 30
+)
+
+// freeBytes liefert den freien Platz im Ordner (in Tests ersetzt).
+var freeBytes = func(dir string) (int64, error) {
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(dir, &st); err != nil {
+		return 0, err
+	}
+	return int64(st.Bavail) * int64(st.Bsize), nil
+}
+
+// fitsOnDisk lehnt eine Datei ab, die über MaxFile liegt oder den Zielordner bis auf weniger als DiskReserve füllen würde.
+func fitsOnDisk(dir string, size int64) error {
+	if size < 0 || size > MaxFile {
+		return fmt.Errorf("Datei zu groß: %d Bytes (höchstens %d GiB)", size, MaxFile>>30)
+	}
+	free, err := freeBytes(dir)
+	if err != nil {
+		return fmt.Errorf("freier Platz in %s: %w", dir, err)
+	}
+	if size > free-DiskReserve {
+		return fmt.Errorf("zu wenig Platz in %s: %d MiB frei, Datei %d MiB, 1 GiB bleibt frei", dir, free>>20, size>>20)
+	}
+	return nil
 }

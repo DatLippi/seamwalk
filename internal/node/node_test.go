@@ -1081,3 +1081,36 @@ func TestPeerEdgeOnlyThatTransition(t *testing.T) {
 		t.Fatal("ungekoppelter Rechner angenommen")
 	}
 }
+
+// Ein Nachbar kann den Zähler „wer hat die Maus“ nicht an den Rand treiben: Zu große Werte gelten nicht.
+func TestActiveCounterIgnoresHugeValues(t *testing.T) {
+	a := start(t, "rechner-a", false, nil, nil)
+	before := a.n.activeSeq
+	a.n.learnActive("rechner-x", "18446744073709551615")
+	a.n.raiseSeq("18446744073709551615")
+	a.n.learnActive("rechner-x", strconv.FormatUint(maxSeq, 10))
+	if a.n.activeSeq != before || a.n.Status().Active == "rechner-x" {
+		t.Fatalf("Zähler %d, aktiv %q", a.n.activeSeq, a.n.Status().Active)
+	}
+	a.n.learnActive("rechner-x", strconv.FormatUint(maxSeq-1, 10))
+	if a.n.Status().Active != "rechner-x" {
+		t.Fatal("größter gültiger Zähler nicht angenommen")
+	}
+}
+
+// Zu große Dateien und Dateien, die die Platte bis auf weniger als 1 GiB füllen würden, werden abgelehnt.
+func TestFileSizeAndDiskLimits(t *testing.T) {
+	old := freeBytes
+	t.Cleanup(func() { freeBytes = old })
+	freeBytes = func(string) (int64, error) { return 3 << 30, nil }
+	dir := t.TempDir()
+	for size, ok := range map[int64]bool{0: true, 2 << 30: true, 2<<30 + 1: false, -1: false, MaxFile + 1: false} {
+		if err := fitsOnDisk(dir, size); (err == nil) != ok {
+			t.Errorf("Größe %d: %v", size, err)
+		}
+	}
+	freeBytes = func(string) (int64, error) { return 1 << 40, nil }
+	if err := fitsOnDisk(dir, MaxFile+1); err == nil {
+		t.Error("über MaxFile angenommen")
+	}
+}

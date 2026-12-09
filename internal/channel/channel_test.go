@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
+	"errors"
 	"io"
 	"net"
+	"os"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -311,5 +313,50 @@ func TestRemoteErrorIsCleaned(t *testing.T) {
 	e := &RemoteError{Peer: "rechner-b", Msg: "\x1b[2Jalles gelöscht‮"}
 	if got := e.Error(); got != "rechner-b: [2Jalles gelöscht" {
 		t.Fatalf("Error() = %q", got)
+	}
+}
+
+// Mehr als MaxPending stumme Verbindungen vor dem Kopf: die nächste wird sofort geschlossen. Sobald die stummen enden,
+// kommt ein gekoppelter Rechner wieder durch.
+func TestPendingConnectionsAreLimited(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA := trust.Memory()
+	port, _, _ := startServer(t, a, storeA)
+	storeA.Add(peer("rechner-b", b, 0))
+	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	var idle []net.Conn
+	for i := 0; i < MaxPending; i++ {
+		c, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		idle = append(idle, c)
+	}
+	time.Sleep(100 * time.Millisecond) // der Server hat alle angenommen
+	extra, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	extra.SetReadDeadline(time.Now().Add(time.Second))
+	if _, err := extra.Read(make([]byte, 1)); err == nil || errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatalf("Verbindung über der Grenze blieb offen: %v", err)
+	}
+	extra.Close()
+	for _, c := range idle {
+		c.Close()
+	}
+	storeB := trust.Memory()
+	storeB.Add(peer("rechner-a", a, port))
+	pa, _ := storeB.Get("rechner-a")
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		_, _, err := NewClient(b, storeB).Call(context.Background(), pa, "echo", nil, strings.NewReader("x"), 1, 1<<10)
+		if err == nil {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("gekoppelter Rechner kommt nach dem Ende der stummen Verbindungen nicht durch: %v", err)
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 }

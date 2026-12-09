@@ -29,3 +29,6 @@ jobs:
           go-version-file: go.mod
 
       - run: ./pruefen.sh
+
+      # Bekannte Schwachstellen in Go und den Abhängigkeiten, nur wenn der Code sie wirklich aufruft.
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...

@@ -57,8 +57,18 @@ func (n *Node) pingMeta() map[string]string {
 // ihm eine neue Adresse gegeben hat.
 // raiseSeq hebt den Zähler auf mindestens den Wert des Absenders, damit der nächste Wechsel höher zählt als alles, was
 // er schon kannte.
+// maxSeq ist der größte Zähler, den ein Nachbar melden darf. Jeder Übergang zählt um eins; so weit kommt kein echter
+// Zähler, und ein höherer Wert ließe den eigenen beim nächsten Schritt überlaufen (dann gewänne niemand mehr).
+const maxSeq = 1 << 62
+
+// parseSeq liest einen gemeldeten Zähler; zu große Werte gelten als ungültig.
+func parseSeq(s string) (uint64, bool) {
+	seq, err := strconv.ParseUint(s, 10, 64)
+	return seq, err == nil && seq < maxSeq
+}
+
 func (n *Node) raiseSeq(seqStr string) {
-	if seq, err := strconv.ParseUint(seqStr, 10, 64); err == nil {
+	if seq, ok := parseSeq(seqStr); ok {
 		n.mu.Lock()
 		if seq > n.activeSeq {
 			n.activeSeq = seq
@@ -70,8 +80,8 @@ func (n *Node) raiseSeq(seqStr string) {
 // learnActive übernimmt, wer laut Nachbar aktiv ist, wenn dessen Zähler höher ist als der eigene. So erfährt auch
 // ein Rechner, der nicht direkt mit dem neuen Rechner gekoppelt ist (b in b–a–c), wo die Maus ist.
 func (n *Node) learnActive(name, seqStr string) {
-	seq, err := strconv.ParseUint(seqStr, 10, 64)
-	if err != nil || !trust.ValidName(name) {
+	seq, ok := parseSeq(seqStr)
+	if !ok || !trust.ValidName(name) {
 		return
 	}
 	n.mu.Lock()
