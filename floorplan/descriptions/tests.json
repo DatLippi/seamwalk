@@ -147,6 +147,10 @@
     "scripts/readme_sprachen.py": {
       "name": "README-Sprachen prüfen",
       "description": "Prüft und stempelt die übersetzten READMEs (Deutsch, Spanisch, Portugiesisch) gegen die englische Fassung; genutzt vom GitHub-Ablauf, der Übersetzungen nachzieht."
+    },
+    "internal/ctl/ctl_test.go": {
+      "name": "Tests Steuer-Socket",
+      "description": "Prüft, dass nur der eigene Benutzer den Dienst steuern kann und der Socket privat ist."
     }
   }
 }

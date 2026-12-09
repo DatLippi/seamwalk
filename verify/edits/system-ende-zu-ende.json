@@ -12,7 +12,7 @@
   "why": "Schlüssel vertauscht: Kopplung scheitert"
  },
  {
-  "file": "internal/node/node.go",
+  "file": "internal/node/dateien.go",
   "find": "\twritten, err := io.Copy(f, r.Body)",
   "replace": "\twritten, err := io.CopyN(f, r.Body, r.Length-1)\n\twritten++",
   "why": "Datei um ein Byte gekürzt, Länge geschönt"

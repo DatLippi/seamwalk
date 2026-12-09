@@ -6,7 +6,39 @@
     },
     "internal/node/node.go": {
       "name": "Dienst-Kern",
-      "description": "Ping, Zwischenablage, Dateien, Diktat (mit Stopp nach zehn Minuten), Anordnen und Sperre; setzt die Randstreifen für die Maus je Übergang (eigener Modus pro Nachbar möglich, z. B. gesperrt), hält nach, wer die Maus hat; lernt neue Adressen, sucht verlorene Nachbarn neu und meldet abweichende Anordnung."
+      "description": "Baut den Dienst zusammen, startet Kanal, Besuch und Pings und meldet Änderungen an alle, die zusehen."
+    },
+    "internal/node/anordnung.go": {
+      "name": "Anordnung",
+      "description": "Setzt, auf welcher Seite ein Nachbar steht (auch über Eck), sagt es dem Nachbarn und nimmt es zurück, wenn er ablehnt; Entkoppeln von drüben."
+    },
+    "internal/node/dateien.go": {
+      "name": "Dateien",
+      "description": "Sendet und empfängt Dateien, hält Namen im Download-Ordner und lehnt zu große Dateien oder volle Platten ab."
+    },
+    "internal/node/diktat.go": {
+      "name": "Diktat",
+      "description": "Nimmt Sprache auf (auch mit dem Mikrofon des Platz-Rechners), lässt sie umschreiben und tippt den Text; stoppt nach zehn Minuten."
+    },
+    "internal/node/kanten.go": {
+      "name": "Kanten",
+      "description": "Schaltet die Bildschirmkanten nach Modus, Taste und Nachbarn auf oder zu."
+    },
+    "internal/node/pflege.go": {
+      "name": "Pflege",
+      "description": "Entkoppeln, Neuladen der Vertrauensliste und Aufräumen alles dessen, was ein entfernter Nachbar noch hält."
+    },
+    "internal/node/ping.go": {
+      "name": "Ping",
+      "description": "Fragt die Nachbarn regelmäßig ab, lernt Adressen, gleicht Anordnung und „wer hat die Maus“ ab."
+    },
+    "internal/node/status.go": {
+      "name": "Status",
+      "description": "Was der Dienst gerade weiß: wer die Maus hat, welche Nachbarn erreichbar sind; für Befehle, Leiste und Oberfläche."
+    },
+    "internal/node/zwischenablage.go": {
+      "name": "Zwischenablage",
+      "description": "Schickt neue Zwischenablage an die Nachbarn und übernimmt ihre, ohne Echo."
     }
   }
 }

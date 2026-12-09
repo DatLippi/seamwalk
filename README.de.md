@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:b1b36da37e32 -->
+<!-- translated-from: README.md sha256:d8c2b04453ef -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -29,7 +29,7 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   Bildschirmrand fängt den Zeiger ab, der Strom läuft über denselben gesicherten Kanal wie alles andere (Wayland:
   Hyprland und Sway; andere wlroots-Desktops sind nicht erprobt). Die Tastaturbelegung reist mit: Der andere Rechner
   tippt genau wie die eigene Tastatur, auch wenn er eine andere Belegung hat (AltGr, Z/Y, Shift+2). Die Notbremse holt die Maus sofort zurück: Pause oder dreimal Esc binnen einer Sekunde (beides einstellbar).
-- **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst.
+- **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst. Über Eck geht auch: `seamwalk anordnen laptop links --drueben unten` (hier links, drüben die untere Kante), wenn beide diese Version haben.
 - **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo.
   Kopierte Dateien aus dem Dateimanager gehen nicht mit – dafür `seamwalk senden`.
 - **Dateien:** `seamwalk senden urlaub.jpg` landet in `~/Downloads/seamwalk/` des Rechners, auf dem die Maus ist – oder
@@ -133,9 +133,11 @@ seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fe
 - **Einstellungen:** alle Felder der config.json mit Erklärung, außer dem Kantenmodus, den die Übersicht sofort umschaltet; Werte, die eine Funktion still abschalten würden (Kopiergrenze unter 1 MB, unsinnige Sprache), weist Speichern ab; ein Neustart des Dienstes (Knopf im Banner) übernimmt sie.
 - **Prüfung:** dieselben Zeilen wie `seamwalk pruefen`.
 
-Der Server lauscht nur auf `127.0.0.1` (zufälliger Port) und liegt im Binary, es gibt nichts zu installieren. Jede
-Anfrage braucht den Zugangsschlüssel (danach ein Cookie); `seamwalk gui` gibt dem Browser nur eine Startseite im eigenen
-Laufzeitordner, die nur du lesen kannst, so steht der Schlüssel nie in der Befehlszeile des Browsers. Dazu kommen der richtige
+Der Server lauscht nur auf `127.0.0.1` (zufälliger Port) und liegt im Binary, es gibt nichts zu installieren. Für jedes
+Fenster holt `seamwalk gui` mit dem Zugangsschlüssel ein Einmal-Ticket (zwei Minuten gültig) und gibt dem Browser nur eine
+Startseite im eigenen Laufzeitordner, die nur du lesen kannst, so stehen weder Schlüssel noch Ticket in der Befehlszeile des
+Browsers. Die Seite tauscht das Ticket gegen einen Sitzungsschlüssel, den sie in ihrem Tab behält und bei jeder Anfrage als
+Kopf mitschickt (kein Cookie, ein anderer Server auf 127.0.0.1 sieht ihn also nie). Dazu kommen der richtige
 Host-Kopf und bei Änderungen der Kopf `X-Seamwalk`; fremde Webseiten im selben Browser kommen so nicht heran. Ein zweiter
 Aufruf von `seamwalk gui` öffnet nur ein weiteres Fenster am laufenden Server; er endet von selbst, wenn das Fenster zu
 ist (`--bleiben` hält ihn, `--kein-fenster` nennt nur die Adresse). `seamwalk einrichten --dienst` schreibt neben der
@@ -149,7 +151,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 |---|---|
 | `koppeln [ADRESSE] [--seite S] [--ersetzen]` | ohne Adresse: Code zeigen und warten · mit Adresse: dort koppeln · `--ersetzen`: gleichnamigen alten Eintrag ersetzen |
 | `nachbarn` | gekoppelte Rechner, erreichbar, Antwortzeit |
-| `anordnen [NAME SEITE]` | Karte zeigen · Seite ändern (die Gegenseite stellt sich drüben selbst ein; eine belegte Seite wird abgelehnt; war der andere aus, übernimmt er die neuere Einstellung beim nächsten Ping von selbst) |
+| `anordnen [NAME SEITE] [--drueben SEITE]` | Karte zeigen · Seite ändern; `--drueben` setzt die Kante drüben für einen Übergang über Eck (braucht den Dienst auf beiden Seiten) (die Gegenseite stellt sich drüben selbst ein; eine belegte Seite wird abgelehnt; war der andere aus, übernimmt er die neuere Einstellung beim nächsten Ping von selbst) |
 | `entkoppeln NAME` | Rechner vergessen; der Nachbar bekommt Bescheid und vergisst uns ebenfalls |
 | `finden` | seamwalk-Rechner im Netz suchen |
 | `status [--folgen] [--json\|--waybar]` | wer hat die Maus, Kante, Mikro, Diktat · `--folgen --json` gibt je Änderung eine JSON-Zeile |
@@ -326,10 +328,13 @@ Stand: 2026-12-09 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0)
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09: Code, Verhalten, Oberfläche, Ship-Test), 14 Eigenschaften im Ledger, alle halten; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09: Code, Verhalten, Oberfläche, Ship-Test), 15 Eigenschaften im Ledger, alle halten; Bericht
   `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/berichte/2026-12-09-sicherheitspruefung.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon
-  verleiht standardmäßig nur der Platz-Rechner, der Schlüssel der Oberfläche steht nicht mehr in der Befehlszeile des Browsers.
+  verleiht standardmäßig nur der Platz-Rechner, der Schlüssel der Oberfläche steht nicht mehr in der Befehlszeile des Browsers. Seitdem nutzt die
+  Oberfläche ein Einmal-Ticket und einen Sitzungskopf statt eines Cookies, fremde Texte werden vor Terminal und Meldung von
+  Steuerzeichen befreit, die Fernanfrage `einfuegen` ist entfernt, und der Kanal begrenzt offene Verbindungen, Dateigröße und
+  Plattenplatz (Bericht `docs/berichte/2026-12-09-offene-punkte.md`).
 - Diktate enden nach zehn Minuten von selbst (Meldung); der nächste Druck transkribiert, was bis dahin aufgenommen ist.
 - Offen: `offen liste --projekt seamwalk-100x` (Punkte aus dem Neubau) und `offen liste --projekt seamwalk`

@@ -1,11 +1,11 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
-# defect: internal/channel/channel.go:116 edit: Server prüft Fingerabdruck nicht
+# command: go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|RemoteErrorIsCleaned)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
+# defect: internal/channel/channel.go:124 edit: Server prüft Fingerabdruck nicht
 # exit: 1
-# digest: 5e4758766e1b222e
-FAIL  kanal-vertrauen. a planted defect made the check fail at internal/channel/channel.go:116: edit: Server prüft Fingerabdruck nicht (exit 1)
---- FAIL: TestStrangerRejected (2.01s)
-    channel_test.go:92: abgewiesen: 0
+# digest: 1c91a64301f6e400
+FAIL  kanal-vertrauen. a planted defect made the check fail at internal/channel/channel.go:124: edit: Server prüft Fingerabdruck nicht (exit 1)
+--- FAIL: TestStrangerRejected (2.00s)
+    channel_test.go:94: abgewiesen: 0
 FAIL
-FAIL	github.com/lippistudio/seamwalk/internal/channel	2.097s
+FAIL	github.com/lippistudio/seamwalk/internal/channel	2.195s
 FAIL

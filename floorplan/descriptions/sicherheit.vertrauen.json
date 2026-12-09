@@ -6,7 +6,7 @@
     },
     "internal/trust/store.go": {
       "name": "Vertraute Rechner",
-      "description": "peers.json: Name, Fingerabdruck, Adresse, Seite; ein Name gehört genau einem Rechner. Jede Änderung liest die Datei unter einer Sperre neu, damit ein alter Stand keinen entkoppelten Rechner zurückholt."
+      "description": "peers.json: Name, Fingerabdruck, Adresse, Seite und Kante drüben (über Eck); ein Name gehört genau einem Rechner. Schreibt unter einer Dateisperre."
     }
   }
 }

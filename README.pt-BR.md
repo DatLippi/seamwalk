@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:b1b36da37e32 -->
+<!-- translated-from: README.md sha256:d8c2b04453ef -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -21,7 +21,7 @@ O programa em si (comandos, mensagens, interface) está em alemão.
 ```
 
 - **O mouse atravessa a borda, o teclado acompanha.** O seamwalk faz isso sozinho, sem programa extra: uma faixa estreita na borda da tela captura o ponteiro, e o fluxo passa pelo mesmo canal protegido de tudo o mais (Wayland: Hyprland e Sway; outros desktops wlroots não foram testados). O seu layout de teclado vai junto: a outra máquina digita exatamente como o seu próprio teclado, mesmo que o layout dela seja outro (AltGr, Z/Y, Shift+2). O freio de emergência devolve o mouse na hora: pausa ou Esc três vezes em menos de um segundo (ambos configuráveis).
-- **Disposição:** `seamwalk anordnen laptop rechts` – a outra máquina assume o lado oposto sozinha.
+- **Disposição:** `seamwalk anordnen laptop rechts` – a outra máquina assume o lado oposto sozinha. Em canto também funciona: `seamwalk anordnen laptop links --drueben unten` (aqui à esquerda, lá a borda de baixo), se as duas tiverem esta versão.
 - **Área de transferência:** Ctrl+C aqui, Ctrl+V ali; texto e imagens (um formato por cópia: texto, se for oferecido, senão a imagem – uma célula de tabela chega como texto), até 20 MB, sem eco.
   Arquivos copiados no gerenciador de arquivos não viajam – para eles existe `seamwalk senden`.
 - **Arquivos:** `seamwalk senden urlaub.jpg` vai para `~/Downloads/seamwalk/` da máquina onde está o mouse – ou onde ele estava há pouco, na última que ele visitou; com `--an NOME` você mesmo indica o destino.
@@ -97,7 +97,7 @@ seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fe
 - **Configurações:** todos os campos do config.json com uma explicação, exceto o modo da borda, que a visão geral troca na hora; valores que quebrariam uma função sem aviso (um limite de cópia abaixo de 1 MB, um idioma sem sentido) são recusados ao salvar; um reinício do serviço (botão no banner) os aplica.
 - **Verificação:** as mesmas linhas de `seamwalk pruefen`.
 
-O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do binário; não há nada a instalar. Cada requisição precisa da chave de acesso (depois um cookie); o `seamwalk gui` entrega ao navegador apenas uma página inicial na sua própria pasta de execução, que só você pode ler, então a chave nunca aparece na linha de comando do navegador, do cabeçalho Host correto e, para alterações, do cabeçalho `X-Seamwalk`; páginas web estranhas no mesmo navegador não conseguem chegar até ele assim. Uma segunda chamada de `seamwalk gui` apenas abre outra janela no servidor em execução; o servidor se encerra sozinho quando a janela é fechada (`--bleiben` o mantém, `--kein-fenster` apenas mostra o endereço). `seamwalk einrichten --dienst` grava, ao lado da unidade do serviço, também `seamwalk-tray.service`, o atalho `~/.local/share/applications/seamwalk.desktop` e o ícone (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); o pacote traz os dois em `/usr/share`. O ícone na área do sistema precisa de uma barra com área do sistema (Omarchy: widget `omarchy.tray`, Waybar: módulo `tray`).
+O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do binário; não há nada a instalar. O `seamwalk gui` busca com a chave de acesso um tíquete de uso único (válido por dois minutos); a página o troca por uma chave de sessão que guarda na sua aba e envia como cabeçalho em cada requisição (sem cookie, então outro servidor em 127.0.0.1 nunca a vê). O `seamwalk gui` entrega ao navegador apenas uma página inicial na sua própria pasta de execução, que só você pode ler, então a chave nunca aparece na linha de comando do navegador, do cabeçalho Host correto e, para alterações, do cabeçalho `X-Seamwalk`; páginas web estranhas no mesmo navegador não conseguem chegar até ele assim. Uma segunda chamada de `seamwalk gui` apenas abre outra janela no servidor em execução; o servidor se encerra sozinho quando a janela é fechada (`--bleiben` o mantém, `--kein-fenster` apenas mostra o endereço). `seamwalk einrichten --dienst` grava, ao lado da unidade do serviço, também `seamwalk-tray.service`, o atalho `~/.local/share/applications/seamwalk.desktop` e o ícone (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); o pacote traz os dois em `/usr/share`. O ícone na área do sistema precisa de uma barra com área do sistema (Omarchy: widget `omarchy.tray`, Waybar: módulo `tray`).
 
 ## Comandos
 
@@ -105,7 +105,7 @@ O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do bin
 |---|---|
 | `koppeln [ADRESSE] [--seite S] [--ersetzen]` | sem endereço: mostrar um código e aguardar · com endereço: parear ali · `--ersetzen`: substituir a entrada antiga com o mesmo nome |
 | `nachbarn` | máquinas pareadas, alcançáveis, tempo de resposta |
-| `anordnen [NAME SEITE]` | mostrar o mapa · alterar um lado (o lado oposto se ajusta sozinho; um lado ocupado é recusado; se o outro estava desligado, ele assume a configuração mais nova sozinho no próximo ping) |
+| `anordnen [NAME SEITE] [--drueben SEITE]` | mostrar o mapa · alterar um lado; `--drueben` define a borda de lá para uma passagem em canto (precisa do serviço nos dois lados) (o lado oposto se ajusta sozinho; um lado ocupado é recusado; se o outro estava desligado, ele assume a configuração mais nova sozinho no próximo ping) |
 | `entkoppeln NAME` | esquecer uma máquina; o vizinho é avisado e também nos esquece |
 | `finden` | procurar máquinas seamwalk na rede |
 | `status [--folgen] [--json\|--waybar]` | quem tem o mouse, borda, microfone, ditado · `--folgen --json` imprime uma linha JSON por alteração |
@@ -227,7 +227,7 @@ Status: 2026-12-09 · ativo, público desde 2026-12-08 (versão v0.1.0), reformu
 - Pronto: pareamento, canal próprio, mouse e teclado pela borda (núcleo próprio), disposição, área de transferência, arquivos, ditado com alternativa, status e Waybar, localização via mDNS/Tailscale, pacote e unidade do systemd, interface gráfica (`seamwalk gui`) e ícone na área do sistema (`seamwalk tray`; decisão `docs/entscheidungen/2026-12-08-gui.md`).
 - Em aberto: testes manuais em hardware real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
 - Não construído (pedidos extras): `seamwalk springen` (levar o ponteiro a uma máquina por tecla) e um plugin próprio para a barra do Omarchy; o módulo do Waybar cobre a exibição.
-- Revisão de segurança 2026-12-09 (relatório `docs/berichte/2026-12-09-sicherheitspruefung.md`): desparear encerra na hora conexões retidas, visitas e gravações; a lista de confiança é gravada sob um bloqueio de arquivo; por padrão só a máquina do posto empresta o microfone; a chave da interface não aparece mais na linha de comando do navegador.
-- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09: código, comportamento, interface, teste de lançamento); 14 propriedades no ledger, todas se mantêm; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
+- Revisão de segurança 2026-12-09 (relatório `docs/berichte/2026-12-09-sicherheitspruefung.md`): desparear encerra na hora conexões retidas, visitas e gravações; a lista de confiança é gravada sob um bloqueio de arquivo; por padrão só a máquina do posto empresta o microfone; a chave da interface não aparece mais na linha de comando do navegador. Desde então a interface usa um tíquete de uso único e um cabeçalho de sessão em vez de um cookie, textos alheios são limpos de caracteres de controle antes de chegar ao terminal ou a uma notificação, a requisição remota `einfuegen` foi removida e o canal limita conexões abertas, tamanho de arquivos e espaço em disco (relatório `docs/berichte/2026-12-09-offene-punkte.md`).
+- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09: código, comportamento, interface, teste de lançamento); 15 propriedades no ledger, todas se mantêm; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
 - Ditados terminam sozinhos após dez minutos (com aviso); o próximo toque transcreve o que foi gravado até então.
 - Em aberto: `offen liste --projekt seamwalk-100x` (pontos da nova construção) e `offen liste --projekt seamwalk`

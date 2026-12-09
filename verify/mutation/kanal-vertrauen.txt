@@ -1,4 +1,4 @@
-$ go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
+$ go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|RemoteErrorIsCleaned)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
 mutate kanal-vertrauen
 files internal/channel/channel.go, internal/trust/store.go
 planted 8 edits from the list you wrote.
@@ -13,11 +13,11 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/channel/channel.go:116  edit: Server prüft Fingerabdruck nicht. exit 1
-  killed    internal/channel/channel.go:111  edit: Client prüft Server nicht. exit 1
-  killed    internal/channel/channel.go:127  edit: Client-Zertifikat freiwillig. exit 1
-  killed    internal/trust/store.go:261  edit: Entkoppeln löscht nicht. exit 1
-  killed    internal/channel/channel.go:139  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
-  killed    internal/channel/channel.go:216  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
-  killed    internal/channel/channel.go:165  edit: Entkoppeln lässt laufende Ströme offen. timed out after 10 s
-  killed    internal/trust/store.go:169  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
+  killed    internal/channel/channel.go:124  edit: Server prüft Fingerabdruck nicht. exit 1
+  killed    internal/channel/channel.go:119  edit: Client prüft Server nicht. exit 1
+  killed    internal/channel/channel.go:135  edit: Client-Zertifikat freiwillig. exit 1
+  killed    internal/trust/store.go:288  edit: Entkoppeln löscht nicht. exit 1
+  killed    internal/channel/channel.go:147  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
+  killed    internal/channel/channel.go:234  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
+  killed    internal/channel/channel.go:173  edit: Entkoppeln lässt laufende Ströme offen. timed out after 10 s
+  killed    internal/trust/store.go:196  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1

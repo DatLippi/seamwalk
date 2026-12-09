@@ -6,7 +6,7 @@
     },
     "internal/desktop/desktop.go": {
       "name": "Desktop erkennen",
-      "description": "Erkennt Hyprland, wlroots, KDE, GNOME oder X11 und wählt die passenden Adapter."
+      "description": "Erkennt Hyprland, wlroots, KDE, GNOME oder X11 und wählt die passenden Adapter; Meldungen gehen gesäubert und sicher an notify-send."
     },
     "internal/desktop/fake.go": {
       "name": "Nachgebauter Desktop",
@@ -15,6 +15,10 @@
     "internal/desktop/adapters_test.go": {
       "name": "Tests Desktop-Adapter",
       "description": "Prüft die Auswahl der Zwischenablage-Typen, die Auswertung der Monitorliste und weitere Ausgabeformate der Werkzeuge."
+    },
+    "internal/desktop/desktop_test.go": {
+      "name": "Tests Desktop",
+      "description": "Prüft, dass Meldungen keine Steuerzeichen durchlassen und ein Titel nie als Schalter gelesen wird."
     }
   }
 }

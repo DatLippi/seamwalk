@@ -60,8 +60,12 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 
 ## Pitfalls
 
-- Interface: the guard (`Server.guard`) depends on three things at once: the key cookie, the Host header, and for changes
-  `X-Seamwalk` and Origin; `TestPropGuardNeverLetsUnauthorisedThrough` and the line `gui-zugang` in the ledger secure that.
+- Interface: the guard (`Server.guard`) depends on three things at once: the session header (`X-Seamwalk-Sitzung`; for
+  `/api/ereignisse` also `?s=`), the Host header, and for changes `X-Seamwalk` and Origin. There is no cookie (cookies are not
+  bound to a port, another server on 127.0.0.1 would get it): `seamwalk gui` fetches a one-time ticket with the permanent key
+  (POST `/api/ticket`, header `X-Seamwalk-Schluessel`), the browser opens `?t=TICKET`, the guard trades it once for a session
+  and redirects to `/#s=SESSION`; the page keeps that in `sessionStorage`. Tickets live 2 minutes, at most 16 tickets and 16
+  sessions; `TestPropGuardNeverLetsUnauthorisedThrough` and the line `gui-zugang` in the ledger secure that.
   New routes belong in `Handler()` and in the list of routes of that test. The page sets displayed content only via
   `textContent` (helper `h`), never via `innerHTML` with data; the only exception is the fixed icons in `ICONS`.
 - The interface check runs `seamwalk pruefen` as a subprocess and reads its lines (`parseCheck`); if the character in front
@@ -134,6 +138,19 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - `seamwalk anordnen` refuses an occupied side (as `koppeln` does); on a ping each neighbor reports with `seite_von_dir` and
   `seite_zeit` where it sees the requester and since when. If that differs, the newer setting applies: the machine with the
   older one takes it over at the ping (`noteSideDrift`); if the time is missing, `nachbarn`, `pruefen` and the log warn.
+  `noteSideDrift` and `handleArrange` never move a neighbor onto a side another one holds (`sideHolder`); if the neighbor
+  refuses (`*channel.RemoteError`), `Arrange` takes the local change back.
+- Across a corner: `trust.Peer.SideThere` (`seite_drueben`, empty = opposite side) is the edge over there; `Peer.There()`
+  gives it. Only toward a neighbor whose ping says `ueber_eck=ja` (`takesCorner`), otherwise it would turn the arrangement
+  back. The visitor's entry edge comes from the receiver's own arrangement (`visit.Accept`, `sideOf`), not from the frame.
+  Decision `docs/entscheidungen/2026-12-09-ueber-eck.md`; ledger row `anordnung-eck`.
+- Foreign text (mDNS and Tailscale names, refusal reasons, remote errors, file names, transcripts, notifications) goes through
+  `ui.Clean` (control, C1 and bidi characters out); `desktop.NotifyArgs` ends options with `--`. There is no remote
+  request that types text; only a visit types on another machine.
+- Limits (O356): `channel.MaxPending` (32 connections before the header), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
+  via `fitsOnDisk`, counters below `maxSeq`. `listenHost` returns an error instead of falling back to all interfaces. The
+  control socket is refused unless the folder is 0700 and the socket 0600, and answers only the own user (`SO_PEERCRED`).
+  The units set `UMask=0077`.
 - `seamwalk entkoppeln` sends the neighbor „abmelden“ (`handleFarewell`), so that it forgets us too; the joining machine
   tries the remaining sides itself if the person chose none and the side is taken (`sideClashMark`).
 - `senden` without `--an`: active neighbor, otherwise the only one, otherwise the last one visited (`lastVisited`).

@@ -21,8 +21,28 @@
       "description": "einrichten (Firewall-Vorschlag, Units für Dienst und Symbol, Starter-Eintrag mit Symbol, Tasten), pruefen (Gesamtcheck samt Wayland-Fähigkeiten) und vorfuehren; schreibt die Units und weist auf den Autostart ohne graphical-session.target hin."
     },
     "cmd/seamwalk/gui.go": {
-      "name": "Oberfläche und Symbol starten",
-      "description": "gui und tray: starten den Server, öffnen das Fenster (Chromium-App-Fenster oder Standardbrowser) und verbinden die Seite mit Dienst, Kopplung, Dateien, Einstellungen, Prüfung und dem Modus einzelner Übergänge; Kopplungsfehler in Worten der Oberfläche."
+      "name": "Oberfläche starten",
+      "description": "Startet den Server der Oberfläche, holt pro Fenster ein Einmal-Ticket und öffnet das Fenster (Chromium-App-Fenster oder Standardbrowser)."
+    },
+    "cmd/seamwalk/gui_bedienung.go": {
+      "name": "Oberfläche: Einstellungen und Prüfung",
+      "description": "Speichert Einstellungen aus der Oberfläche, schaltet Kante, Sperre und Diktat und führt die Prüfung aus."
+    },
+    "cmd/seamwalk/gui_dateien.go": {
+      "name": "Oberfläche: Dateien senden",
+      "description": "Nimmt hochgeladene Dateien entgegen, legt sie kurz ab und schickt sie an einen Nachbarn."
+    },
+    "cmd/seamwalk/gui_koppeln.go": {
+      "name": "Oberfläche: Koppeln",
+      "description": "Code zeigen oder eingeben aus der Oberfläche, auch zum Ersetzen eines neu installierten Rechners."
+    },
+    "cmd/seamwalk/gui_zustand.go": {
+      "name": "Oberfläche: Zustand",
+      "description": "Sammelt Rechner, Nachbarn, Anordnung und Dienststatus für die Karte und meldet Änderungen."
+    },
+    "cmd/seamwalk/tray.go": {
+      "name": "Symbol in der Leiste",
+      "description": "Das Symbol im Systembereich: zeigt, wer die Maus hat, und bietet Diktat, Sperre und Oberfläche im Menü."
     }
   }
 }

@@ -1,20 +1,9 @@
-{ "tasks": [
-  { "title": "Übergänge einzeln sperren",
-    "request": "einzelne Übergänge sperren oder nur mit Taste freigeben, während andere nahtlos bleiben",
-    "summary": "Jeder Übergang zu einem Nachbarn hat jetzt einen eigenen Modus (wie alle, nahtlos, halten, umschalten, gesperrt), einstellbar auf der Übersicht und mit seamwalk kante … --nachbar.",
-    "items": [
-      { "ref": "internal/edge/edge.go", "change": "changed", "note": "Entscheidet je Übergang, ob die Maus durchgeht; gesperrt schließt nur diesen einen, der Weg zum Platz-Rechner bleibt offen." },
-      { "ref": "internal/node/node.go", "change": "changed", "note": "Speichert den Modus pro Nachbar und setzt die Randstreifen danach." },
-      { "ref": "internal/trust/store.go", "change": "changed", "note": "Merkt sich den Modus beim Nachbarn, auch nach erneutem Koppeln." },
-      { "ref": "cmd/seamwalk/befehle.go", "change": "changed", "note": "Befehl seamwalk kante MODUS --nachbar NAME; warnt, wenn ein Modus zum Platz-Rechner nicht wirken kann." },
-      { "ref": "internal/gui/web/app.js", "change": "changed", "note": "Menü je Übergang auf der Übersicht, Schloss auf der Naht und Ausnahmen im Hinweis." }
-    ] },
-  { "title": "Prüfrunden bis zur Freigabe",
-    "request": "",
-    "summary": "Befunde der Judge-Runden behoben: Einstellungen prüfen jedes Feld vor dem Speichern, Koppeln spricht in Worten der Oberfläche, die Tastaturbelegung gehört dem Besuch, Kopflos-Lauf in eigenem Ordner.",
-    "items": [
-      { "ref": "internal/visit/visit.go", "change": "changed", "note": "Die mitgereiste Tastaturbelegung wird auch zurückgegeben, wenn ein neuer Besuch den alten ablöst." },
-      { "ref": "internal/config/config.go", "change": "changed", "note": "Weist Werte ab, die still etwas abschalten würden, auch gleiche Ports für Kanal und Koppeln." },
-      { "ref": "cmd/seamwalk/gui.go", "change": "changed", "note": "Abgelaufener Code ist kein Fehler mehr; Beitrittsfehler nennen „Code anzeigen“ statt eines Terminal-Befehls." },
-      { "ref": "internal/gui/web/app.css", "change": "changed", "note": "Übersicht passt in die Fenstergröße, Speicherleiste verdeckt kein Feld, Inhalt mittig." }
-    ] } ] }
+{"tasks":[{"title":"Offene Punkte abarbeiten","request":"O355, O356, O385, O418, O422, O423, O424","summary":"Über Eck anordnen, Oberfläche ohne Cookie, Härtung nach der Sicherheitsprüfung, Ersetzen beim Koppeln, Feinschliff der Karte, große Dateien geteilt.","items":[
+{"ref":"internal/node/anordnung.go","change":"new","note":"Neu abgeteilt; kann jetzt Nachbarn über Eck anordnen (O418)."},
+{"ref":"internal/gui/gui.go","change":"changed","note":"Einmal-Ticket und Sitzungskopf statt Cookie, damit kein anderer Server auf dem Rechner den Zugang bekommt (O355)."},
+{"ref":"internal/channel/channel.go","change":"changed","note":"Begrenzt offene Verbindungen und säubert Fehlertexte des Nachbarn (O356)."},
+{"ref":"internal/node/dateien.go","change":"new","note":"Neu abgeteilt; lehnt zu große Dateien und volle Platten ab (O356)."},
+{"ref":"internal/ui/ui.go","change":"changed","note":"Säubert fremde Texte vor der Anzeige (O356)."},
+{"ref":"internal/trust/store.go","change":"changed","note":"Merkt sich die Kante drüben für über Eck (O418)."},
+{"ref":"cmd/seamwalk/gui_koppeln.go","change":"new","note":"Neu abgeteilt; Koppeln aus der Oberfläche kann einen Rechner ersetzen (O422)."},
+{"ref":"internal/node/ping.go","change":"new","note":"Neu abgeteilt; Abgleich schiebt nie auf eine belegte Seite."}]}]}

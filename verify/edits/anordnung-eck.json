@@ -1,0 +1,56 @@
+[
+ {
+  "file": "internal/node/anordnung.go",
+  "find": "\tif there != \"\" && !n.takesCorner(name) {",
+  "replace": "\tif false {",
+  "why": "über Eck zu einem Nachbarn, der es nicht kann"
+ },
+ {
+  "file": "internal/node/anordnung.go",
+  "find": "\tif errors.As(err, &refused) {",
+  "replace": "\tif false {",
+  "why": "Ablehnung des Nachbarn wird nicht zurückgenommen"
+ },
+ {
+  "file": "internal/node/anordnung.go",
+  "find": "\tif other := n.sideHolder(side, r.From.Name); other != \"\" {\n\t\treturn channel.Response{Err:",
+  "replace": "\tif other := n.sideHolder(side, r.From.Name); false && other != \"\" {\n\t\treturn channel.Response{Err:",
+  "why": "Nachbar schiebt einen anderen von der Kante"
+ },
+ {
+  "file": "internal/node/anordnung.go",
+  "find": "\t\tmeta[\"drueben\"] = string(side)",
+  "replace": "",
+  "why": "Kante über Eck wird dem Nachbarn nicht gesagt"
+ },
+ {
+  "file": "internal/node/anordnung.go",
+  "find": "\t\tif q.Name != except && q.Side == side {",
+  "replace": "\t\tif q.Name != except && q.Side == side && false {",
+  "why": "belegte Seite gilt als frei"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\t\tif other := n.sideHolder(mine, p.Name); other != \"\" && at > p.SideSet {",
+  "replace": "\t\tif other := n.sideHolder(mine, p.Name); false && other != \"\" && at > p.SideSet {",
+  "why": "Abgleich schiebt auf eine belegte Seite"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\t\t} else if at > p.SideSet {",
+  "replace": "\t\t} else if at < p.SideSet {",
+  "why": "die ältere Anordnung gewinnt"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\treturn seq, err == nil && seq < maxSeq",
+  "replace": "\treturn seq, err == nil",
+  "why": "riesiger Zähler wird angenommen"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\t\tif t, err := trust.ParseSide(theirThere); err == nil {\n\t\t\tmine = t",
+  "replace": "\t\tif t, err := trust.ParseSide(theirThere); err == nil {\n\t\t\t_ = t",
+  "why": "Kante über Eck wird beim Abgleich übergangen"
+ }
+]

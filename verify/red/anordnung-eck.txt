@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(CornerCrossingAndBack|CornerNeedsPeerSupport|ArrangeFromPeerRefusesTakenSide|NewerCornerWinsAfterDrift|SideMismatch|SideDriftNoticedByPing|NewerSideWinsAfterDrift|EqualCounterTiesAreSettled|ActiveCounterIgnoresHugeValues)$' ./internal/node/
+# defect: internal/node/anordnung.go:48 edit: über Eck zu einem Nachbarn, der es nicht kann
+# exit: 1
+# digest: 0f121b5f08cb6932
+FAIL  anordnung-eck. a planted defect made the check fail at internal/node/anordnung.go:48: edit: über Eck zu einem Nachbarn, der es nicht kann (exit 1)
+--- FAIL: TestCornerNeedsPeerSupport (0.01s)
+    node_test.go:528: ohne Ping (Fähigkeit unbekannt) angenommen
+FAIL
+FAIL	github.com/lippistudio/seamwalk/internal/node	0.323s
+FAIL
