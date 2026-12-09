@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^TestKeymap' ./internal/wire/
+# defect: internal/wire/keymap.go:63 edit: unvollständige Belegung wird angenommen
+# exit: 1
+# digest: 6b4d4d0c96ad90a6
+FAIL  belegung-reist. a planted defect made the check fail at internal/wire/keymap.go:63: edit: unvollständige Belegung wird angenommen (exit 1)
+--- FAIL: TestKeymapAssemblerRejectsTampering (0.07s)
+    keymap_test.go:91: falsche Längenangabe angenommen
+FAIL
+FAIL	github.com/lippistudio/seamwalk/internal/wire	0.171s
+FAIL

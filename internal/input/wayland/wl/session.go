@@ -8,6 +8,7 @@ package wl
 import (
 	"fmt"
 	"sync"
+	"sync/atomic"
 
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 )
@@ -25,6 +26,11 @@ type Session struct {
 	Ctx     *client.Context
 	Reg     *client.Registry
 	globals []global
+	// OnGlobal meldet Globals, die nach dem Verbinden kommen (added) oder gehen, etwa einen angesteckten Monitor.
+	// Läuft im Handler, also unter Mu; darf binden (BindName), aber keinen Roundtrip machen.
+	OnGlobal func(name uint32, iface string, version uint32, added bool)
+	// Discarded zählt Ereignisse, die auf schon zerstörte Objekte zeigten und verworfen wurden.
+	Discarded atomic.Int64
 }
 
 // Connect verbindet und liest die Globals der Registry.
@@ -42,6 +48,20 @@ func Connect() (*Session, error) {
 	}
 	s.Reg.SetGlobalHandler(func(e client.RegistryGlobalEvent) {
 		s.globals = append(s.globals, global{e.Name, e.Interface, e.Version})
+		if s.OnGlobal != nil {
+			s.OnGlobal(e.Name, e.Interface, e.Version, true)
+		}
+	})
+	s.Reg.SetGlobalRemoveHandler(func(e client.RegistryGlobalRemoveEvent) {
+		for i, g := range s.globals {
+			if g.name == e.Name {
+				s.globals = append(s.globals[:i:i], s.globals[i+1:]...)
+				if s.OnGlobal != nil {
+					s.OnGlobal(g.name, g.iface, g.version, false)
+				}
+				return
+			}
+		}
 	})
 	return s, s.Roundtrip()
 }
@@ -81,6 +101,32 @@ func (s *Session) Bind(iface string, maxVersion uint32, mk func(*client.Context)
 	return nil, fmt.Errorf("Compositor bietet %s nicht an", iface)
 }
 
+// Global ist ein Eintrag der Registry.
+type Global struct {
+	Name    uint32
+	Version uint32
+}
+
+// Globals nennt alle Globals mit diesem Namen (etwa einen wl_output je Monitor).
+func (s *Session) Globals(iface string) []Global {
+	var r []Global
+	for _, g := range s.globals {
+		if g.iface == iface {
+			r = append(r, Global{g.name, g.version})
+		}
+	}
+	return r
+}
+
+// BindName bindet das Global name ohne Roundtrip (auch aus einem Handler heraus), höchstens in maxVersion.
+func (s *Session) BindName(name uint32, iface string, version, maxVersion uint32, mk func(*client.Context) client.Proxy) (client.Proxy, error) {
+	p := mk(s.Ctx)
+	if maxVersion < version {
+		version = maxVersion
+	}
+	return p, Bind(s.Reg, name, iface, version, p)
+}
+
 // BindAll bindet jedes Global mit diesem Namen (etwa einen wl_output je Monitor), höchstens in maxVersion.
 func (s *Session) BindAll(iface string, maxVersion uint32, mk func(*client.Context) client.Proxy) ([]client.Proxy, error) {
 	var out []client.Proxy
@@ -112,10 +158,22 @@ func (s *Session) Loop() error {
 		s.Mu.Lock()
 		p := s.Ctx.GetProxy(id)
 		if d, ok := p.(client.Dispatcher); ok {
-			d.Dispatch(opcode, fd, data)
+			s.dispatch(d, opcode, fd, data)
 		}
 		s.Mu.Unlock()
 	}
+}
+
+// dispatch behandelt ein Ereignis. Nennt es ein Objekt, das wir schon zerstört haben (etwa Tastatur-Verlassen für einen
+// entfernten Randstreifen), wandelt go-wayland nil um und gerät in Panik; das Ereignis ist dann bedeutungslos und wird
+// verworfen, statt den Dienst zu beenden.
+func (s *Session) dispatch(d client.Dispatcher, opcode uint32, fd int, data []byte) {
+	defer func() {
+		if r := recover(); r != nil {
+			s.Discarded.Add(1)
+		}
+	}()
+	d.Dispatch(opcode, fd, data)
 }
 
 // Count zählt die Globals mit diesem Namen (etwa wl_output: ein Monitor je Global).

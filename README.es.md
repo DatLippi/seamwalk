@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:a9cf3f15dd56 -->
+<!-- translated-from: README.md sha256:e3dda09bde9a -->
 # seamwalk
 
 <!-- languages:start -->
@@ -8,7 +8,7 @@
 Ratón, teclado, portapapeles, archivos y dictado entre varias máquinas Linux – configurado con un código de 6 dígitos, tan fácil como „Mouse without Borders“.
 
 > **Estado de las pruebas:** En dos máquinas reales con Hyprland, cada una con un monitor, se han confirmado el paso de ida y vuelta, el freno de emergencia (pausa y Esc tres veces), escribir, desplazar, hacer clic, arrastrar, el portapapeles y los archivos
-> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, la última con el estado tras la ronda 2 de revisión). **Probado solo contra simulaciones, no en hardware real:** la supresión de atajos de teclado durante una visita, un tiempo de espera más corto tras una caída del Wi-Fi, y las franjas en el monitor más externo con varios monitores. Aún faltan otros escritorios y Sway (ver „Límites“).
+> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, la última con el estado tras la ronda 2 de revisión). **Probado en dos escritorios Sway invisibles (`tests/kopflos.sh`), aún no en hardware real:** la distribución de teclado que viaja con la visita (AltGr, Shift, Z/Y), la repetición de teclas, Esc tras clics y desplazamiento, ir y volver varias veces, la pantalla de bloqueo en ambos lados, varios monitores incluido desconectarlos y volver a conectarlos. **Probado solo contra simulaciones:** la supresión de atajos de teclado durante una visita, un tiempo de espera más corto tras una caída del Wi-Fi. Aún faltan KDE, GNOME y X11 (ver „Límites“).
 
 ```
   ┌───────────┐    ┌───────────────┐    ┌─────────┐
@@ -16,7 +16,7 @@ Ratón, teclado, portapapeles, archivos y dictado entre varias máquinas Linux �
   └───────────┘    └───────────────┘    └─────────┘
 ```
 
-- **El ratón cruza el borde, el teclado lo sigue.** seamwalk lo hace por sí mismo, sin programa adicional: una franja estrecha en el borde de la pantalla capta el puntero, y el flujo viaja por el mismo canal protegido que todo lo demás (Wayland: Hyprland; Sway y otros escritorios wlroots no están probados). El freno de emergencia devuelve el ratón de inmediato: pausa o Esc tres veces en menos de un segundo (ambos configurables).
+- **El ratón cruza el borde, el teclado lo sigue.** seamwalk lo hace por sí mismo, sin programa adicional: una franja estrecha en el borde de la pantalla capta el puntero, y el flujo viaja por el mismo canal protegido que todo lo demás (Wayland: Hyprland y Sway; otros escritorios wlroots no están probados). Tu distribución de teclado viaja contigo: la otra máquina escribe exactamente como tu propio teclado, aunque tenga otra distribución (AltGr, Z/Y, Shift+2). El freno de emergencia devuelve el ratón de inmediato: pausa o Esc tres veces en menos de un segundo (ambos configurables).
 - **Disposición:** `seamwalk anordnen laptop rechts` – la otra máquina toma el lado opuesto por sí misma.
 - **Portapapeles:** Ctrl+C aquí, Ctrl+V allí; texto e imágenes (un formato por copia: texto si se ofrece, si no la imagen – una celda de tabla llega como texto), hasta 20 MB, sin eco.
   Los archivos copiados en el gestor de archivos no viajan – para eso está `seamwalk senden`.
@@ -29,7 +29,7 @@ Ratón, teclado, portapapeles, archivos y dictado entre varias máquinas Linux �
 
 Ejecutar: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk vorfuehren`
 
-Revisado: 2026-12-08 – `./pruefen.sh`
+Revisado: 2026-12-09 – `./pruefen.sh`
 
 ## Probarlo sin una segunda máquina
 
@@ -182,20 +182,23 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 ## Límites
 
 - Ceder y recibir el ratón funciona hoy solo bajo Wayland con los protocolos de wlroots (Hyprland, Sway). KDE y GNOME (portales) y X11 necesitan sus propios backends y aún faltan; esas máquinas participan en el portapapeles, los archivos y el dictado, pero no en el ratón.
-- Varios monitores: cada borde está en el monitor más externo de su lado (posición mediante xdg-output); la entrada ocurre en el borde de ese monitor. Esto solo está comprobado con cálculos, no en una configuración real de varios monitores; los monitores conectados más tarde el servicio los reconoce solo tras un reinicio. Si el compositor no ofrece xdg-output, `seamwalk pruefen` avisa.
+- Varios monitores: cada borde está en el monitor más externo de su lado (posición mediante xdg-output); la entrada ocurre en el borde de ese monitor. Al desconectar o conectar un monitor, las franjas se mueven con él. Probado en escritorios Sway invisibles con monitores desplazados y escalado, aún no en una configuración real de varios monitores. Si el compositor no ofrece xdg-output, `seamwalk pruefen` avisa.
 - La franja del borde tiene 8 píxeles de ancho y es invisible: en los bordes con vecino no se llega a barras de desplazamiento, esquinas activas ni al borde más externo de una barra. Si allí necesitas algo, bloquea el borde (`kante halten` o `umschalten`) o deja ese lado sin vecino.
-- Sway no está probado, solo Hyprland. La repetición de teclas en la otra máquina, AltGr con distintas distribuciones de teclado y la pantalla de bloqueo no están tratados (plan `docs/plaene/2026-12-08-eigener-kern.md`, paso 4).
+- Pantalla de bloqueo: si la máquina que envía se bloquea durante una visita, la visita termina y el ratón vuelve a casa. Si se bloquea la que recibe, tu teclado escribe en su campo de contraseña; el camino de vuelta por el borde reaparece tras desbloquear, y el freno de emergencia funciona en todo momento.
+- Distribución de teclado: la máquina que envía manda su distribución al empezar la visita; la receptora la usa durante esa visita y después vuelve a la suya. Una máquina con seamwalk v0.1.0 no lo entiende; allí sigue valiendo su propia distribución.
+- La repetición de teclas la hace la máquina receptora, a su propio ritmo. Si la red se atasca más que el retardo de repetición (normalmente 0,6 s) mientras se mantiene una tecla, el carácter se repite allí hasta que llega la liberación.
 - Arrastrar a través del borde no existe bajo Wayland – para archivos, `seamwalk senden`.
 - KDE y GNOME: allí el dictado escribe con `ydotool type`, que envía los caracteres como códigos de tecla de EE. UU. – en una distribución alemana, y y z pueden estar intercambiadas y faltar las ü, ä, ö. Bajo Hyprland, Sway y X11 escriben `wtype` o `xdotool`, respectivamente.
 - GNOME: el portapapeles compartido necesita el protocolo de Wayland data-control, que GNOME no ofrece; `seamwalk pruefen` lo prueba y lo informa. KDE y GNOME no están probados en máquinas reales.
 - Interfaz: la página se ha comprobado en Chrome y Chromium sin cabeza con secuencias de clics (emparejar, arrastrar por la ruta de arrastre del navegador, archivos de hasta 1,5 GiB, ajustes, dictado) contra dos servicios reales; `seamwalk gui` abre una ventana de aplicación. Firefox no está comprobado. El icono del área del sistema se registra en la barra de Omarchy y esta lo consulta; la imagen y el clic en el menú en una barra real aún no se han visto. GNOME muestra estos iconos solo con una extensión. Sin un navegador Chromium, el navegador predeterminado abre la página como una pestaña normal.
 - Falta un paquete para el AUR: `PKGBUILD` compila desde el repositorio descargado.
-- Todo está probado con simulaciones (escritorio falso, entrada falsa, dictado falso) y con dos servicios reales en una misma máquina; el acceso a Wayland tiene una prueba en vivo (`SEAMWALK_LIVE=1 go test ./internal/input/wayland/`, mueve el puntero real). Una ejecución del servicio terminado en dos máquinas Hyprland reales está confirmada a mano (`docs/berichte/2026-12-08-echtlauf-erster-test.md`); sin confirmar siguen los atajos de teclado (SUPER+…) durante una visita (el inhibidor está integrado; queda por comprobar si Hyprland lo respeta para la franja), varios monitores, AltGr con otra distribución, el reinicio del receptor en mitad de una visita y la pantalla de bloqueo. El cortafuegos debe permitir el puerto del canal (4243/tcp) y el de emparejamiento (4244/tcp).
+- Todo está probado con simulaciones (escritorio falso, entrada falsa, dictado falso) y con dos servicios reales en una misma máquina; el acceso a Wayland tiene una prueba en vivo (`SEAMWALK_LIVE=1 go test ./internal/input/wayland/`, mueve el puntero real), y `tests/kopflos.sh` ejecuta el código de entrada real entre dos escritorios Sway invisibles (distribuciones, repetición, pantalla de bloqueo, monitores). Una ejecución del servicio terminado en dos máquinas Hyprland reales está confirmada a mano (`docs/berichte/2026-12-08-echtlauf-erster-test.md`); sin confirmar siguen los atajos de teclado (SUPER+…) durante una visita (el inhibidor está integrado; queda por comprobar si Hyprland lo respeta para la franja), varios monitores, AltGr con otra distribución, el reinicio del receptor en mitad de una visita y la pantalla de bloqueo. El cortafuegos debe permitir el puerto del canal (4243/tcp) y el de emparejamiento (4244/tcp).
 
 ## Desarrollo
 
 ```
-./pruefen.sh     # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, PKGBUILD
+./pruefen.sh        # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, kopflos, PKGBUILD
+tests/kopflos.sh    # nur der Wayland-Lauf: zwei unsichtbare Sways (braucht sway und xkbcli), etwa 1,5 Minuten
 ```
 
 Las propiedades que nunca deben romperse están en `verify/ledger.tsv` (emparejamiento, canal, borde, visita, formato de trama, portapapeles, almacenamiento de archivos, protección de acceso de la interfaz, menú de la bandeja, sistema completo); las comprobaciones son los archivos `props_test.go`, exhaustivas sobre modelos pequeños o como muestra. `verify/red/` muestra, por propiedad, un fallo implantado con el que la comprobación falla.
@@ -211,11 +214,11 @@ Licencia: GPL-3.0-only.
 Estado: 2026-12-09 · activo, público desde el 2026-12-08 (versión v0.1.0), reconstrucción sobre nuestro propio núcleo de entrada en gran parte terminada
 - **Reconstrucción (desde el 2026-12-08):** seamwalk captura y reproduce el ratón y el teclado por sí mismo, sin lan-mouse
   (decisión `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan `docs/plaene/2026-12-08-eigener-kern.md`).
-  Hecho: backend de Wayland, formato de trama, flujo por el canal protegido, control de visitas con freno de emergencia y franja de borde, lan-mouse eliminado. Pendiente: el paso 4 (varios monitores y más) y los casos límite de la prueba real (ver „Límites“).
+  Hecho: backend de Wayland, formato de trama, flujo por el canal protegido, control de visitas con freno de emergencia y franja de borde, lan-mouse eliminado, el paso 4 (la distribución de teclado viaja con la visita, varios monitores con conexión y desconexión, pantalla de bloqueo, volver a tomar el bloqueo del puntero; informe `docs/berichte/2026-12-09-spike-reste.md`). Pendiente: confirmar el paso 4 en hardware real (ver „Límites“).
 - Nueva versión con el proceso 100x (código nuevo); el estado anterior con lan-mouse queda superado.
 - Publicado el 2026-12-08 como v0.1.0: CI, comprobaciones de seguridad, archivos de la comunidad, historial empezado de nuevo. El historial anterior (con registros de sesiones) se guarda en privado en `lippistudio/seamwalk-historie`.
 - Hecho: emparejamiento, canal propio, ratón y teclado a través del borde (núcleo propio), disposición, portapapeles, archivos, dictado con alternativa, estado y Waybar, búsqueda por mDNS/Tailscale, paquete y unidad de systemd, interfaz gráfica (`seamwalk gui`) e icono en el área del sistema (`seamwalk tray`; decisión `docs/entscheidungen/2026-12-08-gui.md`).
-- Pendiente: casos límite de la prueba real (atajos de teclado, varios monitores, AltGr, pantalla de bloqueo); backends para KDE/GNOME y X11; prueba del portapapeles en KDE/GNOME.
+- Pendiente: pruebas a mano en hardware real (atajos de teclado, varios monitores, AltGr, pantalla de bloqueo); backends para KDE/GNOME y X11; prueba del portapapeles en KDE/GNOME.
 - No construido (deseos adicionales): `seamwalk springen` (mover el puntero a una máquina con una tecla) y un plugin propio para la barra de Omarchy; el módulo de Waybar cubre la visualización.
 - Revisión de seguridad 2026-12-09 (informe `docs/berichte/2026-12-09-sicherheitspruefung.md`): desemparejar termina al instante las conexiones retenidas, las visitas y las grabaciones; la lista de confianza se escribe bajo un bloqueo de archivo; por defecto solo la máquina del puesto presta el micrófono; la clave de la interfaz ya no aparece en la línea de comandos del navegador.
 - Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas posteriores (ronda de grind en curso); 11 propiedades en el ledger; informe `docs/berichte/2026-12-07-pruefung.md`. Mapa del proyecto: `floorplan/index.html`.

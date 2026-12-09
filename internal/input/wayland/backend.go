@@ -22,6 +22,7 @@ import (
 	"github.com/lippistudio/seamwalk/internal/input/wayland/proto/layershell"
 	"github.com/lippistudio/seamwalk/internal/input/wayland/proto/vkbd"
 	"github.com/lippistudio/seamwalk/internal/input/wayland/proto/vpointer"
+	"github.com/lippistudio/seamwalk/internal/input/wayland/proto/xdgout"
 	"github.com/lippistudio/seamwalk/internal/input/wayland/wl"
 
 	"github.com/rajveermalviya/go-wayland/wayland/client"
@@ -32,6 +33,11 @@ import (
 
 // StripWidth ist die Breite des Randstreifens in Pixeln. 1 px reicht nicht: Der Zeiger kommt nur bis Breite-3.
 const StripWidth = 8
+
+// lockGrace: So lange darf die Zeigersperre oder der Tastaturfokus beim Abfangen fehlen, bevor das Backend Lost meldet.
+// Sway aktiviert die Sperre erst, wenn der Streifen den Tastaturfokus hat, und meldet das Verlassen aus dem vorigen
+// Besuch manchmal erst beim nächsten; ein Sperrbildschirm dagegen nimmt beides dauerhaft.
+const lockGrace = 400 * time.Millisecond
 
 // warpInset ist der Abstand vom Rand beim Eintritt, in Zehntausendsteln der Bildschirmgröße (1,5 %): knapp außerhalb des Streifens.
 const warpInset = 150
@@ -76,18 +82,31 @@ type Backend struct {
 	kb   *client.Keyboard
 
 	outs    []*Output // Monitore mit Lage; leer, wenn der Compositor xdg-output nicht anbietet
+	xmgr    *xdgout.OutputManagerV1
+	started bool // Open ist fertig: Monitoränderungen setzen die Streifen neu
+	rebuild bool // Monitore haben sich während eines Abfangens geändert: Streifen nach dem Freigeben neu setzen
 	strips  map[input.Side]*strip
 	grabbed *strip
 	locked  *constraints.LockedPointer
 	inh     *inhibit.KeyboardShortcutsInhibitManager // darf nil sein: nicht jeder Compositor bietet es an
 	inhibit *inhibit.KeyboardShortcutsInhibitor      // solange abgefangen wird, gehören Tastenkürzel dem Streifen
 	lost    bool                                     // Lost für diese Sperre schon gemeldet
+	kbIn    bool                                     // der Streifen hat für dieses Abfangen den Tastaturfokus
+	ptrIn   bool                                     // die Zeigersperre ist für dieses Abfangen aktiv
+	gen     uint64                                   // zählt jedes Abfangen; Wächter-Zeitgeber prüfen, ob ihres noch läuft
+	retried bool                                     // dieses Abfangen hat die Sperre nach Fristablauf schon einmal neu angefordert
+	ownKm   []byte                                   // eigene Belegung (XKB-Text ohne Nullbyte), für Keymap und UseKeymap(nil)
+	kmFmt   uint32
+	foreign bool // die virtuelle Tastatur spielt gerade mit der Belegung eines Senders ein
 
 	t0      time.Time
 	dropped atomic.Int64
 }
 
-var _ input.Backend = (*Backend)(nil)
+var (
+	_ input.Backend   = (*Backend)(nil)
+	_ input.Keymapper = (*Backend)(nil)
+)
 
 // Available sagt, ob eine Wayland-Sitzung läuft.
 func Available() bool {
@@ -166,6 +185,7 @@ func Open() (*Backend, error) {
 	if kmFd < 0 {
 		return nil, errors.New("Wayland: der Seat liefert keine Tastaturbelegung")
 	}
+	b.ownKm, b.kmFmt = readKeymap(kmFd, kmSize), kmFmt
 	if b.vk, err = vkm.CreateVirtualKeyboard(b.seat); err != nil {
 		return nil, err
 	}
@@ -181,10 +201,11 @@ func Open() (*Backend, error) {
 		return nil, err
 	}
 	b.installHandlers(rel)
-	b.outs = discoverOutputs(s) // jede Kante liegt am äußersten Monitor dieser Seite
+	b.trackOutputs() // jede Kante liegt am äußersten Monitor dieser Seite, auch nach An- und Abstecken
 	if err := s.Roundtrip(); err != nil {
 		return nil, err
 	}
+	b.started = true
 	go func() {
 		err := s.Loop()
 		s.Mu.Lock()
@@ -261,7 +282,82 @@ func (b *Backend) installHandlers(rel *relptr.RelativePointer) {
 			b.emit(input.Event{Kind: input.Mods, Mods: [4]uint32{e.ModsDepressed, e.ModsLatched, e.ModsLocked, e.Group}})
 		}
 	})
-	b.kb.SetLeaveHandler(func(client.KeyboardLeaveEvent) { b.markLost() })
+	// Tastaturfokus: Kommt er, fordert das Backend die Zeigersperre neu an, falls sie fehlt (Sway aktiviert sie nur
+	// mit Fokus). Geht er, hat der Compositor lockGrace Zeit, ihn zurückzugeben.
+	b.kb.SetEnterHandler(func(client.KeyboardEnterEvent) {
+		if b.grabbed == nil {
+			return
+		}
+		b.kbIn = true
+		if !b.ptrIn {
+			b.relock()
+		}
+	})
+	b.kb.SetLeaveHandler(func(client.KeyboardLeaveEvent) {
+		if b.grabbed != nil {
+			b.kbIn = false
+			b.watch()
+		}
+	})
+	// Ändert sich die eigene Belegung (Konfiguration neu geladen), schickt der nächste Besuch die neue mit. Der Compositor
+	// meldet aber auch die Belegung, die wir selbst der virtuellen Tastatur gegeben haben: Solange eine fremde gilt, zählt
+	// keine Meldung als eigene.
+	b.kb.SetKeymapHandler(func(e client.KeyboardKeymapEvent) {
+		if km := readKeymap(e.Fd, e.Size); km != nil && !b.foreign {
+			b.ownKm, b.kmFmt = km, e.Format
+		}
+		unix.Close(e.Fd)
+	})
+}
+
+// readKeymap liest den XKB-Text aus dem Dateideskriptor des Compositors; nil, wenn das nicht geht.
+func readKeymap(fd int, size uint32) []byte {
+	if fd < 0 || size == 0 || size > 4<<20 {
+		return nil
+	}
+	m, err := unix.Mmap(fd, 0, int(size), unix.PROT_READ, unix.MAP_PRIVATE)
+	if err != nil {
+		return nil
+	}
+	defer unix.Munmap(m)
+	km := append([]byte(nil), m...)
+	for len(km) > 0 && km[len(km)-1] == 0 {
+		km = km[:len(km)-1]
+	}
+	return km
+}
+
+// Keymap siehe input.Keymapper.
+func (b *Backend) Keymap() []byte {
+	b.s.Mu.Lock()
+	defer b.s.Mu.Unlock()
+	return b.ownKm
+}
+
+// UseKeymap siehe input.Keymapper: gibt der virtuellen Tastatur eine andere Belegung (nil: die eigene).
+func (b *Backend) UseKeymap(km []byte) error {
+	b.s.Mu.Lock()
+	defer b.s.Mu.Unlock()
+	if b.closed {
+		return errors.New("Wayland: Verbindung geschlossen")
+	}
+	b.foreign = km != nil
+	if km == nil {
+		km = b.ownKm
+	}
+	if km == nil {
+		return errors.New("Wayland: keine eigene Belegung bekannt")
+	}
+	fd, err := unix.MemfdCreate("seamwalk-keymap", unix.MFD_CLOEXEC)
+	if err != nil {
+		return err
+	}
+	defer unix.Close(fd) // der Compositor hat nach dem Senden eine eigene Kopie
+	data := append(append([]byte(nil), km...), 0)
+	if _, err := unix.Write(fd, data); err != nil {
+		return err
+	}
+	return b.vk.Keymap(b.kmFmt, fd, uint32(len(data)))
 }
 
 // markLost meldet einmal je Sperre, dass der Compositor das Abfangen beendet hat.
@@ -312,13 +408,14 @@ func clamp01(f float64) float64 {
 // grab sperrt den Zeiger auf dem Streifen und fordert die Tastatur exklusiv an. Mu gehalten.
 func (b *Backend) grab(st *strip, serial uint32) {
 	b.ptr.SetCursor(serial, nil, 0, 0) // Zeigerbild aus
-	lk, err := b.pc.LockPointer(st.surf, b.ptr, nil, uint32(constraints.PointerConstraintsLifetimePersistent))
-	if err != nil {
+	b.grabbed, b.lost, b.kbIn, b.ptrIn, b.retried = st, false, false, false, false
+	b.gen++
+	if err := b.lockOn(st); err != nil {
+		b.grabbed = nil
 		b.emit(input.Event{Kind: input.Lost})
 		return
 	}
-	lk.SetUnlockedHandler(func(constraints.LockedPointerUnlockedEvent) { b.markLost() })
-	b.locked, b.grabbed, b.lost = lk, st, false
+	b.watch() // ohne Sperre und Fokus binnen lockGrace: Lost
 	st.ls.SetKeyboardInteractivity(1)
 	if b.inh != nil {
 		if ih, err := b.inh.InhibitShortcuts(st.surf, b.seat); err == nil {
@@ -328,13 +425,70 @@ func (b *Backend) grab(st *strip, serial uint32) {
 	st.surf.Commit()
 }
 
+// lockOn fordert die Zeigersperre auf dem Streifen an. Mu gehalten.
+func (b *Backend) lockOn(st *strip) error {
+	lk, err := b.pc.LockPointer(st.surf, b.ptr, nil, uint32(constraints.PointerConstraintsLifetimePersistent))
+	if err != nil {
+		return err
+	}
+	lk.SetLockedHandler(func(constraints.LockedPointerLockedEvent) {
+		if b.locked == lk {
+			b.ptrIn = true
+		}
+	})
+	lk.SetUnlockedHandler(func(constraints.LockedPointerUnlockedEvent) {
+		if b.locked == lk && b.grabbed != nil {
+			b.ptrIn = false
+			b.watch()
+		}
+	})
+	b.locked = lk
+	return nil
+}
+
+// relock ersetzt die Zeigersperre durch eine neue (Neuaufnahme nach Entzug oder nach spätem Tastaturfokus). Mu gehalten.
+func (b *Backend) relock() {
+	if b.grabbed == nil {
+		return
+	}
+	if b.locked != nil {
+		b.locked.Destroy()
+		b.locked = nil
+	}
+	if err := b.lockOn(b.grabbed); err != nil {
+		b.markLost()
+		return
+	}
+	b.grabbed.surf.Commit()
+}
+
+// watch prüft nach lockGrace, ob dieses Abfangen Zeigersperre und Tastaturfokus (wieder) hat; sonst Lost. Mu gehalten.
+func (b *Backend) watch() {
+	gen := b.gen
+	time.AfterFunc(lockGrace, func() {
+		b.s.Mu.Lock()
+		defer b.s.Mu.Unlock()
+		if b.closed || b.grabbed == nil || b.gen != gen || (b.ptrIn && b.kbIn) {
+			return
+		}
+		if b.kbIn && !b.ptrIn && !b.retried { // Fokus da, Sperre nicht: einmal neu anfordern
+			b.retried = true
+			b.relock()
+			b.watch()
+			return
+		}
+		b.markLost()
+	})
+}
+
 // release gibt Sperre und Tastatur frei. Mu gehalten.
 func (b *Backend) release() {
 	if b.grabbed == nil {
 		return
 	}
 	st := b.grabbed
-	b.grabbed, b.lost = nil, false
+	b.grabbed, b.lost, b.kbIn, b.ptrIn = nil, false, false, false
+	b.gen++
 	if b.locked != nil {
 		b.locked.Destroy()
 		b.locked = nil
@@ -345,6 +499,36 @@ func (b *Backend) release() {
 	}
 	st.ls.SetKeyboardInteractivity(0)
 	st.surf.Commit()
+	if b.rebuild {
+		b.rebuildStrips()
+	}
+}
+
+// outputsChanged setzt die Streifen an die jetzt äußersten Monitore; während eines Abfangens erst nach dem Freigeben.
+// Mu gehalten.
+func (b *Backend) outputsChanged() {
+	if b.grabbed != nil {
+		b.rebuild = true
+		return
+	}
+	b.rebuildStrips()
+}
+
+// rebuildStrips legt alle Streifen neu an (gleiche Art), etwa wenn ihr Monitor abgesteckt wurde. Mu gehalten.
+func (b *Backend) rebuildStrips() {
+	b.rebuild = false
+	if b.closed {
+		return
+	}
+	for side, st := range b.strips {
+		b.destroy(st)
+		ns, err := b.create(side, st.kind)
+		if err != nil {
+			delete(b.strips, side)
+			continue
+		}
+		b.strips[side] = ns
+	}
 }
 
 // SetEdges legt Streifen an und entfernt sie.
@@ -408,6 +592,16 @@ func (b *Backend) create(side input.Side, kind input.EdgeKind) (*strip, error) {
 	}
 	ls.SetExclusiveZone(-1)
 	ls.SetKeyboardInteractivity(0)
+	// Der Compositor schließt den Streifen, etwa wenn sein Monitor abgesteckt wird: neu anlegen.
+	ls.SetClosedHandler(func(layershell.LayerSurfaceClosedEvent) {
+		if b.strips[side] != st {
+			return
+		}
+		if b.grabbed == st {
+			b.markLost()
+		}
+		b.outputsChanged()
+	})
 	ls.SetConfigureHandler(func(e layershell.LayerSurfaceConfigureEvent) {
 		ls.AckConfigure(e.Serial)
 		if st.configured && st.w == e.Width && st.h == e.Height {

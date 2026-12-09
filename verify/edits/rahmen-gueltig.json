@@ -52,5 +52,11 @@
   "find": "\t\tif math.Abs(f.Event.DX) > maxDelta || math.Abs(f.Event.DY) > maxDelta {",
   "replace": "\t\tif false {",
   "why": "riesige Bewegung wird angenommen"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif f.Event.Code == 0 || f.Event.Code > MaxKeymapPacked {",
+  "replace": "\t\tif false {",
+  "why": "Belegungsende mit unsinniger Länge wird angenommen"
  }
 ]

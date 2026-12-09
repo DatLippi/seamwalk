@@ -1,13 +1,13 @@
 # made by 100x verify mutate
 # command: go test -count=1 -run '^Test(PropFileStaysInside|SafeName|FileStaysInDownloadDir|FileTruncatedIsRemoved)$' ./internal/node/
-# defect: internal/node/node.go:456 edit: Rückstrich bleibt
+# defect: internal/node/node.go:773 edit: Rückstrich bleibt
 # exit: 1
-# digest: 3d542ad7735dc36a
-FAIL  datei-ablage. a planted defect made the check fail at internal/node/node.go:456: edit: Rückstrich bleibt (exit 1)
+# digest: 0c89042da5a1d921
+FAIL  datei-ablage. a planted defect made the check fail at internal/node/node.go:773: edit: Rückstrich bleibt (exit 1)
 --- FAIL: TestSafeName (0.00s)
-    node_test.go:39: SafeName("a\\..\\..\\b.txt") = "a\\..\\..\\b.txt", erwartet "b.txt"
---- FAIL: TestPropFileStaysInside (0.02s)
+    node_test.go:42: SafeName("a\\..\\..\\b.txt") = "a\\..\\..\\b.txt", erwartet "b.txt"
+--- FAIL: TestPropFileStaysInside (0.01s)
     props_test.go:41: SafeName("..\\..\\win") = "..\\..\\win"
 FAIL
-FAIL	github.com/lippistudio/seamwalk/internal/node	0.135s
+FAIL	github.com/lippistudio/seamwalk/internal/node	0.158s
 FAIL

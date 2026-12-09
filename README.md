@@ -7,7 +7,7 @@
 Mouse, keyboard, clipboard, files and dictation across several Linux machines – set up with a 6-digit code, as easy as „Mouse without Borders“.
 
 > **Test status:** On two real Hyprland machines, each with one monitor, moving over and back, the emergency brake (pause and Esc three times), typing, scrolling, clicking, dragging, clipboard and files are confirmed
-> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, latest with the state after judge round 2). **Checked only against simulations, not on real hardware:** suppressing keyboard shortcuts during a visit, a shorter timeout after a Wi-Fi dropout, strips on the outermost monitor with several monitors. Other desktops and Sway are still missing (see „Limits“).
+> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, latest with the state after judge round 2). **Checked in two invisible Sway desktops (`tests/kopflos.sh`), not yet on real hardware:** the keyboard layout traveling along (AltGr, Shift, Z/Y), key repeat, Esc after clicks and scrolling, crossing back and forth repeatedly, the lock screen on either side, several monitors including unplugging and plugging back in. **Checked only against simulations:** suppressing keyboard shortcuts during a visit, a shorter timeout after a Wi-Fi dropout. KDE, GNOME and X11 are still missing (see „Limits“).
 
 ```
   ┌───────────┐    ┌───────────────┐    ┌─────────┐
@@ -15,7 +15,7 @@ Mouse, keyboard, clipboard, files and dictation across several Linux machines �
   └───────────┘    └───────────────┘    └─────────┘
 ```
 
-- **Mouse across the edge, keyboard follows.** seamwalk does this itself, without an extra program: a narrow strip at the screen edge catches the pointer, and the stream runs over the same secured channel as everything else (Wayland: Hyprland; Sway and other wlroots desktops are not tested). The emergency brake brings the mouse back at once: pause or Esc three times within one second (both can be configured).
+- **Mouse across the edge, keyboard follows.** seamwalk does this itself, without an extra program: a narrow strip at the screen edge catches the pointer, and the stream runs over the same secured channel as everything else (Wayland: Hyprland and Sway; other wlroots desktops are not tested). Your keyboard layout travels along: the other machine types exactly as your own keyboard does, even if its layout is different (AltGr, Z/Y, Shift+2). The emergency brake brings the mouse back at once: pause or Esc three times within one second (both can be configured).
 - **Arrangement:** `seamwalk anordnen laptop rechts` – the other machine takes the opposite side by itself.
 - **Clipboard:** Ctrl+C here, Ctrl+V there; text and images (one format per copy: text if it is offered, otherwise the image – a table cell arrives as text), up to 20 MB, without echo.
   Files copied in the file manager do not travel – use `seamwalk senden` for those.
@@ -28,7 +28,7 @@ Mouse, keyboard, clipboard, files and dictation across several Linux machines �
 
 Run: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk vorfuehren`
 
-Checked: 2026-12-08 – `./pruefen.sh`
+Checked: 2026-12-09 – `./pruefen.sh`
 
 ## Trying it out without a second machine
 
@@ -181,20 +181,23 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 ## Limits
 
 - Passing on and receiving the mouse works today only under Wayland with the wlroots protocols (Hyprland, Sway). KDE and GNOME (portals) and X11 need their own backends and are still missing; such machines take part in clipboard, files and dictation, but not in the mouse.
-- Several monitors: each edge lies at the outermost monitor of its side (position via xdg-output); entry happens at the edge of that monitor. This is checked only against calculations, not on a real multi-monitor setup; monitors plugged in later are recognized by the service only after a restart. If the compositor does not offer xdg-output, `seamwalk pruefen` warns.
+- Several monitors: each edge lies at the outermost monitor of its side (position via xdg-output); entry happens at the edge of that monitor. When a monitor is unplugged or plugged in, the strips move along. Checked in invisible Sway desktops with offset monitors and scaling, not yet on a real multi-monitor setup. If the compositor does not offer xdg-output, `seamwalk pruefen` warns.
 - The edge strip is 8 pixels wide and invisible: on edges with a neighbor you cannot reach scrollbars, hot corners and the outermost edge of a bar. Where you need something there, lock the edge (`kante halten` or `umschalten`) or leave the side without a neighbor.
-- Sway is not tested, only Hyprland. Key repeat on the other machine, AltGr with different keyboard layouts, and the lock screen are not handled (plan `docs/plaene/2026-12-08-eigener-kern.md`, step 4).
+- Lock screen: if the sending machine locks during a visit, the visit ends and the mouse is back home. If the receiving machine locks, your keyboard types into its password field; the way back over the edge is there again after unlocking, and the emergency brake works at any time.
+- Keyboard layout: the sending machine sends its layout at the start of a visit; the receiver uses it for that visit and then returns to its own. A machine with seamwalk v0.1.0 does not understand this; there its own layout applies, as before.
+- Key repeat happens on the receiving machine, at its own rate. If the network stalls for longer than the repeat delay (usually 0.6 s) while a key is held, the character repeats there until the release arrives.
 - Dragging across the edge does not exist under Wayland – use `seamwalk senden` for files.
 - KDE and GNOME: there, dictation types with `ydotool type`, which sends the characters as US key codes – on a German layout y and z can be swapped and umlauts missing. Under Hyprland, Sway and X11, `wtype` or `xdotool` type instead.
 - GNOME: the shared clipboard needs the Wayland protocol data-control, which GNOME does not offer; `seamwalk pruefen` tries it and reports it. KDE and GNOME are not tested on real machines.
 - Interface: the page has been checked in headless Chrome and Chromium with click sequences (pairing, dragging over the browser's drag path, files up to 1.5 GiB, settings, dictation) against two real services; `seamwalk gui` opens an app window. Firefox is not checked. The icon in the system area registers with the Omarchy bar and is polled by it; the image and the menu click on a real bar have not been seen yet. GNOME shows such icons only with an extension. Without a Chromium browser, the default browser opens the page as an ordinary tab.
 - A package for the AUR is missing: `PKGBUILD` builds from the checked-out repo.
-- Everything is tested with simulations (fake desktop, fake input, fake dictation) and two real services on one machine; the Wayland access has a live test (`SEAMWALK_LIVE=1 go test ./internal/input/wayland/`, moves the real pointer). A run of the finished service on two real Hyprland machines has been confirmed by hand (`docs/berichte/2026-12-08-echtlauf-erster-test.md`); not yet confirmed are keyboard shortcuts (SUPER+…) during a visit (the inhibitor is built in; whether Hyprland honors it for the strip is open), several monitors, AltGr with a different layout, restarting the receiver in the middle of a visit, and the lock screen. The firewall must allow the channel port (4243/tcp) and the pairing port (4244/tcp).
+- Everything is tested with simulations (fake desktop, fake input, fake dictation) and two real services on one machine; the Wayland access has a live test (`SEAMWALK_LIVE=1 go test ./internal/input/wayland/`, moves the real pointer). A run of the finished service on two real Hyprland machines has been confirmed by hand (`docs/berichte/2026-12-08-echtlauf-erster-test.md`); `tests/kopflos.sh` runs the real input code between two invisible Sway desktops (layouts, repeat, lock screen, monitors). Not yet confirmed on real hardware are keyboard shortcuts (SUPER+…) during a visit (the inhibitor is built in; whether Hyprland honors it for the strip is open), several monitors, AltGr with a different layout, restarting the receiver in the middle of a visit, and the lock screen. The firewall must allow the channel port (4243/tcp) and the pairing port (4244/tcp).
 
 ## Development
 
 ```
-./pruefen.sh     # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, PKGBUILD
+./pruefen.sh        # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, kopflos, PKGBUILD
+tests/kopflos.sh    # nur der Wayland-Lauf: zwei unsichtbare Sways (braucht sway und xkbcli), etwa 1,5 Minuten
 ```
 
 Properties that must never break are listed in `verify/ledger.tsv` (pairing, channel, edge, visit, frame format, clipboard, file storage, access protection of the interface, tray menu, whole system); the checks are the `props_test.go` files, exhaustive over small models or as a sample. `verify/red/` shows, per property, an implanted fault on which the check fails.
@@ -210,11 +213,11 @@ License: GPL-3.0-only.
 Status: 2026-12-09 · active, public since 2026-12-08 (release v0.1.0), rework onto our own input core largely done
 - **Rework (since 2026-12-08):** seamwalk catches and plays back mouse and keyboard itself, without lan-mouse
   (decision `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan `docs/plaene/2026-12-08-eigener-kern.md`).
-  Done: Wayland backend, frame format, stream over the secured channel, visit control with emergency brake and edge strip, lan-mouse removed. Open: step 4 (several monitors and more) and the edge cases of the test run (see „Limits“).
+  Done: Wayland backend, frame format, stream over the secured channel, visit control with emergency brake and edge strip, lan-mouse removed, step 4 (keyboard layout travels along, several monitors with plugging, lock screen, taking the pointer lock again; report `docs/berichte/2026-12-09-spike-reste.md`). Open: confirming step 4 on real hardware (see „Limits“).
 - New build with the 100x process (fresh code); the earlier state with lan-mouse is superseded.
 - Published on 2026-12-08 as v0.1.0: CI, security checks, community files, history started anew. The earlier history (with session logs) is kept privately in `lippistudio/seamwalk-historie`.
 - Done: pairing, own channel, mouse and keyboard across the edge (own core), arrangement, clipboard, files, dictation with fallback, status and Waybar, finding via mDNS/Tailscale, package and systemd unit, graphical interface (`seamwalk gui`) and icon in the system area (`seamwalk tray`; decision `docs/entscheidungen/2026-12-08-gui.md`).
-- Open: edge cases of the test run (keyboard shortcuts, several monitors, AltGr, lock screen); backends for KDE/GNOME and X11; testing the clipboard under KDE/GNOME.
+- Open: hand checks on real hardware (keyboard shortcuts, several monitors, AltGr, lock screen); backends for KDE/GNOME and X11; testing the clipboard under KDE/GNOME.
 - Not built (extra wishes): `seamwalk springen` (move the pointer to a machine by key) and an own Omarchy bar plugin; the Waybar module covers the display.
 - Checked: twelve judge rounds before the rework (with lan-mouse) and the rounds after it (running grind round); 11 properties in the ledger; report `docs/berichte/2026-12-07-pruefung.md`. Map of the project: `floorplan/index.html`.
 - Security audit 2026-12-09 (report `docs/berichte/2026-12-09-sicherheitspruefung.md`): unpairing now ends held connections, visits and recordings at once, the trust list is written under a file lock, the microphone is lent only by the seat machine by default, the GUI key no longer appears in the browser's command line.

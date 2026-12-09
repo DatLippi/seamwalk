@@ -1,0 +1,14 @@
+[
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\tif uint32(a.buf.Len()) != f.Event.Code {",
+  "replace": "\t\tif false {",
+  "why": "unvollständige Belegung wird angenommen"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\tcase !bytes.HasPrefix(bytes.TrimLeft(km, \" \\t\\r\\n\"), []byte(\"xkb_keymap\")):",
+  "replace": "\tcase false:",
+  "why": "Belegung ohne XKB-Kopf wird angenommen"
+ }
+]

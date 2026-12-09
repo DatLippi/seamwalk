@@ -1,17 +1,14 @@
-{
-  "tasks": [
-    {
-      "title": "Sicherheitsbefunde korrigieren",
-      "request": "Erst die fehlenden Prüfungen nachholen, dann korrigieren",
-      "summary": "Die Befunde der Sicherheitsprüfung vom 2026-12-09 sind behoben: Entkoppeln beendet sofort alles, was der Rechner noch offen hat, die Vertrauensliste wird gesperrt geschrieben, das Mikrofon verleiht nur der Platz-Rechner, und der Zugangsschlüssel der Oberfläche steht nicht mehr in der Befehlszeile des Browsers.",
-      "items": [
-        {"ref": "internal/channel/channel.go", "change": "changed", "note": "Prüft nach dem Kopf erneut, ob der Rechner noch gekoppelt ist, und schließt beim Entkoppeln seine offenen Verbindungen."},
-        {"ref": "internal/visit/visit.go", "change": "changed", "note": "Ein entkoppelter Nachbar verliert seinen laufenden Besuch sofort; vorher kamen seine Tasten weiter an."},
-        {"ref": "internal/node/node.go", "change": "changed", "note": "Vergisst einen entkoppelten Rechner ganz (Verbindungen, Besuch, Aufnahme, Maus) und verleiht das Mikrofon nur nach Einstellung, mit Meldung und in einem privaten Ordner."},
-        {"ref": "internal/trust/store.go", "change": "changed", "note": "Ändert die Liste nur unter einer Dateisperre auf dem aktuellen Stand, damit ein entkoppelter Rechner nicht zurückkommt."},
-        {"ref": "internal/config/config.go", "change": "changed", "note": "Neue Einstellung diktat.mikro_verleihen: platz, alle oder aus."},
-        {"ref": "cmd/seamwalk/gui.go", "change": "changed", "note": "Der Browser bekommt nur eine Startseite, die nur der Eigentümer lesen kann; der Schlüssel steht nicht mehr in seiner Befehlszeile."}
-      ]
-    }
-  ]
-}
+{ "tasks": [ {
+  "title": "Spike-Reste erledigt",
+  "request": "O283 angehen",
+  "summary": "Tastaturbelegung reist mit dem Besuch, Monitore werden verfolgt, die Zeigersperre übersteht späten Fokuswechsel, und ein neuer Lauf auf zwei unsichtbaren Desktops prüft das alles. An echter Hardware noch nicht bestätigt.",
+  "items": [
+    {"ref":"internal/wire/keymap.go","change":"new","note":"Schickt die Belegung des Senders mit, damit AltGr, Z/Y und Sonderzeichen drüben stimmen."},
+    {"ref":"internal/wire/wire.go","change":"changed","note":"Zwei neue Rahmenarten für die Belegung, mit Grenzen gegen kaputte Stücke."},
+    {"ref":"internal/visit/visit.go","change":"changed","note":"Sendet die Belegung beim Eintritt und setzt drüben danach die eigene zurück."},
+    {"ref":"internal/node/node.go","change":"changed","note":"Meldet im Lebenszeichen, ob der Rechner Belegungen annimmt; nur dann wird sie geschickt."},
+    {"ref":"internal/input/wayland/backend.go","change":"changed","note":"Setzt die Belegung, gibt der Zeigersperre eine kurze Frist und baut Streifen neu bei Monitorwechsel."},
+    {"ref":"internal/input/wayland/outputs.go","change":"changed","note":"Verfolgt an- und abgesteckte Monitore statt sie nur beim Start zu lesen."},
+    {"ref":"internal/input/wayland/wl/session.go","change":"changed","note":"Meldet Monitorwechsel und stürzt nicht mehr bei Nachrichten für entfernte Flächen ab."},
+    {"ref":"tests/kopflos.sh","change":"new","note":"Prüft die Spike-Reste zwischen zwei unsichtbaren Sway-Desktops."}
+  ] } ] }

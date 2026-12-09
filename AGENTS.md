@@ -37,11 +37,15 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 ## Checks
 
 - `./pruefen.sh` (`gofmt`, `go vet ./...`, `go test ./...`, build, `seamwalk vorfuehren`).
-- Tests run only against simulations (fake desktop, `input.Fake`, fake dictation). The Wayland backend is started only
-  through the live test (`SEAMWALK_LIVE=1`): it grabs mouse and keyboard. A service with `desktop: fake` takes
+- Unit tests run against simulations (fake desktop, `input.Fake`, fake dictation). The Wayland backend runs in
+  `tests/kopflos.sh` on headless Sways and through the live test (`SEAMWALK_LIVE=1`), which grabs the real mouse and keyboard. A service with `desktop: fake` takes
   `input.Fake`.
-- Run `go vet`/`go test -race` before every commit; `verify/ledger.tsv` lists `besuch-besitzer` and `rahmen-gueltig`
-  (mutations in `verify/edits/`; after changes to `visit`/`wire`, renew them with `100x verify mutate`).
+- Run `go vet`/`go test -race` before every commit; `verify/ledger.tsv` lists among others `besuch-besitzer`,
+  `rahmen-gueltig` and `belegung-reist` (mutations in `verify/edits/`; after changes to `visit`/`wire`, renew them with
+  `100x verify mutate <id> --edits verify/edits/<id>.json`).
+- `tests/kopflos.sh [szenario …]` runs the real Wayland backend and `visit.Controller` between two headless Sways
+  (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore; `ROH=1` prints each log).
+  `./pruefen.sh` runs it when both are installed. It never touches the real desktop.
 - Before every commit, bring the docs and `floorplan/` up to date (rule A10).
 - `main` is protected: force-push and deletion are blocked for everyone (ruleset `main-schutz`). A PR with green checks
   `pruefen`, `secrets`, `workflows` (ruleset `main-pruefungen`); admins may push directly. Versions and CHANGELOG
@@ -84,13 +88,25 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   an emergency brake or a line failure on A; test `TestChainEndsWhenFirstVisitEnds`.
 - Monitors: `wayland/outputs.go` reads position and size via xdg-output; strips go to the outermost monitor of their
   side (`OuterOutput`), `WarpPoint` converts the entry there. Without xdg-output it keeps the behavior for one monitor.
-  Not checked on a real multi-monitor setup.
+  `trackOutputs` follows plugging and unplugging through `Session.OnGlobal`; with xdg-output v2 the update ends with
+  `xdg_output.done`, so both done events count. Strips are rebuilt at once, during a visit only after it
+  (`rebuild`). Checked headless (`tests/kopflos.sh monitore`), not on a real multi-monitor setup.
+- Pointer lock: Sway grants the lock only once the strip has keyboard focus, and reports the leave of the previous
+  visit late. Losing the lock therefore does not end a visit at once: `watch` waits `lockGrace` (400 ms), asks once
+  more, and only then reports the loss; keyboard enter re-requests the lock (`relock`). `gen` discards stale timers.
+- Keyboard layout: the sender sends its XKB keymap right after entry (kinds 9/10, `wire/keymap.go`), only to
+  neighbors whose ping says `belegung=ja` (`canKeymap`). The receiver sets it on its virtual keyboard and returns to its
+  own (`UseKeymap(nil)`) after the visit. The backend's own keymap is only updated while `foreign` is false, otherwise
+  the keymap event of the foreign one overwrites it.
+- go-wayland panics on events for objects already destroyed (e.g. keyboard leave for a destroyed strip);
+  `wl.Session.dispatch` recovers and counts them in `Discarded`.
 - Clipboard: `PreferMime` takes text before image (table cells offer both).
 - Keyboard shortcuts: when capturing, the backend requests `zwp_keyboard_shortcuts_inhibit_manager_v1` for the strip
   (`proto/inhibit`, generated with `go-wayland-scanner`); `pruefen` reports if the compositor does not offer it.
 - Frame format of the input stream (`internal/wire`): 2 bytes length, 1 byte kind, big-endian, at most 64 bytes; NaN,
   infinity and edges > Bottom are rejected, shares are clamped to 0–1. New kinds need a test in `wire_test.go` and a
-  mutation in `verify/edits/rahmen-gueltig.json`.
+  mutation in `verify/edits/rahmen-gueltig.json`. Kind 9 carries a piece of the gzipped keymap (1–63 bytes), kind 10
+  ends it with the packed length; `KeymapAssembler` accepts it only if the length matches and the result is an XKB keymap.
 - „Who is active“: the sender sets `active` to the target; the receiver reports to the other neighbors (not to the
   sender, otherwise a late report overtakes the way back) and only as long as the visit runs; when the mouse comes back,
   the sender reports to everyone. `setActive` counts `activeSeq` up only on a real change.

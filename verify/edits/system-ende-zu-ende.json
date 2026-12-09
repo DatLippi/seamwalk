@@ -7,8 +7,8 @@
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\tsealedB, err := readFrame(conn)\n\tif err != nil {\n\t\t// Wer nach dem Austausch abbricht, hat einen Versuch verbraucht.\n\t\ts.Finish(false)\n\t\treturn nil, fmt.Errorf(\"Kopplung abgebrochen: %w\", err)\n\t}\n\ttoServer, toClient := deriveKeys(key)",
-  "replace": "\tsealedB, err := readFrame(conn)\n\tif err != nil {\n\t\t// Wer nach dem Austausch abbricht, hat einen Versuch verbraucht.\n\t\ts.Finish(false)\n\t\treturn nil, fmt.Errorf(\"Kopplung abgebrochen: %w\", err)\n\t}\n\ttoClient, toServer := deriveKeys(key)",
+  "find": "\ttoServer, toClient, toServerConfirm := deriveKeys(key)\n\tvar peer Hello",
+  "replace": "\ttoClient, toServer, toServerConfirm := deriveKeys(key)\n\tvar peer Hello",
   "why": "Schlüssel vertauscht: Kopplung scheitert"
  },
  {
@@ -16,11 +16,5 @@
   "find": "\twritten, err := io.Copy(f, r.Body)",
   "replace": "\twritten, err := io.CopyN(f, r.Body, r.Length-1)\n\twritten++",
   "why": "Datei um ein Byte gekürzt, Länge geschönt"
- },
- {
-  "file": "internal/lanmouse/lanmouse.go",
-  "find": "\t\tif err := b.Authorize(p.Name, p.Fingerprint); err != nil {",
-  "replace": "\t\tif err := error(nil); err != nil {",
-  "why": "lan-mouse-Fingerabdruck nicht freigegeben"
  }
 ]

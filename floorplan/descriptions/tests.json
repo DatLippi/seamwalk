@@ -62,7 +62,7 @@
     },
     "pruefen.sh": {
       "name": "Selbsttest",
-      "description": "Format, vet, Tests, Build, Vorführung, zwei Dienste, PKGBUILD."
+      "description": "Format, vet, Tests, Build, Vorführung, zwei Dienste, der Lauf auf zwei unsichtbaren Desktops und PKGBUILD."
     },
     "tests/erster-eindruck.sh": {
       "name": "Erster Eindruck",
@@ -86,7 +86,7 @@
     },
     "internal/visit/visit_test.go": {
       "name": "Tests Besuch",
-      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, Besucher an der falschen Kante, eingefrorene Leitung, Kette über drei Rechner und Ende des Besuchs beim Entkoppeln."
+      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, falsche Kante, eingefrorene Leitung, Kette über drei Rechner, Ende beim Entkoppeln und die mitreisende Tastaturbelegung."
     },
     "internal/wire/wire_test.go": {
       "name": "Tests Rahmenformat",
@@ -107,6 +107,38 @@
     "internal/tray/tray_test.go": {
       "name": "Tests zum Symbol",
       "description": "Prüft gegen einen eigenen D-Bus: Anmeldung auch bei später startender Leiste, Menü, Klicks und Symbolwechsel."
+    },
+    "internal/input/wayland/wl/session_test.go": {
+      "name": "Tests Desktop-Verbindung",
+      "description": "Prüft, dass eine Nachricht für eine schon entfernte Fläche die Verbindung nicht abstürzen lässt."
+    },
+    "internal/wire/keymap_test.go": {
+      "name": "Tests Belegung verschicken",
+      "description": "Prüft, dass eine Belegung vollständig ankommt und kaputte, zu große oder manipulierte Stücke abgelehnt werden."
+    },
+    "tests/kopflos.sh": {
+      "name": "Lauf auf unsichtbaren Desktops",
+      "description": "Startet zwei unsichtbare Sway-Desktops und prüft dazwischen echte Besuche: Belegung, gehaltene Tasten, Esc, hin und her, Sperrbildschirm und Monitore."
+    },
+    "tests/kopflos/besuch/main.go": {
+      "name": "Prüf-Besuch",
+      "description": "Schickt den Zeiger mit dem echten Eingabecode von einem unsichtbaren Desktop zum anderen und spielt die Prüfschritte ab."
+    },
+    "tests/kopflos/fenster/main.go": {
+      "name": "Prüf-Fenster",
+      "description": "Großes Fenster auf dem Ziel-Desktop, das jede ankommende Taste mit Zeit, Belegung und Fokus mitschreibt."
+    },
+    "tests/kopflos/sitz/main.go": {
+      "name": "Prüf-Tastatur",
+      "description": "Gibt einem unsichtbaren Desktop eine Tastatur mit gewählter Belegung und einen Zeiger."
+    },
+    "tests/kopflos/sperre/main.go": {
+      "name": "Prüf-Sperrbildschirm",
+      "description": "Sperrt einen unsichtbaren Desktop wie ein echter Sperrbildschirm und entsperrt ihn wieder."
+    },
+    "tests/kopflos/sperre/proto/lock.go": {
+      "name": "Sperrbildschirm-Protokoll",
+      "description": "Aus der Protokollbeschreibung erzeugter Code für den Sperrbildschirm."
     }
   }
 }

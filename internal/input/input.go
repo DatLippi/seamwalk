@@ -110,3 +110,13 @@ type Backend interface {
 	// Close beendet das Backend; ein laufendes Abfangen wird freigegeben.
 	Close() error
 }
+
+// Keymapper ist ein Backend, das die Tastaturbelegung tauschen kann. Der Sender schickt seine Belegung mit, der
+// Empfänger spielt die Tasten des Besuchs damit ein: So tippt die Tastatur drüben wie hier, auch bei verschiedenen
+// Belegungen (AltGr, Layout-Wechsel). Modifier-Masken gehören immer zu der Belegung, aus der sie stammen.
+type Keymapper interface {
+	// Keymap ist die eigene Belegung als XKB-Text; nil, wenn unbekannt.
+	Keymap() []byte
+	// UseKeymap spielt ab jetzt mit km ein; nil stellt die eigene Belegung wieder her.
+	UseKeymap(km []byte) error
+}

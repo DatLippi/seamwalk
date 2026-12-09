@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:a9cf3f15dd56 -->
+<!-- translated-from: README.md sha256:e3dda09bde9a -->
 # seamwalk
 
 <!-- languages:start -->
@@ -8,7 +8,7 @@
 Mouse, teclado, área de transferência, arquivos e ditado entre várias máquinas Linux – configurado com um código de 6 dígitos, tão fácil quanto „Mouse without Borders“.
 
 > **Estado dos testes:** Em duas máquinas reais com Hyprland, cada uma com um monitor, foram confirmados a passagem de ida e volta, o freio de emergência (pausa e Esc três vezes), digitar, rolar, clicar, arrastar, a área de transferência e os arquivos
-> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, a mais recente com o estado após a rodada 2 de revisão). **Testado apenas contra simulações, não em hardware real:** a supressão de atalhos de teclado durante uma visita, um tempo limite mais curto após uma queda do Wi-Fi e as faixas no monitor mais externo com vários monitores. Ainda faltam outros desktops e o Sway (ver „Limites“).
+> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, a mais recente com o estado após a rodada 2 de revisão). **Testado em dois desktops Sway invisíveis (`tests/kopflos.sh`), ainda não em hardware real:** o layout de teclado que viaja junto (AltGr, Shift, Z/Y), a repetição de teclas, Esc após cliques e rolagem, ir e voltar várias vezes, a tela de bloqueio dos dois lados, vários monitores inclusive desconectar e reconectar. **Testado apenas contra simulações:** a supressão de atalhos de teclado durante uma visita, um tempo limite mais curto após uma queda do Wi-Fi. Ainda faltam KDE, GNOME e X11 (ver „Limites“).
 
 ```
   ┌───────────┐    ┌───────────────┐    ┌─────────┐
@@ -16,7 +16,7 @@ Mouse, teclado, área de transferência, arquivos e ditado entre várias máquin
   └───────────┘    └───────────────┘    └─────────┘
 ```
 
-- **O mouse atravessa a borda, o teclado acompanha.** O seamwalk faz isso sozinho, sem programa extra: uma faixa estreita na borda da tela captura o ponteiro, e o fluxo passa pelo mesmo canal protegido de tudo o mais (Wayland: Hyprland; Sway e outros desktops wlroots não foram testados). O freio de emergência devolve o mouse na hora: pausa ou Esc três vezes em menos de um segundo (ambos configuráveis).
+- **O mouse atravessa a borda, o teclado acompanha.** O seamwalk faz isso sozinho, sem programa extra: uma faixa estreita na borda da tela captura o ponteiro, e o fluxo passa pelo mesmo canal protegido de tudo o mais (Wayland: Hyprland e Sway; outros desktops wlroots não foram testados). O seu layout de teclado vai junto: a outra máquina digita exatamente como o seu próprio teclado, mesmo que o layout dela seja outro (AltGr, Z/Y, Shift+2). O freio de emergência devolve o mouse na hora: pausa ou Esc três vezes em menos de um segundo (ambos configuráveis).
 - **Disposição:** `seamwalk anordnen laptop rechts` – a outra máquina assume o lado oposto sozinha.
 - **Área de transferência:** Ctrl+C aqui, Ctrl+V ali; texto e imagens (um formato por cópia: texto, se for oferecido, senão a imagem – uma célula de tabela chega como texto), até 20 MB, sem eco.
   Arquivos copiados no gerenciador de arquivos não viajam – para eles existe `seamwalk senden`.
@@ -29,7 +29,7 @@ Mouse, teclado, área de transferência, arquivos e ditado entre várias máquin
 
 Execução: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk vorfuehren`
 
-Verificado: 2026-12-08 – `./pruefen.sh`
+Verificado: 2026-12-09 – `./pruefen.sh`
 
 ## Experimentar sem uma segunda máquina
 
@@ -182,20 +182,23 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 ## Limites
 
 - Passar e receber o mouse funciona hoje apenas sob Wayland com os protocolos wlroots (Hyprland, Sway). KDE e GNOME (portais) e X11 precisam de backends próprios e ainda faltam; essas máquinas participam da área de transferência, dos arquivos e do ditado, mas não do mouse.
-- Vários monitores: cada borda fica no monitor mais externo do seu lado (posição via xdg-output); a entrada acontece na borda desse monitor. Isso foi verificado apenas com cálculos, não numa configuração real de vários monitores; monitores conectados depois só são reconhecidos pelo serviço após um reinício. Se o compositor não oferecer xdg-output, o `seamwalk pruefen` avisa.
+- Vários monitores: cada borda fica no monitor mais externo do seu lado (posição via xdg-output); a entrada acontece na borda desse monitor. Quando um monitor é desconectado ou conectado, as faixas acompanham. Testado em desktops Sway invisíveis com monitores deslocados e escala, ainda não numa configuração real de vários monitores. Se o compositor não oferecer xdg-output, o `seamwalk pruefen` avisa.
 - A faixa da borda tem 8 pixels de largura e é invisível: nas bordas com vizinho, não se chega a barras de rolagem, cantos quentes nem à borda mais externa de uma barra. Onde você precisa de algo ali, bloqueie a borda (`kante halten` ou `umschalten`) ou deixe esse lado sem vizinho.
-- O Sway não foi testado, só o Hyprland. A repetição de teclas na outra máquina, o AltGr com layouts de teclado diferentes e a tela de bloqueio não são tratados (plano `docs/plaene/2026-12-08-eigener-kern.md`, passo 4).
+- Tela de bloqueio: se a máquina que envia bloquear durante uma visita, a visita termina e o mouse volta para casa. Se a que recebe bloquear, o seu teclado digita no campo de senha dela; o caminho de volta pela borda reaparece depois de desbloquear, e o freio de emergência funciona a qualquer momento.
+- Layout de teclado: a máquina que envia manda o seu layout no início da visita; a receptora o usa durante essa visita e depois volta ao próprio. Uma máquina com seamwalk v0.1.0 não entende isso; lá continua valendo o layout dela, como antes.
+- A repetição de teclas acontece na máquina receptora, no ritmo dela. Se a rede travar por mais tempo que o atraso de repetição (normalmente 0,6 s) enquanto uma tecla estiver pressionada, o caractere se repete lá até chegar a soltura.
 - Arrastar através da borda não existe no Wayland – para arquivos, use `seamwalk senden`.
 - KDE e GNOME: lá o ditado digita com `ydotool type`, que envia os caracteres como códigos de tecla dos EUA – num layout alemão, y e z podem estar trocados e faltar os umlauts. Sob Hyprland, Sway e X11, digitam `wtype` ou `xdotool`, respectivamente.
 - GNOME: a área de transferência compartilhada precisa do protocolo Wayland data-control, que o GNOME não oferece; o `seamwalk pruefen` tenta e informa isso. KDE e GNOME não foram testados em máquinas reais.
 - Interface: a página foi verificada no Chrome e no Chromium sem cabeça, com sequências de cliques (parear, arrastar pelo caminho de arrastar do navegador, arquivos de até 1,5 GiB, configurações, ditado) contra dois serviços reais; o `seamwalk gui` abre uma janela de aplicativo. O Firefox não foi verificado. O ícone na área do sistema se registra na barra do Omarchy e é consultado por ela; a imagem e o clique no menu numa barra real ainda não foram vistos. O GNOME mostra esses ícones só com uma extensão. Sem um navegador Chromium, o navegador padrão abre a página como uma aba comum.
 - Falta um pacote para o AUR: o `PKGBUILD` compila a partir do repositório baixado.
-- Tudo foi testado com simulações (desktop falso, entrada falsa, ditado falso) e com dois serviços reais numa mesma máquina; o acesso ao Wayland tem um teste ao vivo (`SEAMWALK_LIVE=1 go test ./internal/input/wayland/`, move o ponteiro real). Uma execução do serviço pronto em duas máquinas Hyprland reais foi confirmada manualmente (`docs/berichte/2026-12-08-echtlauf-erster-test.md`); ainda não confirmados estão os atalhos de teclado (SUPER+…) durante uma visita (o inibidor está embutido; falta saber se o Hyprland o respeita para a faixa), vários monitores, AltGr com outro layout, reinício do receptor no meio de uma visita e a tela de bloqueio. O firewall precisa liberar a porta do canal (4243/tcp) e a porta de pareamento (4244/tcp).
+- Tudo foi testado com simulações (desktop falso, entrada falsa, ditado falso) e com dois serviços reais numa mesma máquina; o acesso ao Wayland tem um teste ao vivo (`SEAMWALK_LIVE=1 go test ./internal/input/wayland/`, move o ponteiro real), e o `tests/kopflos.sh` roda o código de entrada real entre dois desktops Sway invisíveis (layouts, repetição, tela de bloqueio, monitores). Uma execução do serviço pronto em duas máquinas Hyprland reais foi confirmada manualmente (`docs/berichte/2026-12-08-echtlauf-erster-test.md`); ainda não confirmados estão os atalhos de teclado (SUPER+…) durante uma visita (o inibidor está embutido; falta saber se o Hyprland o respeita para a faixa), vários monitores, AltGr com outro layout, reinício do receptor no meio de uma visita e a tela de bloqueio. O firewall precisa liberar a porta do canal (4243/tcp) e a porta de pareamento (4244/tcp).
 
 ## Desenvolvimento
 
 ```
-./pruefen.sh     # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, PKGBUILD
+./pruefen.sh        # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, kopflos, PKGBUILD
+tests/kopflos.sh    # nur der Wayland-Lauf: zwei unsichtbare Sways (braucht sway und xkbcli), etwa 1,5 Minuten
 ```
 
 As propriedades que nunca podem quebrar estão em `verify/ledger.tsv` (pareamento, canal, borda, visita, formato de quadro, área de transferência, armazenamento de arquivos, proteção de acesso da interface, menu da bandeja, sistema inteiro); as verificações são os arquivos `props_test.go`, exaustivas sobre modelos pequenos ou por amostragem. `verify/red/` mostra, para cada propriedade, uma falha implantada na qual a verificação falha.
@@ -211,11 +214,11 @@ Licença: GPL-3.0-only.
 Status: 2026-12-09 · ativo, público desde 2026-12-08 (versão v0.1.0), reformulação sobre o nosso próprio núcleo de entrada em grande parte pronta
 - **Reformulação (desde 2026-12-08):** o seamwalk captura e reproduz mouse e teclado por conta própria, sem o lan-mouse
   (decisão `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plano `docs/plaene/2026-12-08-eigener-kern.md`).
-  Pronto: backend Wayland, formato de quadro, fluxo pelo canal protegido, controle de visita com freio de emergência e faixa de borda, lan-mouse removido. Em aberto: o passo 4 (vários monitores e mais) e os casos-limite do teste real (ver „Limites“).
+  Pronto: backend Wayland, formato de quadro, fluxo pelo canal protegido, controle de visita com freio de emergência e faixa de borda, lan-mouse removido, o passo 4 (o layout de teclado vai junto, vários monitores com conexão e desconexão, tela de bloqueio, retomar o bloqueio do ponteiro; relatório `docs/berichte/2026-12-09-spike-reste.md`). Em aberto: confirmar o passo 4 em hardware real (ver „Limites“).
 - Nova construção com o processo 100x (código novo); o estado anterior com o lan-mouse está superado.
 - Publicado em 2026-12-08 como v0.1.0: CI, verificações de segurança, arquivos da comunidade, histórico recomeçado. O histórico anterior (com registros de sessão) fica guardado em privado em `lippistudio/seamwalk-historie`.
 - Pronto: pareamento, canal próprio, mouse e teclado pela borda (núcleo próprio), disposição, área de transferência, arquivos, ditado com alternativa, status e Waybar, localização via mDNS/Tailscale, pacote e unidade do systemd, interface gráfica (`seamwalk gui`) e ícone na área do sistema (`seamwalk tray`; decisão `docs/entscheidungen/2026-12-08-gui.md`).
-- Em aberto: casos-limite do teste real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
+- Em aberto: testes manuais em hardware real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
 - Não construído (pedidos extras): `seamwalk springen` (levar o ponteiro a uma máquina por tecla) e um plugin próprio para a barra do Omarchy; o módulo do Waybar cobre a exibição.
 - Revisão de segurança 2026-12-09 (relatório `docs/berichte/2026-12-09-sicherheitspruefung.md`): desparear encerra na hora conexões retidas, visitas e gravações; a lista de confiança é gravada sob um bloqueio de arquivo; por padrão só a máquina do posto empresta o microfone; a chave da interface não aparece mais na linha de comando do navegador.
 - Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas depois dela (rodada de grind em andamento); 11 propriedades no ledger; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.

@@ -1,10 +1,10 @@
 # made by 100x verify mutate
 # command: go test -count=1 -run '^TestEndToEnd$' ./internal/demo/
-# defect: internal/clip/clip.go:100 edit: Empfang wird nicht gemerkt: Echo zwischen zwei Knoten
+# defect: internal/clip/clip.go:111 edit: Empfang wird nicht gemerkt: Echo zwischen zwei Knoten
 # exit: 1
-# digest: 2a2a99067e9941da
-FAIL  system-ende-zu-ende. a planted defect made the check fail at internal/clip/clip.go:100: edit: Empfang wird nicht gemerkt: Echo zwischen zwei Knoten (exit 1)
+# digest: c2e515e3ee5ceb4d
+FAIL  system-ende-zu-ende. a planted defect made the check fail at internal/clip/clip.go:111: edit: Empfang wird nicht gemerkt: Echo zwischen zwei Knoten (exit 1)
 # github.com/lippistudio/seamwalk/internal/clip
-internal/clip/clip.go:96:2: declared and not used: h
+internal/clip/clip.go:107:2: declared and not used: h
 FAIL	github.com/lippistudio/seamwalk/internal/demo [build failed]
 FAIL

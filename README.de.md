@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:a9cf3f15dd56 -->
+<!-- translated-from: README.md sha256:e3dda09bde9a -->
 # seamwalk
 
 <!-- languages:start -->
@@ -10,9 +10,11 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 
 > **Stand der Erprobung:** Auf zwei echten Hyprland-Rechnern mit je einem Monitor sind Hinüber und Zurück, Notbremse
 > (Pause und dreimal Esc), Tippen, Scrollen, Klicken, Ziehen, Zwischenablage und Dateien bestätigt
-> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, zuletzt mit dem Stand nach Judge-Runde 2). **Nur gegen
-> Nachbildungen geprüft, nicht an echter Hardware:** Unterdrückung der Tastenkürzel während des Besuchs, kürzere
-> Totzeit bei einem WLAN-Aussetzer, Streifen am äußersten Monitor bei mehreren Monitoren. Andere Desktops und Sway
+> (`docs/berichte/2026-12-08-echtlauf-erster-test.md`, zuletzt mit dem Stand nach Judge-Runde 2). **In zwei
+> unsichtbaren Sway-Desktops geprüft (`tests/kopflos.sh`), noch nicht an echter Hardware:** die mitreisende
+> Tastaturbelegung (AltGr, Shift, Z/Y), Tastenwiederholung, Esc nach Klick und Scrollen, mehrfaches Hin und Zurück, der
+> Sperrbildschirm auf beiden Seiten, mehrere Monitore samt Ab- und Anstecken. **Nur gegen Nachbildungen geprüft:**
+> Unterdrückung der Tastenkürzel während des Besuchs, kürzere Totzeit bei einem WLAN-Aussetzer. KDE, GNOME und X11
 > fehlen noch (Details unter „Grenzen“).
 
 ```
@@ -23,7 +25,8 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 
 - **Maus über die Kante, Tastatur geht mit.** seamwalk macht das selbst, ohne Zusatzprogramm: Ein schmaler Streifen am
   Bildschirmrand fängt den Zeiger ab, der Strom läuft über denselben gesicherten Kanal wie alles andere (Wayland:
-  Hyprland; Sway und andere wlroots-Desktops sind nicht erprobt). Die Notbremse holt die Maus sofort zurück: Pause oder dreimal Esc binnen einer Sekunde (beides einstellbar).
+  Hyprland und Sway; andere wlroots-Desktops sind nicht erprobt). Die Tastaturbelegung reist mit: Der andere Rechner
+  tippt genau wie die eigene Tastatur, auch wenn er eine andere Belegung hat (AltGr, Z/Y, Shift+2). Die Notbremse holt die Maus sofort zurück: Pause oder dreimal Esc binnen einer Sekunde (beides einstellbar).
 - **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst.
 - **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo.
   Kopierte Dateien aus dem Dateimanager gehen nicht mit – dafür `seamwalk senden`.
@@ -39,7 +42,7 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 
 Start: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk vorfuehren`
 
-Prüflauf: 2026-12-08 – `./pruefen.sh`
+Prüflauf: 2026-12-09 – `./pruefen.sh`
 
 ## Ausprobieren ohne zweiten Rechner
 
@@ -241,11 +244,19 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   GNOME (Portale) und X11 brauchen eigene Backends und fehlen noch; solche Rechner nehmen an Zwischenablage, Dateien
   und Diktat teil, aber nicht an der Maus.
 - Mehrere Monitore: Jede Kante liegt am äußersten Monitor ihrer Seite (Lage über xdg-output), eintritt am Rand dieses
-  Monitors. Das ist nur gegen Rechnungen geprüft, nicht an einem echten Mehrmonitor-Aufbau; später angesteckte Monitore
-  erkennt der Dienst erst nach einem Neustart. Bietet der Compositor xdg-output nicht an, warnt `seamwalk pruefen`.
+  Monitors. Wird ein Monitor ab- oder angesteckt, ziehen die Streifen mit. Geprüft in unsichtbaren Sway-Desktops mit
+  versetzten Monitoren und Skalierung, noch nicht an einem echten Mehrmonitor-Aufbau. Bietet der Compositor xdg-output
+  nicht an, warnt `seamwalk pruefen`.
 - Der Randstreifen ist 8 Pixel breit und unsichtbar: An Kanten mit Nachbar kommt man an Bildlaufleisten, heiße Ecken und den äußersten Rand einer Leiste nicht mehr heran; wer dort etwas braucht, sperrt die Kante (`kante halten` oder `umschalten`) oder lässt die Seite ohne Nachbar.
-- Sway ist nicht erprobt, nur Hyprland. Tastenwiederholung drüben, AltGr bei unterschiedlichen Tastaturbelegungen und
-  der Sperrbildschirm sind nicht behandelt (Plan `docs/plaene/2026-12-08-eigener-kern.md`, Schritt 4).
+- Sperrbildschirm: Sperrt der sendende Rechner während eines Besuchs, endet der Besuch, und die Maus ist wieder daheim.
+  Sperrt der empfangende, tippt die Tastatur in sein Passwortfeld; der Rückweg über die Kante ist nach dem Entsperren
+  wieder da, die Notbremse geht jederzeit.
+- Tastaturbelegung: Der sendende Rechner schickt seine Belegung zu Beginn des Besuchs mit; der Empfänger nutzt sie für
+  diesen Besuch und kehrt danach zur eigenen zurück. Ein Rechner mit seamwalk v0.1.0 versteht das nicht; dort gilt wie
+  bisher seine eigene Belegung.
+- Die Tastenwiederholung macht der empfangende Rechner, in seinem eigenen Tempo. Stockt das Netz länger als die
+  Verzögerung bis zur Wiederholung (meist 0,6 s), während eine Taste gehalten wird, wiederholt sich das Zeichen drüben,
+  bis das Loslassen ankommt.
 - Ziehen über die Kante gibt es unter Wayland nicht – Dateien mit `seamwalk senden`.
 - KDE und GNOME: Das Diktat tippt dort über `ydotool type`, das Zeichen als US-Tastencodes schickt – auf einer deutschen
   Belegung können y/z vertauscht sein und Umlaute fehlen. Unter Hyprland, Sway und X11 tippt `wtype` bzw. `xdotool`.
@@ -255,7 +266,8 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Ein Paket fürs AUR fehlt: `PKGBUILD` baut aus dem ausgecheckten Repo.
 - Getestet ist alles mit Nachbildungen (Fake-Desktop, Fake-Eingabe, Fake-Diktat) und zwei echten Diensten auf einem
   Rechner; der Wayland-Zugriff hat einen Live-Test (`SEAMWALK_LIVE=1 go test ./internal/input/wayland/`, bewegt den
-  echten Zeiger). Ein Lauf des fertigen Dienstes auf zwei echten Hyprland-Rechnern ist von Hand bestätigt
+  echten Zeiger), und `tests/kopflos.sh` lässt den echten Eingabecode zwischen zwei unsichtbaren Sway-Desktops laufen
+  (Belegungen, Wiederholung, Sperrbildschirm, Monitore). Ein Lauf des fertigen Dienstes auf zwei echten Hyprland-Rechnern ist von Hand bestätigt
   (`docs/berichte/2026-12-08-echtlauf-erster-test.md`); unbestätigt sind Tastenkürzel (SUPER+…) während des Besuchs
   (der Inhibitor ist eingebaut, ob Hyprland ihn für den Streifen beachtet, steht aus), mehrere Monitore, AltGr bei
   anderer Belegung, Neustart des Empfängers mitten im Besuch und der Sperrbildschirm. Die Firewall muss den Kanalport
@@ -264,7 +276,8 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 ## Entwickeln
 
 ```
-./pruefen.sh     # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, PKGBUILD
+./pruefen.sh        # gofmt, vet, Tests mit Race-Detector, Build, Vorführung, zwei echte Dienste, kopflos, PKGBUILD
+tests/kopflos.sh    # nur der Wayland-Lauf: zwei unsichtbare Sways (braucht sway und xkbcli), etwa 1,5 Minuten
 ```
 
 Eigenschaften, die nie brechen dürfen, stehen in `verify/ledger.tsv` (Kopplung, Kanal, Kante, Besuch, Rahmenformat,
@@ -292,13 +305,15 @@ Stand: 2026-12-09 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0)
 - **Umbau (seit 2026-12-08):** seamwalk fängt Maus und Tastatur selbst ab und spielt sie selbst ein, ohne lan-mouse
   (Entscheidung `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, Plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Fertig: Wayland-Backend, Rahmenformat, Strom über den gesicherten Kanal, Besuchs-Steuerung mit Notbremse und
-  Wächterstreifen, lan-mouse entfernt. Offen: Schritt 4 (mehrere Monitore u. a.) und die Randfälle des Echtlaufs (siehe Grenzen).
+  Wächterstreifen, lan-mouse entfernt, Schritt 4 (Tastaturbelegung reist mit, mehrere Monitore samt An- und Abstecken,
+  Sperrbildschirm, Neuaufnahme der Zeigersperre; Bericht `docs/berichte/2026-12-09-spike-reste.md`). Offen: Schritt 4
+  an echter Hardware bestätigen (siehe Grenzen).
 - Neubau mit dem 100x-Ablauf (frischer Code); der frühere Stand mit lan-mouse ist abgelöst.
 - Veröffentlicht am 2026-12-08 als v0.1.0: CI, Sicherheitsprüfungen, Community-Dateien, Historie neu begonnen. Die frühere Historie (mit Sitzungsprotokollen) liegt privat in `lippistudio/seamwalk-historie`.
 - Fertig: Kopplung, eigener Kanal, Maus und Tastatur über die Kante (eigener Kern), Anordnung, Zwischenablage, Dateien,
   Diktat mit Rückfall, Status und Waybar, Finden per mDNS/Tailscale, Paket und systemd-Unit, grafische Oberfläche
   (`seamwalk gui`) und Symbol im Systemabschnitt (`seamwalk tray`; Entscheidung `docs/entscheidungen/2026-12-08-gui.md`).
-- Offen: Randfälle des Echtlaufs (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
+- Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
 - Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Runden danach (laufende Grind-Runde), 11 Eigenschaften im Ledger; Bericht

@@ -67,6 +67,7 @@ type Node struct {
 	store   *trust.Store
 	desk    *desktop.Desktop
 	vis     *visit.Controller
+	keymaps bool // das Eingabe-Backend kann die Belegung des Senders übernehmen
 	backend dictation.Backend
 	backErr error
 	log     *log.Logger
@@ -91,6 +92,7 @@ type Node struct {
 	dict       dictState
 	online     map[string]bool
 	canInput   map[string]bool // Nachbar meldet im Ping, dass er die Maus empfangen kann
+	canKeymap  map[string]bool // Nachbar meldet im Ping, dass er die Tastaturbelegung des Senders annimmt
 	subs       map[chan Status]struct{}
 	recordings map[string]*recording
 	recMu      sync.Mutex // macht Prüfen, Starten und Eintragen einer Nachbar-Aufnahme zu einem Schritt
@@ -165,12 +167,13 @@ func New(o Options) (*Node, error) {
 		active:  o.Cfg.Name,
 		dict:    dictState{phase: DictReady},
 		resolve: o.Resolve, misses: map[string]int{}, drift: map[string]string{},
-		online: map[string]bool{}, canInput: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
+		online: map[string]bool{}, canInput: map[string]bool{}, canKeymap: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
 	}
 	if o.Cfg.Seat {
 		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping
 	}
 	if o.Input != nil {
+		_, n.keymaps = o.Input.(input.Keymapper)
 		n.vis = visit.New(visit.Config{
 			Backend:    o.Input,
 			Neighbors:  n.neighbourSides,
@@ -180,6 +183,7 @@ func New(o Options) (*Node, error) {
 			Notify:     n.onVisit,
 			ReleaseKey: o.ReleaseKey,
 			ReleaseEsc: o.ReleaseEsc,
+			SendKeymap: n.takesKeymap,
 		})
 		n.server.HandleStream("eingabe", func(ctx context.Context, from trust.Peer, _ map[string]string, conn net.Conn) {
 			n.vis.Accept(ctx, from.Name, conn)
@@ -277,6 +281,7 @@ func (n *Node) PingAll(ctx context.Context) map[string]time.Duration {
 				n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
 				n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_zeit"])
 				n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
+				n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")
 			}
 			mu.Lock()
 			if err == nil {
@@ -387,6 +392,20 @@ func (n *Node) setCanInput(name string, can bool) {
 	}
 }
 
+// setCanKeymap merkt sich, ob der Nachbar die Tastaturbelegung des Senders annimmt.
+func (n *Node) setCanKeymap(name string, can bool) {
+	n.mu.Lock()
+	n.canKeymap[name] = can
+	n.mu.Unlock()
+}
+
+// takesKeymap sagt dem Besuch, ob er die Belegung mitschicken darf.
+func (n *Node) takesKeymap(name string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.canKeymap[name]
+}
+
 func (n *Node) setOnline(name string, on bool) {
 	n.mu.Lock()
 	changed := n.online[name] != on
@@ -490,6 +509,7 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 	n.learnSeat(r.From.Name, r.Meta["platz"])
 	n.learnActive(r.Meta["aktiv"], r.Meta["aktiv_zaehler"])
 	n.setCanInput(r.From.Name, r.Meta["eingabe"] == "ja")
+	n.setCanKeymap(r.From.Name, r.Meta["belegung"] == "ja")
 	meta := n.pingMeta()
 	meta["name"] = n.cfg.Name
 	// Wo ich den Anfragenden sehe: Er gleicht es mit seiner eigenen Anordnung ab.
@@ -510,6 +530,9 @@ func (n *Node) pingMeta() map[string]string {
 		"platz":         strconv.FormatBool(n.cfg.Seat),
 		"port":          strconv.Itoa(n.cfg.Port),
 		"eingabe":       map[bool]string{true: "ja", false: "nein"}[n.vis != nil], // kann dieser Rechner die Maus empfangen?
+	}
+	if n.keymaps && n.vis != nil {
+		m["belegung"] = "ja" // nimmt die Tastaturbelegung des Senders an (wire.TKeymap)
 	}
 	return m
 }

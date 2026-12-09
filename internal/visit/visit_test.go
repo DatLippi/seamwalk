@@ -25,7 +25,10 @@ type rig struct {
 
 func newRig(t *testing.T) *rig { return newRigEsc(t, true) }
 
-func newRigEsc(t *testing.T, esc bool) *rig {
+func newRigEsc(t *testing.T, esc bool) *rig { return newRigOpt(t, esc, false) }
+
+// newRigOpt: keymap = B nimmt die Belegung an (Ping „belegung=ja“), A schickt sie mit.
+func newRigOpt(t *testing.T, esc, keymap bool) *rig {
 	t.Helper()
 	r := &rig{a: input.NewFake(), b: input.NewFake(), open: map[input.Side]bool{input.Right: true}}
 	r.cb = New(Config{
@@ -60,6 +63,7 @@ func newRigEsc(t *testing.T, esc bool) *rig {
 		},
 		ReleaseKey: 70,
 		ReleaseEsc: esc,
+		SendKeymap: func(peer string) bool { return keymap && peer == "b" },
 	})
 	go r.ca.Run(ctx)
 	go r.cb.Run(ctx)
@@ -355,5 +359,41 @@ func TestDropEndsVisitOfUnpairedPeer(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	if after, _, _ := r.b.Snapshot(); len(after) != len(before) {
 		t.Fatal("B spielt nach dem Entkoppeln weiter ein")
+	}
+}
+
+var keymapA = []byte("xkb_keymap {\n\txkb_symbols \"pc+us+inet(evdev)\" { key <RALT> { [ Alt_R, Meta_R ] }; };\n};\n")
+
+func TestKeymapTravelsWithVisitAndIsResetAfter(t *testing.T) {
+	r := newRigOpt(t, true, true)
+	r.a.Lock()
+	r.a.Own = keymapA
+	r.a.Unlock()
+	waitFor(t, "A setzt Streifen rechts", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})
+	r.a.Push(input.Event{Kind: input.Key, Code: 100, State: 1}) // AltGr bzw. Alt_R: erst nach der Belegung
+	waitFor(t, "B spielt die Taste ein", func() bool { inj, _, _ := r.b.Snapshot(); return len(inj) == 1 })
+	used := r.b.Keymaps()
+	if len(used) != 1 || string(used[0]) != string(keymapA) {
+		t.Fatalf("B hat die Belegung von A nicht vor der Taste übernommen: %d Aufrufe", len(used))
+	}
+	r.b.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.5})
+	waitFor(t, "B stellt die eigene Belegung wieder her", func() bool {
+		u := r.b.Keymaps()
+		return len(u) == 2 && u[1] == nil
+	})
+}
+
+func TestNoKeymapForOldReceiver(t *testing.T) {
+	r := newRigOpt(t, true, false) // B meldet keine „belegung=ja“
+	r.a.Lock()
+	r.a.Own = keymapA
+	r.a.Unlock()
+	waitFor(t, "A setzt Streifen rechts", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})
+	r.a.Push(input.Event{Kind: input.Key, Code: 30, State: 1})
+	waitFor(t, "B spielt die Taste ein", func() bool { inj, _, _ := r.b.Snapshot(); return len(inj) == 1 })
+	if u := r.b.Keymaps(); len(u) != 0 {
+		t.Fatalf("Belegung an einen Empfänger ohne „belegung=ja“ geschickt: %d", len(u))
 	}
 }

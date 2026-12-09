@@ -24,6 +24,11 @@ const (
 	TEnter  = 6 // Kante uint8, Anteil float64: Sender → Empfänger, der Zeiger tritt an dieser Kante des Empfängers ein
 	TReturn = 7 // Kante uint8, Anteil float64: Empfänger → Sender, der Zeiger kehrt über die Kante des Senders zurück
 	TPing   = 8 // keine Felder: hält den Strom wach und zeigt, dass die Gegenstelle lebt
+	// TKeymap ist ein Stück der gepackten Tastaturbelegung des Senders (Bytes bis zum Rahmenende), TKeymapEnd schließt
+	// sie ab (Gesamtlänge uint32). Beides kommt direkt nach TEnter und nur, wenn der Empfänger im Ping „belegung=ja“
+	// meldet: Ältere Empfänger kennen die Arten nicht und beenden den Strom. Siehe keymap.go.
+	TKeymap    = 9
+	TKeymapEnd = 10
 )
 
 // MaxFrame ist die größte Rahmenlänge.
@@ -40,6 +45,7 @@ const (
 type Frame struct {
 	Type  byte
 	Event input.Event
+	Data  []byte // TKeymap: ein Stück der Belegung; TKeymapEnd: leer, die Länge steht in Event.Code
 }
 
 // Write schreibt einen Rahmen.
@@ -75,6 +81,13 @@ func Encode(f Frame) ([]byte, error) {
 	case TEnter, TReturn:
 		body = append(body, byte(e.Side))
 		f64(e.Frac)
+	case TKeymap:
+		if len(f.Data) == 0 || len(f.Data) > MaxFrame-1 {
+			return nil, fmt.Errorf("wire: Belegungsstück mit %d Bytes", len(f.Data))
+		}
+		body = append(body, f.Data...)
+	case TKeymapEnd:
+		u32(e.Code)
 	case TPing:
 	default:
 		return nil, fmt.Errorf("wire: unbekannte Art %d", f.Type)
@@ -182,6 +195,18 @@ func Read(r io.Reader) (Frame, error) {
 			return f, errors.New("wire: Anteil ist keine Zahl")
 		}
 		f.Event.Frac = math.Min(1, math.Max(0, f.Event.Frac))
+	case TKeymap:
+		if len(p) == 0 {
+			return f, short
+		}
+		f.Data = append([]byte(nil), p...)
+	case TKeymapEnd:
+		if f.Event.Code, ok1 = u32(); !ok1 {
+			return f, short
+		}
+		if f.Event.Code == 0 || f.Event.Code > MaxKeymapPacked {
+			return f, fmt.Errorf("wire: Belegung mit %d Bytes", f.Event.Code)
+		}
 	case TPing:
 	default:
 		return f, fmt.Errorf("wire: unbekannte Art %d", f.Type)

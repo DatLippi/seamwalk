@@ -1,11 +1,11 @@
 # made by 100x verify mutate
-# command: go test -count=1 -race -run '^Test(RoundtripAllKinds|ReadRejectsBadFrames|FracIsClamped|ReadRejectsOutOfRangeValues)$' ./internal/wire/
-# defect: internal/wire/wire.go:93 edit: zu lange Rahmen werden angenommen
+# command: go test -count=1 -race -run '^Test(RoundtripAllKinds|ReadRejectsBadFrames|FracIsClamped|ReadRejectsOutOfRangeValues|Keymap.*)$' ./internal/wire/
+# defect: internal/wire/wire.go:106 edit: zu lange Rahmen werden angenommen
 # exit: 1
-# digest: 9d1a0e36ea7992f6
-FAIL  rahmen-gueltig. a planted defect made the check fail at internal/wire/wire.go:93: edit: zu lange Rahmen werden angenommen (exit 1)
+# digest: 92b41cbcf79a4094
+FAIL  rahmen-gueltig. a planted defect made the check fail at internal/wire/wire.go:106: edit: zu lange Rahmen werden angenommen (exit 1)
 --- FAIL: TestReadRejectsBadFrames (0.00s)
     wire_test.go:77: zu langer Rahmen angenommen
 FAIL
-FAIL	github.com/lippistudio/seamwalk/internal/wire	0.016s
+FAIL	github.com/lippistudio/seamwalk/internal/wire	0.165s
 FAIL

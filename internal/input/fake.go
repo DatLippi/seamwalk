@@ -12,8 +12,34 @@ type Fake struct {
 	closed   bool
 	Edges    map[Side]EdgeKind
 	Injected []Event
-	Warps    []Event // Side, Frac
-	Ungrabs  []Event // Side, Frac
+	Warps    []Event  // Side, Frac
+	Ungrabs  []Event  // Side, Frac
+	Own      []byte   // eigene Belegung (Keymapper)
+	Used     [][]byte // Aufrufe von UseKeymap, nil = eigene zurück
+}
+
+var _ Keymapper = (*Fake)(nil)
+
+// Keymap siehe Keymapper.
+func (f *Fake) Keymap() []byte {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.Own
+}
+
+// UseKeymap siehe Keymapper.
+func (f *Fake) UseKeymap(km []byte) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Used = append(f.Used, km)
+	return nil
+}
+
+// Keymaps liefert die Aufrufe von UseKeymap als Kopie.
+func (f *Fake) Keymaps() [][]byte {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([][]byte(nil), f.Used...)
 }
 
 // Lock und Unlock sperren das Fake für direkten Zugriff auf Edges in Tests.

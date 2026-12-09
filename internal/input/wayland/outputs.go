@@ -3,63 +3,103 @@ package wayland
 import (
 	"github.com/lippistudio/seamwalk/internal/input"
 	"github.com/lippistudio/seamwalk/internal/input/wayland/proto/xdgout"
-	"github.com/lippistudio/seamwalk/internal/input/wayland/wl"
 
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 )
 
 // Output ist ein Monitor mit seiner Lage im gemeinsamen Layout (logische Pixel, also nach Skalierung).
 type Output struct {
-	out  *client.Output
-	X, Y int32
-	W, H int32
-	Name string
+	out   *client.Output
+	xo    *xdgout.OutputV1
+	gname uint32 // Name des Globals in der Registry, für das Abstecken
+	X, Y  int32
+	W, H  int32
+	Name  string
 }
 
-// discoverOutputs liest Lage und Größe aller Monitore über xdg-output. Fehlt das Protokoll oder liefert es nichts,
-// bleibt die Liste leer; dann sucht der Compositor den Monitor für die Streifen selbst aus (nur mit einem Monitor
-// richtig).
-func discoverOutputs(s *wl.Session) []*Output {
-	if !s.Has("zxdg_output_manager_v1") || !s.Has("wl_output") {
-		return nil
+// trackOutputs liest Lage und Größe aller Monitore über xdg-output und verfolgt danach, wenn Monitore an- oder
+// abgesteckt werden oder sich ihre Lage ändert (outputsChanged, unter Mu). Fehlt das Protokoll, bleibt die Liste
+// leer; dann sucht der Compositor den Monitor für die Streifen selbst aus (nur mit einem Monitor richtig). Vor Loop
+// aufrufen.
+func (b *Backend) trackOutputs() {
+	s := b.s
+	if !s.Has("zxdg_output_manager_v1") {
+		return
 	}
 	mp, err := s.Bind("zxdg_output_manager_v1", 2, func(c *client.Context) client.Proxy { return xdgout.NewOutputManagerV1(c) })
 	if err != nil {
-		return nil
+		return
 	}
-	mgr := mp.(*xdgout.OutputManagerV1)
-	ps, err := s.BindAll("wl_output", 3, func(c *client.Context) client.Proxy { return client.NewOutput(c) })
-	if err != nil {
-		return nil
-	}
-	var outs []*Output
-	for _, p := range ps {
-		o := &Output{out: p.(*client.Output)}
-		xo, err := mgr.GetXdgOutput(o.out)
-		if err != nil {
-			return nil
-		}
-		xo.SetLogicalPositionHandler(func(e xdgout.OutputV1LogicalPositionEvent) { o.X, o.Y = e.X, e.Y })
-		xo.SetLogicalSizeHandler(func(e xdgout.OutputV1LogicalSizeEvent) { o.W, o.H = e.Width, e.Height })
-		xo.SetNameHandler(func(e xdgout.OutputV1NameEvent) { o.Name = e.Name })
-		outs = append(outs, o)
+	b.xmgr = mp.(*xdgout.OutputManagerV1)
+	for _, g := range s.Globals("wl_output") {
+		b.addOutput(g.Name, g.Version)
 	}
 	if err := s.Roundtrip(); err != nil {
-		return nil
+		return
 	}
-	var ok []*Output
-	for _, o := range outs {
-		if o.W > 0 && o.H > 0 {
-			ok = append(ok, o)
+	s.OnGlobal = func(name uint32, iface string, version uint32, added bool) {
+		if iface != "wl_output" {
+			return
+		}
+		if added {
+			b.addOutput(name, version) // Lage kommt später, dann meldet done
+			return
+		}
+		for i, o := range b.outs {
+			if o.gname == name {
+				b.outs = append(b.outs[:i:i], b.outs[i+1:]...)
+				o.xo.Destroy()
+				o.out.Release()
+				b.outputsChanged()
+				return
+			}
 		}
 	}
-	return ok
+}
+
+// addOutput bindet einen Monitor und liest seine Lage; done (wl_output) meldet jede Änderung. Mu gehalten oder vor Loop.
+func (b *Backend) addOutput(name, version uint32) {
+	p, err := b.s.BindName(name, "wl_output", version, 3, func(c *client.Context) client.Proxy { return client.NewOutput(c) })
+	if err != nil {
+		return
+	}
+	o := &Output{out: p.(*client.Output), gname: name}
+	xo, err := b.xmgr.GetXdgOutput(o.out)
+	if err != nil {
+		return
+	}
+	o.xo = xo
+	xo.SetLogicalPositionHandler(func(e xdgout.OutputV1LogicalPositionEvent) { o.X, o.Y = e.X, e.Y })
+	xo.SetLogicalSizeHandler(func(e xdgout.OutputV1LogicalSizeEvent) { o.W, o.H = e.Width, e.Height })
+	xo.SetNameHandler(func(e xdgout.OutputV1NameEvent) { o.Name = e.Name })
+	// Fertig meldet je nach Version wl_output (xdg-output ab v3) oder xdg_output (v2, das wir binden): beide hören.
+	// Das erste wl_output.done kommt schon vor der Lage; outputsChanged lässt Monitore ohne Lage ohnehin weg.
+	done := func() {
+		if b.started {
+			b.outputsChanged()
+		}
+	}
+	o.out.SetDoneHandler(func(client.OutputDoneEvent) { done() })
+	xo.SetDoneHandler(func(xdgout.OutputV1DoneEvent) { done() })
+	b.outs = append(b.outs, o)
+}
+
+// usable lässt Monitore weg, deren Lage noch nicht bekannt ist.
+func usable(outs []*Output) []*Output {
+	var r []*Output
+	for _, o := range outs {
+		if o.W > 0 && o.H > 0 {
+			r = append(r, o)
+		}
+	}
+	return r
 }
 
 // OuterOutput wählt den Monitor, der an der Seite ganz außen liegt: bei links den mit dem kleinsten X, bei rechts den,
 // dessen rechter Rand am weitesten rechts liegt, und so weiter. Bei Gleichstand gewinnt der längere Rand. nil bei
 // leerer Liste.
 func OuterOutput(side input.Side, outs []*Output) *Output {
+	outs = usable(outs)
 	var best *Output
 	edge := func(o *Output) int32 {
 		switch side {
@@ -123,7 +163,7 @@ func WarpPoint(side input.Side, frac float64, outs []*Output, inset uint32) (x, 
 			return uint32(f * 10000), 10000 - inset
 		}
 	}
-	x0, y0, x1, y1 := bounds(outs)
+	x0, y0, x1, y1 := bounds(usable(outs))
 	bw, bh := float64(x1-x0), float64(y1-y0)
 	in := float64(inset) / 10000
 	var px, py float64 // Layout-Pixel

@@ -48,6 +48,9 @@ type Config struct {
 	ReleaseKey uint32
 	// ReleaseEsc: dreimal Esc binnen einer Sekunde beendet den Besuch ebenfalls.
 	ReleaseEsc bool
+	// SendKeymap sagt, ob der Nachbar die Tastaturbelegung annimmt (Ping „belegung=ja“). Nur dann schickt der Sender
+	// sie direkt nach dem Eintritt mit; ältere Empfänger würden den Strom an der unbekannten Rahmenart beenden. Darf nil sein.
+	SendKeymap func(peer string) bool
 }
 
 // State beschreibt, wo die Maus gerade ist.
@@ -84,6 +87,8 @@ type receiver struct {
 	keys    map[uint32]bool
 	buttons map[uint32]bool
 	once    sync.Once
+	asm     wire.KeymapAssembler // nur die Leseschleife in Accept benutzt ihn
+	keymap  bool                 // die Belegung des Senders ist eingespielt (unter kmu)
 }
 
 // Controller steuert Kanten, Besuche und die Rückkehr.
@@ -273,6 +278,10 @@ func (c *Controller) runSender(ctx context.Context, s *sender, enter input.Event
 		c.endSend(s, "Eintritt nicht gesendet", enter.Frac)
 		return
 	}
+	if err := c.sendKeymap(conn, s.peer); err != nil {
+		c.endSend(s, "Belegung nicht gesendet", enter.Frac)
+		return
+	}
 	c.logf("Zeiger zu %s (%s, %.0f %%)", s.peer, enter.Side, enter.Frac*100)
 	go c.readSender(s, conn)
 	tick := time.NewTicker(pingEvery)
@@ -296,6 +305,30 @@ func (c *Controller) runSender(ctx context.Context, s *sender, enter input.Event
 			}
 		}
 	}
+}
+
+// sendKeymap schickt die eigene Tastaturbelegung, wenn der Nachbar sie annimmt und das Backend sie kennt. Ohne sie tippt
+// drüben die Belegung des Empfängers.
+func (c *Controller) sendKeymap(conn net.Conn, peer string) error {
+	km, ok := c.cfg.Backend.(input.Keymapper)
+	if !ok || c.cfg.SendKeymap == nil || !c.cfg.SendKeymap(peer) {
+		return nil
+	}
+	own := km.Keymap()
+	if own == nil {
+		return nil
+	}
+	fs, err := wire.KeymapFrames(own)
+	if err != nil {
+		c.logf("Belegung nicht mitgeschickt: %v", err)
+		return nil
+	}
+	for _, f := range fs {
+		if err := wire.Write(conn, f); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (c *Controller) readSender(s *sender, conn net.Conn) {
@@ -420,6 +453,8 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 		switch f.Type {
 		case wire.TMove, wire.TKey, wire.TMods, wire.TButton, wire.TAxis:
 			c.inject(r, f.Event)
+		case wire.TKeymap, wire.TKeymapEnd:
+			c.takeKeymap(r, f)
 		}
 	}
 }
@@ -434,6 +469,30 @@ func (c *Controller) inject(r *receiver, e input.Event) {
 	}
 	r.kmu.Unlock()
 	c.cfg.Backend.Inject(e)
+}
+
+// takeKeymap sammelt die Belegung des Senders und spielt sie ein, sobald sie vollständig ist. Eine kaputte Belegung
+// beendet den Besuch nicht: Dann tippt eben die eigene.
+func (c *Controller) takeKeymap(r *receiver, f wire.Frame) {
+	km, done, err := r.asm.Add(f)
+	if !done && err == nil {
+		return
+	}
+	if err != nil {
+		c.logf("Belegung von %s verworfen: %v", r.peer, err)
+		return
+	}
+	kmr, ok := c.cfg.Backend.(input.Keymapper)
+	if !ok {
+		return
+	}
+	r.kmu.Lock()
+	defer r.kmu.Unlock()
+	if err := kmr.UseKeymap(km); err != nil {
+		c.logf("Belegung von %s nicht eingespielt: %v", r.peer, err)
+		return
+	}
+	r.keymap = true
 }
 
 func (c *Controller) pingReceiver(ctx context.Context, r *receiver) {
@@ -493,8 +552,18 @@ func (c *Controller) endReceive(r *receiver, why string) {
 				c.cfg.Backend.Inject(input.Event{Kind: input.Button, Code: code, State: 0})
 			}
 		}
+		hadKeymap := r.keymap
 		r.kmu.Unlock()
 		c.cfg.Backend.Inject(input.Event{Kind: input.Mods})
+		// Eigene Belegung zurück, außer ein neuerer Besuch läuft schon (der bringt seine eigene mit).
+		c.mu.Lock()
+		idle := c.rcv == nil
+		c.mu.Unlock()
+		if kmr, ok := c.cfg.Backend.(input.Keymapper); ok && hadKeymap && idle {
+			if err := kmr.UseKeymap(nil); err != nil {
+				c.logf("eigene Belegung nicht zurückgesetzt: %v", err)
+			}
+		}
 		time.AfterFunc(time.Second, func() { r.conn.Close() }) // dem Sender Zeit geben, den Rückweg zu lesen
 		c.logf("Besuch von %s beendet: %s", r.peer, why)
 		c.Refresh()

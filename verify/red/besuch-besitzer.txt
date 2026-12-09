@@ -1,13 +1,13 @@
 # made by 100x verify mutate
-# command: go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds)$' ./internal/visit/
-# defect: internal/visit/visit.go:221 edit: Notbremse-Taste beendet den Besuch nicht
+# command: go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver)$' ./internal/visit/
+# defect: internal/visit/visit.go:226 edit: Notbremse-Taste beendet den Besuch nicht
 # exit: 1
-# digest: 9da1faff1a2f0e25
-FAIL  besuch-besitzer. a planted defect made the check fail at internal/visit/visit.go:221: edit: Notbremse-Taste beendet den Besuch nicht (exit 1)
---- FAIL: TestEmergencyKeyEndsVisit (2.12s)
-    visit_test.go:182: Zeitüberschreitung: A gibt frei
---- FAIL: TestChainEndsWhenFirstVisitEnds (2.11s)
-    visit_test.go:330: Zeitüberschreitung: A frei
+# digest: 84b4a8f544596f69
+FAIL  besuch-besitzer. a planted defect made the check fail at internal/visit/visit.go:226: edit: Notbremse-Taste beendet den Besuch nicht (exit 1)
+--- FAIL: TestEmergencyKeyEndsVisit (2.13s)
+    visit_test.go:186: Zeitüberschreitung: A gibt frei
+--- FAIL: TestChainEndsWhenFirstVisitEnds (2.12s)
+    visit_test.go:334: Zeitüberschreitung: A frei
 FAIL
-FAIL	github.com/lippistudio/seamwalk/internal/visit	4.616s
+FAIL	github.com/lippistudio/seamwalk/internal/visit	4.691s
 FAIL
