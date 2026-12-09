@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/lippistudio/seamwalk/compare/v0.1.0...v0.2.0) (2026-12-09)
+
+
+### Features
+
+* Belegung reist mit, Monitore werden verfolgt, Zeigersperre mit Frist; kopfloser Prüflauf (O283) ([8b1ce80](https://github.com/lippistudio/seamwalk/commit/8b1ce80567b3739094404d11c8c6bae2b8bcbe5f))
+* eigener Modus pro Übergang (auch gesperrt), Oberfläche nach sechs Prüfrunden geschliffen ([b5788f4](https://github.com/lippistudio/seamwalk/commit/b5788f4e35bcf2d3f46be50e7c4220fdee531d81))
+
+
+### Bug Fixes
+
+* Entkoppeln beendet offene Verbindungen, Besuche und Aufnahmen; Mikrofon nur vom Platz-Rechner ([#3](https://github.com/lippistudio/seamwalk/issues/3)) ([abd1af0](https://github.com/lippistudio/seamwalk/commit/abd1af0edccb7a7a2eb85619a8317bd872b3de81))
+
 ## 0.1.0 (2026-12-08)
 
 
