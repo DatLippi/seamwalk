@@ -67,8 +67,9 @@ type Neighbour struct {
 	Seat   bool   `json:"platz,omitempty"`
 	Addr   string `json:"adresse,omitempty"`
 	Port   int    `json:"port,omitempty"`
-	Edge   string `json:"kante,omitempty"` // eigener Modus des Übergangs dorthin; leer = wie alle
-	Open   bool   `json:"offen"`           // der Übergang ist gerade offen (nur bei laufendem Dienst)
+	Edge   string `json:"kante,omitempty"`   // eigener Modus des Übergangs dorthin; leer = wie alle
+	Open   bool   `json:"offen"`             // der Übergang ist gerade offen (nur bei laufendem Dienst)
+	There  string `json:"drueben,omitempty"` // über Eck: Kante, an der dieser Rechner drüben steht; leer = gegenüber
 }
 
 // State ist, was die Seite von „jetzt“ wissen muss.

@@ -72,7 +72,7 @@ func stateFrom(st *node.Status) gui.State {
 		sort.Strings(names)
 		for _, n := range names {
 			p := peers[n]
-			out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port, Edge: p.Edge})
+			out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port, Edge: p.Edge, There: string(p.SideThere)})
 		}
 		return out
 	}
@@ -85,7 +85,7 @@ func stateFrom(st *node.Status) gui.State {
 	}
 	for _, n := range st.Neighbours {
 		p := peers[n.Name]
-		out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: n.Name, Side: n.Side, Online: n.Online, Seat: n.Seat, Addr: p.Addr, Port: p.Port,
+		out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: n.Name, Side: n.Side, Online: n.Online, Seat: n.Seat, Addr: p.Addr, Port: p.Port, There: string(p.SideThere),
 			Edge: n.Edge, Open: n.Open})
 	}
 	return out

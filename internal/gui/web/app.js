@@ -335,6 +335,7 @@ function renderOverview() {
       h('div', { class: 'name' }, h('span', { class: 'dot ' + (n.erreichbar ? 'good' : 'bad') }, ''), h('span', { class: 'nm' }, n.name),
         h('button', { class: 'btn ghost small more', type: 'button', title: 'Mehr', 'aria-label': 'Aktionen für ' + n.name, onclick: () => neighbourMenu(n) }, icon('mehr'))),
       h('div', { class: 'meta' }, h('span', { class: 'pill side-tag' }, SIDE_ARROW[side] + ' ' + side), h('span', {}, n.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'erreichbar') : (s.dienst ? 'nicht erreichbar' : 'unbekannt')), n.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
+      n.drueben ? h('div', { class: 'meta' }, h('span', { class: 'pill accent', title: 'Über Eck: Die Maus kommt drüben ' + n.drueben + ' an, nicht gegenüber.' }, 'Eck: ' + n.drueben)) : null,
       n.kante && n.kante !== 'nahtlos' && !(!s.platz && n.platz) ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'gesperrt' : 'mit Taste')) : null,
       h('div', { class: 'meta mono' }, n.adresse ? n.adresse + (n.port ? ':' + n.port : '') : ''),
       active ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
@@ -399,10 +400,10 @@ function endDrag() {
   if (pendingRender) { pendingRender = false; if (currentPage === 'uebersicht') renderOverview(); }
 }
 
-async function moveTo(name, side) {
+async function moveTo(name, side, there) {
   try {
-    await api('POST', 'anordnen', { name, seite: side });
-    toast(name + ' steht jetzt ' + side + '.');
+    await api('POST', 'anordnen', { name, seite: side, drueben: there || '' });
+    toast(there ? name + ' steht jetzt ' + side + ', dieser Rechner drüben ' + there + '.' : name + ' steht jetzt ' + side + '.');
   } catch (e) {
     toast(e.message, 'bad');
   }
@@ -412,6 +413,7 @@ function neighbourMenu(n) {
   const taken = new Set((state.nachbarn || []).map((x) => x.seite));
   const items = [{ label: 'Übergang: ' + transitionWord(n) + ' …', icon: 'schloss', run: () => transitionMenu(n) }];
   items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Nach ' + x + ' stellen ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
+  items.push({ label: 'Über Eck …', run: () => cornerMenu(n) });
   items.push({
     label: n.name + ' entkoppeln …', danger: true, run: async () => {
       if (!(await confirmBox(n.name + ' entkoppeln?', 'Beide Rechner vergessen sich. Danach muss neu gekoppelt werden, bevor Maus, Zwischenablage und Dateien wieder gehen.', 'Entkoppeln'))) return;
@@ -422,6 +424,17 @@ function neighbourMenu(n) {
     },
   });
   sheet(n.name, items);
+}
+
+// Über Eck: Die Maus verlässt diesen Rechner an der Seite des Nachbarn und kommt drüben an einer anderen Kante an als
+// gegenüber (etwa hier links hinaus, drüben unten hinein). Beide Rechner brauchen dafür seamwalk mit „über Eck“.
+const OPPOSITE = { links: 'rechts', rechts: 'links', oben: 'unten', unten: 'oben' };
+function cornerMenu(n) {
+  const opp = OPPOSITE[n.seite];
+  const now = n.drueben || opp;
+  const items = [{ label: 'Gegenüber: drüben ' + opp + (now === opp ? ' ✓' : ''), run: () => moveTo(n.name, n.seite) }];
+  items.push(...SIDES.filter((x) => x !== opp).map((x) => ({ label: 'Drüben ' + x + ' hinein' + (now === x ? ' ✓' : ''), run: () => moveTo(n.name, n.seite, x) })));
+  sheet('Über Eck zu ' + n.name, items, 'Hier geht die Maus ' + n.seite + ' hinaus. An welcher Kante von ' + n.name + ' kommt sie an?');
 }
 
 // Übergang von hier zu einem Nachbarn: eigener Modus oder wie alle Kanten.
