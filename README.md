@@ -92,7 +92,7 @@ seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fe
 - **Settings:** all fields of config.json with an explanation; a restart of the service (button in the banner) applies them.
 - **Check:** the same lines as `seamwalk pruefen`.
 
-The server listens only on `127.0.0.1` (random port) and is inside the binary; there is nothing to install. Every request needs the access key that `seamwalk gui` appends to the address (then a cookie), the correct Host header and, for changes, the `X-Seamwalk` header; foreign web pages in the same browser cannot get at it this way. A second call of `seamwalk gui` only opens another window on the running server; the server ends on its own when the window is closed (`--bleiben` keeps it, `--kein-fenster` only prints the address). `seamwalk einrichten --dienst` writes, next to the service unit, also `seamwalk-tray.service`, the starter `~/.local/share/applications/seamwalk.desktop` and the icon (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); the package ships both under `/usr/share`. The icon in the system area needs a bar with a system area (Omarchy: widget `omarchy.tray`, Waybar: module `tray`).
+The server listens only on `127.0.0.1` (random port) and is inside the binary; there is nothing to install. Every request needs the access key (then a cookie); `seamwalk gui` hands the browser only a start page in its own runtime folder that only you can read, so the key never shows up in the browser's command line, the correct Host header and, for changes, the `X-Seamwalk` header; foreign web pages in the same browser cannot get at it this way. A second call of `seamwalk gui` only opens another window on the running server; the server ends on its own when the window is closed (`--bleiben` keeps it, `--kein-fenster` only prints the address). `seamwalk einrichten --dienst` writes, next to the service unit, also `seamwalk-tray.service`, the starter `~/.local/share/applications/seamwalk.desktop` and the icon (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); the package ships both under `/usr/share`. The icon in the system area needs a bar with a system area (Omarchy: widget `omarchy.tray`, Waybar: module `tray`).
 
 ## Commands
 
@@ -134,6 +134,7 @@ The server listens only on `127.0.0.1` (random port) and is inside the binary; t
 | `diktat.server` | empty | machine that transcribes; empty = this one |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, model `ggml-*.bin`), `superwhisper`, `fake` |
 | `diktat.mikro` | `ziel` | `ziel` (where the mouse is), `platz` (where you sit) or a machine name |
+| `diktat.mikro_verleihen` | `platz` | who may record with this machine's microphone: `platz` (only if this is the seat machine), `alle` (every paired neighbor), `aus` (nobody); each recording for a neighbor shows a notification |
 | `sperre_gemeinsam` | `true` | if a neighbor locks with `seamwalk sperren`, this machine locks too (`loginctl lock-session`) |
 | `desktop` | detected | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
 | `downloads` | `~/Downloads/seamwalk` | target folder for received files |
@@ -169,9 +170,10 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 ## Security
 
 - Pairing with CPace (PAKE): whoever does not know the code gets a different key; an eavesdropper cannot guess the code afterwards. The joining machine proves the key first; only then does the waiting machine answer.
-- After that only TLS 1.3 with mutual checking of the certificate fingerprints. An unpaired machine fails at the handshake and gets not a single byte of application data; `seamwalk entkoppeln` blocks at once.
+- After that only TLS 1.3 with mutual checking of the certificate fingerprints. An unpaired machine fails at the handshake and gets not a single byte of application data; `seamwalk entkoppeln` blocks at once: waiting connections, a running visit and a recording for that machine end immediately.
 - File names lose every path; nothing lands outside the target folder. Incomplete files are deleted.
 - A machine may only report itself as „active“.
+- Neighbors may record with the microphone only on the seat machine by default (`diktat.mikro_verleihen`); recordings lie in `~/.cache/seamwalk/aufnahme` (only you can read it) and are deleted after transcribing.
 - Paired means full trust: a paired neighbor may type and click on your machine (to do so it opens a stream at the edge where it stands). Pair only machines you trust that far.
 - The mouse only goes to neighbors that answered the last ping and can receive the mouse; the edge stays closed toward a switched-off machine. A visit ends after 2 s without a sign of life; if the line hangs with a full queue, it ends at once, and held keys are then released.
 - Clipboard: copies that their program marks as secret (`x-kde-passwordManagerHint`: KeePassXC, KDE) stay local. Programs without this mark (`pass -c`, `wl-copy`, most command-line tools) are ordinary text for seamwalk: a password copied that way goes to all machines and sits in their clipboard history. If you do not want that, set `zwischenablage` to `false`.
@@ -205,7 +207,7 @@ License: GPL-3.0-only.
 
 ## Status
 
-Status: 2026-12-08 · active, public since 2026-12-08 (release v0.1.0), rework onto our own input core largely done
+Status: 2026-12-09 · active, public since 2026-12-08 (release v0.1.0), rework onto our own input core largely done
 - **Rework (since 2026-12-08):** seamwalk catches and plays back mouse and keyboard itself, without lan-mouse
   (decision `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Done: Wayland backend, frame format, stream over the secured channel, visit control with emergency brake and edge strip, lan-mouse removed. Open: step 4 (several monitors and more) and the edge cases of the test run (see „Limits“).
@@ -215,5 +217,6 @@ Status: 2026-12-08 · active, public since 2026-12-08 (release v0.1.0), rework o
 - Open: edge cases of the test run (keyboard shortcuts, several monitors, AltGr, lock screen); backends for KDE/GNOME and X11; testing the clipboard under KDE/GNOME.
 - Not built (extra wishes): `seamwalk springen` (move the pointer to a machine by key) and an own Omarchy bar plugin; the Waybar module covers the display.
 - Checked: twelve judge rounds before the rework (with lan-mouse) and the rounds after it (running grind round); 11 properties in the ledger; report `docs/berichte/2026-12-07-pruefung.md`. Map of the project: `floorplan/index.html`.
+- Security audit 2026-12-09 (report `docs/berichte/2026-12-09-sicherheitspruefung.md`): unpairing now ends held connections, visits and recordings at once, the trust list is written under a file lock, the microphone is lent only by the seat machine by default, the GUI key no longer appears in the browser's command line.
 - Dictation ends by itself after ten minutes (with a message); the next press transcribes what was recorded until then.
 - Open: `offen liste --projekt seamwalk-100x` (points from the new build) and `offen liste --projekt seamwalk`

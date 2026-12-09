@@ -334,3 +334,26 @@ func TestChainEndsWhenFirstVisitEnds(t *testing.T) {
 	fa.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.4})
 	waitFor(t, "B empfängt wieder von A", func() bool { return cb.State().ReceivingFrom == "a" })
 }
+
+// Wird der Besucher entkoppelt, endet sein Besuch sofort: B spielt nichts mehr ein und der Strom ist zu.
+func TestDropEndsVisitOfUnpairedPeer(t *testing.T) {
+	r := newRig(t)
+	waitFor(t, "A setzt Streifen rechts", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})
+	waitFor(t, "B empfängt", func() bool { return r.cb.State().ReceivingFrom == "a" })
+	r.cb.Drop("a", "entkoppelt")
+	waitFor(t, "B empfängt nicht mehr", func() bool { return r.cb.State().ReceivingFrom == "" })
+	done := make(chan struct{})
+	go func() { r.acceptDone.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Strom von a läuft nach dem Entkoppeln weiter")
+	}
+	before, _, _ := r.b.Snapshot()
+	r.a.Push(input.Event{Kind: input.Move, DX: 5})
+	time.Sleep(50 * time.Millisecond)
+	if after, _, _ := r.b.Snapshot(); len(after) != len(before) {
+		t.Fatal("B spielt nach dem Entkoppeln weiter ein")
+	}
+}

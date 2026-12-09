@@ -127,8 +127,9 @@ seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fe
 - **Prüfung:** dieselben Zeilen wie `seamwalk pruefen`.
 
 Der Server lauscht nur auf `127.0.0.1` (zufälliger Port) und liegt im Binary, es gibt nichts zu installieren. Jede
-Anfrage braucht den Zugangsschlüssel, den `seamwalk gui` an die Adresse hängt (danach ein Cookie), den richtigen
-Host-Kopf und bei Änderungen den Kopf `X-Seamwalk`; fremde Webseiten im selben Browser kommen so nicht heran. Ein zweiter
+Anfrage braucht den Zugangsschlüssel (danach ein Cookie); `seamwalk gui` gibt dem Browser nur eine Startseite im eigenen
+Laufzeitordner, die nur du lesen kannst, so steht der Schlüssel nie in der Befehlszeile des Browsers. Dazu kommen der richtige
+Host-Kopf und bei Änderungen der Kopf `X-Seamwalk`; fremde Webseiten im selben Browser kommen so nicht heran. Ein zweiter
 Aufruf von `seamwalk gui` öffnet nur ein weiteres Fenster am laufenden Server; er endet von selbst, wenn das Fenster zu
 ist (`--bleiben` hält ihn, `--kein-fenster` nennt nur die Adresse). `seamwalk einrichten --dienst` schreibt neben der
 Dienst-Unit auch `seamwalk-tray.service`, den Starter `~/.local/share/applications/seamwalk.desktop` und das Symbol
@@ -175,6 +176,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `diktat.server` | leer | Rechner, der transkribiert; leer = dieser |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, Modell `ggml-*.bin`), `superwhisper`, `fake` |
 | `diktat.mikro` | `ziel` | `ziel` (wo die Maus ist), `platz` (wo man sitzt) oder ein Rechnername |
+| `diktat.mikro_verleihen` | `platz` | wer mit dem Mikrofon dieses Rechners aufnehmen darf: `platz` (nur wenn er der Platz-Rechner ist), `alle` (jeder gekoppelte Nachbar), `aus` (niemand); jede Aufnahme für einen Nachbarn zeigt eine Meldung |
 | `sperre_gemeinsam` | `true` | sperrt ein Nachbar mit `seamwalk sperren`, sperrt dieser Rechner mit (`loginctl lock-session`) |
 | `desktop` | erkannt | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
 | `downloads` | `~/Downloads/seamwalk` | Zielordner für empfangene Dateien |
@@ -217,9 +219,12 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Kopplung mit CPace (PAKE): Wer den Code nicht kennt, bekommt einen anderen Schlüssel; ein Mithörer kann den Code
   nicht nachträglich raten. Der beitretende Rechner beweist den Schlüssel zuerst, erst dann antwortet der wartende.
 - Danach nur TLS 1.3 mit gegenseitiger Prüfung der Zertifikats-Fingerabdrücke. Ein ungekoppelter Rechner scheitert im
-  Handschlag und bekommt kein Byte Anwendungsdaten; `seamwalk entkoppeln` sperrt sofort.
+  Handschlag und bekommt kein Byte Anwendungsdaten; `seamwalk entkoppeln` sperrt sofort: wartende Verbindungen, ein
+  laufender Besuch und eine Aufnahme für diesen Rechner enden gleich.
 - Dateinamen verlieren jeden Pfad; nichts landet außerhalb des Zielordners. Unvollständige Dateien werden gelöscht.
 - Ein Rechner darf nur sich selbst als „aktiv“ melden.
+- Mit dem Mikrofon aufnehmen dürfen Nachbarn standardmäßig nur am Platz-Rechner (`diktat.mikro_verleihen`); Aufnahmen
+  liegen in `~/.cache/seamwalk/aufnahme` (nur für dich lesbar) und werden nach dem Transkribieren gelöscht.
 - Gekoppelt heißt volles Vertrauen: Ein gekoppelter Nachbar darf bei dir tippen und klicken (er öffnet dazu einen Strom
   an der Kante, an der er steht). Kopple nur Rechner, denen du so weit traust.
 - Die Maus geht nur zu Nachbarn, die auf den letzten Ping geantwortet haben und die Maus empfangen können; zu einem
@@ -283,7 +288,7 @@ Lizenz: GPL-3.0-only.
 
 ## Stand
 
-Stand: 2026-12-08 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0), Umbau auf den eigenen Eingabekern weitgehend fertig
+Stand: 2026-12-09 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0), Umbau auf den eigenen Eingabekern weitgehend fertig
 - **Umbau (seit 2026-12-08):** seamwalk fängt Maus und Tastatur selbst ab und spielt sie selbst ein, ohne lan-mouse
   (Entscheidung `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, Plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Fertig: Wayland-Backend, Rahmenformat, Strom über den gesicherten Kanal, Besuchs-Steuerung mit Notbremse und
@@ -298,5 +303,8 @@ Stand: 2026-12-08 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0)
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
 - Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Runden danach (laufende Grind-Runde), 11 Eigenschaften im Ledger; Bericht
   `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
+- Sicherheitsprüfung 2026-12-09 (Bericht `docs/berichte/2026-12-09-sicherheitspruefung.md`): Entkoppeln beendet gehaltene
+  Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon
+  verleiht standardmäßig nur der Platz-Rechner, der Schlüssel der Oberfläche steht nicht mehr in der Befehlszeile des Browsers.
 - Diktate enden nach zehn Minuten von selbst (Meldung); der nächste Druck transkribiert, was bis dahin aufgenommen ist.
 - Offen: `offen liste --projekt seamwalk-100x` (Punkte aus dem Neubau) und `offen liste --projekt seamwalk`

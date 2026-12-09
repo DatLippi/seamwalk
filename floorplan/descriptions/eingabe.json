@@ -38,7 +38,7 @@
     },
     "internal/visit/visit.go": {
       "name": "Besuch: wer hat die Maus",
-      "description": "Entscheidet bei jedem Hinübergehen, wer die Maus hat: schickt Bewegung und Tasten zum Nachbarn, nimmt sie von dort an, holt die Maus bei der Notbremse-Taste, bei Verbindungsverlust oder an der Kante zurück."
+      "description": "Entscheidet bei jedem Hinübergehen, wer die Maus hat: schickt Bewegung und Tasten zum Nachbarn, nimmt sie von dort an, holt die Maus bei der Notbremse-Taste, bei Verbindungsverlust oder an der Kante zurück; beendet den Besuch eines entkoppelten Nachbarn sofort."
     },
     "internal/wire/wire.go": {
       "name": "Rahmenformat der Eingaben",

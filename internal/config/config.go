@@ -41,13 +41,21 @@ const (
 	EdgeToggle   = "umschalten"
 )
 
+// Werte für diktat.mikro_verleihen.
+const (
+	LendSeat = "platz"
+	LendAll  = "alle"
+	LendOff  = "aus"
+)
+
 // Dictation sind die Diktat-Einstellungen.
 type Dictation struct {
-	Server  string `json:"server"`            // Name des Transkriptions-Rechners; leer = dieser Rechner
-	Backend string `json:"backend"`           // whisper, superwhisper, fake
-	Model   string `json:"modell,omitempty"`  // Pfad zum whisper.cpp-Modell
-	Mic     string `json:"mikro"`             // ziel, platz oder Rechnername
-	Lang    string `json:"sprache,omitempty"` // z. B. de
+	Server  string `json:"server"`                    // Name des Transkriptions-Rechners; leer = dieser Rechner
+	Backend string `json:"backend"`                   // whisper, superwhisper, fake
+	Model   string `json:"modell,omitempty"`          // Pfad zum whisper.cpp-Modell
+	Mic     string `json:"mikro"`                     // ziel, platz oder Rechnername
+	Lend    string `json:"mikro_verleihen,omitempty"` // platz (Standard), alle oder aus: wer hier aufnehmen darf
+	Lang    string `json:"sprache,omitempty"`         // z. B. de
 }
 
 // Config ist config.json.
@@ -180,6 +188,11 @@ func (c Config) Validate() error {
 	case EdgeSeamless, EdgeHold, EdgeToggle:
 	default:
 		return fmt.Errorf("kante %q: erlaubt sind nahtlos, halten, umschalten", c.Edge)
+	}
+	switch c.Dictation.Lend {
+	case "", LendSeat, LendAll, LendOff:
+	default:
+		return fmt.Errorf("diktat.mikro_verleihen %q: erlaubt sind platz, alle, aus", c.Dictation.Lend)
 	}
 	for _, p := range []int{c.Port, c.PairPort} {
 		if p <= 0 || p > 65535 {

@@ -39,3 +39,45 @@ func TestPeerNameChecked(t *testing.T) {
 		}
 	}
 }
+
+// Zwei Prozesse mit eigenem Stand: Speichert der eine nach einem alten Stand, holt er einen inzwischen vom anderen
+// entkoppelten Rechner nicht zurück, und der andere erfährt beim Neulesen, wer weg ist.
+func TestStaleStoreDoesNotRestoreRemovedPeer(t *testing.T) {
+	dir := t.TempDir()
+	dienst, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []Peer{{Name: "rechner-b", Fingerprint: fp("bb")}, {Name: "rechner-c", Fingerprint: fp("cc")}} {
+		if err := dienst.Add(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	befehl, err := Open(dir) // z. B. `seamwalk entkoppeln`
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := befehl.Remove("rechner-b"); err != nil {
+		t.Fatal(err)
+	}
+	// Der Dienst hat noch den alten Stand und schreibt etwas anderes.
+	if err := dienst.Update("rechner-c", func(p *Peer) { p.Addr = "192.0.2.3" }); err != nil {
+		t.Fatal(err)
+	}
+	again, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := again.Get("rechner-b"); ok {
+		t.Fatal("entkoppelter Rechner ist wieder in der Datei")
+	}
+	if p, _ := again.Get("rechner-c"); p.Addr != "192.0.2.3" {
+		t.Fatalf("Änderung des Dienstes fehlt: %+v", p)
+	}
+	if g := dienst.TakeGone(); len(g) != 1 || g[0].Name != "rechner-b" {
+		t.Fatalf("verschwunden: %+v", g)
+	}
+	if err := dienst.Update("rechner-b", func(p *Peer) {}); err == nil {
+		t.Fatal("Update holt einen entkoppelten Rechner zurück")
+	}
+}

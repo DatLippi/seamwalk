@@ -1,7 +1,9 @@
 package channel
 
 import (
+	"bufio"
 	"context"
+	"crypto/tls"
 	"io"
 	"net"
 	"strconv"
@@ -185,5 +187,69 @@ func TestStreamIsBidirectionalAndTrusted(t *testing.T) {
 	if c, err := NewClient(evil, storeE).Stream(context.Background(), pe, "strom", nil); err == nil {
 		c.Close()
 		t.Fatal("Fremder bekam einen Strom")
+	}
+}
+
+// Eine Verbindung, die vor dem Entkoppeln aufgebaut wurde und erst danach ihre Anfrage schickt, wird abgewiesen.
+func TestHeldConnectionRejectedAfterUnpair(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA := trust.Memory()
+	port, calls, _ := startServer(t, a, storeA)
+	storeA.Add(peer("rechner-b", b, 0))
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.Cert}, InsecureSkipVerify: true}
+	conn, err := tls.Dial("tcp", "127.0.0.1:"+strconv.Itoa(port), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	time.Sleep(50 * time.Millisecond) // der Server hat den Handschlag hinter sich
+	storeA.Remove("rechner-b")
+	if err := writeHeader(conn, Header{Kind: "echo"}); err != nil {
+		t.Fatal(err)
+	}
+	conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if hdr, err := readHeader(bufio.NewReader(conn)); err == nil {
+		t.Fatalf("entkoppelter Rechner bekam Antwort %+v", hdr)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("Handler lief %d-mal nach dem Entkoppeln", calls.Load())
+	}
+}
+
+// DropPeer beendet einen laufenden Strom des entkoppelten Rechners.
+func TestDropPeerEndsStream(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA, storeB := trust.Memory(), trust.Memory()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(a, storeA)
+	ended := make(chan struct{})
+	srv.HandleStream("strom", func(ctx context.Context, from trust.Peer, meta map[string]string, conn net.Conn) {
+		io.Copy(io.Discard, conn)
+		close(ended)
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go srv.Serve(ctx, ln)
+	storeA.Add(peer("rechner-b", b, 0))
+	storeB.Add(peer("rechner-a", a, ln.Addr().(*net.TCPAddr).Port))
+	pa, _ := storeB.Get("rechner-a")
+	conn, err := NewClient(b, storeB).Stream(context.Background(), pa, "strom", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	storeA.Remove("rechner-b")
+	srv.DropPeer(b.Fingerprint)
+	select {
+	case <-ended:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Strom läuft nach dem Entkoppeln weiter")
+	}
+	conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if _, err := conn.Read(make([]byte, 1)); err == nil {
+		t.Fatal("Client-Seite des Stroms ist noch offen")
 	}
 }

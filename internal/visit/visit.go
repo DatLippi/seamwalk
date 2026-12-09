@@ -346,6 +346,21 @@ func (c *Controller) ReleaseAll(why string) {
 	}
 }
 
+// Drop beendet jeden Besuch mit peer, zum Beispiel nach dem Entkoppeln: Der Empfang von dort endet sofort (Verbindung
+// zu, gedrückte Tasten losgelassen), das Senden dorthin auch.
+func (c *Controller) Drop(peer, why string) {
+	c.mu.Lock()
+	s, r := c.snd, c.rcv
+	c.mu.Unlock()
+	if r != nil && r.peer == peer {
+		c.endReceive(r, why)
+		r.conn.Close() // nicht erst nach einer Sekunde: der Nachbar ist nicht mehr gekoppelt
+	}
+	if s != nil && s.peer == peer {
+		c.endSend(s, why, s.last)
+	}
+}
+
 // Accept bedient einen eingehenden Strom von from (Handler für channel.Server.HandleStream).
 func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	defer conn.Close()
@@ -393,8 +408,13 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 		}
 		c.mu.Lock()
 		current := c.rcv == r
+		still := c.cfg.Neighbors()[r.side] == r.peer
 		c.mu.Unlock()
 		if !current {
+			return
+		}
+		if !still { // entkoppelt oder umgestellt: der Strom hat keine Berechtigung mehr
+			c.endReceive(r, "steht nicht mehr an der Kante")
 			return
 		}
 		switch f.Type {

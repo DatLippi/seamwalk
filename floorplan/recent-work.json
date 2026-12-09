@@ -1,30 +1,16 @@
 {
   "tasks": [
     {
-      "title": "README auf Englisch",
-      "request": "README und AGENTS.md auf Englisch, deutsche README als Übersetzung",
-      "summary": "README.md und AGENTS.md sind jetzt englisch; README.de.md ist die deutsche Übersetzung mit Sprachleiste.",
+      "title": "Sicherheitsbefunde korrigieren",
+      "request": "Erst die fehlenden Prüfungen nachholen, dann korrigieren",
+      "summary": "Die Befunde der Sicherheitsprüfung vom 2026-12-09 sind behoben: Entkoppeln beendet sofort alles, was der Rechner noch offen hat, die Vertrauensliste wird gesperrt geschrieben, das Mikrofon verleiht nur der Platz-Rechner, und der Zugangsschlüssel der Oberfläche steht nicht mehr in der Befehlszeile des Browsers.",
       "items": [
-        {
-          "ref": "README.md",
-          "change": "changed",
-          "note": "Jetzt auf Englisch, mit Sprachleiste."
-        },
-        {
-          "ref": "README.de.md",
-          "change": "new",
-          "note": "Deutsche Übersetzung der englischen README, gestempelt mit readme-sprachen."
-        },
-        {
-          "ref": "README.es.md",
-          "change": "new",
-          "note": "Spanische Übersetzung der englischen README für öffentliche Leser."
-        },
-        {
-          "ref": "README.pt-BR.md",
-          "change": "new",
-          "note": "Brasilianisch-portugiesische Übersetzung der englischen README."
-        }
+        {"ref": "internal/channel/channel.go", "change": "changed", "note": "Prüft nach dem Kopf erneut, ob der Rechner noch gekoppelt ist, und schließt beim Entkoppeln seine offenen Verbindungen."},
+        {"ref": "internal/visit/visit.go", "change": "changed", "note": "Ein entkoppelter Nachbar verliert seinen laufenden Besuch sofort; vorher kamen seine Tasten weiter an."},
+        {"ref": "internal/node/node.go", "change": "changed", "note": "Vergisst einen entkoppelten Rechner ganz (Verbindungen, Besuch, Aufnahme, Maus) und verleiht das Mikrofon nur nach Einstellung, mit Meldung und in einem privaten Ordner."},
+        {"ref": "internal/trust/store.go", "change": "changed", "note": "Ändert die Liste nur unter einer Dateisperre auf dem aktuellen Stand, damit ein entkoppelter Rechner nicht zurückkommt."},
+        {"ref": "internal/config/config.go", "change": "changed", "note": "Neue Einstellung diktat.mikro_verleihen: platz, alle oder aus."},
+        {"ref": "cmd/seamwalk/gui.go", "change": "changed", "note": "Der Browser bekommt nur eine Startseite, die nur der Eigentümer lesen kann; der Schlüssel steht nicht mehr in seiner Befehlszeile."}
       ]
     }
   ]

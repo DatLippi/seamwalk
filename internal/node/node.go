@@ -93,8 +93,31 @@ type Node struct {
 	canInput   map[string]bool // Nachbar meldet im Ping, dass er die Maus empfangen kann
 	subs       map[chan Status]struct{}
 	recordings map[string]*recording
+	recMu      sync.Mutex // macht Prüfen, Starten und Eintragen einer Nachbar-Aufnahme zu einem Schritt
 	clipSent   int
 	clipRecv   int
+}
+
+// privateTempDir ist der Ordner für Aufnahmen: nur für diesen Nutzer lesbar (0700), nicht das gemeinsame /tmp.
+// Aufnahme-Programme legen ihre Datei mit eigenen Rechten an; der Ordner hält sie trotzdem privat. Reste eines
+// abgebrochenen Laufs werden beim Start gelöscht.
+func privateTempDir() (string, error) {
+	base, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("Ordner für Aufnahmen: %w", err)
+	}
+	d := filepath.Join(base, "seamwalk", "aufnahme")
+	if err := os.MkdirAll(d, 0o700); err != nil {
+		return "", err
+	}
+	if err := os.Chmod(d, 0o700); err != nil {
+		return "", err
+	}
+	old, _ := filepath.Glob(filepath.Join(d, "seamwalk-*.wav"))
+	for _, f := range old {
+		os.Remove(f)
+	}
+	return d, nil
 }
 
 type recording struct {
@@ -122,7 +145,11 @@ func New(o Options) (*Node, error) {
 		o.Log = log.New(io.Discard, "", 0)
 	}
 	if o.TempDir == "" {
-		o.TempDir = os.TempDir()
+		d, err := privateTempDir()
+		if err != nil {
+			return nil, err
+		}
+		o.TempDir = d
 	}
 	m, err := edge.NewMode(o.Cfg.Edge)
 	if err != nil {
@@ -956,8 +983,8 @@ func (n *Node) handleFarewell(_ context.Context, r *channel.Request) channel.Res
 	if n.desk != nil {
 		n.desk.Notify("seamwalk", p.Name+" hat die Kopplung beendet")
 	}
+	n.forget(p, "hat die Kopplung beendet")
 	n.refreshEdges()
-	n.dropActive(p.Name)
 	n.publish()
 	return channel.Response{}
 }
@@ -1349,6 +1376,19 @@ func (n *Node) handleTranscribe(ctx context.Context, r *channel.Request) channel
 	return channel.Response{Body: []byte(text)}
 }
 
+// lendsMic sagt, ob Nachbarn hier aufnehmen dürfen (diktat.mikro_verleihen): „alle“, „aus“, oder „platz“ (Standard):
+// nur der Platz-Rechner verleiht sein Mikrofon, passend zu diktat.mikro = platz auf den anderen Rechnern.
+func (n *Node) lendsMic() bool {
+	switch n.cfg.Dictation.Lend {
+	case config.LendAll:
+		return true
+	case config.LendOff:
+		return false
+	default:
+		return n.cfg.Seat
+	}
+}
+
 func (n *Node) handleRecord(ctx context.Context, r *channel.Request) channel.Response {
 	if n.desk == nil || n.desk.Recorder == nil {
 		return channel.Response{Err: errors.New("hier gibt es kein Aufnahme-Programm")}
@@ -1356,12 +1396,15 @@ func (n *Node) handleRecord(ctx context.Context, r *channel.Request) channel.Res
 	who := r.From.Name
 	switch r.Meta["aktion"] {
 	case "start":
-		n.mu.Lock()
-		if old := n.recordings[who]; old != nil {
-			old.stop()
-			os.Remove(old.path)
+		if !n.lendsMic() {
+			return channel.Response{Err: fmt.Errorf("das Mikrofon von %s ist für Nachbarn ausgeschaltet (Einstellung diktat.mikro_verleihen)", n.cfg.Name)}
 		}
-		n.mu.Unlock()
+		n.recMu.Lock() // Prüfen, Starten und Eintragen sind ein Schritt: höchstens ein Rekorder je Nachbar
+		defer n.recMu.Unlock()
+		if p, ok := n.store.Get(who); !ok || p.Fingerprint != r.From.Fingerprint {
+			return channel.Response{Err: errors.New("nicht mehr gekoppelt")}
+		}
+		n.dropRecording(who)
 		path := filepath.Join(n.tmp, fmt.Sprintf("seamwalk-fuer-%s-%d.wav", who, time.Now().UnixNano()))
 		stop, err := n.desk.Recorder.Start(context.WithoutCancel(ctx), path)
 		if err != nil {
@@ -1371,8 +1414,12 @@ func (n *Node) handleRecord(ctx context.Context, r *channel.Request) channel.Res
 		n.mu.Lock()
 		n.recordings[who] = &recording{path: path, stop: stop}
 		n.mu.Unlock()
+		n.log.Printf("Mikrofon nimmt für %s auf", who)
+		n.desk.Notify("Mikrofon", who+" nimmt über dieses Mikrofon auf")
 		return channel.Response{}
 	case "stopp":
+		n.recMu.Lock()
+		defer n.recMu.Unlock()
 		n.mu.Lock()
 		rec := n.recordings[who]
 		delete(n.recordings, who)
@@ -1406,15 +1453,49 @@ func (n *Node) handleInsert(ctx context.Context, r *channel.Request) channel.Res
 
 // ---- Hilfen für Befehle ----
 
+// forget beendet alles, was ein Nachbar nach dem Entkoppeln noch offen hat: wartende Verbindungen und Ströme im
+// Kanal, einen Besuch in beide Richtungen, eine Aufnahme für ihn, und „aktiv“ geht zurück.
+func (n *Node) forget(p trust.Peer, why string) {
+	n.server.DropPeer(p.Fingerprint)
+	if n.vis != nil {
+		n.vis.Drop(p.Name, why)
+	}
+	n.recMu.Lock() // eine gerade startende Aufnahme trägt sich erst ein und wird dann hier beendet
+	n.dropRecording(p.Name)
+	n.recMu.Unlock()
+	n.dropActive(p.Name)
+}
+
+// dropRecording beendet die Aufnahme, die ein Nachbar hier gestartet hat, und löscht ihre Datei.
+func (n *Node) dropRecording(who string) {
+	n.mu.Lock()
+	rec := n.recordings[who]
+	delete(n.recordings, who)
+	n.mu.Unlock()
+	if rec != nil {
+		rec.stop()
+		os.Remove(rec.path)
+		n.log.Printf("Aufnahme für %s beendet und gelöscht", who)
+	}
+}
+
 // Reload liest die Vertrauensliste neu (nach `seamwalk koppeln`) und setzt die Kanten neu.
 func (n *Node) Reload() error {
 	before := n.store.List()
 	if err := n.store.Reload(); err != nil {
 		return err
 	}
+	// Wer seit dem letzten Lesen verschwunden ist – auch über ein Neulesen bei einer eigenen Änderung (TakeGone) –,
+	// verliert alles, was er noch offen hat.
+	gone := n.store.TakeGone()
 	for _, p := range before {
-		if _, ok := n.store.Get(p.Name); !ok {
-			n.dropActive(p.Name) // entkoppelt: die Maus kann nicht mehr dort sein
+		if cur, ok := n.store.Get(p.Name); !ok || cur.Fingerprint != p.Fingerprint {
+			gone = append(gone, p)
+		}
+	}
+	for _, p := range gone {
+		if cur, ok := n.store.Get(p.Name); !ok || cur.Fingerprint != p.Fingerprint {
+			n.forget(p, "entkoppelt")
 		}
 	}
 	n.refreshEdges()

@@ -126,6 +126,16 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - The X11 clipboard poller reads the whole content every 700 ms; a comparison of the TARGETS alone would miss changed text
   of the same type (open, noticeable only with large images).
 - Unix socket paths are limited to 108 bytes: tests with sockets put them under a short folder.
+- Unpairing must end everything the peer still holds: `node.forget` closes its waiting connections and streams
+  (`channel.Server.DropPeer`), its visit (`visit.Controller.Drop`), its recording and its „active“ claim. `serveConn` checks
+  the trust list again after reading the header, so a connection held open across the unpairing gets no answer.
+  `Reload` finds peers removed by another process via `trust.Store.TakeGone`.
+- The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
+  `peers.json.sperre` before writing, so a stale copy never restores a removed peer.
+- Neighbors record with this microphone only if `diktat.mikro_verleihen` allows it (default `platz`: only the seat machine
+  lends); recordings go to `~/.cache/seamwalk/aufnahme` (0700, cleared at start), one recorder per neighbor (`recMu`).
+- `seamwalk gui` passes the browser only the path of a start page (`fenster.html`, 0600, in `config.RuntimeDir()`); the
+  key must never appear in a browser's argv (`/proc/<pid>/cmdline` is readable by every account).
 
 ## Where things go in the project
 

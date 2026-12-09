@@ -6,7 +6,7 @@
     },
     "internal/channel/channel_test.go": {
       "name": "Tests des Kanals",
-      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte und der Strom für die Maus in beide Richtungen."
+      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte, der Strom für die Maus in beide Richtungen und dass ein entkoppelter Rechner auch über eine vorher geöffnete Verbindung nichts mehr erreicht."
     },
     "internal/clip/clip_test.go": {
       "name": "Tests Zwischenablage",
@@ -38,7 +38,7 @@
     },
     "internal/node/node_test.go": {
       "name": "Tests Dienst",
-      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle."
+      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner."
     },
     "internal/node/props_test.go": {
       "name": "Eigenschaft Gesamtsystem",
@@ -54,7 +54,7 @@
     },
     "internal/trust/store_test.go": {
       "name": "Tests Vertrauensliste",
-      "description": "Doppelte Namen und Umbenennen."
+      "description": "Doppelte Namen, Umbenennen und zwei Programme mit verschiedenem Stand der Liste."
     },
     "internal/ui/ui_test.go": {
       "name": "Tests Anzeige",
@@ -86,7 +86,7 @@
     },
     "internal/visit/visit_test.go": {
       "name": "Tests Besuch",
-      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, Besucher an der falschen Kante und eine eingefrorene Leitung mit voller Warteschlange, Kette über drei Rechner (Notbremse am Anfang löst alle)."
+      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, Besucher an der falschen Kante, eingefrorene Leitung, Kette über drei Rechner und Ende des Besuchs beim Entkoppeln."
     },
     "internal/wire/wire_test.go": {
       "name": "Tests Rahmenformat",
@@ -98,7 +98,7 @@
     },
     "cmd/seamwalk/gui_test.go": {
       "name": "Tests zu Oberfläche und Symbol",
-      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers und dass einrichten Starter-Eintrag und Symbol dorthin legt, wo App-Starter suchen."
+      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht."
     },
     "internal/gui/gui_test.go": {
       "name": "Tests zum Zugangsschutz",

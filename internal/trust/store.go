@@ -2,6 +2,10 @@
 //
 // Nur wer hier steht, bekommt eine Verbindung über den eigenen Kanal. Ein Eintrag entsteht ausschließlich
 // durch eine erfolgreiche Kopplung (package pairing) und verschwindet mit `seamwalk entkoppeln`.
+//
+// Dienst, Befehle und Oberfläche sind eigene Prozesse mit je einem Store auf derselben Datei. Jede Änderung liest
+// darum die Datei unter einer Dateisperre (flock auf peers.json.sperre) neu, ändert genau einen Eintrag und schreibt
+// zurück. Ein Prozess mit altem Stand kann so keinen Rechner zurückbringen, den ein anderer entfernt hat.
 package trust
 
 import (
@@ -12,6 +16,7 @@ import (
 	"path/filepath"
 	"sort"
 	"sync"
+	"syscall"
 
 	"github.com/lippistudio/seamwalk/internal/identity"
 )
@@ -66,6 +71,7 @@ type Store struct {
 	mu    sync.RWMutex
 	path  string
 	peers map[string]Peer
+	gone  []Peer // beim Neulesen verschwundene Einträge, bis TakeGone sie abholt
 }
 
 // Open lädt peers.json aus dir (leer, wenn es die Datei noch nicht gibt).
@@ -82,28 +88,86 @@ func (s *Store) Reload() error {
 	if s.path == "" {
 		return nil
 	}
-	data, err := os.ReadFile(s.path)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
+	m, err := s.readFile()
 	if err != nil {
 		return err
 	}
+	s.mu.Lock()
+	s.replaceLocked(m)
+	s.mu.Unlock()
+	return nil
+}
+
+// readFile liest peers.json (leer, wenn es sie nicht gibt).
+func (s *Store) readFile() (map[string]Peer, error) {
+	m := map[string]Peer{}
+	data, err := os.ReadFile(s.path)
+	if errors.Is(err, os.ErrNotExist) {
+		return m, nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	var list []Peer
 	if err := json.Unmarshal(data, &list); err != nil {
-		return fmt.Errorf("%s ist beschädigt: %w", s.path, err)
+		return nil, fmt.Errorf("%s ist beschädigt: %w", s.path, err)
 	}
-	m := map[string]Peer{}
 	for _, p := range list {
 		if !identity.ValidFingerprint(p.Fingerprint) {
-			return fmt.Errorf("%s: Fingerabdruck von %q ist ungültig", s.path, p.Name)
+			return nil, fmt.Errorf("%s: Fingerabdruck von %q ist ungültig", s.path, p.Name)
 		}
 		m[p.Name] = p
 	}
-	s.mu.Lock()
+	return m, nil
+}
+
+// replaceLocked übernimmt m und merkt sich, wer dabei verschwunden oder durch einen anderen Rechner ersetzt ist.
+func (s *Store) replaceLocked(m map[string]Peer) {
+	for n, p := range s.peers {
+		if q, ok := m[n]; !ok || q.Fingerprint != p.Fingerprint {
+			s.gone = append(s.gone, p)
+		}
+	}
 	s.peers = m
-	s.mu.Unlock()
-	return nil
+}
+
+// TakeGone liefert die Rechner, die seit dem letzten Aufruf beim Neulesen der Datei verschwunden sind (von einem
+// anderen Prozess entkoppelt), und vergisst die Liste. Der Dienst beendet damit, was diese Rechner noch offen haben.
+func (s *Store) TakeGone() []Peer {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	g := s.gone
+	s.gone = nil
+	return g
+}
+
+// mutate liest die Datei unter der Dateisperre neu, wendet f auf den aktuellen Stand an und schreibt zurück.
+func (s *Store) mutate(f func(m map[string]Peer) error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.path == "" {
+		return f(s.peers)
+	}
+	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
+		return err
+	}
+	lk, err := os.OpenFile(s.path+".sperre", os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return err
+	}
+	defer lk.Close() // gibt die Sperre frei
+	if err := syscall.Flock(int(lk.Fd()), syscall.LOCK_EX); err != nil {
+		return err
+	}
+	m, err := s.readFile()
+	if err != nil {
+		return err
+	}
+	s.replaceLocked(m)
+	if err := f(s.peers); err != nil {
+		return err
+	}
+	return s.save()
 }
 
 func (s *Store) save() error {
@@ -151,43 +215,43 @@ func (s *Store) Add(p Peer) error {
 	if !identity.ValidFingerprint(p.Fingerprint) {
 		return fmt.Errorf("ungültiger Fingerabdruck für %q", p.Name)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if q, ok := s.peers[p.Name]; ok && q.Fingerprint != p.Fingerprint {
-		return fmt.Errorf("%w: %q ist schon ein anderer gekoppelter Rechner", ErrNameTaken, p.Name)
-	}
-	for n, q := range s.peers {
-		if q.Fingerprint == p.Fingerprint && n != p.Name {
-			delete(s.peers, n) // derselbe Rechner unter neuem Namen
+	return s.mutate(func(m map[string]Peer) error {
+		if q, ok := m[p.Name]; ok && q.Fingerprint != p.Fingerprint {
+			return fmt.Errorf("%w: %q ist schon ein anderer gekoppelter Rechner", ErrNameTaken, p.Name)
 		}
-	}
-	s.peers[p.Name] = p
-	return s.save()
+		for n, q := range m {
+			if q.Fingerprint == p.Fingerprint && n != p.Name {
+				delete(m, n) // derselbe Rechner unter neuem Namen
+			}
+		}
+		m[p.Name] = p
+		return nil
+	})
 }
 
-// Update ändert einen vorhandenen Eintrag.
+// Update ändert einen vorhandenen Eintrag. Ist er inzwischen aus der Datei verschwunden, bleibt er weg.
 func (s *Store) Update(name string, f func(*Peer)) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p, ok := s.peers[name]
-	if !ok {
-		return fmt.Errorf("%q ist nicht gekoppelt", name)
-	}
-	f(&p)
-	p.Name = name
-	s.peers[name] = p
-	return s.save()
+	return s.mutate(func(m map[string]Peer) error {
+		p, ok := m[name]
+		if !ok {
+			return fmt.Errorf("%q ist nicht gekoppelt", name)
+		}
+		f(&p)
+		p.Name = name
+		m[name] = p
+		return nil
+	})
 }
 
 // Remove entfernt einen Rechner.
 func (s *Store) Remove(name string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.peers[name]; !ok {
-		return fmt.Errorf("%q ist nicht gekoppelt", name)
-	}
-	delete(s.peers, name)
-	return s.save()
+	return s.mutate(func(m map[string]Peer) error {
+		if _, ok := m[name]; !ok {
+			return fmt.Errorf("%q ist nicht gekoppelt", name)
+		}
+		delete(m, name)
+		return nil
+	})
 }
 
 // Get liefert einen Rechner nach Namen.

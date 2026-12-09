@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"net"
 	"net/http"
 	"os"
@@ -110,6 +111,7 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 
 	if path, err := guiInfoPath(); err == nil {
 		os.MkdirAll(filepath.Dir(path), 0o700)
+		defer os.Remove(filepath.Join(filepath.Dir(path), "fenster.html"))
 		b, _ := json.Marshal(guiInfo{Addr: addr, Token: token, PID: os.Getpid()})
 		os.WriteFile(path, b, 0o600)
 		defer os.Remove(path)
@@ -156,8 +158,46 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 // browsers sind die Browser mit App-Fenster (ohne Leiste), in der Reihenfolge, in der wir sie versuchen.
 var browsers = []string{"google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "brave-browser", "brave", "microsoft-edge-stable", "vivaldi"}
 
-// openWindow öffnet die Seite als eigenes Fenster (Chromium-Familie, `--app`), sonst im Standardbrowser.
+// launcherFile schreibt eine Startseite (0600) in den eigenen Laufzeitordner (0700), die zur Oberfläche weiterleitet.
+// Der Browser bekommt nur ihren Pfad: Die Adresse mit dem Zugangsschlüssel stünde sonst in seiner Befehlszeile, und
+// die kann jedes Konto auf dem Rechner in /proc/<pid>/cmdline lesen.
+func launcherFile(url string) (string, error) {
+	d, err := config.RuntimeDir()
+	if err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(d, 0o700); err != nil {
+		return "", err
+	}
+	p := filepath.Join(d, "fenster.html")
+	u := html.EscapeString(url)
+	page := "<!doctype html><meta charset=utf-8><meta name=referrer content=no-referrer><title>seamwalk</title>" +
+		"<meta http-equiv=refresh content=\"0;url=" + u + "\"><a href=\"" + u + "\">seamwalk öffnen</a>\n"
+	tmp, err := os.CreateTemp(d, "fenster-*.html")
+	if err != nil {
+		return "", err
+	}
+	if _, err := tmp.WriteString(page); err != nil {
+		tmp.Close()
+		os.Remove(tmp.Name())
+		return "", err
+	}
+	tmp.Close() // CreateTemp legt die Datei mit 0600 an
+	if err := os.Rename(tmp.Name(), p); err != nil {
+		os.Remove(tmp.Name())
+		return "", err
+	}
+	return p, nil
+}
+
+// openWindow öffnet die Seite als eigenes Fenster (Chromium-Familie, `--app`), sonst im Standardbrowser. Der Browser
+// bekommt nur den Pfad der Startseite aus launcherFile, nie den Zugangsschlüssel.
 func openWindow(url string) error {
+	page, err := launcherFile(url)
+	if err != nil {
+		return fmt.Errorf("Startseite: %w", err)
+	}
+	url = "file://" + page
 	start := func(name string, args ...string) error {
 		c := exec.Command(name, args...)
 		c.Stdin, c.Stdout, c.Stderr = nil, nil, nil

@@ -93,7 +93,7 @@ seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fe
 - **Configurações:** todos os campos do config.json com uma explicação; um reinício do serviço (botão no banner) os aplica.
 - **Verificação:** as mesmas linhas de `seamwalk pruefen`.
 
-O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do binário; não há nada a instalar. Cada requisição precisa da chave de acesso que o `seamwalk gui` anexa ao endereço (depois um cookie), do cabeçalho Host correto e, para alterações, do cabeçalho `X-Seamwalk`; páginas web estranhas no mesmo navegador não conseguem chegar até ele assim. Uma segunda chamada de `seamwalk gui` apenas abre outra janela no servidor em execução; o servidor se encerra sozinho quando a janela é fechada (`--bleiben` o mantém, `--kein-fenster` apenas mostra o endereço). `seamwalk einrichten --dienst` grava, ao lado da unidade do serviço, também `seamwalk-tray.service`, o atalho `~/.local/share/applications/seamwalk.desktop` e o ícone (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); o pacote traz os dois em `/usr/share`. O ícone na área do sistema precisa de uma barra com área do sistema (Omarchy: widget `omarchy.tray`, Waybar: módulo `tray`).
+O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do binário; não há nada a instalar. Cada requisição precisa da chave de acesso (depois um cookie); o `seamwalk gui` entrega ao navegador apenas uma página inicial na sua própria pasta de execução, que só você pode ler, então a chave nunca aparece na linha de comando do navegador, do cabeçalho Host correto e, para alterações, do cabeçalho `X-Seamwalk`; páginas web estranhas no mesmo navegador não conseguem chegar até ele assim. Uma segunda chamada de `seamwalk gui` apenas abre outra janela no servidor em execução; o servidor se encerra sozinho quando a janela é fechada (`--bleiben` o mantém, `--kein-fenster` apenas mostra o endereço). `seamwalk einrichten --dienst` grava, ao lado da unidade do serviço, também `seamwalk-tray.service`, o atalho `~/.local/share/applications/seamwalk.desktop` e o ícone (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); o pacote traz os dois em `/usr/share`. O ícone na área do sistema precisa de uma barra com área do sistema (Omarchy: widget `omarchy.tray`, Waybar: módulo `tray`).
 
 ## Comandos
 
@@ -135,6 +135,7 @@ O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do bin
 | `diktat.server` | vazio | máquina que transcreve; vazio = esta |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, modelo `ggml-*.bin`), `superwhisper`, `fake` |
 | `diktat.mikro` | `ziel` | `ziel` (onde está o mouse), `platz` (onde a pessoa se senta) ou um nome de máquina |
+| `diktat.mikro_verleihen` | `platz` | quem pode gravar com o microfone desta máquina: `platz` (só se ela for a máquina do posto), `alle` (qualquer vizinho pareado), `aus` (ninguém); cada gravação para um vizinho mostra uma notificação |
 | `sperre_gemeinsam` | `true` | se um vizinho bloquear com `seamwalk sperren`, esta máquina também é bloqueada (`loginctl lock-session`) |
 | `desktop` | detectado | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
 | `downloads` | `~/Downloads/seamwalk` | pasta de destino dos arquivos recebidos |
@@ -170,9 +171,10 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 ## Segurança
 
 - Pareamento com CPace (PAKE): quem não conhece o código recebe uma chave diferente; quem escuta não consegue adivinhar o código depois. A máquina que entra prova a chave primeiro; só então responde a que estava esperando.
-- Depois disso, apenas TLS 1.3 com verificação mútua das impressões digitais dos certificados. Uma máquina não pareada falha no handshake e não recebe nenhum byte de dados de aplicação; `seamwalk entkoppeln` bloqueia imediatamente.
+- Depois disso, apenas TLS 1.3 com verificação mútua das impressões digitais dos certificados. Uma máquina não pareada falha no handshake e não recebe nenhum byte de dados de aplicação; `seamwalk entkoppeln` bloqueia imediatamente: conexões em espera, uma visita em andamento e uma gravação para essa máquina terminam na hora.
 - Nomes de arquivo perdem qualquer caminho; nada vai parar fora da pasta de destino. Arquivos incompletos são apagados.
 - Uma máquina só pode se declarar „ativa“ por conta própria.
+- Por padrão, vizinhos só podem gravar com o microfone na máquina do posto (`diktat.mikro_verleihen`); as gravações ficam em `~/.cache/seamwalk/aufnahme` (só você pode ler) e são apagadas depois da transcrição.
 - Pareado significa confiança total: um vizinho pareado pode digitar e clicar na sua máquina (para isso ele abre um fluxo na borda onde está). Pareie apenas máquinas em que você confie até esse ponto.
 - O mouse só vai para vizinhos que responderam ao último ping e que conseguem receber o mouse; para uma máquina desligada, a borda continua fechada. Uma visita termina após 2 s sem sinal de vida; se a linha travar com a fila cheia, ela termina na hora, e as teclas mantidas são soltas.
 - Área de transferência: cópias que o programa marca como secretas (`x-kde-passwordManagerHint`: KeePassXC, KDE) ficam locais. Programas sem essa marca (`pass -c`, `wl-copy`, a maioria das ferramentas de linha de comando) são texto comum para o seamwalk: uma senha copiada assim vai para todas as máquinas e fica no histórico da área de transferência delas. Se não quiser isso, defina `zwischenablage` como `false`.
@@ -206,7 +208,7 @@ Licença: GPL-3.0-only.
 
 ## Status
 
-Status: 2026-12-08 · ativo, público desde 2026-12-08 (versão v0.1.0), reformulação sobre o nosso próprio núcleo de entrada em grande parte pronta
+Status: 2026-12-09 · ativo, público desde 2026-12-08 (versão v0.1.0), reformulação sobre o nosso próprio núcleo de entrada em grande parte pronta
 - **Reformulação (desde 2026-12-08):** o seamwalk captura e reproduz mouse e teclado por conta própria, sem o lan-mouse
   (decisão `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plano `docs/plaene/2026-12-08-eigener-kern.md`).
   Pronto: backend Wayland, formato de quadro, fluxo pelo canal protegido, controle de visita com freio de emergência e faixa de borda, lan-mouse removido. Em aberto: o passo 4 (vários monitores e mais) e os casos-limite do teste real (ver „Limites“).
@@ -215,6 +217,7 @@ Status: 2026-12-08 · ativo, público desde 2026-12-08 (versão v0.1.0), reformu
 - Pronto: pareamento, canal próprio, mouse e teclado pela borda (núcleo próprio), disposição, área de transferência, arquivos, ditado com alternativa, status e Waybar, localização via mDNS/Tailscale, pacote e unidade do systemd, interface gráfica (`seamwalk gui`) e ícone na área do sistema (`seamwalk tray`; decisão `docs/entscheidungen/2026-12-08-gui.md`).
 - Em aberto: casos-limite do teste real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
 - Não construído (pedidos extras): `seamwalk springen` (levar o ponteiro a uma máquina por tecla) e um plugin próprio para a barra do Omarchy; o módulo do Waybar cobre a exibição.
+- Revisão de segurança 2026-12-09 (relatório `docs/berichte/2026-12-09-sicherheitspruefung.md`): desparear encerra na hora conexões retidas, visitas e gravações; a lista de confiança é gravada sob um bloqueio de arquivo; por padrão só a máquina do posto empresta o microfone; a chave da interface não aparece mais na linha de comando do navegador.
 - Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas depois dela (rodada de grind em andamento); 11 propriedades no ledger; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
 - Ditados terminam sozinhos após dez minutos (com aviso); o próximo toque transcreve o que foi gravado até então.
 - Em aberto: `offen liste --projekt seamwalk-100x` (pontos da nova construção) e `offen liste --projekt seamwalk`

@@ -4,6 +4,10 @@
 // Jede Anfrage ist eine eigene Verbindung: ein Kopf (JSON-Zeile mit Art, Absender-Angaben und Länge), danach
 // genau Länge Bytes Nutzdaten; die Antwort hat dieselbe Form. Eine Gegenstelle, deren Fingerabdruck nicht in der
 // Vertrauensliste steht, scheitert schon im TLS-Handschlag und bekommt kein einziges Anwendungs-Byte.
+//
+// Die Vertrauensliste wird zweimal gefragt: nach dem Handschlag und noch einmal, wenn der Kopf angekommen ist. Bis
+// zum Kopf gilt eine Frist. Offene Ströme und wartende Verbindungen führt der Server je Fingerabdruck; DropPeer
+// schließt sie, damit ein entkoppelter Rechner nichts weiter tun kann.
 package channel
 
 import (
@@ -73,13 +77,14 @@ type Server struct {
 	mu       sync.RWMutex
 	handlers map[string]Handler
 	streams  map[string]StreamHandler
+	live     map[string]map[net.Conn]struct{} // wartende Verbindungen und laufende Ströme je Fingerabdruck
 	// Rejected wird bei jedem abgewiesenen Handschlag aufgerufen (darf nil sein).
 	Rejected func(remote string, err error)
 }
 
 // NewServer baut einen Server; Handler werden mit Handle angemeldet.
 func NewServer(id *identity.Identity, store *trust.Store) *Server {
-	return &Server{id: id, store: store, handlers: map[string]Handler{}, streams: map[string]StreamHandler{}}
+	return &Server{id: id, store: store, handlers: map[string]Handler{}, streams: map[string]StreamHandler{}, live: map[string]map[net.Conn]struct{}{}}
 }
 
 // Handle meldet einen Handler für eine Art an.
@@ -124,6 +129,36 @@ func (s *Server) tlsConfig() *tls.Config {
 	}
 }
 
+func (s *Server) track(fp string, c net.Conn) {
+	s.mu.Lock()
+	if s.live[fp] == nil {
+		s.live[fp] = map[net.Conn]struct{}{}
+	}
+	s.live[fp][c] = struct{}{}
+	s.mu.Unlock()
+}
+
+func (s *Server) untrack(fp string, c net.Conn) {
+	s.mu.Lock()
+	delete(s.live[fp], c)
+	if len(s.live[fp]) == 0 {
+		delete(s.live, fp)
+	}
+	s.mu.Unlock()
+}
+
+// DropPeer schließt alle wartenden Verbindungen und laufenden Ströme des Rechners mit Fingerabdruck fp (nach dem
+// Entkoppeln). Anfragen, die schon beantwortet werden, laufen zu Ende.
+func (s *Server) DropPeer(fp string) {
+	s.mu.Lock()
+	conns := s.live[fp]
+	delete(s.live, fp)
+	s.mu.Unlock()
+	for c := range conns {
+		c.Close()
+	}
+}
+
 // Serve beantwortet Verbindungen auf ln, bis ctx endet.
 func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	stop := context.AfterFunc(ctx, func() { ln.Close() })
@@ -154,17 +189,26 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn) {
 		}
 		return
 	}
-	peer, ok := s.store.ByFingerprint(identity.Fingerprint(conn.ConnectionState().PeerCertificates[0].Raw))
-	if !ok { // Vertrauensliste hat sich seit dem Handschlag geändert
+	fp := identity.Fingerprint(conn.ConnectionState().PeerCertificates[0].Raw)
+	if _, ok := s.store.ByFingerprint(fp); !ok { // Vertrauensliste hat sich seit dem Handschlag geändert
 		return
 	}
-	conn.SetDeadline(time.Time{})
 	if tc, ok := conn.NetConn().(*net.TCPConn); ok {
 		tc.SetNoDelay(true)
 	}
+	// Die Frist gilt weiter, bis der Kopf da ist: Eine leere Verbindung auf Vorrat gibt es nicht.
+	s.track(fp, conn)
 	br := bufio.NewReader(conn)
 	hdr, err := readHeader(br)
 	if err != nil {
+		s.untrack(fp, conn)
+		return
+	}
+	conn.SetDeadline(time.Time{})
+	// Noch einmal fragen: Zwischen Handschlag und Kopf kann der Rechner entkoppelt worden sein.
+	peer, ok := s.store.ByFingerprint(fp)
+	if !ok {
+		s.untrack(fp, conn)
 		return
 	}
 	s.mu.RLock()
@@ -173,12 +217,14 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn) {
 	s.mu.RUnlock()
 	if sh != nil {
 		// Bestätigung, danach gehört die Verbindung dem Handler; bereits gelesene Bytes bleiben im Puffer.
+		defer s.untrack(fp, conn) // der Strom bleibt geführt, damit DropPeer ihn schließen kann
 		if writeHeader(conn, Header{Kind: hdr.Kind}) != nil {
 			return
 		}
 		sh(ctx, peer, hdr.Meta, &bufConn{Conn: conn, r: br})
 		return
 	}
+	s.untrack(fp, conn)
 	body := io.LimitReader(br, hdr.Length)
 	var resp Response
 	if h == nil {

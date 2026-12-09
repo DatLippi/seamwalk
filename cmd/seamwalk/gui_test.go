@@ -193,3 +193,24 @@ func TestWriteLauncherPutsEntryAndIconWhereLaunchersLook(t *testing.T) {
 		t.Errorf("Starter-Eintrag weicht vom Paket ab:\n%s\n---\n%s", d, pkg)
 	}
 }
+
+// Der Browser bekommt nur den Pfad der Startseite; der Schlüssel steht in einer Datei, die nur der Eigentümer lesen kann.
+func TestLauncherKeepsTokenOutOfArgv(t *testing.T) {
+	t.Setenv("SEAMWALK_HOME", t.TempDir())
+	url := `http://127.0.0.1:4711/?t=geheim"<x>`
+	p, err := launcherFile(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(p, "geheim") {
+		t.Fatalf("Schlüssel im Pfad: %s", p)
+	}
+	fi, err := os.Stat(p)
+	if err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("Startseite %v %v", fi.Mode(), err)
+	}
+	data, _ := os.ReadFile(p)
+	if !strings.Contains(string(data), "geheim&#34;&lt;x&gt;") || strings.Contains(string(data), `geheim"<x>`) {
+		t.Fatalf("Startseite: %s", data)
+	}
+}

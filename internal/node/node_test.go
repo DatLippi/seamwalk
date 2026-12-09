@@ -777,3 +777,69 @@ func TestSeatKeepsMouseAgainstStaleClaim(t *testing.T) {
 		t.Fatalf("B lernt die Maus nicht zurück: aktiv = %q", st.Active)
 	}
 }
+
+// Ohne Einstellung verleiht nur der Platz-Rechner sein Mikrofon; „aus“ sperrt auch ihn, „alle“ öffnet jeden.
+func TestMicLentOnlyBySeatByDefault(t *testing.T) {
+	ctx := context.Background()
+	for _, c := range []struct {
+		seat bool
+		lend string
+		ok   bool
+	}{{true, "", true}, {false, "", false}, {true, config.LendOff, false}, {false, config.LendAll, true}} {
+		a := start(t, "rechner-a", c.seat, nil, func(cfg *config.Config) { cfg.Dictation.Lend = c.lend })
+		b := start(t, "rechner-b", !c.seat, nil, nil)
+		link(a, b, trust.Left)
+		p, _ := b.n.store.Get("rechner-a")
+		_, _, err := channel.NewClient(b.id, b.n.store).Call(ctx, p, "aufnahme", map[string]string{"aktion": "start"}, nil, 0, 1<<10)
+		if (err == nil) != c.ok || (a.desk.Recorded == 1) != c.ok {
+			t.Fatalf("platz=%v verleihen=%q: err=%v aufgenommen=%d", c.seat, c.lend, err, a.desk.Recorded)
+		}
+		if c.ok && len(a.desk.Notices()) == 0 {
+			t.Fatal("Aufnahme für einen Nachbarn ohne Hinweis")
+		}
+	}
+}
+
+// Entkoppelt ein Nachbar mitten in der Aufnahme, endet sie und die Datei ist weg.
+func TestFarewellEndsRecordingAndRemovesFile(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	ctx := context.Background()
+	p, _ := b.n.store.Get("rechner-a")
+	c := channel.NewClient(b.id, b.n.store)
+	if _, _, err := c.Call(ctx, p, "aufnahme", map[string]string{"aktion": "start"}, nil, 0, 1<<10); err != nil {
+		t.Fatal(err)
+	}
+	a.n.mu.Lock()
+	rec := a.n.recordings["rechner-b"]
+	a.n.mu.Unlock()
+	if rec == nil {
+		t.Fatal("Voraussetzung: Aufnahme läuft")
+	}
+	if _, _, err := c.Call(ctx, p, "abmelden", nil, nil, 0, 1<<10); err != nil {
+		t.Fatal(err)
+	}
+	a.n.mu.Lock()
+	left := len(a.n.recordings)
+	a.n.mu.Unlock()
+	if left != 0 {
+		t.Fatalf("%d Aufnahmen laufen nach dem Entkoppeln", left)
+	}
+	if _, err := os.Stat(rec.path); !os.IsNotExist(err) {
+		t.Fatalf("Aufnahme liegt noch da: %v", err)
+	}
+}
+
+// Ohne eigenen Ordner landen Aufnahmen in einem privaten Ordner, nicht im gemeinsamen /tmp.
+func TestRecordingDirIsPrivate(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	d, err := privateTempDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fi, err := os.Stat(d)
+	if err != nil || fi.Mode().Perm() != 0o700 || strings.HasPrefix(d, os.TempDir()+"/seamwalk") {
+		t.Fatalf("%s %v %v", d, fi.Mode(), err)
+	}
+}
