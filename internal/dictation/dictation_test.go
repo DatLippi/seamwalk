@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/lippistudio/seamwalk/internal/desktop"
+	"github.com/datlippi/seamwalk/internal/desktop"
 )
 
 func TestClean(t *testing.T) {

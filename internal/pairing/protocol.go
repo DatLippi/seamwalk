@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"filippo.io/cpace"
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/ui"
 	"golang.org/x/crypto/hkdf"
 )
 

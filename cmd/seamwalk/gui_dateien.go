@@ -10,9 +10,9 @@ import (
 	"sort"
 	"syscall"
 
-	"github.com/lippistudio/seamwalk/internal/ctl"
-	"github.com/lippistudio/seamwalk/internal/gui"
-	"github.com/lippistudio/seamwalk/internal/node"
+	"github.com/datlippi/seamwalk/internal/ctl"
+	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/node"
 )
 
 // ---- Dateien ----

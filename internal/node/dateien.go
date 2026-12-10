@@ -15,9 +15,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/lippistudio/seamwalk/internal/channel"
-	"github.com/lippistudio/seamwalk/internal/trust"
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // ---- Dateien ----

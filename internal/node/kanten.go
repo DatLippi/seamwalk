@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/input"
-	"github.com/lippistudio/seamwalk/internal/trust"
-	"github.com/lippistudio/seamwalk/internal/visit"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/visit"
 )
 
 // ---- Eingabe und Kanten ----

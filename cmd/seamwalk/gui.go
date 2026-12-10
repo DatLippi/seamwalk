@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/gui"
 )
 
 // ---- Befehl gui ----

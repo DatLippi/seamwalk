@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/input"
-	"github.com/lippistudio/seamwalk/internal/wire"
+	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/wire"
 )
 
 // rig: Rechner A (links) und B (rechts); A hat B als Nachbarn rechts, B hat A links.

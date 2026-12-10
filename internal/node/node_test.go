@@ -13,16 +13,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/visit"
+	"github.com/datlippi/seamwalk/internal/visit"
 
-	"github.com/lippistudio/seamwalk/internal/channel"
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/desktop"
-	"github.com/lippistudio/seamwalk/internal/dictation"
-	"github.com/lippistudio/seamwalk/internal/discovery"
-	"github.com/lippistudio/seamwalk/internal/identity"
-	"github.com/lippistudio/seamwalk/internal/input"
-	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/desktop"
+	"github.com/datlippi/seamwalk/internal/dictation"
+	"github.com/datlippi/seamwalk/internal/discovery"
+	"github.com/datlippi/seamwalk/internal/identity"
+	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/trust"
 )
 
 func TestSafeName(t *testing.T) {

@@ -11,8 +11,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/trust"
 )
 
 // Mode ist der Kantenmodus samt Tastenzustand.

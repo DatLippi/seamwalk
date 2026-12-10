@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/gui"
-	"github.com/lippistudio/seamwalk/internal/node"
-	"github.com/lippistudio/seamwalk/internal/tray"
+	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/node"
+	"github.com/datlippi/seamwalk/internal/tray"
 )
 
 func TestParseCheckReadsMarkers(t *testing.T) {

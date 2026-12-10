@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/lippistudio/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/input"
 )
 
 // Die Tastaturbelegung (XKB-Text, etwa 60 KB) reist gepackt in Stücken: So tippt die Tastatur drüben genau wie hier,

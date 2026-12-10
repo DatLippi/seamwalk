@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:0a95c125d90a -->
+<!-- translated-from: README.md sha256:30fe23b4f418 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -224,7 +224,7 @@ Status: 2026-12-09 · ativo, público desde 2026-12-08 (versão v0.1.0), reformu
   (decisão `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plano `docs/plaene/2026-12-08-eigener-kern.md`).
   Pronto: backend Wayland, formato de quadro, fluxo pelo canal protegido, controle de visita com freio de emergência e faixa de borda, lan-mouse removido, o passo 4 (o layout de teclado vai junto, vários monitores com conexão e desconexão, tela de bloqueio, retomar o bloqueio do ponteiro; relatório `docs/berichte/2026-12-09-spike-reste.md`). Em aberto: confirmar o passo 4 em hardware real (ver „Limites“).
 - Nova construção com o processo 100x (código novo); o estado anterior com o lan-mouse está superado.
-- Publicado em 2026-12-08 como v0.1.0: CI, verificações de segurança, arquivos da comunidade, histórico recomeçado. O histórico anterior (com registros de sessão) fica guardado em privado em `lippistudio/seamwalk-historie`.
+- Publicado em 2026-12-08 como v0.1.0: CI, verificações de segurança, arquivos da comunidade, histórico recomeçado. O histórico anterior (com registros de sessão) fica guardado em privado em `datlippi/seamwalk-historie`.
 - Pronto: pareamento, canal próprio, mouse e teclado pela borda (núcleo próprio), disposição, área de transferência, arquivos, ditado com alternativa, status e Waybar, localização via mDNS/Tailscale, pacote e unidade do systemd, interface gráfica (`seamwalk gui`) e ícone na área do sistema (`seamwalk tray`; decisão `docs/entscheidungen/2026-12-08-gui.md`).
 - Em aberto: testes manuais em hardware real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
 - Não construído (pedidos extras): `seamwalk springen` (levar o ponteiro a uma máquina por tecla) e um plugin próprio para a barra do Omarchy; o módulo do Waybar cobre a exibição.

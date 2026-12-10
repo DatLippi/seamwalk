@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/node"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/node"
 )
 
 func TestSuggest(t *testing.T) {

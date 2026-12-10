@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/gui"
-	"github.com/lippistudio/seamwalk/internal/tray"
+	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/tray"
 )
 
 // ---- Befehl tray ----

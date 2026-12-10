@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/config"
 )
 
 // fake ist ein Backend, das jeden Aufruf zählt.

@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // Service ist der mDNS-Dienstname.

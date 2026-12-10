@@ -10,7 +10,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // Item ist ein Zwischenablage-Inhalt in einem MIME-Typ.

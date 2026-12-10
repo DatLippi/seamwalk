@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/channel"
-	"github.com/lippistudio/seamwalk/internal/pairing"
-	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/pairing"
+	"github.com/datlippi/seamwalk/internal/trust"
 )
 
 // ---- Hilfen für Befehle ----

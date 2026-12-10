@@ -10,10 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/channel"
-	"github.com/lippistudio/seamwalk/internal/clip"
-	"github.com/lippistudio/seamwalk/internal/desktop"
-	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/clip"
+	"github.com/datlippi/seamwalk/internal/desktop"
+	"github.com/datlippi/seamwalk/internal/trust"
 )
 
 // ---- Zwischenablage ----

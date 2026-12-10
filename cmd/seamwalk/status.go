@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/ctl"
-	"github.com/lippistudio/seamwalk/internal/node"
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/ctl"
+	"github.com/datlippi/seamwalk/internal/node"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 func cmdStatus(ctx context.Context, args []string) error {

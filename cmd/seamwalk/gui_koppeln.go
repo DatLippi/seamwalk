@@ -12,11 +12,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/gui"
-	"github.com/lippistudio/seamwalk/internal/node"
-	"github.com/lippistudio/seamwalk/internal/pairing"
-	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/node"
+	"github.com/datlippi/seamwalk/internal/pairing"
+	"github.com/datlippi/seamwalk/internal/trust"
 )
 
 // ---- Koppeln ----

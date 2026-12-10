@@ -27,9 +27,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/identity"
-	"github.com/lippistudio/seamwalk/internal/trust"
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/identity"
+	"github.com/datlippi/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // Grenzen des Kanals.

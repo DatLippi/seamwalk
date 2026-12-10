@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/lippistudio/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/channel"
 )
 
 // ---- Status ----

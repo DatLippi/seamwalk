@@ -3,8 +3,8 @@ package edge
 import (
 	"testing"
 
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/trust"
 )
 
 func TestModeSeamless(t *testing.T) {

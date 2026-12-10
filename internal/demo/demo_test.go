@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // Der ganze Weg zwischen zwei Knoten, mit Fake-Desktop und Fake-Eingabe.

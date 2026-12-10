@@ -11,15 +11,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/channel"
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/demo"
-	"github.com/lippistudio/seamwalk/internal/desktop"
-	"github.com/lippistudio/seamwalk/internal/dictation"
-	"github.com/lippistudio/seamwalk/internal/gui"
-	"github.com/lippistudio/seamwalk/internal/input/wayland"
-	"github.com/lippistudio/seamwalk/internal/node"
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/demo"
+	"github.com/datlippi/seamwalk/internal/desktop"
+	"github.com/datlippi/seamwalk/internal/dictation"
+	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/input/wayland"
+	"github.com/datlippi/seamwalk/internal/node"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 func cmdSetup(ctx context.Context, args []string) error {

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/desktop"
+	"github.com/datlippi/seamwalk/internal/desktop"
 )
 
 // Eigenschaften der Zwischenablage über drei Rechner, erschöpfend: jede Folge von bis zu 5 Kopien (Inhalt a, b,

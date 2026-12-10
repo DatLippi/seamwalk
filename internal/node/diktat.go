@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/channel"
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/dictation"
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/dictation"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // ---- Diktat ----

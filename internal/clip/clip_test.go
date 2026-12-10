@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/desktop"
+	"github.com/datlippi/seamwalk/internal/desktop"
 )
 
 func item(s string) desktop.Item {
