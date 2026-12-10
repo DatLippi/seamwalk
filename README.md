@@ -222,7 +222,7 @@ Status: 2026-12-09 · active, public since 2026-12-08 (release v0.1.0), rework o
   (decision `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Done: Wayland backend, frame format, stream over the secured channel, visit control with emergency brake and edge strip, lan-mouse removed, step 4 (keyboard layout travels along, several monitors with plugging, lock screen, taking the pointer lock again; report `docs/berichte/2026-12-09-spike-reste.md`). Open: confirming step 4 on real hardware (see „Limits“).
 - New build with the 100x process (fresh code); the earlier state with lan-mouse is superseded.
-- Published on 2026-12-08 as v0.1.0: CI, security checks, community files, history started anew. The earlier history (with session logs) is kept privately in `lippistudio/seamwalk-historie`.
+- Published on 2026-12-08 as v0.1.0: CI, security checks, community files, history started anew. The earlier history (with session logs) is kept privately in `datlippi/seamwalk-historie`.
 - Done: pairing, own channel, mouse and keyboard across the edge (own core), arrangement, clipboard, files, dictation with fallback, status and Waybar, finding via mDNS/Tailscale, package and systemd unit, graphical interface (`seamwalk gui`) and icon in the system area (`seamwalk tray`; decision `docs/entscheidungen/2026-12-08-gui.md`).
 - Open: hand checks on real hardware (keyboard shortcuts, several monitors, AltGr, lock screen); backends for KDE/GNOME and X11; testing the clipboard under KDE/GNOME.
 - Not built (extra wishes): `seamwalk springen` (move the pointer to a machine by key) and an own Omarchy bar plugin; the Waybar module covers the display.

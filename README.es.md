@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:b1b36da37e32 -->
+<!-- translated-from: README.md sha256:2f047d6efdb0 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -223,7 +223,7 @@ Estado: 2026-12-09 · activo, público desde el 2026-12-08 (versión v0.1.0), re
   (decisión `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Hecho: backend de Wayland, formato de trama, flujo por el canal protegido, control de visitas con freno de emergencia y franja de borde, lan-mouse eliminado, el paso 4 (la distribución de teclado viaja con la visita, varios monitores con conexión y desconexión, pantalla de bloqueo, volver a tomar el bloqueo del puntero; informe `docs/berichte/2026-12-09-spike-reste.md`). Pendiente: confirmar el paso 4 en hardware real (ver „Límites“).
 - Nueva versión con el proceso 100x (código nuevo); el estado anterior con lan-mouse queda superado.
-- Publicado el 2026-12-08 como v0.1.0: CI, comprobaciones de seguridad, archivos de la comunidad, historial empezado de nuevo. El historial anterior (con registros de sesiones) se guarda en privado en `lippistudio/seamwalk-historie`.
+- Publicado el 2026-12-08 como v0.1.0: CI, comprobaciones de seguridad, archivos de la comunidad, historial empezado de nuevo. El historial anterior (con registros de sesiones) se guarda en privado en `datlippi/seamwalk-historie`.
 - Hecho: emparejamiento, canal propio, ratón y teclado a través del borde (núcleo propio), disposición, portapapeles, archivos, dictado con alternativa, estado y Waybar, búsqueda por mDNS/Tailscale, paquete y unidad de systemd, interfaz gráfica (`seamwalk gui`) e icono en el área del sistema (`seamwalk tray`; decisión `docs/entscheidungen/2026-12-08-gui.md`).
 - Pendiente: pruebas a mano en hardware real (atajos de teclado, varios monitores, AltGr, pantalla de bloqueo); backends para KDE/GNOME y X11; prueba del portapapeles en KDE/GNOME.
 - No construido (deseos adicionales): `seamwalk springen` (mover el puntero a una máquina con una tecla) y un plugin propio para la barra de Omarchy; el módulo de Waybar cubre la visualización.

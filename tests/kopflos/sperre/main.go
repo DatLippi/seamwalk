@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/input/wayland/wl"
-	"github.com/lippistudio/seamwalk/tests/kopflos/sperre/proto"
+	"github.com/datlippi/seamwalk/internal/input/wayland/wl"
+	"github.com/datlippi/seamwalk/tests/kopflos/sperre/proto"
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 	"golang.org/x/sys/unix"
 )

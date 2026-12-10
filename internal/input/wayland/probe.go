@@ -1,7 +1,7 @@
 package wayland
 
 import (
-	"github.com/lippistudio/seamwalk/internal/input/wayland/wl"
+	"github.com/datlippi/seamwalk/internal/input/wayland/wl"
 )
 
 // Required sind die Protokolle, die das Backend braucht.

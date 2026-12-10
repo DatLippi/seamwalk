@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/lippistudio/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/input"
 )
 
 func roundtrip(t *testing.T, f Frame) Frame {

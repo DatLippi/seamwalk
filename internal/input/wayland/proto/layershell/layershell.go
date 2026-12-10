@@ -30,7 +30,7 @@
 package layershell
 
 import (
-	"github.com/lippistudio/seamwalk/internal/input/wayland/wl"
+	"github.com/datlippi/seamwalk/internal/input/wayland/wl"
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 	xdg_shell "github.com/rajveermalviya/go-wayland/wayland/stable/xdg-shell"
 )

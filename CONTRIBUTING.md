@@ -6,7 +6,7 @@ first so we can agree on the direction.
 ## Setup
 
 ```bash
-git clone https://github.com/lippistudio/seamwalk.git
+git clone https://github.com/datlippi/seamwalk.git
 cd seamwalk
 # needs Go (version in go.mod) and python3
 ./pruefen.sh   # must pass before and after your change

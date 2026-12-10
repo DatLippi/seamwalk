@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/pairing"
-	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/pairing"
+	"github.com/datlippi/seamwalk/internal/trust"
 )
 
 func fpx(b string) string { return strings.TrimSuffix(strings.Repeat(b+":", 32), ":") }

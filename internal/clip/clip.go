@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/desktop"
+	"github.com/datlippi/seamwalk/internal/desktop"
 )
 
 // Hash ist der Fingerabdruck eines Inhalts (Typ und Daten).

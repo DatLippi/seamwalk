@@ -1,8 +1,8 @@
 package wayland
 
 import (
-	"github.com/lippistudio/seamwalk/internal/input"
-	"github.com/lippistudio/seamwalk/internal/input/wayland/proto/xdgout"
+	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/input/wayland/proto/xdgout"
 
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 )

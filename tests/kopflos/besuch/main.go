@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/input"
-	"github.com/lippistudio/seamwalk/internal/input/wayland"
-	"github.com/lippistudio/seamwalk/internal/visit"
+	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/input/wayland"
+	"github.com/datlippi/seamwalk/internal/visit"
 )
 
 // runtimeDir: Ordner des kopflosen Sways name; die Wurzel setzt tests/kopflos.sh je Lauf in KOPFLOS_RUN.
