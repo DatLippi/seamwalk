@@ -55,21 +55,32 @@ func (r *rig) check(ok bool, what string) {
 
 func (r *rig) over() bool { return r.ca.State().SendingTo == "b" }
 
-// cross setzt den Zeiger auf swa links hin und schiebt ihn nach rechts, bis A sendet.
+// eck stellt über Eck auf: A links hinaus, bei B unten hinein (Szenario eck, Umgebungsvariable ECK).
+var eck = os.Getenv("ECK") != ""
+
+// cross setzt den Zeiger auf swa an die Gegenkante und schiebt ihn zur Kante mit B, bis A sendet.
 func (r *rig) cross() bool {
-	r.drv.Warp(input.Left, 0.5)
+	from, dx := input.Left, 10.0
+	if eck {
+		from, dx = input.Right, -10
+	}
+	r.drv.Warp(from, 0.5)
 	for i := 0; i < 500 && !r.over(); i++ {
-		r.drv.Inject(input.Event{Kind: input.Move, DX: 10})
+		r.drv.Inject(input.Event{Kind: input.Move, DX: dx})
 		time.Sleep(3 * time.Millisecond)
 	}
 	time.Sleep(200 * time.Millisecond)
 	return r.over()
 }
 
-// back schiebt nach links, bis der Besuch endet.
+// back schiebt auf B zur Kante mit A (links, über Eck unten), bis der Besuch endet.
 func (r *rig) back() bool {
+	ev := input.Event{Kind: input.Move, DX: -30}
+	if eck {
+		ev = input.Event{Kind: input.Move, DY: 30}
+	}
 	for i := 0; i < 300 && r.over(); i++ {
-		r.drv.Inject(input.Event{Kind: input.Move, DX: -30})
+		r.drv.Inject(ev)
 		time.Sleep(3 * time.Millisecond)
 	}
 	time.Sleep(200 * time.Millisecond)
@@ -131,9 +142,19 @@ func main() {
 		return func(f string, x ...any) { fmt.Printf("%s: %s\n", who, fmt.Sprintf(f, x...)) }
 	}
 	r.cb = visit.New(visit.Config{Backend: r.b, Log: logf("B"),
-		Neighbors: func() map[input.Side]string { return map[input.Side]string{input.Left: "a"} }})
+		Neighbors: func() map[input.Side]string {
+			if eck {
+				return map[input.Side]string{input.Bottom: "a"}
+			}
+			return map[input.Side]string{input.Left: "a"}
+		}})
 	r.ca = visit.New(visit.Config{Backend: r.a, Log: logf("A"), ReleaseKey: 119, ReleaseEsc: true,
-		Neighbors:  func() map[input.Side]string { return map[input.Side]string{input.Right: "b"} },
+		Neighbors: func() map[input.Side]string {
+			if eck {
+				return map[input.Side]string{input.Left: "b"}
+			}
+			return map[input.Side]string{input.Right: "b"}
+		},
 		SendKeymap: func(string) bool { return os.Getenv("OHNE_BELEGUNG") == "" },
 		Dial: func(_ context.Context, _ string) (net.Conn, error) {
 			c1, c2 := net.Pipe()

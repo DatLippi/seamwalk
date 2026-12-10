@@ -29,6 +29,7 @@ import (
 
 	"github.com/datlippi/seamwalk/internal/identity"
 	"github.com/datlippi/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // Grenzen des Kanals.
@@ -81,11 +82,24 @@ type Server struct {
 	live     map[string]map[net.Conn]struct{} // wartende Verbindungen und laufende Ströme je Fingerabdruck
 	// Rejected wird bei jedem abgewiesenen Handschlag aufgerufen (darf nil sein).
 	Rejected func(remote string, err error)
+	// pending zählt Verbindungen, die noch im Handschlag oder vor dem Kopf stehen, je Absender-Adresse. Dort ist noch
+	// nicht klar, ob ein gekoppelter Rechner spricht. Die Grenze gilt je Adresse, damit ein Fremder mit stummen
+	// Verbindungen nur sich selbst aussperrt und nicht die gekoppelten Rechner.
+	pendMu       sync.Mutex
+	pending      map[string]int
+	pendingTotal int
 }
+
+// MaxPendingPerHost ist die Zahl gleichzeitiger Verbindungen vor dem Kopf von einer Adresse; MaxPending die aller
+// Adressen zusammen. Jede weitere wird sofort geschlossen.
+const (
+	MaxPendingPerHost = 8
+	MaxPending        = 512
+)
 
 // NewServer baut einen Server; Handler werden mit Handle angemeldet.
 func NewServer(id *identity.Identity, store *trust.Store) *Server {
-	return &Server{id: id, store: store, handlers: map[string]Handler{}, streams: map[string]StreamHandler{}, live: map[string]map[net.Conn]struct{}{}}
+	return &Server{id: id, store: store, handlers: map[string]Handler{}, streams: map[string]StreamHandler{}, live: map[string]map[net.Conn]struct{}{}, pending: map[string]int{}}
 }
 
 // Handle meldet einen Handler für eine Art an.
@@ -185,12 +199,52 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 			}
 			return err
 		}
-		go s.serveConn(ctx, tls.Server(raw, cfg))
+		host := remoteHost(raw.RemoteAddr())
+		if !s.takePending(host) { // zu viele offene Handschläge: nicht annehmen
+			raw.Close()
+			continue
+		}
+		go s.serveConn(ctx, tls.Server(raw, cfg), host)
 	}
 }
 
-func (s *Server) serveConn(ctx context.Context, conn *tls.Conn) {
+func remoteHost(a net.Addr) string {
+	if ta, ok := a.(*net.TCPAddr); ok {
+		return ta.IP.String()
+	}
+	h, _, err := net.SplitHostPort(a.String())
+	if err != nil {
+		return a.String()
+	}
+	return h
+}
+
+// takePending reserviert einen Platz vor dem Kopf für host; false, wenn host oder alle zusammen voll sind.
+func (s *Server) takePending(host string) bool {
+	s.pendMu.Lock()
+	defer s.pendMu.Unlock()
+	if s.pending[host] >= MaxPendingPerHost || s.pendingTotal >= MaxPending {
+		return false
+	}
+	s.pending[host]++
+	s.pendingTotal++
+	return true
+}
+
+func (s *Server) freePending(host string) {
+	s.pendMu.Lock()
+	defer s.pendMu.Unlock()
+	if s.pending[host]--; s.pending[host] <= 0 {
+		delete(s.pending, host)
+	}
+	s.pendingTotal--
+}
+
+func (s *Server) serveConn(ctx context.Context, conn *tls.Conn, host string) {
 	defer conn.Close()
+	var once sync.Once
+	free := func() { once.Do(func() { s.freePending(host) }) }
+	defer free()
 	conn.SetDeadline(time.Now().Add(DialTimeout))
 	if err := conn.HandshakeContext(ctx); err != nil {
 		if s.Rejected != nil {
@@ -213,6 +267,7 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn) {
 		return
 	}
 	conn.SetDeadline(time.Time{})
+	free() // ab hier spricht ein gekoppelter Rechner; sein Platz vor dem Kopf ist frei
 	// Noch einmal fragen: Zwischen Handschlag und Kopf kann der Rechner entkoppelt worden sein.
 	peer, ok := s.store.ByFingerprint(fp)
 	if !ok {
@@ -311,7 +366,7 @@ func (c *Client) Call(ctx context.Context, peer trust.Peer, kind string, meta ma
 		return Header{}, nil, fmt.Errorf("keine Antwort von %s: %s", p.Name, dialReason(err))
 	}
 	if hdr.Error != "" {
-		return hdr, nil, fmt.Errorf("%s: %s", p.Name, hdr.Error)
+		return hdr, nil, &RemoteError{Peer: p.Name, Msg: hdr.Error}
 	}
 	if hdr.Length > maxResp {
 		return hdr, nil, fmt.Errorf("Antwort von %s zu groß (%d Bytes)", p.Name, hdr.Length)
@@ -360,7 +415,7 @@ func (c *Client) Stream(ctx context.Context, peer trust.Peer, kind string, meta 
 	}
 	if hdr.Error != "" {
 		conn.Close()
-		return nil, fmt.Errorf("%s: %s", p.Name, hdr.Error)
+		return nil, &RemoteError{Peer: p.Name, Msg: hdr.Error}
 	}
 	conn.SetDeadline(time.Time{})
 	return &bufConn{Conn: conn, r: br}, nil
@@ -415,3 +470,10 @@ func dialReason(err error) string {
 	}
 	return err.Error()
 }
+
+// RemoteError ist eine Antwort, in der der Nachbar die Anfrage abgelehnt hat (er war erreichbar und hat geantwortet).
+type RemoteError struct {
+	Peer, Msg string
+}
+
+func (e *RemoteError) Error() string { return e.Peer + ": " + ui.Clean(e.Msg) }

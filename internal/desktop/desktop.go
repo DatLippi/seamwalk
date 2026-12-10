@@ -9,6 +9,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // Item ist ein Zwischenablage-Inhalt in einem MIME-Typ.
@@ -89,6 +91,12 @@ func Kind(env Env) string {
 	return ""
 }
 
+// NotifyArgs sind die Argumente für notify-send. Titel und Text können vom Nachbarn stammen: gesäubert (ui.Clean) und
+// hinter „--“, damit ein Text wie „-u critical“ nicht als Option zählt.
+func NotifyArgs(title, body string) []string {
+	return []string{"-a", "seamwalk", "--", ui.Clean(title), ui.Clean(body)}
+}
+
 // Detect baut den Adapter für kind ("" = erkennen).
 func Detect(kind string, env Env) (*Desktop, error) {
 	if kind == "" {
@@ -105,7 +113,7 @@ func Detect(kind string, env Env) (*Desktop, error) {
 	}
 	notify := func(title, body string) {
 		if _, err := env.LookPath("notify-send"); err == nil {
-			exec.Command("notify-send", "-a", "seamwalk", title, body).Run()
+			exec.Command("notify-send", NotifyArgs(title, body)...).Run()
 		}
 	}
 	rec := pickRecorder(env)

@@ -110,6 +110,12 @@ szenario_monitore() {
   erwarte "nach dem Wiederanstecken liegt die Kante wieder am äußeren Monitor" 'grep -q "Zeiger zu b (rechts, 47 %)" <<<"$OUT"'
 }
 
-ALLE="belegung halten esc hin_und_her sperre monitore"
+szenario_eck() {
+  lauf "über Eck" "$EIN" "$EIN" de de hin-und-her ECK=1 || return
+  erwarte "über Eck: links hinaus, unten hinein, dreimal hin und zurück" \
+    'grep -q "Zeiger zu b (links" <<<"$OUT" && grep -q "an der Kante unten" <<<"$OUT"'
+}
+
+ALLE="belegung halten esc hin_und_her sperre monitore eck"
 for s in ${@:-$ALLE}; do "szenario_${s//-/_}"; done
 [ $FEHLER = 0 ] && echo "kopflos: alles grün" || { echo "kopflos: Fehler"; exit 1; }

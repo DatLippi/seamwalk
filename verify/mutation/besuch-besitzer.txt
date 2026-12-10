@@ -1,4 +1,4 @@
-$ go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn)$' ./internal/visit/
+$ go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|VisitorEntersAtOwnArrangedEdge|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn)$' ./internal/visit/
 mutate besuch-besitzer
 files internal/visit/visit.go
 planted 14 edits from the list you wrote.
@@ -14,16 +14,16 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   killed    internal/visit/visit.go:228  edit: Notbremse-Taste beendet den Besuch nicht. exit 1
-  killed    internal/visit/visit.go:364  edit: der Zeiger wird beim Besuchsende nicht freigegeben. exit 1
+  killed    internal/visit/visit.go:374  edit: der Zeiger wird beim Besuchsende nicht freigegeben. exit 1
   killed    internal/visit/visit.go:207  edit: geschlossene Kante schickt trotzdem hinüber. exit 1
-  killed    internal/visit/visit.go:409  edit: Besucher an der falschen Kante wird angenommen. exit 1
+  killed    internal/visit/visit.go:424  edit: Besucher an der falschen Kante wird angenommen. exit 1
   killed    internal/visit/visit.go:267  edit: keine Freigabe bei Dial-Fehler. exit 1
   killed    internal/visit/visit.go:184  edit: verlorenes Abfangen beendet den Besuch nicht. exit 1
   killed    internal/visit/visit.go:255  edit: volle Warteschlange blockiert die Ereignisschleife, die Notbremse wirkt nicht. exit 1
   killed    internal/visit/visit.go:241  edit: dreimal Esc beendet den Besuch nicht (erst beim vierten Druck). exit 1
-  killed    internal/visit/visit.go:568  edit: Kette: Weitersenden auf B bleibt nach Ende des Besuchs von A bestehen. exit 1
+  killed    internal/visit/visit.go:583  edit: Kette: Weitersenden auf B bleibt nach Ende des Besuchs von A bestehen. exit 1
   killed    internal/visit/visit.go:316  edit: Belegung geht auch an Empfänger ohne Zusage. exit 1
-  killed    internal/visit/visit.go:428  edit: ein neuer Besuch ohne Belegung tippt mit der Belegung des vorigen. exit 1
-  killed    internal/visit/visit.go:498  edit: ein ersetzter Besuch spielt seine Belegung noch ein. exit 1
-  killed    internal/visit/visit.go:589  edit: nach dem letzten Besuch bleibt die fremde Belegung. exit 1
-  killed    internal/visit/visit.go:505  edit: die fremde Belegung wird nicht vermerkt und nie zurückgesetzt. exit 1
+  killed    internal/visit/visit.go:443  edit: ein neuer Besuch ohne Belegung tippt mit der Belegung des vorigen. exit 1
+  killed    internal/visit/visit.go:513  edit: ein ersetzter Besuch spielt seine Belegung noch ein. exit 1
+  killed    internal/visit/visit.go:604  edit: nach dem letzten Besuch bleibt die fremde Belegung. exit 1
+  killed    internal/visit/visit.go:520  edit: die fremde Belegung wird nicht vermerkt und nie zurückgesetzt. exit 1

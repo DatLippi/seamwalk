@@ -1,0 +1,20 @@
+[
+ {
+  "file": "cmd/seamwalk/koppeln.go",
+  "find": "\tif err != nil || ip == nil || ip.To4() == nil {",
+  "replace": "\tif err != nil {",
+  "why": "leere oder IPv6-Antwort lauscht auf allen Schnittstellen"
+ },
+ {
+  "file": "cmd/seamwalk/koppeln.go",
+  "find": "\tif err != nil || ip == nil || ip.To4() == nil {",
+  "replace": "\tif ip == nil {",
+  "why": "Fehler von tailscale wird übergangen"
+ },
+ {
+  "file": "cmd/seamwalk/koppeln.go",
+  "find": "\t\treturn \"\", fmt.Errorf(\"Tailscale-Modus, aber",
+  "replace": "\t\treturn \"\", nil\n\t\t_ = fmt.Errorf(\"Tailscale-Modus, aber",
+  "why": "Rückfall auf alle Schnittstellen statt Fehler"
+ }
+]

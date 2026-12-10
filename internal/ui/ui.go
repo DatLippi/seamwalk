@@ -88,6 +88,7 @@ func BigCode(code string) string {
 type Neighbour struct {
 	Name   string
 	Side   string // links, rechts, oben, unten
+	There  string // über Eck: Kante drüben; leer = gegenüber
 	Online bool
 	Active bool
 }
@@ -99,12 +100,15 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 	for _, n := range ns {
 		by[n.Side] = append(by[n.Side], n)
 	}
-	box := func(name string, active, online, me bool) [3]string {
+	box := func(name, there string, active, online, me bool) [3]string {
 		label := name
+		if there != "" {
+			label += " ↪ " + there // über Eck: kommt drüben an dieser Kante an
+		}
 		if me {
 			label = "▸ " + name + " ◂"
 		} else if !online && !active {
-			label = name + " · aus"
+			label += " · aus"
 		}
 		w := len([]rune(label)) + 4
 		top := "┌" + strings.Repeat("─", w-2) + "┐"
@@ -134,12 +138,12 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 	group := func(side string) [3]string {
 		var bs [][3]string
 		for _, n := range by[side] {
-			bs = append(bs, box(n.Name, n.Active, n.Online, false))
+			bs = append(bs, box(n.Name, n.There, n.Active, n.Online, false))
 		}
 		return join(bs, " ")
 	}
 	left, right := group("links"), group("rechts")
-	center := box(self, selfActive, true, true)
+	center := box(self, "", selfActive, true, true)
 	arrowL, arrowR := "", ""
 	if len(by["links"]) > 0 {
 		arrowL = Dim(" ◀▶ ")
@@ -203,3 +207,21 @@ func stripANSI(s string) string {
 
 // Plain entfernt Farbcodes (für Tests und Dateien).
 func Plain(s string) string { return stripANSI(s) }
+
+// Clean macht fremden Text (Namen aus dem Netz, Fehlertexte eines Nachbarn, Dateinamen) sicher für Terminal und
+// Meldungen: Steuerzeichen (C0, DEL, C1 – darunter ESC und CSI) und Zeichen, die die Schreibrichtung umdrehen, fallen
+// weg, Zeilenumbrüche und Tabs werden zu Leerzeichen, ungültiges UTF-8 zu „�“. Umlaute und übriges Unicode bleiben.
+func Clean(s string) string {
+	s = strings.ToValidUTF8(s, "\uFFFD")
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n' || r == '\t' || r == '\r':
+			return ' '
+		case r < 0x20 || r == 0x7f || r >= 0x80 && r <= 0x9f:
+			return -1
+		case r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069 || r == 0x200e || r == 0x200f || r == 0x061c:
+			return -1
+		}
+		return r
+	}, s)
+}

@@ -1,0 +1,14 @@
+[
+ {
+  "file": "internal/identity/identity.go",
+  "find": "\tif err := syscall.Flock(int(lk.Fd()), syscall.LOCK_EX); err != nil {\n\t\treturn nil, err\n\t}",
+  "replace": "",
+  "why": "keine Sperre: zwei Prozesse legen zwei Identitäten an"
+ },
+ {
+  "file": "internal/identity/identity.go",
+  "find": "\tif _, err := os.Stat(certPath); err == nil { // ein anderer Prozess war schneller\n\t\treturn Load(certPath, keyPath)\n\t}",
+  "replace": "",
+  "why": "nach dem Warten wird das Paar des anderen überschrieben"
+ }
+]

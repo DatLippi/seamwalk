@@ -210,11 +210,11 @@ func TestVisitorAtWrongEdgeIsRefused(t *testing.T) {
 	r := newRig(t)
 	c1, c2 := net.Pipe()
 	done := make(chan struct{})
-	go func() { r.cb.Accept(context.Background(), "a", c2); close(done) }()
-	// "a" behauptet, rechts bei B einzutreten; dort steht kein Nachbar.
+	// "x" steht an keiner Kante von B (nicht angeordnet): kein Eintritt, egal welche Kante er nennt.
+	go func() { r.cb.Accept(context.Background(), "x", c2); close(done) }()
 	go func() {
 		defer c1.Close()
-		c1.Write([]byte{0, 10, 6, byte(input.Right), 0, 0, 0, 0, 0, 0, 0, 0})
+		c1.Write([]byte{0, 10, 6, byte(input.Left), 0, 0, 0, 0, 0, 0, 0, 0})
 	}()
 	select {
 	case <-done:
@@ -224,6 +224,29 @@ func TestVisitorAtWrongEdgeIsRefused(t *testing.T) {
 	if _, w, _ := r.b.Snapshot(); len(w) != 0 {
 		t.Fatal("B setzte den Zeiger für einen Unberechtigten")
 	}
+}
+
+// Die Kante des Eintritts bestimmt der Empfänger aus seiner eigenen Anordnung (über Eck weicht sie von der
+// Gegenseite des Senders ab): "a" nennt rechts, steht bei B aber links – der Zeiger kommt links herein.
+func TestVisitorEntersAtOwnArrangedEdge(t *testing.T) {
+	r := newRig(t)
+	c1, c2 := net.Pipe()
+	go r.cb.Accept(context.Background(), "a", c2)
+	go func() {
+		c1.Write([]byte{0, 10, 6, byte(input.Right), 0, 0, 0, 0, 0, 0, 0, 0})
+	}()
+	t.Cleanup(func() { c1.Close() })
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, w, _ := r.b.Snapshot(); len(w) > 0 {
+			if w[0].Side != input.Left {
+				t.Fatalf("Zeiger an %v gesetzt, erwartet links (eigene Anordnung)", w[0].Side)
+			}
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("B setzte den Zeiger nicht")
 }
 
 // hangConn nimmt nichts an und liefert nichts, bis sie geschlossen wird (eingefrorene Leitung).

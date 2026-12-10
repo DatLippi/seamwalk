@@ -13,6 +13,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"syscall"
 	"time"
 )
 
@@ -45,8 +46,18 @@ func CheckPath(path string) error {
 // Serve lauscht auf path, bis ctx endet. Ein veralteter Socket (Dienst abgestürzt) wird ersetzt; läuft schon ein
 // Dienst, kommt ein Fehler.
 func Serve(ctx context.Context, path string, h Handler) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	return serve(ctx, path, h, peerUID)
+}
+
+func serve(ctx context.Context, path string, h Handler, uidOf func(net.Conn) (int, bool)) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
+	}
+	// Der Ordner gehört nur diesem Konto, auch wenn es ihn schon gab: Zwischen Listen und Chmod ist der Socket sonst
+	// kurz für andere erreichbar.
+	if err := os.Chmod(dir, 0o700); err != nil {
+		return fmt.Errorf("Rechte des Laufzeitordners %s: %w", dir, err)
 	}
 	if c, err := net.DialTimeout("unix", path, 300*time.Millisecond); err == nil {
 		c.Close()
@@ -60,7 +71,11 @@ func Serve(ctx context.Context, path string, h Handler) error {
 	if err != nil {
 		return err
 	}
-	os.Chmod(path, 0o600)
+	if err := os.Chmod(path, 0o600); err != nil {
+		ln.Close()
+		os.Remove(path)
+		return fmt.Errorf("Rechte des Steuer-Sockets %s: %w", path, err)
+	}
 	stop := context.AfterFunc(ctx, func() { ln.Close() })
 	defer stop()
 	defer os.Remove(path)
@@ -72,12 +87,15 @@ func Serve(ctx context.Context, path string, h Handler) error {
 			}
 			return err
 		}
-		go serveConn(ctx, c, h)
+		go serveConn(ctx, c, h, uidOf)
 	}
 }
 
-func serveConn(ctx context.Context, c net.Conn, h Handler) {
+func serveConn(ctx context.Context, c net.Conn, h Handler, uidOf func(net.Conn) (int, bool)) {
 	defer c.Close()
+	if uid, ok := uidOf(c); !ok || uid != os.Getuid() { // nur das eigene Konto steuert den Dienst, auch wenn die Dateirechte einmal nicht stimmen
+		return
+	}
 	br := bufio.NewReader(c)
 	c.SetReadDeadline(time.Now().Add(5 * time.Second))
 	line, err := br.ReadBytes('\n')
@@ -160,4 +178,24 @@ func Stream(ctx context.Context, path string, req Request, timeout time.Duration
 			return nil
 		}
 	}
+}
+
+// peerUID liefert das Konto am anderen Ende eines Unix-Sockets (SO_PEERCRED).
+func peerUID(c net.Conn) (int, bool) {
+	uc, ok := c.(*net.UnixConn)
+	if !ok {
+		return 0, false
+	}
+	raw, err := uc.SyscallConn()
+	if err != nil {
+		return 0, false
+	}
+	var cred *syscall.Ucred
+	var cerr error
+	if err := raw.Control(func(fd uintptr) {
+		cred, cerr = syscall.GetsockoptUcred(int(fd), syscall.SOL_SOCKET, syscall.SO_PEERCRED)
+	}); err != nil || cerr != nil {
+		return 0, false
+	}
+	return int(cred.Uid), true
 }

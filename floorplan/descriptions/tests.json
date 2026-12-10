@@ -26,7 +26,7 @@
     },
     "internal/discovery/discovery_test.go": {
       "name": "Tests Finden",
-      "description": "Liest Ausgaben von avahi-browse und Wahl der besten Adresse."
+      "description": "Liest Ausgaben von avahi-browse und Wahl der besten Adresse. Namen aus dem Netz kommen ohne Steuerzeichen an."
     },
     "internal/edge/edge_test.go": {
       "name": "Tests Kante",
@@ -38,7 +38,7 @@
     },
     "internal/node/node_test.go": {
       "name": "Tests Dienst",
-      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang."
+      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang. Ein Ping eines Befehls schließt beim Nachbarn keine Kante. Kann ein Nachbar die Anordnung nicht übernehmen, erfährt es der andere. Nach gelungenem Umstellen verschwindet der Abgleich-Hinweis."
     },
     "internal/node/props_test.go": {
       "name": "Eigenschaft Gesamtsystem",
@@ -46,7 +46,7 @@
     },
     "internal/pairing/pairing_test.go": {
       "name": "Tests Kopplung",
-      "description": "Richtiger, falscher, abgelaufener Code, Ablehnung durch eine Seite."
+      "description": "Richtiger, falscher, abgelaufener Code, Ablehnung durch eine Seite. Der Grund einer Ablehnung kommt ohne Steuerzeichen an."
     },
     "internal/pairing/props_test.go": {
       "name": "Eigenschaft Kopplung",
@@ -98,11 +98,11 @@
     },
     "cmd/seamwalk/gui_test.go": {
       "name": "Tests zu Oberfläche und Symbol",
-      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht, dass Einstellungswörter zur Oberfläche passen und Kopplungsfehler keine Terminal-Befehle nennen."
+      "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht, dass Einstellungswörter zur Oberfläche passen und Kopplungsfehler keine Terminal-Befehle nennen, und dass der Grund für „nicht erreichbar“ bei der Seite ankommt. Das Ende eines Kopplungsversuchs verfällt nach kurzer Zeit. Gesendete Namen ohne Steuerzeichen."
     },
     "internal/gui/gui_test.go": {
       "name": "Tests zum Zugangsschutz",
-      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang."
+      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang; eine gescheiterte Suche ist kein Serverfehler."
     },
     "internal/tray/tray_test.go": {
       "name": "Tests zum Symbol",
@@ -147,6 +147,14 @@
     "scripts/readme_sprachen.py": {
       "name": "README-Sprachen prüfen",
       "description": "Prüft und stempelt die übersetzten READMEs (Deutsch, Spanisch, Portugiesisch) gegen die englische Fassung; genutzt vom GitHub-Ablauf, der Übersetzungen nachzieht."
+    },
+    "internal/ctl/ctl_test.go": {
+      "name": "Tests Steuer-Socket",
+      "description": "Prüft, dass nur der eigene Benutzer den Dienst steuern kann und der Socket privat ist."
+    },
+    "internal/identity/identity_test.go": {
+      "name": "Tests Identität",
+      "description": "Prüft, dass gleichzeitig startende Prozesse auf einem frischen Ordner genau eine Identität anlegen."
     }
   }
 }
