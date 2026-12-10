@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/DatLippi/seamwalk/compare/v0.2.1...v0.2.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **build:** Modulpfad github.com/datlippi/seamwalk ([#6](https://github.com/DatLippi/seamwalk/issues/6)) ([e65a26c](https://github.com/DatLippi/seamwalk/commit/e65a26c568412fa5f6c5c0bc96906bef7206827a))
+
 ## [0.2.1](https://github.com/lippistudio/seamwalk/compare/v0.2.0...v0.2.1) (2026-12-09)
 
 
