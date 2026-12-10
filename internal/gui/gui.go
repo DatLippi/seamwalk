@@ -30,7 +30,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/config"
 )
 
 //go:embed web

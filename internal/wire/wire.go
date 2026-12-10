@@ -11,7 +11,7 @@ import (
 	"io"
 	"math"
 
-	"github.com/lippistudio/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/input"
 )
 
 // Art eines Rahmens. Die Zahlen sind Teil des Formats und ändern sich nicht.

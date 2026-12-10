@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lippistudio/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/input"
 )
 
 // fakeKeymap sieht aus wie eine XKB-Belegung und ist groß genug für viele Stücke.

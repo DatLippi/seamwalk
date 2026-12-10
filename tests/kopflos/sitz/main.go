@@ -7,9 +7,9 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/lippistudio/seamwalk/internal/input/wayland/proto/vkbd"
-	"github.com/lippistudio/seamwalk/internal/input/wayland/proto/vpointer"
-	"github.com/lippistudio/seamwalk/internal/input/wayland/wl"
+	"github.com/datlippi/seamwalk/internal/input/wayland/proto/vkbd"
+	"github.com/datlippi/seamwalk/internal/input/wayland/proto/vpointer"
+	"github.com/datlippi/seamwalk/internal/input/wayland/wl"
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 	"golang.org/x/sys/unix"
 )

@@ -6,5 +6,5 @@ In short: be respectful, assume good intent, and keep discussions about the work
 not tolerated.
 
 Report unacceptable behavior privately to the maintainer via
-[GitHub Security Advisories](https://github.com/lippistudio/seamwalk/security/advisories/new) or by contacting
+[GitHub Security Advisories](https://github.com/datlippi/seamwalk/security/advisories/new) or by contacting
 @lippistudio. Reports are handled confidentially.

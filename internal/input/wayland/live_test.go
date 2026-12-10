@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/input"
 )
 
 // TestLive läuft nur mit SEAMWALK_LIVE=1 in einer Wayland-Sitzung mit wlroots-Protokollen. Es bewegt den echten Zeiger!

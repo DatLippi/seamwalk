@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:b1b36da37e32 -->
+<!-- translated-from: README.md sha256:2f047d6efdb0 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -319,7 +319,7 @@ Stand: 2026-12-09 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0)
   Sperrbildschirm, Neuaufnahme der Zeigersperre; Bericht `docs/berichte/2026-12-09-spike-reste.md`). Offen: Schritt 4
   an echter Hardware bestätigen (siehe Grenzen).
 - Neubau mit dem 100x-Ablauf (frischer Code); der frühere Stand mit lan-mouse ist abgelöst.
-- Veröffentlicht am 2026-12-08 als v0.1.0: CI, Sicherheitsprüfungen, Community-Dateien, Historie neu begonnen. Die frühere Historie (mit Sitzungsprotokollen) liegt privat in `lippistudio/seamwalk-historie`.
+- Veröffentlicht am 2026-12-08 als v0.1.0: CI, Sicherheitsprüfungen, Community-Dateien, Historie neu begonnen. Die frühere Historie (mit Sitzungsprotokollen) liegt privat in `datlippi/seamwalk-historie`.
 - Fertig: Kopplung, eigener Kanal, Maus und Tastatur über die Kante (eigener Kern), Anordnung, Zwischenablage, Dateien,
   Diktat mit Rückfall, Status und Waybar, Finden per mDNS/Tailscale, Paket und systemd-Unit, grafische Oberfläche
   (`seamwalk gui`) und Symbol im Systemabschnitt (`seamwalk tray`; Entscheidung `docs/entscheidungen/2026-12-08-gui.md`).

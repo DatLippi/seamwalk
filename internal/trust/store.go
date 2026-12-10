@@ -18,7 +18,7 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/lippistudio/seamwalk/internal/identity"
+	"github.com/datlippi/seamwalk/internal/identity"
 )
 
 // Side ist die Lage eines Nachbarn aus Sicht dieses Rechners.

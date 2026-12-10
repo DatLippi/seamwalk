@@ -1,4 +1,4 @@
-module github.com/lippistudio/seamwalk
+module github.com/datlippi/seamwalk
 
 go 1.27.4
 

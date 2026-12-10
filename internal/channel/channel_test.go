@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/identity"
-	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/identity"
+	"github.com/datlippi/seamwalk/internal/trust"
 )
 
 func newID(t *testing.T, name string) *identity.Identity {

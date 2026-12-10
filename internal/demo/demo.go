@@ -18,16 +18,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lippistudio/seamwalk/internal/channel"
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/desktop"
-	"github.com/lippistudio/seamwalk/internal/dictation"
-	"github.com/lippistudio/seamwalk/internal/identity"
-	"github.com/lippistudio/seamwalk/internal/input"
-	"github.com/lippistudio/seamwalk/internal/node"
-	"github.com/lippistudio/seamwalk/internal/pairing"
-	"github.com/lippistudio/seamwalk/internal/trust"
-	"github.com/lippistudio/seamwalk/internal/ui"
+	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/desktop"
+	"github.com/datlippi/seamwalk/internal/dictation"
+	"github.com/datlippi/seamwalk/internal/identity"
+	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/node"
+	"github.com/datlippi/seamwalk/internal/pairing"
+	"github.com/datlippi/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // Local ist ein Knoten der Vorführung.

@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/lippistudio/seamwalk/internal/input/wayland/wl"
+	"github.com/datlippi/seamwalk/internal/input/wayland/wl"
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 	xdg "github.com/rajveermalviya/go-wayland/wayland/stable/xdg-shell"
 	"golang.org/x/sys/unix"

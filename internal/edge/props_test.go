@@ -3,8 +3,8 @@ package edge
 import (
 	"testing"
 
-	"github.com/lippistudio/seamwalk/internal/config"
-	"github.com/lippistudio/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/trust"
 )
 
 // Eigenschaften des Kantenmodus, erschöpfend: alle Folgen aus sechs Ereignissen bis Länge 7 (6^7 = 279 936),
