@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/DatLippi/seamwalk/compare/v0.2.2...v0.3.0) (2026-12-19)
+
+
+### Features
+
+* Übergang über Eck, Härtung, Oberfläche ([#4](https://github.com/DatLippi/seamwalk/issues/4)) ([a34b52b](https://github.com/DatLippi/seamwalk/commit/a34b52b4a282a17aba5ac5194ddcbdb966e75956))
+
+
+### Bug Fixes
+
+* **build:** Go 1.27.5 wegen net/http-Lücken (GO-2026-7049/7051/7052); Stand in den README auf 0.3.0 ([#12](https://github.com/DatLippi/seamwalk/issues/12)) ([e82ed40](https://github.com/DatLippi/seamwalk/commit/e82ed40342f0d8c578815193d87035b4c809562d))
+
 ## [0.2.2](https://github.com/DatLippi/seamwalk/compare/v0.2.1...v0.2.2) (2026-12-10)
 
 
