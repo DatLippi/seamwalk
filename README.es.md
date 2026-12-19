@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:30fe23b4f418 -->
+<!-- translated-from: README.md sha256:a98ab50902f1 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -21,7 +21,7 @@ El programa en sí (comandos, mensajes, interfaz) está en alemán.
 ```
 
 - **El ratón cruza el borde, el teclado lo sigue.** seamwalk lo hace por sí mismo, sin programa adicional: una franja estrecha en el borde de la pantalla capta el puntero, y el flujo viaja por el mismo canal protegido que todo lo demás (Wayland: Hyprland y Sway; otros escritorios wlroots no están probados). Tu distribución de teclado viaja contigo: la otra máquina escribe exactamente como tu propio teclado, aunque tenga otra distribución (AltGr, Z/Y, Shift+2). El freno de emergencia devuelve el ratón de inmediato: pausa o Esc tres veces en menos de un segundo (ambos configurables).
-- **Disposición:** `seamwalk anordnen laptop rechts` – la otra máquina toma el lado opuesto por sí misma. También funciona en esquina: `seamwalk anordnen laptop links --drueben unten` (aquí a la izquierda, allá el borde inferior), si ambas tienen esta versión.
+- **Disposición:** `seamwalk anordnen laptop rechts` – la otra máquina toma el lado opuesto por sí misma. También funciona en esquina: `seamwalk anordnen laptop links --drueben unten` (aquí a la izquierda, allá el borde inferior), si ambas tienen la versión 0.3.0 o posterior.
 - **Portapapeles:** Ctrl+C aquí, Ctrl+V allí; texto e imágenes (un formato por copia: texto si se ofrece, si no la imagen – una celda de tabla llega como texto), hasta 20 MB, sin eco.
   Los archivos copiados en el gestor de archivos no viajan – para eso está `seamwalk senden`.
 - **Archivos:** `seamwalk senden urlaub.jpg` aterriza en `~/Downloads/seamwalk/` de la máquina donde está el ratón – o donde estaba hace un momento, en la que visitó por última vez; con `--an NOMBRE` indicas el destino tú mismo.
@@ -45,7 +45,7 @@ Inicia dos nodos seamwalk en este dispositivo, los empareja con un código y rep
 
 ## Instalación
 
-Requisitos: Linux con Wayland (Hyprland, Sway, KDE; GNOME ver „Límites“) o X11, Go ≥ 1.27.4 para compilar. Bajo Wayland, seamwalk puede ceder y recibir el ratón hoy con los protocolos de wlroots (Hyprland, Sway). Según el escritorio: `wl-clipboard` y `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` y `xdotool` (X11); en KDE/GNOME además un `ydotoold` en marcha; `pipewire` para la grabación, `avahi` para encontrar máquinas en la red doméstica, `whisper.cpp` para el dictado.
+Requisitos: Linux con Wayland (Hyprland, Sway, KDE; GNOME ver „Límites“) o X11, Go ≥ 1.27.5 para compilar. Bajo Wayland, seamwalk puede ceder y recibir el ratón hoy con los protocolos de wlroots (Hyprland, Sway). Según el escritorio: `wl-clipboard` y `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` y `xdotool` (X11); en KDE/GNOME además un `ydotoold` en marcha; `pipewire` para la grabación, `avahi` para encontrar máquinas en la red doméstica, `whisper.cpp` para el dictado.
 
 Arch: `makepkg -si` en el repositorio compila e instala el paquete, incluida la unidad de usuario de systemd `seamwalk.service`.
 
@@ -219,7 +219,7 @@ Licencia: GPL-3.0-only.
 
 ## Estado
 
-Estado: 2026-12-09 · activo, público desde el 2026-12-08 (versión v0.1.0), reconstrucción sobre nuestro propio núcleo de entrada en gran parte terminada
+Estado: 2026-12-20 · activo, público desde el 2026-12-08, versión actual v0.2.2, v0.3.0 (paso en esquina, endurecimiento, interfaz) en el PR de versión; núcleo de entrada propio terminado, pruebas manuales en hardware real pendientes
 - **Reconstrucción (desde el 2026-12-08):** seamwalk captura y reproduce el ratón y el teclado por sí mismo, sin lan-mouse
   (decisión `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Hecho: backend de Wayland, formato de trama, flujo por el canal protegido, control de visitas con freno de emergencia y franja de borde, lan-mouse eliminado, el paso 4 (la distribución de teclado viaja con la visita, varios monitores con conexión y desconexión, pantalla de bloqueo, volver a tomar el bloqueo del puntero; informe `docs/berichte/2026-12-09-spike-reste.md`). Pendiente: confirmar el paso 4 en hardware real (ver „Límites“).
@@ -231,4 +231,4 @@ Estado: 2026-12-09 · activo, público desde el 2026-12-08 (versión v0.1.0), re
 - Revisión de seguridad 2026-12-09 (informe `docs/berichte/2026-12-09-sicherheitspruefung.md`): desemparejar termina al instante las conexiones retenidas, las visitas y las grabaciones; la lista de confianza se escribe bajo un bloqueo de archivo; por defecto solo la máquina del puesto presta el micrófono; la clave de la interfaz ya no aparece en la línea de comandos del navegador. Desde entonces la interfaz usa un ticket de un solo uso y una cabecera de sesión en lugar de una cookie, los textos ajenos se limpian de caracteres de control antes de llegar al terminal o a una notificación, la petición remota `einfuegen` se eliminó y el canal limita las conexiones abiertas, el tamaño de los archivos y el espacio en disco (informe `docs/berichte/2026-12-09-offene-punkte.md`).
 - Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas de revisión posteriores (2026-12-09: código, comportamiento, interfaz, prueba de lanzamiento); 20 propiedades en el ledger, todas se cumplen; informe `docs/berichte/2026-12-07-pruefung.md`. Mapa del proyecto: `floorplan/index.html`.
 - Los dictados terminan solos tras diez minutos (con aviso); la siguiente pulsación transcribe lo grabado hasta entonces.
-- Pendiente: `offen liste --projekt seamwalk-100x` (puntos de la nueva versión) y `offen liste --projekt seamwalk`
+- Pendiente: `offen liste --projekt seamwalk`; todas las pruebas manuales en hardware real están reunidas en un punto (O743).
