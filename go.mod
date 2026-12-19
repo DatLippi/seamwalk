@@ -1,6 +1,6 @@
 module github.com/datlippi/seamwalk
 
-go 1.27.4
+go 1.27.5
 
 require (
 	filippo.io/cpace v0.0.0-20210101143347-24d601e2e469
