@@ -51,7 +51,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Before every commit, bring the docs and `floorplan/` up to date (rule A10).
 - `main` is protected: force-push and deletion are blocked for everyone (ruleset `main-schutz`). A PR with green checks
   `pruefen`, `secrets`, `workflows` (ruleset `main-pruefungen`); admins may push directly. Versions and CHANGELOG
-  come from the release PR of release-please, so commit messages follow Conventional Commits. release-please also
+  come from the release PR of release-please, so commit messages follow Conventional Commits. release-please runs with the repo secret `RELEASE_PLEASE_TOKEN` (fine-grained PAT) so its release PR triggers the required checks; when the PAT expires, renew the secret. release-please also
   writes the version into `cmd/seamwalk/main.go` and `PKGBUILD` (marker `x-release-please-version`,
   `release-please-config.json`, `.release-please-manifest.json`); keep the markers on those lines.
 - Public repo: after every floorplan build, replace `"root":"/home/…"` in `floorplan/graph.json` and `floorplan/index.html`

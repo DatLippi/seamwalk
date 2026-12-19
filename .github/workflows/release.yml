@@ -2,6 +2,8 @@
 # hält einen Release-PR mit Versionsnummer und CHANGELOG aktuell und legt beim Merge Tag und GitHub-Release an.
 # Einstellungen in release-please-config.json (Typ go; die Versionsnummer steht zusätzlich in cmd/seamwalk/main.go und
 # PKGBUILD, markiert mit x-release-please-version), letzte Version in .release-please-manifest.json.
+# Token: das Secret RELEASE_PLEASE_TOKEN (fine-grained PAT, nur dieses Repo), damit der Release-PR die Pflichtprüfungen
+# auslöst; mit dem Standard-Token startet GitHub für ihn keine Workflows. Fehlt das Secret (Fork), gilt github.token.
 name: Release
 
 on:
@@ -23,5 +25,6 @@ jobs:
       - id: rp
         uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
         with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
