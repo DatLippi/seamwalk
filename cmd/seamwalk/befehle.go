@@ -2,12 +2,10 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -36,6 +34,12 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 	}
 	// Direkt anpingen: dafür braucht es den Dienst nicht.
 	cl := channel.NewClient(e.id, e.store)
+	nameW := 16 // Spalte so breit wie der längste Name, damit lange Namen die Spalten nicht verschieben
+	for _, p := range peers {
+		if w := len([]rune(p.Name)) + 8; w > nameW {
+			nameW = w
+		}
+	}
 	for _, p := range peers {
 		start := time.Now()
 		cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
@@ -46,11 +50,14 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 			seat = ui.Dim(" (Platz)")
 		}
 		where := fmt.Sprintf("%-7s %s:%d", p.Side, p.Addr, p.Port)
+		if p.Diagonal() {
+			where += ui.Dim(" (über Eck, drüben " + string(p.There()) + ")")
+		}
 		if err != nil {
-			ui.Fail(os.Stdout, "%-16s %s  %s", p.Name+seat, where, ui.Dim(shortErr(err)))
+			ui.Fail(os.Stdout, "%s %s  %s", pad(p.Name+seat, nameW), where, ui.Dim(shortErr(err)))
 		} else {
-			ui.OK(os.Stdout, "%-16s %s  %s", p.Name+seat, where, ui.Dim(strings.Replace(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000), ".", ",", 1)))
-			if msg := node.SideMismatch(e.cfg.Name, p, hdr.Meta["seite_von_dir"]); msg != "" {
+			ui.OK(os.Stdout, "%s %s  %s", pad(p.Name+seat, nameW), where, ui.Dim(strings.Replace(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000), ".", ",", 1)))
+			if msg := node.SideMismatch(e.cfg.Name, p, peers, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"]); msg != "" {
 				ui.Warn(os.Stdout, "%s", msg)
 			}
 		}
@@ -58,28 +65,21 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 	return nil
 }
 
-func shortErr(err error) string {
-	s := err.Error()
-	if strings.Contains(s, "connection refused") {
-		return "Dienst läuft dort nicht"
-	}
-	if strings.Contains(s, "i/o timeout") || strings.Contains(s, "deadline") {
-		return "keine Antwort (aus, anderes Netz oder Firewall)"
-	}
-	if strings.Contains(s, "bad certificate") || strings.Contains(s, "unbekannt") {
-		return "kennt diesen Rechner nicht mehr – neu koppeln"
-	}
-	return s
-}
+func shortErr(err error) string { return node.Reason(err) }
 
 func cmdArrange(ctx context.Context, args []string) error {
-	pos, err := parse(newFlags("anordnen", "[NAME links|rechts|oben|unten]"), args)
+	fs := newFlags("anordnen", "[NAME links|rechts|oben|unten [--drueben SEITE]]")
+	drueben := fs.String("drueben", "", "über Eck: an welcher Kante dieser Rechner drüben steht (sonst gegenüber)")
+	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	e, err := load()
 	if err != nil {
 		return err
+	}
+	if len(pos) == 0 && *drueben != "" {
+		return errors.New("--drueben braucht NAME und SEITE: seamwalk anordnen NAME SEITE --drueben SEITE")
 	}
 	if len(pos) == 0 {
 		var st node.Status
@@ -103,13 +103,19 @@ func cmdArrange(ctx context.Context, args []string) error {
 		return nil
 	}
 	if len(pos) != 2 {
-		return errors.New("Aufruf: seamwalk anordnen NAME links|rechts|oben|unten")
+		return errors.New("Aufruf: seamwalk anordnen NAME links|rechts|oben|unten [--drueben SEITE]")
 	}
 	side, err := trust.ParseSide(pos[1])
 	if err != nil {
 		return err
 	}
-	note, err := arrangePeer(e, pos[0], side)
+	there := side.Opposite()
+	if *drueben != "" {
+		if there, err = trust.ParseSide(*drueben); err != nil {
+			return err
+		}
+	}
+	note, err := arrangePeer(e, pos[0], side, there)
 	if err != nil {
 		return err
 	}
@@ -121,13 +127,18 @@ func cmdArrange(ctx context.Context, args []string) error {
 		ui.Warn(os.Stdout, "%s", note)
 		return nil
 	}
-	ui.OK(os.Stdout, "%s steht %s – auf %s gilt jetzt: %s steht %s", pos[0], side, pos[0], e.cfg.Name, side.Opposite())
+	ui.OK(os.Stdout, "%s steht %s – auf %s gilt jetzt: %s steht %s", pos[0], side, pos[0], e.cfg.Name, there)
 	return nil
 }
 
 // arrangePeer stellt den Nachbarn name auf side. Ein Fehler heißt: nichts geändert. note ist ein Hinweis, wenn die
 // Anordnung nur hier gespeichert ist (Dienst läuft nicht) oder der Nachbar sie nicht übernommen hat.
-func arrangePeer(e *env, name string, side trust.Side) (note string, err error) {
+//
+// there ist die Kante, an der dieser Rechner drüben steht; leer oder die Gegenseite heißt gegenüber, sonst über Eck.
+func arrangePeer(e *env, name string, side, there trust.Side) (note string, err error) {
+	if there == "" {
+		there = side.Opposite()
+	}
 	if _, ok := e.store.Get(name); !ok {
 		if len(e.store.List()) == 0 {
 			return "", errors.New("noch kein Rechner gekoppelt – zuerst `seamwalk koppeln`")
@@ -135,22 +146,32 @@ func arrangePeer(e *env, name string, side trust.Side) (note string, err error) 
 		return "", fmt.Errorf("%q ist nicht gekoppelt (gekoppelt: %s)", name, joinNames(e.store.List()))
 	}
 	if other := sideTaken(e.store.List(), side, name); other != "" {
-		free := "alle Seiten sind belegt – erst `seamwalk entkoppeln " + other + "`"
+		free := "alle vier Seiten sind belegt – erst einen Rechner entkoppeln (`seamwalk entkoppeln NAME`)"
 		if fs := freeSides(e.store.List(), name); len(fs) > 0 {
 			free = "frei: " + strings.Join(fs, ", ")
 		}
 		return "", fmt.Errorf("%s steht schon %s – an einer Kante steht nur ein Rechner (%s); nichts geändert", other, side, free)
 	}
 	if daemonRunning() {
-		if err := callDaemon(ctl.Request{Cmd: "anordnen", Args: []string{name, string(side)}}, 10*time.Second, nil); err != nil {
-			return err.Error(), nil
+		args := []string{name, string(side)}
+		if t := trust.ThereFor(side, there); t != "" {
+			args = append(args, string(t))
+		}
+		if err := callDaemon(ctl.Request{Cmd: "anordnen", Args: args}, 10*time.Second, nil); err != nil {
+			if strings.Contains(err.Error(), "nichts geändert") { // abgelehnt: nichts ist eingetragen
+				return "", err
+			}
+			return err.Error(), nil // eingetragen, der Nachbar zieht nach
 		}
 		return "", nil
 	}
-	if err := e.store.Update(name, func(p *trust.Peer) { p.Side, p.SideSet = side, time.Now().UnixMilli() }); err != nil {
+	if trust.ThereFor(side, there) != "" {
+		return "", errors.New("über Eck geht nur bei laufendem Dienst: er fragt den Nachbarn, ob er es kennt – erst `seamwalk dienst` starten; nichts geändert")
+	}
+	if err := e.store.Update(name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, "", time.Now().UnixMilli() }); err != nil {
 		return "", err
 	}
-	return "hier gespeichert; der Dienst läuft nicht – sobald er läuft, übernimmt " + name + " die Anordnung beim nächsten Ping von selbst", nil
+	return "Hier gespeichert. Der Dienst läuft nicht; sobald er läuft, übernimmt " + name + " die Anordnung beim nächsten Ping.", nil
 }
 
 func cmdUnpair(ctx context.Context, args []string) error {
@@ -230,194 +251,6 @@ func cmdFind(ctx context.Context, args []string) error {
 	return nil
 }
 
-func cmdStatus(ctx context.Context, args []string) error {
-	fs := newFlags("status", "[--folgen] [--json|--waybar]")
-	follow := fs.Bool("folgen", false, "bei jeder Änderung eine neue Zeile")
-	asJSON := fs.Bool("json", false, "JSON statt Text")
-	waybar := fs.Bool("waybar", false, "Ausgabe für ein Waybar-Modul (custom, return-type json)")
-	if _, err := parse(fs, args); err != nil {
-		return err
-	}
-	sock, err := config.ControlSocket()
-	if err != nil {
-		return err
-	}
-	print := func(st node.Status) {
-		switch {
-		case *waybar:
-			b, _ := json.Marshal(Waybar(st))
-			fmt.Println(string(b))
-		case *asJSON:
-			fmt.Println(string(node.MarshalStatus(st)))
-		default:
-			printStatus(st)
-		}
-	}
-	if !*follow {
-		var st node.Status
-		if err := callDaemon(ctl.Request{Cmd: "status"}, 3*time.Second, &st); err != nil {
-			if *waybar {
-				b, _ := json.Marshal(waybarDown())
-				fmt.Println(string(b))
-				return nil
-			}
-			if !errors.Is(err, ctl.ErrNotRunning) {
-				return err
-			}
-			if *asJSON {
-				fmt.Println(`{"dienst":false}`)
-				return nil
-			}
-			// Ohne Dienst: was gespeichert ist, als Karte; alle Nachbarn grau.
-			e, lerr := load()
-			if lerr != nil {
-				return lerr
-			}
-			fmt.Println()
-			fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbours(e.store.List(), map[string]bool{})))
-			fmt.Println()
-			ui.Warn(os.Stdout, "Dienst läuft nicht – keine Maus, keine Zwischenablage. Starten: systemctl --user enable --now seamwalk")
-			if len(e.store.List()) == 0 {
-				ui.Info(os.Stdout, "noch kein Rechner gekoppelt: seamwalk koppeln")
-			}
-			fmt.Println()
-			return nil
-		}
-		// Der Dienst hat seinen Stand im Speicher; ist die Datei inzwischen kaputt, scheitert der nächste Start.
-		if _, lerr := load(); lerr != nil {
-			switch {
-			case *waybar:
-				b, _ := json.Marshal(WaybarOut{Text: "fehler", Alt: "fehler", Class: "fehler", Tooltip: "seamwalk: " + lerr.Error() + " – der Dienst läuft noch mit altem Stand, der nächste Start scheitert"})
-				fmt.Println(string(b))
-				return nil
-			case *asJSON:
-				fmt.Fprintln(os.Stderr, "seamwalk status: "+lerr.Error()+" – der Dienst läuft noch mit altem Stand, der nächste Start scheitert")
-			default:
-				defer ui.Warn(os.Stdout, "%v – der Dienst läuft noch mit altem Stand, der nächste Start scheitert", lerr)
-			}
-		}
-		print(st)
-		return nil
-	}
-	// Bei --folgen: läuft der Dienst (noch) nicht, alle zwei Sekunden neu versuchen – Waybar startet oft früher.
-	for {
-		err := ctl.Stream(ctx, sock, ctl.Request{Cmd: "folgen"}, 0, func(d json.RawMessage) bool {
-			var st node.Status
-			if json.Unmarshal(d, &st) == nil {
-				print(st)
-			}
-			return true
-		})
-		if ctx.Err() != nil {
-			return nil
-		}
-		if *waybar {
-			b, _ := json.Marshal(waybarDown())
-			fmt.Println(string(b))
-		} else if err != nil {
-			fmt.Fprintln(os.Stderr, ui.Dim("  "+err.Error()))
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-time.After(2 * time.Second):
-		}
-	}
-}
-
-func printStatus(st node.Status) {
-	var ns []ui.Neighbour
-	for _, n := range st.Neighbours {
-		ns = append(ns, ui.Neighbour{Name: n.Name, Side: n.Side, Online: n.Online, Active: n.Name == st.Active})
-	}
-	fmt.Println()
-	fmt.Print(ui.Map(st.Name, st.Active == st.Name, ns))
-	fmt.Println()
-	where := "hier"
-	if st.Active != st.Name {
-		where = ui.Accent(st.Active)
-	}
-	edge := st.Edge
-	if st.Edge != config.EdgeSeamless {
-		if st.EdgeOpen {
-			edge += ", gerade offen"
-		} else {
-			edge += ", gesperrt"
-		}
-	}
-	fmt.Printf("  Maus       %s\n", where)
-	fmt.Printf("  Kante      %s\n", edge)
-	for _, n := range st.Neighbours {
-		if n.Edge == "" {
-			continue
-		}
-		word := peerEdgeWord(n.Edge) + map[bool]string{true: ", gerade offen", false: ", zu"}[n.Open]
-		switch {
-		case n.Edge == config.EdgeSeamless:
-			word = peerEdgeWord(n.Edge)
-		case n.Seat && n.Open:
-			word = peerEdgeWord(n.Edge) + " – wirkt nicht: der Weg zum Platz-Rechner bleibt offen"
-		}
-		fmt.Printf("  Übergang   zu %s: %s\n", n.Name, word)
-	}
-	fmt.Printf("  Mikro      %s\n", micWord(st.Mic))
-	fmt.Printf("  Diktat     %s\n", st.Dictation)
-	fmt.Printf("  Ablage     %d gesendet, %d empfangen\n", st.ClipSent, st.ClipRecv)
-	fmt.Println()
-}
-
-// WaybarOut ist eine Zeile für ein Waybar-Modul mit "return-type": "json".
-type WaybarOut struct {
-	Text    string `json:"text"`
-	Alt     string `json:"alt"`
-	Tooltip string `json:"tooltip"`
-	Class   string `json:"class"`
-}
-
-// Waybar übersetzt den Status für die Leiste. alt (für format-icons): hier, dort, gesperrt, diktat, aus.
-func Waybar(st node.Status) WaybarOut {
-	out := WaybarOut{Text: st.Active, Alt: "hier", Class: "hier"}
-	if st.Active != st.Name {
-		out.Alt, out.Class = "dort", "dort"
-	}
-	if st.Edge != config.EdgeSeamless && !st.EdgeOpen {
-		out.Alt, out.Class = "gesperrt", out.Class+" gesperrt"
-	}
-	if st.Dictation != "bereit" {
-		out.Alt, out.Class = "diktat", out.Class+" diktat"
-		out.Text = st.Active + " · " + st.Dictation
-	}
-	var on []string
-	for _, n := range st.Neighbours {
-		mark := "aus"
-		if n.Online {
-			mark = "erreichbar"
-		}
-		on = append(on, fmt.Sprintf("%s (%s, %s)", n.Name, n.Side, mark))
-	}
-	sort.Strings(on)
-	neighbours := "keine"
-	if len(on) > 0 {
-		neighbours = strings.Join(on, ", ")
-	}
-	out.Tooltip = fmt.Sprintf("Maus: %s\nKante: %s\nMikro: %s\nDiktat: %s\nNachbarn: %s",
-		st.Active, st.Edge, micWord(st.Mic), st.Dictation, neighbours)
-	return out
-}
-
-// waybarDown: Dienst nicht erreichbar. Ist die Einstellung kaputt, sagt die Leiste das statt „läuft nicht“.
-func waybarDown() WaybarOut {
-	if _, err := load(); err != nil {
-		return WaybarOut{Text: "fehler", Alt: "fehler", Class: "fehler", Tooltip: "seamwalk: " + err.Error()}
-	}
-	return WaybarOff()
-}
-
-// WaybarOff ist die Zeile, wenn der Dienst nicht läuft.
-func WaybarOff() WaybarOut {
-	return WaybarOut{Text: "aus", Alt: "aus", Class: "aus", Tooltip: "seamwalk-Dienst läuft nicht"}
-}
-
 func cmdSend(ctx context.Context, args []string) error {
 	fs := newFlags("senden", "DATEI… [--an NAME]")
 	to := fs.String("an", "", "Zielrechner (sonst: wo die Maus ist bzw. zuletzt war)")
@@ -466,7 +299,7 @@ func cmdSend(ctx context.Context, args []string) error {
 		if secs > 0.05 {
 			speed = fmt.Sprintf(", %.0f MB/s", mb/secs)
 		}
-		ui.OK(os.Stdout, "%s → %s:%s %s", filepath.Base(r.File), r.To, r.Remote, ui.Dim(fmt.Sprintf("(%s in %d ms%s)", humanSize(r.Bytes), r.Took.Milliseconds(), speed)))
+		ui.OK(os.Stdout, "%s %s", sentWhere(r), ui.Dim(fmt.Sprintf("(%s in %d ms%s)", humanSize(r.Bytes), r.Took.Milliseconds(), speed)))
 	}
 	// Jede Datei für sich: Was angekommen ist, wird sofort gemeldet, und ein Fehler hält die übrigen nicht auf.
 	var send func(f string) (node.SendResult, error)
@@ -692,4 +525,18 @@ func humanSize(n int64) string {
 		return fmt.Sprintf("%.1f KB", float64(n)/(1<<10))
 	}
 	return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
+}
+
+// pad füllt s auf n sichtbare Zeichen auf (Farbcodes zählen nicht).
+func pad(s string, n int) string {
+	if w := len([]rune(ui.Plain(s))); w < n {
+		return s + strings.Repeat(" ", n-w)
+	}
+	return s
+}
+
+// sentWhere nennt, was wohin ging. Beide Namen gehen durch ui.Clean: Der eigene Dateiname kann Steuerzeichen tragen,
+// den Pfad drüben bestimmt der andere Rechner.
+func sentWhere(r node.SendResult) string {
+	return ui.Clean(filepath.Base(r.File)) + " → " + r.To + ":" + ui.Clean(r.Remote)
 }

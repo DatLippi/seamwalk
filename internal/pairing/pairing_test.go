@@ -61,6 +61,12 @@ func TestRightCodePairs(t *testing.T) {
 	if s.State() != Paired {
 		t.Fatalf("Zustand %v", s.State())
 	}
+	// Nach dem Erfolg ist der Port frei: Die Oberfläche zeigt gleich den nächsten Code auf demselben Port.
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		t.Fatalf("Port nach dem Koppeln noch belegt: %v", err)
+	}
+	ln.Close()
 }
 
 func TestWrongCodeRejectedAndCounted(t *testing.T) {
@@ -291,5 +297,13 @@ func TestJoinerRejectsWaitingSideStoresNothing(t *testing.T) {
 	}
 	if err := <-errc; err != nil {
 		t.Fatalf("Serve: %v", err)
+	}
+}
+
+// Den Grund einer Ablehnung schreibt der andere Rechner; er kommt ohne Steuerzeichen in Meldung und Terminal.
+func TestRejectedReasonIsCleaned(t *testing.T) {
+	got := (&Rejected{By: "rechner-b", Reason: "nein\x1b[2J\u202eweg"}).Error()
+	if got != "rechner-b lehnt ab: nein[2Jweg" {
+		t.Fatalf("%q", got)
 	}
 }

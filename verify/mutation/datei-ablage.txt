@@ -1,11 +1,11 @@
-$ go test -count=1 -run '^Test(PropFileStaysInside|SafeName|FileStaysInDownloadDir|FileTruncatedIsRemoved)$' ./internal/node/
+$ go test -count=1 -run '^Test(PropFileStaysInside|SafeName|FileStaysInDownloadDir|FileTruncatedIsRemoved|FileSizeAndDiskLimits)$' ./internal/node/
 mutate datei-ablage
-files internal/node/node.go
-planted 6 edits from the list you wrote.
-killed    6. The check failed on a planted defect.
+files internal/node/dateien.go
+planted 7 edits from the list you wrote.
+killed    7. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     6 of 6 caught of the defects that ran, 100%.
+score     7 of 7 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,9 +13,10 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/node/node.go:776  edit: Rückstrich bleibt. exit 1
-  killed    internal/node/node.go:777  edit: Pfad bleibt erhalten. exit 1
-  killed    internal/node/node.go:794  edit: Schnitt mitten im Zeichen. exit 1
-  killed    internal/node/node.go:815  edit: vorhandene Datei überschrieben. exit 1
-  killed    internal/node/node.go:785  edit: .. durchgelassen. exit 1
-  killed    internal/node/node.go:844  edit: abgeschnittene Datei bleibt. exit 1
+  killed    internal/node/dateien.go:29  edit: Rückstrich bleibt. exit 1
+  killed    internal/node/dateien.go:30  edit: Pfad bleibt erhalten. exit 1
+  killed    internal/node/dateien.go:47  edit: Schnitt mitten im Zeichen. exit 1
+  killed    internal/node/dateien.go:68  edit: vorhandene Datei überschrieben. exit 1
+  killed    internal/node/dateien.go:38  edit: .. durchgelassen. exit 1
+  killed    internal/node/dateien.go:100  edit: abgeschnittene Datei bleibt. exit 1
+  killed    internal/node/dateien.go:227  edit: beliebig große Datei wird angenommen. exit 1

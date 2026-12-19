@@ -67,6 +67,28 @@ type Peer struct {
 	// Edge ist der Modus des Übergangs von hier zu diesem Nachbarn: leer = wie alle (config.kante), sonst nahtlos,
 	// halten, umschalten oder gesperrt. Gilt nur auf diesem Rechner.
 	Edge string `json:"kante,omitempty"`
+	// SideThere ist die Kante, an der dieser Rechner drüben beim Nachbarn steht, wenn sie nicht die Gegenseite von Side
+	// ist (Übergang über Eck: hier links hinaus, drüben unten hinein). Leer = Gegenseite, wie bei jeder Kopplung.
+	SideThere Side `json:"seite_drueben,omitempty"`
+}
+
+// There ist die Kante, an der dieser Rechner beim Nachbarn steht: SideThere, sonst die Gegenseite von Side.
+func (p Peer) There() Side {
+	if p.SideThere != "" {
+		return p.SideThere
+	}
+	return p.Side.Opposite()
+}
+
+// Diagonal sagt, ob der Übergang über Eck läuft (drüben nicht die Gegenseite).
+func (p Peer) Diagonal() bool { return p.There() != p.Side.Opposite() }
+
+// ThereFor normalisiert die Kante drüben: die Gegenseite von side wird leer gespeichert.
+func ThereFor(side, there Side) Side {
+	if there == side.Opposite() {
+		return ""
+	}
+	return there
 }
 
 // Store ist die Vertrauensliste. Alle Methoden sind nebenläufig sicher.
@@ -118,6 +140,11 @@ func (s *Store) readFile() (map[string]Peer, error) {
 	for _, p := range list {
 		if !identity.ValidFingerprint(p.Fingerprint) {
 			return nil, fmt.Errorf("%s: Fingerabdruck von %q ist ungültig", s.path, p.Name)
+		}
+		if p.SideThere != "" {
+			if _, err := ParseSide(string(p.SideThere)); err != nil {
+				return nil, fmt.Errorf("%s: Seite drüben von %q: %w", s.path, p.Name, err)
+			}
 		}
 		m[p.Name] = p
 	}

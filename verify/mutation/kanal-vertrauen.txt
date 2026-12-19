@@ -1,11 +1,11 @@
-$ go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
+$ go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|PendingTotalIsLimited|RemoteErrorIsCleaned)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
 mutate kanal-vertrauen
 files internal/channel/channel.go, internal/trust/store.go
-planted 8 edits from the list you wrote.
-killed    8 (1 by a timeout). The check failed on a planted defect.
+planted 12 edits from the list you wrote.
+killed    12 (1 by a timeout). The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     8 of 8 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 7 of 8, 87.5%.
+score     12 of 12 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 11 of 12, 91.7%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,11 +13,15 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/channel/channel.go:116  edit: Server prüft Fingerabdruck nicht. exit 1
-  killed    internal/channel/channel.go:111  edit: Client prüft Server nicht. exit 1
-  killed    internal/channel/channel.go:127  edit: Client-Zertifikat freiwillig. exit 1
-  killed    internal/trust/store.go:261  edit: Entkoppeln löscht nicht. exit 1
-  killed    internal/channel/channel.go:139  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
-  killed    internal/channel/channel.go:216  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
-  killed    internal/channel/channel.go:165  edit: Entkoppeln lässt laufende Ströme offen. timed out after 10 s
-  killed    internal/trust/store.go:169  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
+  killed    internal/channel/channel.go:131  edit: Server prüft Fingerabdruck nicht. exit 1
+  killed    internal/channel/channel.go:126  edit: Client prüft Server nicht. exit 1
+  killed    internal/channel/channel.go:142  edit: Client-Zertifikat freiwillig. exit 1
+  killed    internal/trust/store.go:288  edit: Entkoppeln löscht nicht. exit 1
+  killed    internal/channel/channel.go:154  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
+  killed    internal/channel/channel.go:272  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
+  killed    internal/channel/channel.go:180  edit: Entkoppeln lässt laufende Ströme offen. timed out after 10 s
+  killed    internal/trust/store.go:196  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
+  killed    internal/channel/channel.go:226  edit: eine gemeinsame kleine Grenze: ein Fremder sperrt alle Gekoppelten aus. exit 1
+  killed    internal/channel/channel.go:226  edit: keine Grenze je Adresse. exit 1
+  killed    internal/channel/channel.go:226  edit: keine Gesamtgrenze. exit 1
+  killed    internal/channel/channel.go:240  edit: freie Plätze werden nicht zurückgegeben. exit 1

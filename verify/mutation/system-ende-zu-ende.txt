@@ -1,6 +1,6 @@
 $ go test -count=1 -run '^TestEndToEnd$' ./internal/demo/
 mutate system-ende-zu-ende
-files internal/clip/clip.go, internal/pairing/protocol.go, internal/node/node.go
+files internal/clip/clip.go, internal/pairing/protocol.go, internal/node/dateien.go
 planted 3 edits from the list you wrote.
 killed    3. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
@@ -14,5 +14,5 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   killed    internal/clip/clip.go:111  edit: Empfang wird nicht gemerkt: Echo zwischen zwei Knoten. exit 1
-  killed    internal/pairing/protocol.go:186  edit: Schlüssel vertauscht: Kopplung scheitert. exit 1
-  killed    internal/node/node.go:836  edit: Datei um ein Byte gekürzt, Länge geschönt. exit 1
+  killed    internal/pairing/protocol.go:188  edit: Schlüssel vertauscht: Kopplung scheitert. exit 1
+  killed    internal/node/dateien.go:95  edit: Datei um ein Byte gekürzt, Länge geschönt. exit 1

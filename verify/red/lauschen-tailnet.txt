@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestListenHostNeverFallsBackToAll$' ./cmd/seamwalk/
+# defect: cmd/seamwalk/koppeln.go:391 edit: leere oder IPv6-Antwort lauscht auf allen Schnittstellen
+# exit: 1
+# digest: 4d789a42f25001f3
+FAIL  lauschen-tailnet. a planted defect made the check fail at cmd/seamwalk/koppeln.go:391: edit: leere oder IPv6-Antwort lauscht auf allen Schnittstellen (exit 1)
+--- FAIL: TestListenHostNeverFallsBackToAll (0.00s)
+    koppeln_test.go:54: Ausgabe ""/<nil>: lauscht auf "<nil>" statt abzulehnen
+FAIL
+FAIL	github.com/lippistudio/seamwalk/cmd/seamwalk	0.003s
+FAIL

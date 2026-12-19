@@ -436,3 +436,269 @@ ts	id	event	commit	hash	note	result
 2026-12-09T12:46:21Z	datei-ablage	sync	a39b0c7	28338c6c4f1a2c09	node.go: pingLoop schließt firstPing nach der ersten Runde (nur Signal für Tests), Lauf grün	holds
 2026-12-09T12:46:22Z	system-ende-zu-ende	run	a39b0c7	b3590f5e8e93b47a	exit 0, 1.3 s	holds
 2026-12-09T12:46:23Z	system-ende-zu-ende	sync	a39b0c7	b3590f5e8e93b47a	node.go: pingLoop schließt firstPing nach der ersten Runde (nur Signal für Tests), Lauf grün	holds
+2026-12-09T14:43:51Z	datei-ablage	amend	ccc4c2b	b0c79e62888defa5	was {"property":"Empfangene Dateinamen werden abgelehnt oder bereinigt (kein Pfadtrenner, kein . oder .., höchstens 200 Bytes, gültiges UTF-8) und landen direkt im Zielordner, nie über einer bestehenden Datei","covers":"internal/node/node.go","command":"go test -count=1 -run '^Test(PropFileStaysInside|SafeName|FileStaysInDownloadDir|FileTruncatedIsRemoved)$' ./internal/node/","level":"sampled"} evidence: node.go in dateien.go geteilt; Größen- und Plattengrenze (O356) gehören zur Ablage	unchecked
+2026-12-09T14:43:51Z	system-ende-zu-ende	amend	ccc4c2b	bdb7f6c2a3ec6c49	was {"property":"Zwei Knoten: Kopplung per Code, Zwischenablage ohne Echo, Bild, Datei mit Prüfsumme, Diktat, Maus geht über die Kante hinüber und zurück (Zeiger, Bewegung und Taste kommen an, aktiv stimmt auf beiden Seiten), Fremder abgewiesen – mit den echten Paketen","covers":"internal/demo/demo.go,internal/node/node.go,internal/pairing/protocol.go,internal/channel/channel.go,internal/clip/clip.go,internal/edge/edge.go,internal/visit/visit.go,internal/wire/wire.go","command":"go test -count=1 -run '^TestEndToEnd$' ./internal/demo/","level":"sampled"} evidence: node.go in Teildateien geteilt; der Ende-zu-Ende-Lauf geht durch alle	unchecked
+2026-12-09T14:43:51Z	kanal-vertrauen	amend	ccc4c2b	add6b6007b9ab5d7	was {"property":"Ein Rechner ohne Fingerabdruck in der Vertrauensliste bekommt kein Byte Anwendungsdaten; ein entkoppelter Rechner verliert den Zugang sofort; der Client prüft den Server","covers":"internal/channel/channel.go,internal/trust/store.go","command":"go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/","level":"sampled"} evidence: O356: Grenze offener Verbindungen und gesäuberte Fernfehler	unchecked
+2026-12-09T14:44:02Z	besuch-besitzer	amend	ccc4c2b	3c2f987f1192f14f	was {"property":"Pro Besuch hat genau ein Rechner die Maus: Beim Hinübergehen wird der Zeiger drüben gesetzt und hier freigegeben; Notbremse-Taste, verlorenes Abfangen und Verbindungsfehler geben sie sofort zurück; eine geschlossene Kante und ein Besucher an der falschen Kante schicken nichts; jeder Besuch tippt mit der Belegung seines Senders oder der eigenen, nie mit der eines früheren Besuchs, und ohne Besuch gilt die eigene","covers":"internal/visit/visit.go","command":"go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn)$' ./internal/visit/","level":"sampled"} evidence: O418: Eintrittsseite kommt aus der eigenen Anordnung (über Eck)	unchecked
+2026-12-09T14:44:03Z	gui-zugang	amend	ccc4c2b	1ae37f80a8769300	was {"property":"Eine Anfrage erreicht das Backend nur mit gültigem Schlüssel und der eigenen Adresse als Host; ändernde Anfragen brauchen zusätzlich den Kopf X-Seamwalk und einen eigenen oder fehlenden Origin; ein falscher Schlüssel in der Adresse setzt kein Cookie; hochgeladene Dateien behalten nur den letzten Namensteil und liegen nach dem Senden nicht mehr im Zwischenordner","covers":"internal/gui/gui.go","command":"go test -count=1 -run 'TestPropGuard|TestGuardRefusals|TestTokenInURL|TestSend|TestStatic' ./internal/gui/","level":"sampled"} evidence: O355: Einmal-Ticket und Sitzungskopf statt Cookie	unchecked
+2026-12-09T14:44:03Z	anordnung-eck	add	ccc4c2b	8474505cda5a9ae6	Eine Anordnung (auch über Eck) gilt nur, wenn beide Seiten frei sind und der Nachbar über Eck kann; lehnt der Nachbar ab, wird sie lokal zurückgenommen; bei Abweichung gewinnt die neuere, nie auf eine belegte Seite; der aktiv-Zähler nimmt keine riesigen Werte an	unchecked
+2026-12-09T14:44:03Z	waived-cmd-seamwalk-gui-bedienung-go	waive	ccc4c2b		Aus gui.go abgeteilter Verbindungscode zwischen Befehlen und Oberfläche ohne eigene Regel; geprüft durch gui_test.go und tests/zwei-dienste.sh	waived
+2026-12-09T14:44:03Z	waived-cmd-seamwalk-gui-dateien-go	waive	ccc4c2b		Aus gui.go abgeteilter Verbindungscode zwischen Befehlen und Oberfläche ohne eigene Regel; geprüft durch gui_test.go und tests/zwei-dienste.sh	waived
+2026-12-09T14:44:03Z	waived-cmd-seamwalk-gui-koppeln-go	waive	ccc4c2b		Aus gui.go abgeteilter Verbindungscode zwischen Befehlen und Oberfläche ohne eigene Regel; geprüft durch gui_test.go und tests/zwei-dienste.sh	waived
+2026-12-09T14:44:03Z	waived-cmd-seamwalk-gui-zustand-go	waive	ccc4c2b		Aus gui.go abgeteilter Verbindungscode zwischen Befehlen und Oberfläche ohne eigene Regel; geprüft durch gui_test.go und tests/zwei-dienste.sh	waived
+2026-12-09T14:44:03Z	waived-cmd-seamwalk-tray-go	waive	ccc4c2b		Aus gui.go abgeteilter Verbindungscode zwischen Befehlen und Oberfläche ohne eigene Regel; geprüft durch gui_test.go und tests/zwei-dienste.sh	waived
+2026-12-09T14:44:03Z	waived-internal-ctl-ctl-test-go	waive	ccc4c2b		Testdateien; sie sind selbst die Prüfung ihrer Pakete	waived
+2026-12-09T14:44:03Z	waived-internal-desktop-desktop-test-go	waive	ccc4c2b		Testdateien; sie sind selbst die Prüfung ihrer Pakete	waived
+2026-12-09T14:44:06Z	kopplung-sitzung	run	ccc4c2b	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T14:44:06Z	kopplung-protokoll	run	ccc4c2b	dfa222197be44060	exit 0, 0.2 s	holds
+2026-12-09T14:44:06Z	kanal-vertrauen	run	ccc4c2b	add6b6007b9ab5d7	exit 0, 0.6 s	holds
+2026-12-09T14:44:07Z	kante-modus	run	ccc4c2b	1bdf2fa164fbd8f6	exit 0, 3.5 s	holds
+2026-12-09T14:44:10Z	zwischenablage-echo	run	ccc4c2b	f45dc1179ddf448b	exit 0, 0.9 s	holds
+2026-12-09T14:44:11Z	datei-ablage	run	ccc4c2b	b0c79e62888defa5	exit 0, 0.4 s	holds
+2026-12-09T14:44:11Z	system-ende-zu-ende	run	ccc4c2b	bdb7f6c2a3ec6c49	exit 0, 0.6 s	holds
+2026-12-09T14:44:12Z	vertrauensliste-namen	run	ccc4c2b	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T14:44:12Z	besuch-besitzer	run	ccc4c2b	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T14:44:14Z	rahmen-gueltig	run	ccc4c2b	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T14:44:15Z	monitor-kante	run	ccc4c2b	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T14:44:15Z	gui-zugang	run	ccc4c2b	1ae37f80a8769300	exit 0, 1.1 s	holds
+2026-12-09T14:44:17Z	tray-menue	run	ccc4c2b	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T14:44:17Z	belegung-reist	run	ccc4c2b	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T14:44:18Z	anordnung-eck	run	ccc4c2b	8474505cda5a9ae6	exit 0, 1.7 s	holds
+2026-12-09T14:44:25Z	kopplung-protokoll	sync	ccc4c2b	dfa222197be44060	Änderung gelesen: gesäuberter Ablehnungsgrund bzw. Feld seite_drueben mit Prüfung beim Lesen; Versprechen unverändert	holds
+2026-12-09T14:44:25Z	vertrauensliste-namen	sync	ccc4c2b	1f3e71234273241a	Änderung gelesen: gesäuberter Ablehnungsgrund bzw. Feld seite_drueben mit Prüfung beim Lesen; Versprechen unverändert	holds
+2026-12-09T14:45:06Z	anordnung-eck	mutate	ccc4c2b	8474505cda5a9ae6	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/anordnung-eck.txt	killed 9 of 9
+2026-12-09T14:45:09Z	datei-ablage	mutate	ccc4c2b	b0c79e62888defa5	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/datei-ablage.txt	killed 7 of 7
+2026-12-09T14:45:13Z	gui-zugang	mutate	ccc4c2b	1ae37f80a8769300	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/gui-zugang.txt	killed 11 of 11
+2026-12-09T14:45:25Z	kanal-vertrauen	mutate	ccc4c2b	add6b6007b9ab5d7	killed 6 (1 by a timeout), survived 2, invalid 0. 8 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 6 of 8
+2026-12-09T14:45:39Z	besuch-besitzer	mutate	ccc4c2b	3c2f987f1192f14f	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/besuch-besitzer.txt	killed 14 of 14
+2026-12-09T14:45:50Z	kanal-vertrauen	amend	ccc4c2b	add6b6007b9ab5d7	was {"property":"Ein Rechner ohne Fingerabdruck in der Vertrauensliste bekommt kein Byte Anwendungsdaten; ein entkoppelter Rechner verliert den Zugang sofort; der Client prüft den Server","covers":"internal/channel/channel.go,internal/trust/store.go","command":"go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|RemoteErrorIsCleaned)$' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/","level":"sampled"} evidence: O356: Grenze offener Verbindungen und gesäuberte Fernfehler; Namen als Präfix wie zuvor	unchecked
+2026-12-09T14:45:50Z	kanal-vertrauen	run	ccc4c2b	add6b6007b9ab5d7	exit 0, 0.7 s	holds
+2026-12-09T14:46:02Z	kanal-vertrauen	mutate	ccc4c2b	add6b6007b9ab5d7	killed 8 (1 by a timeout), survived 0, invalid 0. 8 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 8 of 8
+2026-12-09T14:46:09Z	system-ende-zu-ende	amend	ccc4c2b	3f4a5fbf9ed1844a	was {"property":"Zwei Knoten: Kopplung per Code, Zwischenablage ohne Echo, Bild, Datei mit Prüfsumme, Diktat, Maus geht über die Kante hinüber und zurück (Zeiger, Bewegung und Taste kommen an, aktiv stimmt auf beiden Seiten), Fremder abgewiesen – mit den echten Paketen","covers":"internal/demo/demo.go,internal/node/node.go,internal/node/status.go,internal/node/zwischenablage.go,internal/node/kanten.go,internal/node/diktat.go,internal/node/pflege.go,internal/pairing/protocol.go,internal/channel/channel.go,internal/clip/clip.go,internal/edge/edge.go,internal/visit/visit.go,internal/wire/wire.go","command":"go test -count=1 -run '^TestEndToEnd$' ./internal/demo/","level":"sampled"} evidence: node.go geteilt; Dateiempfang liegt in dateien.go	unchecked
+2026-12-09T14:46:09Z	system-ende-zu-ende	run	ccc4c2b	3f4a5fbf9ed1844a	exit 0, 0.6 s	holds
+2026-12-09T14:46:12Z	system-ende-zu-ende	mutate	ccc4c2b	3f4a5fbf9ed1844a	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
+2026-12-09T15:01:01Z	fern-tippen	add	eb2d83c	1fc90667623a8eaa	Ein Nachbar kann hier nur über einen Besuch tippen: Ein Ferntranskript wird als eine Zeile ohne Steuerzeichen getippt, und es gibt keine Anfrage, die Text auf Zuruf einfügt	unchecked
+2026-12-09T15:01:01Z	lauschen-tailnet	add	eb2d83c	b48c7057ac947459	Im Tailscale-Modus lauscht seamwalk nur auf der Tailnet-IPv4; ohne sie (Fehler, leer, kaputt, nur IPv6) startet nichts statt auf allen Schnittstellen	unchecked
+2026-12-09T15:01:01Z	fern-tippen	run	eb2d83c	1fc90667623a8eaa	exit 0, 0.3 s	holds
+2026-12-09T15:01:03Z	fern-tippen	mutate	eb2d83c	1fc90667623a8eaa	killed 2, survived 1, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 2 of 3
+2026-12-09T15:01:03Z	lauschen-tailnet	run	eb2d83c	b48c7057ac947459	exit 0, 0.3 s	holds
+2026-12-09T15:01:07Z	lauschen-tailnet	mutate	eb2d83c	b48c7057ac947459	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/lauschen-tailnet.txt	killed 3 of 3
+2026-12-09T15:01:17Z	fern-tippen	run	eb2d83c	1fc90667623a8eaa	exit 0, 0.5 s	holds
+2026-12-09T15:01:19Z	fern-tippen	mutate	eb2d83c	1fc90667623a8eaa	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3
+2026-12-09T19:20:49Z	kanal-vertrauen	amend	dafd9c2	e561610f02fda56c	was {"property":"Ein Rechner ohne Fingerabdruck in der Vertrauensliste bekommt kein Byte Anwendungsdaten; ein entkoppelter Rechner verliert den Zugang sofort; der Client prüft den Server","covers":"internal/channel/channel.go,internal/trust/store.go","command":"go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|RemoteErrorIsCleaned)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/","level":"sampled"} evidence: Judge Runde 2 F1: Grenze offener Verbindungen je Absender-Adresse, Gesamtgrenze höher	unchecked
+2026-12-09T19:20:49Z	kanal-vertrauen	run	dafd9c2	e561610f02fda56c	exit 0, 0.9 s	holds
+2026-12-09T19:21:01Z	kanal-vertrauen	mutate	dafd9c2	e561610f02fda56c	killed 12 (1 by a timeout), survived 0, invalid 0. 12 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 12 of 12
+2026-12-09T19:49:43Z	kopplung-sitzung	run	3175cf0	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T19:49:43Z	kopplung-protokoll	run	3175cf0	dfa222197be44060	exit 0, 0.2 s	holds
+2026-12-09T19:49:43Z	kanal-vertrauen	run	3175cf0	e561610f02fda56c	exit 0, 0.8 s	holds
+2026-12-09T19:49:44Z	kante-modus	run	3175cf0	1bdf2fa164fbd8f6	exit 0, 3.7 s	holds
+2026-12-09T19:49:48Z	zwischenablage-echo	run	3175cf0	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T19:49:49Z	datei-ablage	run	3175cf0	b2557cd736337707	exit 0, 0.6 s	holds
+2026-12-09T19:49:49Z	system-ende-zu-ende	run	3175cf0	29660c6da6900fea	exit 0, 0.7 s	holds
+2026-12-09T19:49:50Z	vertrauensliste-namen	run	3175cf0	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T19:49:50Z	besuch-besitzer	run	3175cf0	3c2f987f1192f14f	exit 0, 1.9 s	holds
+2026-12-09T19:49:52Z	rahmen-gueltig	run	3175cf0	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T19:49:53Z	monitor-kante	run	3175cf0	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T19:49:53Z	gui-zugang	run	3175cf0	fc5719ddf336b9d3	exit 0, 1.1 s	holds
+2026-12-09T19:49:55Z	tray-menue	run	3175cf0	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T19:49:55Z	belegung-reist	run	3175cf0	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T19:49:56Z	anordnung-eck	run	3175cf0	c083772e7377d3b5	exit 0, 1.6 s	holds
+2026-12-09T19:49:58Z	fern-tippen	run	3175cf0	42dab2f4007c6f39	exit 0, 0.3 s	holds
+2026-12-09T19:49:58Z	lauschen-tailnet	run	3175cf0	fdecc21ee8c356cf	exit 0, 0.3 s	holds
+2026-12-09T19:50:04Z	datei-ablage	sync	3175cf0	b2557cd736337707	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:04Z	system-ende-zu-ende	sync	3175cf0	29660c6da6900fea	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:05Z	gui-zugang	sync	3175cf0	fc5719ddf336b9d3	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:05Z	fern-tippen	sync	3175cf0	42dab2f4007c6f39	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:05Z	lauschen-tailnet	sync	3175cf0	fdecc21ee8c356cf	Runde 3 gelesen: Erreichbarkeit mit Grund nach fehlgeschlagenem Aufruf, Antwort von anordnen mit Hinweis, Hinweistext in koppeln; Versprechen der Zeile unverändert	holds
+2026-12-09T19:50:11Z	anordnung-eck	mutate	3175cf0	c083772e7377d3b5	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/anordnung-eck.txt	killed 9 of 9
+2026-12-09T19:50:18Z	identitaet-einmal	add	3175cf0	b167156d5b9d9fa0	Starten mehrere Prozesse gleichzeitig auf einem frischen Ordner, entsteht genau eine Identität und jeder lädt sie ohne Fehler	unchecked
+2026-12-09T19:50:18Z	identitaet-einmal	run	3175cf0	b167156d5b9d9fa0	exit 0, 1.9 s	holds
+2026-12-09T19:50:23Z	identitaet-einmal	mutate	3175cf0	b167156d5b9d9fa0	killed 2, survived 1, invalid 0. 3 planted. Report in verify/mutation/identitaet-einmal.txt	killed 2 of 3
+2026-12-09T19:50:24Z	waived-internal-identity-identity-test-go	waive	3175cf0		Testdatei; sie ist selbst die Prüfung der Zeile identitaet-einmal	waived
+2026-12-09T19:50:31Z	identitaet-einmal	mutate	3175cf0	b167156d5b9d9fa0	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/identitaet-einmal.txt	killed 2 of 2
+2026-12-09T19:50:43Z	anordnung-eck	sync	3175cf0	c083772e7377d3b5	Runde 3: Arrange meldet NotReached statt Text und markiert den Nachbarn unerreichbar; 9/9 Mutationen gefangen	holds
+2026-12-09T20:22:51Z	kopplung-protokoll	mutate	6f62af5	247129ba25717a17	killed 7, survived 1, invalid 0. 8 planted. Report in verify/mutation/kopplung-protokoll.txt	killed 7 of 8
+2026-12-09T20:22:54Z	kopplung-sitzung	run	6f62af5	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T20:22:55Z	kopplung-protokoll	run	6f62af5	247129ba25717a17	exit 0, 0.2 s	holds
+2026-12-09T20:22:55Z	kanal-vertrauen	run	6f62af5	e561610f02fda56c	exit 0, 0.6 s	holds
+2026-12-09T20:22:55Z	kante-modus	run	6f62af5	1bdf2fa164fbd8f6	exit 0, 3.5 s	holds
+2026-12-09T20:22:59Z	zwischenablage-echo	run	6f62af5	f45dc1179ddf448b	exit 0, 0.9 s	holds
+2026-12-09T20:23:00Z	datei-ablage	run	6f62af5	b2557cd736337707	exit 0, 0.6 s	holds
+2026-12-09T20:23:01Z	system-ende-zu-ende	run	6f62af5	2322cb9e11251a83	exit 0, 0.7 s	holds
+2026-12-09T20:23:01Z	vertrauensliste-namen	run	6f62af5	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T20:23:01Z	besuch-besitzer	run	6f62af5	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T20:23:03Z	rahmen-gueltig	run	6f62af5	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T20:23:04Z	monitor-kante	run	6f62af5	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T20:23:05Z	gui-zugang	run	6f62af5	7ac2c564c2897ac6	exit 0, 1.2 s	holds
+2026-12-09T20:23:06Z	tray-menue	run	6f62af5	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T20:23:06Z	belegung-reist	run	6f62af5	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T20:23:08Z	anordnung-eck	run	6f62af5	c083772e7377d3b5	exit 0, 1.6 s	holds
+2026-12-09T20:23:09Z	fern-tippen	run	6f62af5	42dab2f4007c6f39	exit 0, 0.3 s	holds
+2026-12-09T20:23:10Z	lauschen-tailnet	run	6f62af5	fdecc21ee8c356cf	exit 0, 0.6 s	holds
+2026-12-09T20:23:10Z	identitaet-einmal	run	6f62af5	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-09T20:23:20Z	kopplung-sitzung	run	6f62af5	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T20:23:20Z	kopplung-protokoll	run	6f62af5	247129ba25717a17	exit 0, 0.2 s	holds
+2026-12-09T20:23:20Z	kanal-vertrauen	run	6f62af5	e561610f02fda56c	exit 0, 0.6 s	holds
+2026-12-09T20:23:21Z	kante-modus	run	6f62af5	1bdf2fa164fbd8f6	exit 0, 3.6 s	holds
+2026-12-09T20:23:24Z	zwischenablage-echo	run	6f62af5	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T20:23:25Z	datei-ablage	run	6f62af5	b2557cd736337707	exit 0, 0.4 s	holds
+2026-12-09T20:23:26Z	system-ende-zu-ende	run	6f62af5	2322cb9e11251a83	exit 0, 0.6 s	holds
+2026-12-09T20:23:26Z	vertrauensliste-namen	run	6f62af5	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T20:23:27Z	besuch-besitzer	run	6f62af5	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T20:23:28Z	rahmen-gueltig	run	6f62af5	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T20:23:30Z	monitor-kante	run	6f62af5	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T20:23:30Z	gui-zugang	run	6f62af5	7ac2c564c2897ac6	exit 0, 1 s	holds
+2026-12-09T20:23:31Z	tray-menue	run	6f62af5	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T20:23:31Z	belegung-reist	run	6f62af5	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T20:23:33Z	anordnung-eck	run	6f62af5	c083772e7377d3b5	exit 0, 1.6 s	holds
+2026-12-09T20:23:34Z	fern-tippen	run	6f62af5	42dab2f4007c6f39	exit 0, 0.3 s	holds
+2026-12-09T20:23:35Z	lauschen-tailnet	run	6f62af5	fdecc21ee8c356cf	exit 0, 0.4 s	holds
+2026-12-09T20:23:35Z	identitaet-einmal	run	6f62af5	b167156d5b9d9fa0	exit 0, 1.4 s	holds
+2026-12-09T20:23:36Z	kopplung-sitzung	run	6f62af5	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T20:23:37Z	kopplung-protokoll	run	6f62af5	247129ba25717a17	exit 0, 0.3 s	holds
+2026-12-09T20:23:37Z	kanal-vertrauen	run	6f62af5	e561610f02fda56c	exit 0, 0.7 s	holds
+2026-12-09T20:23:38Z	kante-modus	run	6f62af5	1bdf2fa164fbd8f6	exit 0, 3.4 s	holds
+2026-12-09T20:23:41Z	zwischenablage-echo	run	6f62af5	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T20:23:42Z	datei-ablage	run	6f62af5	b2557cd736337707	exit 0, 0.4 s	holds
+2026-12-09T20:23:43Z	system-ende-zu-ende	run	6f62af5	2322cb9e11251a83	exit 0, 0.6 s	holds
+2026-12-09T20:23:43Z	vertrauensliste-namen	run	6f62af5	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T20:23:43Z	besuch-besitzer	run	6f62af5	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T20:23:45Z	rahmen-gueltig	run	6f62af5	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T20:23:46Z	monitor-kante	run	6f62af5	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T20:23:47Z	gui-zugang	run	6f62af5	7ac2c564c2897ac6	exit 0, 1.1 s	holds
+2026-12-09T20:23:48Z	tray-menue	run	6f62af5	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T20:23:48Z	belegung-reist	run	6f62af5	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T20:23:50Z	anordnung-eck	run	6f62af5	c083772e7377d3b5	exit 0, 1.6 s	holds
+2026-12-09T20:23:51Z	fern-tippen	run	6f62af5	42dab2f4007c6f39	exit 0, 0.3 s	holds
+2026-12-09T20:23:51Z	lauschen-tailnet	run	6f62af5	fdecc21ee8c356cf	exit 0, 0.3 s	holds
+2026-12-09T20:23:52Z	identitaet-einmal	run	6f62af5	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-09T20:23:58Z	kopplung-protokoll	sync	6f62af5	247129ba25717a17	protocol.go gelesen: ServeCheck schließt den Hörer jetzt per defer auch nach Erfolg; Codeprüfung, Probe, Bestätigung unverändert, Mutation Hörer-offen gefangen	holds
+2026-12-09T20:23:58Z	system-ende-zu-ende	sync	6f62af5	2322cb9e11251a83	Änderungen gelesen: Hörer schließen beim Koppeln, grund-Feld in Status/GUI, Kanten-Taste-Zeile in pruefen; der Ablauf koppeln-besuchen-senden bleibt gleich, zwei-dienste grün	holds
+2026-12-09T20:23:59Z	gui-zugang	sync	6f62af5	7ac2c564c2897ac6	gui.go gelesen: nur Feld grund in Neighbour ergänzt, Wache Handler und Routen unverändert, Test der Wache grün	holds
+2026-12-09T20:23:59Z	kopplung-sitzung	run	6f62af5	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T20:23:59Z	kopplung-protokoll	run	6f62af5	247129ba25717a17	exit 0, 0.2 s	holds
+2026-12-09T20:23:59Z	kanal-vertrauen	run	6f62af5	e561610f02fda56c	exit 0, 0.6 s	holds
+2026-12-09T20:24:00Z	kante-modus	run	6f62af5	1bdf2fa164fbd8f6	exit 0, 3.6 s	holds
+2026-12-09T20:24:03Z	zwischenablage-echo	run	6f62af5	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T20:24:04Z	datei-ablage	run	6f62af5	b2557cd736337707	exit 0, 0.4 s	holds
+2026-12-09T20:24:05Z	system-ende-zu-ende	run	6f62af5	2322cb9e11251a83	exit 0, 0.6 s	holds
+2026-12-09T20:24:05Z	vertrauensliste-namen	run	6f62af5	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T20:24:06Z	besuch-besitzer	run	6f62af5	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T20:24:07Z	rahmen-gueltig	run	6f62af5	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T20:24:09Z	monitor-kante	run	6f62af5	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T20:24:09Z	gui-zugang	run	6f62af5	7ac2c564c2897ac6	exit 0, 1.1 s	holds
+2026-12-09T20:24:10Z	tray-menue	run	6f62af5	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T20:24:10Z	belegung-reist	run	6f62af5	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T20:24:12Z	anordnung-eck	run	6f62af5	c083772e7377d3b5	exit 0, 1.6 s	holds
+2026-12-09T20:24:13Z	fern-tippen	run	6f62af5	42dab2f4007c6f39	exit 0, 0.3 s	holds
+2026-12-09T20:24:14Z	lauschen-tailnet	run	6f62af5	fdecc21ee8c356cf	exit 0, 0.3 s	holds
+2026-12-09T20:24:14Z	identitaet-einmal	run	6f62af5	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-09T20:51:42Z	fremde-texte	add	5bba427	4ec8ad4e8389454a	Text, den ein anderer setzt (mDNS- und Tailscale-Namen, Ablehnungsgrund beim Koppeln), kommt ohne Steuer- und Bidi-Zeichen in Terminal und Oberfläche	unchecked
+2026-12-09T20:51:42Z	ping-nackt	add	5bba427	701cff73d3f5eb75	Ein Ping ohne Angaben (seamwalk pruefen, nachbarn) ändert beim Nachbarn weder Fähigkeiten noch Kanten; nur der Ping eines Dienstes setzt eingabe, belegung und ueber_eck	unchecked
+2026-12-09T20:51:44Z	ping-nackt	mutate	5bba427	701cff73d3f5eb75	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/ping-nackt.txt	killed 2 of 2
+2026-12-09T20:51:50Z	fremde-texte	amend	5bba427	d7b6336c862094e3	was {"property":"Text, den ein anderer setzt (mDNS- und Tailscale-Namen, Ablehnungsgrund beim Koppeln), kommt ohne Steuer- und Bidi-Zeichen in Terminal und Oberfläche","covers":"internal/ui/ui.go,internal/discovery/discovery.go","command":"go test -count=1 -run '^(TestCleanStripsControls|TestFoundNamesAreCleaned|TestRejectedReasonIsCleaned)$' ./internal/ui/ ./internal/discovery/ ./internal/pairing/","level":"sampled"} evidence: Ablehnungsgrund liegt in protocol.go; die Zeile deckt ihn mit ab	unchecked
+2026-12-09T20:51:52Z	fremde-texte	mutate	5bba427	d7b6336c862094e3	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/fremde-texte.txt	killed 6 of 6
+2026-12-09T20:52:21Z	kopplung-protokoll	mutate	5bba427	247129ba25717a17	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/kopplung-protokoll.txt	killed 8 of 8
+2026-12-09T21:03:28Z	kopplung-sitzung	run	5bba427	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T21:03:28Z	kopplung-protokoll	run	5bba427	247129ba25717a17	exit 0, 0.2 s	holds
+2026-12-09T21:03:28Z	kanal-vertrauen	run	5bba427	e561610f02fda56c	exit 0, 0.7 s	holds
+2026-12-09T21:03:29Z	kante-modus	run	5bba427	1bdf2fa164fbd8f6	exit 0, 3.6 s	holds
+2026-12-09T21:03:33Z	zwischenablage-echo	run	5bba427	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T21:03:34Z	datei-ablage	run	5bba427	131f734df8dacd34	exit 0, 0.6 s	holds
+2026-12-09T21:03:34Z	system-ende-zu-ende	run	5bba427	b5a0d49e91210898	exit 0, 0.7 s	holds
+2026-12-09T21:03:35Z	vertrauensliste-namen	run	5bba427	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T21:03:35Z	besuch-besitzer	run	5bba427	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T21:03:37Z	rahmen-gueltig	run	5bba427	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T21:03:38Z	monitor-kante	run	5bba427	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T21:03:38Z	gui-zugang	run	5bba427	7ac2c564c2897ac6	exit 0, 1.2 s	holds
+2026-12-09T21:03:40Z	tray-menue	run	5bba427	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T21:03:40Z	belegung-reist	run	5bba427	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T21:03:42Z	anordnung-eck	run	5bba427	6e5336b9411887ca	exit 0, 1.6 s	holds
+2026-12-09T21:03:43Z	fern-tippen	run	5bba427	42dab2f4007c6f39	exit 0, 0.3 s	holds
+2026-12-09T21:03:43Z	lauschen-tailnet	run	5bba427	f702a63cbc195914	exit 0, 0.6 s	holds
+2026-12-09T21:03:44Z	identitaet-einmal	run	5bba427	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-09T21:03:45Z	fremde-texte	run	5bba427	27babd52fabe9bc4	exit 0, 0.2 s	holds
+2026-12-09T21:03:46Z	ping-nackt	run	5bba427	14b7ea226ffc7b29	exit 0, 0.3 s	holds
+2026-12-09T21:03:54Z	datei-ablage	sync	5bba427	131f734df8dacd34	dateien.go gelesen: SafeName nimmt jetzt führende Bindestriche weg, Log nennt 1 Byte; Pfad bleibt im Zielordner, TestSafeName um zwei Fälle ergänzt	holds
+2026-12-09T21:03:54Z	system-ende-zu-ende	sync	5bba427	b5a0d49e91210898	Änderungen gelesen: nackter Ping lässt Fähigkeiten, Vorführung mit Schritt über Eck, Namen und Meldungen; Ablauf koppeln-besuchen-senden gleich, pruefen.sh grün	holds
+2026-12-09T21:03:54Z	anordnung-eck	sync	5bba427	6e5336b9411887ca	anordnung.go und ping.go gelesen: nur Text der Ablehnung und wherePhrase im Log geändert, Regeln für Kante drüben gleich, Test grün	holds
+2026-12-09T21:03:54Z	lauschen-tailnet	sync	5bba427	f702a63cbc195914	befehle.go gelesen: nur Spaltenbreite von nachbarn, Hilfe-Text und Clean in senden-Ausgabe; listenHost unverändert	holds
+2026-12-09T21:03:54Z	fremde-texte	sync	5bba427	27babd52fabe9bc4	Abdeckung um protocol.go erweitert, Ablehnungsgrund geht durch ui.Clean, 6 von 6 Mutationen gefangen	holds
+2026-12-09T21:03:54Z	ping-nackt	sync	5bba427	14b7ea226ffc7b29	ping.go gelesen: wherePhrase ergänzt, handlePing übernimmt Fähigkeiten nur bei Ping mit eingabe; 2 von 2 Mutationen gefangen	holds
+2026-12-09T21:03:55Z	kopplung-sitzung	run	5bba427	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T21:03:55Z	kopplung-protokoll	run	5bba427	247129ba25717a17	exit 0, 0.2 s	holds
+2026-12-09T21:03:55Z	kanal-vertrauen	run	5bba427	e561610f02fda56c	exit 0, 0.6 s	holds
+2026-12-09T21:03:56Z	kante-modus	run	5bba427	1bdf2fa164fbd8f6	exit 0, 3.6 s	holds
+2026-12-09T21:03:59Z	zwischenablage-echo	run	5bba427	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T21:04:00Z	datei-ablage	run	5bba427	131f734df8dacd34	exit 0, 0.4 s	holds
+2026-12-09T21:04:01Z	system-ende-zu-ende	run	5bba427	b5a0d49e91210898	exit 0, 0.6 s	holds
+2026-12-09T21:04:01Z	vertrauensliste-namen	run	5bba427	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T21:04:01Z	besuch-besitzer	run	5bba427	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T21:04:03Z	rahmen-gueltig	run	5bba427	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T21:04:05Z	monitor-kante	run	5bba427	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T21:04:05Z	gui-zugang	run	5bba427	7ac2c564c2897ac6	exit 0, 1.1 s	holds
+2026-12-09T21:04:06Z	tray-menue	run	5bba427	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T21:04:06Z	belegung-reist	run	5bba427	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T21:04:08Z	anordnung-eck	run	5bba427	6e5336b9411887ca	exit 0, 1.6 s	holds
+2026-12-09T21:04:09Z	fern-tippen	run	5bba427	42dab2f4007c6f39	exit 0, 0.3 s	holds
+2026-12-09T21:04:10Z	lauschen-tailnet	run	5bba427	f702a63cbc195914	exit 0, 0.3 s	holds
+2026-12-09T21:04:10Z	identitaet-einmal	run	5bba427	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-09T21:04:11Z	fremde-texte	run	5bba427	27babd52fabe9bc4	exit 0, 0.2 s	holds
+2026-12-09T21:04:11Z	ping-nackt	run	5bba427	14b7ea226ffc7b29	exit 0, 0.3 s	holds
+2026-12-09T21:28:20Z	fremde-texte	mutate	851d91e	802c1ea4fd1e49f5	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/fremde-texte.txt	killed 6 of 6
+2026-12-09T21:31:31Z	kopplung-sitzung	run	851d91e	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T21:31:32Z	kopplung-protokoll	run	851d91e	247129ba25717a17	exit 0, 0.2 s	holds
+2026-12-09T21:31:32Z	kanal-vertrauen	run	851d91e	e561610f02fda56c	exit 0, 0.7 s	holds
+2026-12-09T21:31:33Z	kante-modus	run	851d91e	1bdf2fa164fbd8f6	exit 0, 3.6 s	holds
+2026-12-09T21:31:36Z	zwischenablage-echo	run	851d91e	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T21:31:37Z	datei-ablage	run	851d91e	131f734df8dacd34	exit 0, 0.6 s	holds
+2026-12-09T21:31:38Z	system-ende-zu-ende	run	851d91e	b0dc28a958f48e0b	exit 0, 0.7 s	holds
+2026-12-09T21:31:38Z	vertrauensliste-namen	run	851d91e	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T21:31:39Z	besuch-besitzer	run	851d91e	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T21:31:40Z	rahmen-gueltig	run	851d91e	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T21:31:42Z	monitor-kante	run	851d91e	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T21:31:42Z	gui-zugang	run	851d91e	b15693c01ce94fd7	exit 0, 1.2 s	holds
+2026-12-09T21:31:43Z	tray-menue	run	851d91e	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T21:31:44Z	belegung-reist	run	851d91e	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T21:31:45Z	anordnung-eck	run	851d91e	6fc54c8e6797b1d2	exit 0, 1.6 s	holds
+2026-12-09T21:31:47Z	fern-tippen	run	851d91e	77e0016d0dcdf16b	exit 0, 0.3 s	holds
+2026-12-09T21:31:47Z	lauschen-tailnet	run	851d91e	f702a63cbc195914	exit 0, 0.6 s	holds
+2026-12-09T21:31:47Z	identitaet-einmal	run	851d91e	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-09T21:31:49Z	fremde-texte	run	851d91e	802c1ea4fd1e49f5	exit 0, 0.2 s	holds
+2026-12-09T21:31:49Z	ping-nackt	run	851d91e	f06c91bb0bf2046f	exit 0, 0.3 s	holds
+2026-12-09T21:31:56Z	system-ende-zu-ende	sync	851d91e	b0dc28a958f48e0b	Änderungen gelesen: Abgleich mit belegter Seite, Feld abgleich, status.go aus befehle.go ausgelagert, Seitentest in zwei-dienste; Ablauf unverändert, pruefen.sh grün	holds
+2026-12-09T21:31:56Z	gui-zugang	sync	851d91e	b15693c01ce94fd7	gui.go gelesen: finden antwortet bei Fehler 200 mit fehler, Feld abgleich in Neighbour; Wache und Routen unverändert, Test grün	holds
+2026-12-09T21:31:56Z	anordnung-eck	sync	851d91e	6fc54c8e6797b1d2	ping.go gelesen: SideMismatch kennt belegte Seiten, noteSideDrift meldet Ablehnung zurück; Regeln für drüben gleich, TestRefusedDriftIsReportedBack grün	holds
+2026-12-09T21:31:56Z	fern-tippen	sync	851d91e	77e0016d0dcdf16b	node.go gelesen: nur der neue Parameter seite_abgelehnt im Ping-Aufruf; keine Anfrage tippt Text, Test grün	holds
+2026-12-09T21:31:57Z	fremde-texte	sync	851d91e	802c1ea4fd1e49f5	Mutation für den Ablehnungsgrund baut jetzt (ui.Clean bleibt importiert) und wird vom Test gefangen, 6 von 6	holds
+2026-12-09T21:31:57Z	ping-nackt	sync	851d91e	f06c91bb0bf2046f	ping.go gelesen: handlePing ruft setReachable statt setOnline (löscht alten Grund), Fähigkeiten nur mit eingabe; Test um Grund ergänzt, grün	holds
+2026-12-09T21:31:58Z	ping-nackt	mutate	851d91e	f06c91bb0bf2046f	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/ping-nackt.txt	killed 2 of 2
+2026-12-09T21:31:59Z	kopplung-sitzung	run	851d91e	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-09T21:31:59Z	kopplung-protokoll	run	851d91e	247129ba25717a17	exit 0, 0.2 s	holds
+2026-12-09T21:31:59Z	kanal-vertrauen	run	851d91e	e561610f02fda56c	exit 0, 0.6 s	holds
+2026-12-09T21:32:00Z	kante-modus	run	851d91e	1bdf2fa164fbd8f6	exit 0, 3.6 s	holds
+2026-12-09T21:32:03Z	zwischenablage-echo	run	851d91e	f45dc1179ddf448b	exit 0, 1 s	holds
+2026-12-09T21:32:04Z	datei-ablage	run	851d91e	131f734df8dacd34	exit 0, 0.4 s	holds
+2026-12-09T21:32:05Z	system-ende-zu-ende	run	851d91e	b0dc28a958f48e0b	exit 0, 0.6 s	holds
+2026-12-09T21:32:05Z	vertrauensliste-namen	run	851d91e	1f3e71234273241a	exit 0, 0.2 s	holds
+2026-12-09T21:32:05Z	besuch-besitzer	run	851d91e	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T21:32:07Z	rahmen-gueltig	run	851d91e	2c2b3e3e34d34676	exit 0, 1.3 s	holds
+2026-12-09T21:32:08Z	monitor-kante	run	851d91e	06d5a8d98c4c9c11	exit 0, 0.2 s	holds
+2026-12-09T21:32:09Z	gui-zugang	run	851d91e	b15693c01ce94fd7	exit 0, 1.1 s	holds
+2026-12-09T21:32:10Z	tray-menue	run	851d91e	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-09T21:32:10Z	belegung-reist	run	851d91e	6d89247c3e313cda	exit 0, 1.3 s	holds
+2026-12-09T21:32:12Z	anordnung-eck	run	851d91e	6fc54c8e6797b1d2	exit 0, 1.6 s	holds
+2026-12-09T21:32:13Z	fern-tippen	run	851d91e	77e0016d0dcdf16b	exit 0, 0.3 s	holds
+2026-12-09T21:32:13Z	lauschen-tailnet	run	851d91e	f702a63cbc195914	exit 0, 0.3 s	holds
+2026-12-09T21:32:14Z	identitaet-einmal	run	851d91e	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-09T21:32:15Z	fremde-texte	run	851d91e	802c1ea4fd1e49f5	exit 0, 0.2 s	holds
+2026-12-09T21:32:15Z	ping-nackt	run	851d91e	f06c91bb0bf2046f	exit 0, 0.3 s	holds
+2026-12-09T21:32:26Z	system-ende-zu-ende	amend	851d91e	86595550d37a81d7	was {"property":"Zwei Knoten: Kopplung per Code, Zwischenablage ohne Echo, Bild, Datei mit Prüfsumme, Diktat, Maus geht über die Kante hinüber und zurück (Zeiger, Bewegung und Taste kommen an, aktiv stimmt auf beiden Seiten), Fremder abgewiesen – mit den echten Paketen","covers":"internal/demo/demo.go,internal/node/node.go,internal/node/status.go,internal/node/zwischenablage.go,internal/node/kanten.go,internal/node/diktat.go,internal/node/pflege.go,internal/pairing/protocol.go,internal/channel/channel.go,internal/clip/clip.go,internal/edge/edge.go,internal/visit/visit.go,internal/wire/wire.go,internal/node/dateien.go","command":"go test -count=1 -run '^TestEndToEnd$' ./internal/demo/","level":"sampled"} evidence: Status und Waybar aus befehle.go nach status.go ausgelagert; zwei-dienste prüft status --json weiter	unchecked
+2026-12-09T21:32:26Z	system-ende-zu-ende	run	851d91e	86595550d37a81d7	exit 0, 0.6 s	holds
+2026-12-09T21:56:58Z	anordnung-eck	amend	d01c8be	d108171fc156ef74	was {"property":"Eine Anordnung (auch über Eck) gilt nur, wenn beide Seiten frei sind und der Nachbar über Eck kann; lehnt der Nachbar ab, wird sie lokal zurückgenommen; bei Abweichung gewinnt die neuere, nie auf eine belegte Seite; der aktiv-Zähler nimmt keine riesigen Werte an","covers":"internal/node/anordnung.go,internal/node/ping.go","command":"go test -count=1 -race -run '^Test(CornerCrossingAndBack|CornerNeedsPeerSupport|ArrangeFromPeerRefusesTakenSide|NewerCornerWinsAfterDrift|SideMismatch|SideDriftNoticedByPing|NewerSideWinsAfterDrift|EqualCounterTiesAreSettled|ActiveCounterIgnoresHugeValues)$' ./internal/node/","level":"sampled"} evidence: Runde 7: Ablehnung des Nachbarn und Löschen des Hinweises nach dem Abgleich gehören zur Anordnung; zwei Tests ergänzt	unchecked
+2026-12-09T21:57:12Z	anordnung-eck	mutate	d01c8be	d108171fc156ef74	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/anordnung-eck.txt	killed 11 of 11
+2026-12-09T21:58:18Z	anordnung-eck	run	d01c8be	d108171fc156ef74	exit 0, 2.2 s	holds
+2026-12-09T22:02:46Z	gui-zugang	run	b1598b0	b15693c01ce94fd7	exit 0, 1.1 s	holds
+2026-12-09T22:02:47Z	kanal-vertrauen	run	b1598b0	e561610f02fda56c	exit 0, 0.6 s	holds
+2026-12-09T22:02:48Z	besuch-besitzer	run	b1598b0	3c2f987f1192f14f	exit 0, 1.7 s	holds
+2026-12-09T22:02:50Z	anordnung-eck	run	b1598b0	d108171fc156ef74	exit 0, 1.7 s	holds

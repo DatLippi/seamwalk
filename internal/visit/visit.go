@@ -333,6 +333,16 @@ func (c *Controller) sendKeymap(conn net.Conn, peer string) error {
 	return nil
 }
 
+// sideOf sucht die Kante, an der name steht.
+func sideOf(m map[input.Side]string, name string) (input.Side, bool) {
+	for s, n := range m {
+		if n == name {
+			return s, true
+		}
+	}
+	return 0, false
+}
+
 func (c *Controller) readSender(s *sender, conn net.Conn) {
 	for {
 		conn.SetReadDeadline(time.Now().Add(deadAfter))
@@ -404,8 +414,13 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	if err != nil || f.Type != wire.TEnter {
 		return
 	}
+	// Eintreten an der Kante, an der dieser Rechner den Sender selbst angeordnet hat. Der Sender schickt die Gegenseite
+	// seiner Austrittskante; über Eck (dort links hinaus, hier unten hinein) weicht die eigene Anordnung davon ab.
 	side := f.Event.Side
 	c.mu.Lock()
+	if s, ok := sideOf(c.cfg.Neighbors(), from); ok {
+		side = s
+	}
 	if c.cfg.Neighbors()[side] != from { // der Nachbar steht nicht an dieser Kante
 		c.mu.Unlock()
 		c.logf("Besuch von %s abgewiesen: steht nicht an der Kante %s", from, side)

@@ -46,5 +46,29 @@
   "find": "\ts.replaceLocked(m)\n\tif err := f(s.peers); err != nil {",
   "replace": "\tif err := f(s.peers); err != nil {",
   "why": "veraltete Liste im Speicher holt einen entkoppelten Rechner zurück"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif s.pending[host] >= MaxPendingPerHost || s.pendingTotal >= MaxPending {",
+  "replace": "\tif s.pendingTotal >= MaxPendingPerHost {",
+  "why": "eine gemeinsame kleine Grenze: ein Fremder sperrt alle Gekoppelten aus"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif s.pending[host] >= MaxPendingPerHost || s.pendingTotal >= MaxPending {",
+  "replace": "\tif s.pendingTotal >= MaxPending {",
+  "why": "keine Grenze je Adresse"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif s.pending[host] >= MaxPendingPerHost || s.pendingTotal >= MaxPending {",
+  "replace": "\tif s.pending[host] >= MaxPendingPerHost {",
+  "why": "keine Gesamtgrenze"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\ts.pendingTotal--\n",
+  "replace": "",
+  "why": "freie Plätze werden nicht zurückgegeben"
  }
 ]

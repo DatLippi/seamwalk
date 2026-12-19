@@ -19,7 +19,7 @@ func TestEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	if rep.Failed() != 0 || len(rep.Steps) != 10 {
+	if rep.Failed() != 0 || len(rep.Steps) != 11 {
 		t.Fatalf("%d von %d fehlgeschlagen:\n%s", rep.Failed(), len(rep.Steps), out.String())
 	}
 	if rep.Total > 5*time.Second {

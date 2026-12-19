@@ -1,0 +1,20 @@
+[
+ {
+  "file": "internal/node/diktat.go",
+  "find": "\treturn strings.TrimSpace(ui.Clean(string(b)))",
+  "replace": "\treturn strings.TrimSpace(string(b))",
+  "why": "Ferntranskript tippt Enter und Steuerzeichen"
+ },
+ {
+  "file": "internal/node/diktat.go",
+  "find": "\t\t\t\treturn remoteText(out), srv, false, nil",
+  "replace": "\t\t\t\treturn string(out), srv, false, nil",
+  "why": "Ferntranskript geht ungesäubert an die Tastatur"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "\tn.server.Handle(\"abmelden\", n.handleFarewell)",
+  "replace": "\tn.server.Handle(\"abmelden\", n.handleFarewell)\n\tn.server.Handle(\"einfuegen\", n.handleClip)",
+  "why": "ein Nachbar kann wieder etwas auf Zuruf einfügen lassen"
+ }
+]

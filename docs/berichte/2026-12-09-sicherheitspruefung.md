@@ -27,14 +27,5 @@ Jeder Test scheitert ohne die Korrektur (für den Kanal-Test durch Entfernen der
 
 ## Offen
 
-- **Braucht Prüfung:** Ob der Browser das GUI-Cookie auch an einen anderen Port auf 127.0.0.1 schickt (Cookies sind nicht
-  an Ports gebunden). Prüfung am Testrechner mit einem zweiten Server im selben Browserprofil. Abhilfe wäre ein
-  Einmal-Ticket in der Adresse, das gegen ein eigenes Cookie-Geheimnis getauscht wird.
-- **Nicht gesucht (Profil `quick`):** fremde Texte (mDNS-Namen, Fehlertexte, Dateinamen) gehen ungefiltert ins Terminal und
-  an `notify-send`; `listenHost` fällt im Tailscale-Modus auf alle Schnittstellen zurück, wenn `tailscale ip -4` scheitert;
-  `einfuegen` und die Ferntranskription tippen ohne die Regeln des Besuchs.
-- **Härtung:** Grenze gleichzeitiger Anfragen im Kanal; Größengrenze für empfangene Dateien; `notify-send` mit `--`;
-  `aktiv_zaehler` gegen Überlauf prüfen; `anordnen` von außen gegen belegte Seiten prüfen; gitleaks-Image per Digest;
-  Chmod-Fehler und `SO_PEERCRED` am Steuer-Socket; `govulncheck` in der CI; `UMask=0077` in der Unit.
-- Die Ledger-Zeilen `kanal-vertrauen`, `besuch-besitzer`, `datei-ablage`, `vertrauensliste-namen` und `system-ende-zu-ende` decken
-  geänderte Dateien ab und sind mit `100x verify mutate` zu erneuern.
+Alle Punkte dieses Abschnitts sind am 2026-12-09 umgesetzt (O355, O356): Bericht `docs/berichte/2026-12-09-offene-punkte.md`.
+Die Ledger-Zeilen sind erneuert und halten.

@@ -44,7 +44,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `rahmen-gueltig` and `belegung-reist` (mutations in `verify/edits/`; after changes to `visit`/`wire`, renew them with
   `100x verify mutate <id> --edits verify/edits/<id>.json`).
 - `tests/kopflos.sh [szenario …]` runs the real Wayland backend and `visit.Controller` between two headless Sways
-  (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore; `ROH=1` prints each log).
+  (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore, eck; `ROH=1` prints each log).
   `./pruefen.sh` runs it when both are installed and otherwise prints that it skipped it (CI has no sway, so CI does
   not cover the Wayland backend). Each run uses its own folder under `$XDG_RUNTIME_DIR` (`swk.XXXXXX`, passed to the
   helper as `KOPFLOS_RUN`) and stops only the PIDs it started. It never touches the real desktop.
@@ -60,8 +60,12 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 
 ## Pitfalls
 
-- Interface: the guard (`Server.guard`) depends on three things at once: the key cookie, the Host header, and for changes
-  `X-Seamwalk` and Origin; `TestPropGuardNeverLetsUnauthorisedThrough` and the line `gui-zugang` in the ledger secure that.
+- Interface: the guard (`Server.guard`) depends on three things at once: the session header (`X-Seamwalk-Sitzung`; for
+  `/api/ereignisse` also `?s=`), the Host header, and for changes `X-Seamwalk` and Origin. There is no cookie (cookies are not
+  bound to a port, another server on 127.0.0.1 would get it): `seamwalk gui` fetches a one-time ticket with the permanent key
+  (POST `/api/ticket`, header `X-Seamwalk-Schluessel`), the browser opens `?t=TICKET`, the guard trades it once for a session
+  and redirects to `/#s=SESSION`; the page keeps that in `sessionStorage`. Tickets live 2 minutes, at most 16 tickets and 16
+  sessions; `TestPropGuardNeverLetsUnauthorisedThrough` and the line `gui-zugang` in the ledger secure that.
   New routes belong in `Handler()` and in the list of routes of that test. The page sets displayed content only via
   `textContent` (helper `h`), never via `innerHTML` with data; the only exception is the fixed icons in `ICONS`.
 - The interface check runs `seamwalk pruefen` as a subprocess and reads its lines (`parseCheck`); if the character in front
@@ -72,6 +76,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   and are deleted after sending.
 - The page for a trial in the browser: `seamwalk gui --kein-fenster --bleiben` with its own `SEAMWALK_HOME` and
   `desktop: fake`; the line `gui` in `tests/zwei-dienste.sh` checks key, arranging, uploading and the check without a browser.
+  If Chrome or Chromium is installed, it also opens all five pages headless (`#s=SESSION&/route`, own profile folder per
+  page) and fails on „null“, „undefined“, „NaN“ in the text, on an empty `#page` and on a page error (app.js writes it to
+  `data-seitenfehler` on the root element). `replaceChildren` and `append` drop null children (patched at the top of
+  app.js), so `cond ? el : null` is safe everywhere. `/api/finden` answers a failed search with 200 and `{fehler}`.
 
 - go-wayland (2023) is not thread-safe and writes strings with the wrong length. That is why all Wayland runs through
   `internal/input/wayland/wl` (`Session.Mu`, own `Loop`, `PutString` workaround). Handlers run while the lock is held and
@@ -123,17 +131,38 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - „Who is active“: the sender sets `active` to the target; the receiver reports to the other neighbors (not to the
   sender, otherwise a late report overtakes the way back) and only as long as the visit runs; when the mouse comes back,
   the sender reports to everyone. `setActive` counts `activeSeq` up only on a real change.
+- `pairing.ServeCheck` closes its listener on every path (`defer ln.Close()`), also after success: the GUI pairs a
+  second machine on the same port right after the first (`TestRightCodePairs` listens on the port again).
 - The pairing protocol reads the first message first and only then checks the state – otherwise the waiting machine
   closes before the other one has written (broken pipe instead of a clear message).
 - Pairing saves only after both sides agree: after the hello of the waiting machine, the joining one sends a sealed
   confirmation (third key from HKDF; each key seals exactly one message), and the waiting machine answers with a receipt byte.
   New messages in the protocol need their own key.
+- `seamwalk pruefen` and `nachbarn` ping without meta. `handlePing` learns endpoint, seat, active and the capabilities
+  (`eingabe`, `belegung`, `ueber_eck`) only from a ping that carries `eingabe` (every service sends it); a bare ping
+  only marks the sender online (`TestBarePingKeepsCapabilities`, ledger row `ping-nackt`).
 - A neighbor's address and port are learned by the service from its ping (sender IP, `port`); in tests this is always 127.0.0.1.
 - The waiting side also checks the side during pairing (`pairCheck`): if the opposite side of the proposal is already taken
   there, it refuses and names the matching `--seite`. The hello of the joining machine carries `seite` for this.
 - `seamwalk anordnen` refuses an occupied side (as `koppeln` does); on a ping each neighbor reports with `seite_von_dir` and
   `seite_zeit` where it sees the requester and since when. If that differs, the newer setting applies: the machine with the
   older one takes it over at the ping (`noteSideDrift`); if the time is missing, `nachbarn`, `pruefen` and the log warn.
+  `noteSideDrift` and `handleArrange` never move a neighbor onto a side another one holds (`sideHolder`); if the neighbor
+  refuses (`*channel.RemoteError`), `Arrange` takes the local change back. If the newer setting cannot be taken over
+  (side taken here), `SideMismatch` names the command for the other machine, the ping answer carries
+  `seite_abgelehnt=ja`, and the machine that set it keeps a hint (`drift`, status field `abgleich`, shown on the map
+  card) instead of assuming it will settle (`TestRefusedDriftIsReportedBack`).
+- Across a corner: `trust.Peer.SideThere` (`seite_drueben`, empty = opposite side) is the edge over there; `Peer.There()`
+  gives it. Only toward a neighbor whose ping says `ueber_eck=ja` (`takesCorner`), otherwise it would turn the arrangement
+  back. The visitor's entry edge comes from the receiver's own arrangement (`visit.Accept`, `sideOf`), not from the frame.
+  Decision `docs/entscheidungen/2026-12-09-ueber-eck.md`; ledger row `anordnung-eck`.
+- Foreign text (mDNS and Tailscale names, refusal reasons, remote errors, file names, transcripts, notifications) goes through
+  `ui.Clean` (control, C1 and bidi characters out); `desktop.NotifyArgs` ends options with `--`. There is no remote
+  request that types text; only a visit types on another machine.
+- Limits (O356): `channel.MaxPendingPerHost` (8 connections before the header per sender address, so a stranger only locks out itself) and `MaxPending` (512 in total), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
+  via `fitsOnDisk`, counters below `maxSeq`. `listenHost` returns an error instead of falling back to all interfaces. The
+  control socket is refused unless the folder is 0700 and the socket 0600, and answers only the own user (`SO_PEERCRED`).
+  The units set `UMask=0077`.
 - `seamwalk entkoppeln` sends the neighbor „abmelden“ (`handleFarewell`), so that it forgets us too; the joining machine
   tries the remaining sides itself if the person chose none and the side is taken (`sideClashMark`).
 - `senden` without `--an`: active neighbor, otherwise the only one, otherwise the last one visited (`lastVisited`).
@@ -142,7 +171,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Clipboard entries of the type `x-kde-passwordManagerHint` (password managers) are never read by the adapter (`desktop.IsSecret`).
 - Recordings end by themselves after `dictation.MaxRecording` (`limitRecording`); `stop` may be called any number of times afterwards.
 - The channel certificate carries the neutral name „seamwalk“; for existing identities the old name stays in the
-  certificate until `identity/` is generated anew.
+  certificate until `cert.pem` and `key.pem` are generated anew.
 - „Who has the mouse“ carries a counter (`activeSeq`, meta `aktiv`, in the ping as `aktiv_zaehler`): the higher one wins, so
   a machine that is not directly paired with the target also learns who has the mouse. The seat machine starts with counter 1.
 - If the active neighbor fails (two missed pings) or is unpaired, „active“ goes back to the seat machine
@@ -163,6 +192,15 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   The check after the handshake and the tracking happen in one step under the server lock (`trackIfTrusted`), and
   unpairing removes the entry before it calls `DropPeer`: a connection is either refused or closed by `DropPeer`.
   `Reload` finds peers removed by another process via `trust.Store.TakeGone`.
+- The identity (`cert.pem`, `key.pem` directly in the settings folder) is created under the file lock `identitaet.sperre` and written via a
+  temporary name, certificate last: service, GUI, tray and a command often start at the same time on a fresh folder,
+  and two identities would leave a freshly paired neighbor „unreachable“ (`TestConcurrentLoadOrCreateMakesOneIdentity`).
+- Why a neighbor is unreachable comes from the last failed call (`node.setReachable`, `node.Reason`; status field
+  `grund`); a refusal by the neighbor (`*channel.RemoteError`) means it is there. `Arrange` returns `*NotReached` when the
+  change holds here but the neighbor was off; the GUI shows that as a yellow hint (`hinweis` in the answer of POST
+  `anordnen`), a refusal (text ends with „nichts geändert“) as an error.
+  The reason reaches the page as `grund` in `gui.Neighbour` (`stateFrom`, `TestStateCarriesUnreachableReason`); a new
+  status field needs the same step there, or the page never sees it.
 - The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
   `peers.json.sperre` before writing, so a stale copy never restores a removed peer.
 - Neighbors record with this microphone only if `diktat.mikro_verleihen` allows it (default `platz`: only the seat machine

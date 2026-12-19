@@ -121,11 +121,14 @@ for _ in $(seq 50); do grep -q 'http://' "$T/a-gui.txt" 2>/dev/null && break; sl
 URL=$(head -1 "$T/a-gui.txt"); BASE=${URL%%/\?*}
 [ -n "$BASE" ] && [ "$BASE" != "$URL" ]
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/zustand")" = 403 ]
-curl -fsS -L -c "$T/jar" -o /dev/null "$URL"
-G() { curl -fsS -b "$T/jar" -H 'X-Seamwalk: 1' "$@"; }
+LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "$URL")
+SITZ=${LOC##*#s=}
+[ -n "$SITZ" ] && [ "$SITZ" != "$LOC" ]
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$URL")" = 403 ]   # Ticket gilt nur einmal
+G() { curl -fsS -H "X-Seamwalk-Sitzung: $SITZ" -H 'X-Seamwalk: 1' "$@"; }
 G "$BASE/api/zustand" | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["dienst"] and s["rechner"]=="rechner-a" and s["nachbarn"][0]["name"]=="rechner-b", s'
-ok "gui: ohne Schlüssel 403, mit Schlüssel Zustand von rechner-a mit Nachbar rechner-b"
-[ "$(curl -s -o /dev/null -w '%{http_code}' -b "$T/jar" -X POST "$BASE/api/sperren")" = 403 ]
+ok "gui: ohne Sitzung 403, Ticket gilt einmal, mit Sitzung Zustand von rechner-a mit Nachbar rechner-b"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -H "X-Seamwalk-Sitzung: $SITZ" -X POST "$BASE/api/sperren")" = 403 ]
 G -X POST -H 'Content-Type: application/json' -d '{"name":"rechner-b","seite":"links"}' "$BASE/api/anordnen" >/dev/null
 B status --json | grep -q '"seite":"rechts"'
 ok "gui: Änderung nur mit Kopf X-Seamwalk; Anordnen über die Oberfläche → rechner-b links, auf B steht rechner-a rechts"
@@ -136,8 +139,37 @@ cmp "$T/gruss.txt" "$T/rechner-b/Downloads/seamwalk/aus der gui.txt"
 ok "gui: Datei hochgeladen und an rechner-b gesendet, Name erhalten"
 G "$BASE/api/pruefen" | python3 -c 'import json,sys; l=json.load(sys.stdin); assert any(x["art"]=="ok" and "Dienst läuft" in x["text"] for x in l), l'
 ok "gui: Prüfung liefert dieselben Zeilen wie seamwalk pruefen"
-[ "$(A gui --kein-fenster)" = "$URL" ]
-ok "gui: ein zweiter Aufruf findet den laufenden Server"
+# Jede Seite einmal im kopflosen Chrome (nur, wenn einer da ist; wie kopflos.sh bei sway): kein „null“, „undefined“ oder
+# „NaN“ im sichtbaren Text, kein Fehler der Seite (app.js schreibt ihn an das Wurzelelement).
+CHROME=$(command -v google-chrome-stable chromium chromium-browser google-chrome 2>/dev/null | head -1 || true)
+if [ -n "$CHROME" ]; then
+  for seite in / /koppeln /dateien /einstellungen /pruefung; do
+    timeout 40 "$CHROME" --headless=new --disable-gpu --no-first-run --user-data-dir="$T/chrome${seite//\//-}" --timeout=5000 \
+      --dump-dom "$BASE/#s=$SITZ&$seite" > "$T/seite.html" 2>/dev/null || true
+    python3 - "$T/seite.html" "$seite" <<'P'
+import html.parser, re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r'data-seitenfehler="([^"]*)"', src)
+assert not m, f"{sys.argv[2]}: Seitenfehler {m.group(1)}"
+class T(html.parser.HTMLParser):
+    skip = 0; text = []
+    def handle_starttag(self, tag, a): self.skip += tag in ("script", "style")
+    def handle_endtag(self, tag): self.skip -= tag in ("script", "style")
+    def handle_data(self, d):
+        if not self.skip: self.text.append(d)
+t = T(); t.feed(src); text = " ".join(t.text)
+assert re.search(r'id="page"[^>]*>\s*<', src), f"{sys.argv[2]}: Seite nicht gezeichnet"
+bad = re.findall(r"\b(null|undefined|NaN)\b", text)
+assert not bad, f"{sys.argv[2]}: {bad} im Text"
+P
+  done
+  ok "gui: alle fünf Seiten im kopflosen Chrome ohne „null“, „undefined“, „NaN“ und ohne Seitenfehler"
+else
+  echo "  · gui: kein Chrome/Chromium – Seitentest übersprungen"
+fi
+URL2=$(A gui --kein-fenster)
+[ "${URL2%%/\?*}" = "$BASE" ] && [ "$URL2" != "$URL" ]
+ok "gui: ein zweiter Aufruf findet den laufenden Server und bekommt ein eigenes Ticket"
 kill "$GUI" 2>/dev/null || true; wait "$GUI" 2>/dev/null || true
 [ ! -e "$T/rechner-a/run/gui.json" ]
 ok "gui: beim Beenden räumt der Server seine Datei auf"

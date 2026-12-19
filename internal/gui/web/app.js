@@ -1,8 +1,37 @@
 /* seamwalk – Oberfläche. Reines JavaScript ohne Bausystem; alles Angezeigte kommt über textContent, nie über innerHTML. */
 'use strict';
 
+// ---------- Zugang ----------
+// Der Sitzungsschlüssel kommt einmal im Fragment (#s=…) und bleibt im Seitenspeicher dieses Ports. Ein Cookie wäre
+// bequemer, aber Browser schicken Cookies an jeden Port derselben Adresse, also auch an fremde Programme auf 127.0.0.1.
+const SESSION = (() => {
+  // Optional dahinter eine Seite („#s=…&/koppeln“): so öffnet der Seitentest jede Seite direkt.
+  const m = location.hash.match(/^#s=([0-9a-f]{16,128})(?:&(\/[a-z]*))?$/);
+  let v = null;
+  try {
+    if (m) sessionStorage.setItem('seamwalk-sitzung', m[1]);
+    v = sessionStorage.getItem('seamwalk-sitzung');
+  } catch { /* Seitenspeicher gesperrt: der Schlüssel gilt dann nur, bis die Seite neu lädt */ }
+  if (m) {
+    v = v || m[1];
+    history.replaceState(null, '', location.pathname + '#' + (m[2] || '/'));
+  }
+  return v;
+})();
+
+// Fehler der Seite selbst stehen am Wurzelelement: der Seitentest (tests/seiten.sh) liest sie aus dem DOM.
+window.addEventListener('error', (e) => { document.documentElement.dataset.seitenfehler = String(e.message || e); });
+window.addEventListener('unhandledrejection', (e) => { document.documentElement.dataset.seitenfehler = String((e.reason && e.reason.message) || e.reason); });
+
 // ---------- Hilfen ----------
 const $ = (s, r = document) => r.querySelector(s);
+
+// replaceChildren und append schreiben null als Text „null“ in die Seite. Hier wie in h(): null, undefined und false
+// fallen weg, damit „bedingung ? element : null“ überall gefahrlos geht.
+for (const name of ['replaceChildren', 'append']) {
+  const orig = Element.prototype[name];
+  Element.prototype[name] = function (...kids) { return orig.apply(this, kids.filter((k) => k != null && k !== false)); };
+}
 
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -40,6 +69,7 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/>',
   hoch: '<path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/>',
   start: '<path d="M7 4l13 8-13 8z"/>',
+  eck: '<path d="M5 4v9a3 3 0 0 0 3 3h11"/><path d="m15 12 4 4-4 4"/>',
 };
 function icon(name) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -72,7 +102,7 @@ const ago = (unix) => {
 };
 
 async function api(method, path, body) {
-  const opt = { method, headers: { 'X-Seamwalk': '1' } };
+  const opt = { method, headers: { 'X-Seamwalk': '1', 'X-Seamwalk-Sitzung': SESSION || '' } };
   if (body instanceof FormData) opt.body = body;
   else if (body !== undefined) {
     opt.headers['Content-Type'] = 'application/json';
@@ -93,13 +123,27 @@ async function api(method, path, body) {
 // Höchstens TOAST_MAX Meldungen zugleich: die neueste verdrängt die älteste, damit nichts die Bedienung zudeckt.
 const TOAST_MAX = 2;
 // key: eine neue Meldung mit demselben Schlüssel ersetzt die alte (etwa „Aufnahme läuft“ durch „eingefügt“).
+// Meldungen aus Dienst und Terminal in Worte der Seite: groß beginnen, deutsche Anführungszeichen, Terminal-Schalter
+// durch die Stelle auf der Seite ersetzt.
+function human(msg) {
+  let s = String(msg || '').trim();
+  s = s.replace(/ – mit --an NAME sagen, wohin/, ' – oben unter „Senden an“ einen Rechner wählen')
+    .replace(/"([^"]{1,80})"/g, '„$1“');
+  const names = state ? [state.rechner, ...(state.nachbarn || []).map((n) => n.name)].filter(Boolean) : [];
+  if (names.some((n) => s.startsWith(n))) return s; // Rechnernamen bleiben, wie sie heißen
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function toast(msg, kind = 'good', ms = 4500, key) {
+  msg = kind === 'good' ? msg : human(msg);
   const box = $('#toasts');
   if (key) box.querySelectorAll('[data-key="' + key + '"]').forEach((o) => o.remove());
   const t = h('div', { class: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status', 'data-key': key || null }, msg);
+  // ms = 0: bleibt stehen, bis man sie schließt (für Meldungen mit einem Auftrag an anderer Stelle)
+  if (ms === 0) t.append(h('button', { class: 'toast-x', 'aria-label': 'Meldung schließen', onclick: () => t.remove() }, '×'));
   box.append(t);
   while (box.children.length > TOAST_MAX) box.firstElementChild.remove();
-  setTimeout(() => t.remove(), kind === 'bad' ? Math.max(ms, 7000) : ms);
+  if (ms !== 0) setTimeout(() => t.remove(), kind === 'bad' ? Math.max(ms, 7000) : ms);
 }
 
 function confirmBox(title, text, okLabel, danger = true) {
@@ -116,11 +160,11 @@ function confirmBox(title, text, okLabel, danger = true) {
 }
 
 function sheet(title, items, note) {
-  const d = h('dialog', {}, h('h2', {}, title),
-    note ? h('p', { class: 'dim', style: 'margin-top:6px' }, note) : null,
+  const d = h('dialog', { class: 'sheet' }, h('h2', {}, title),
     h('div', { class: 'stack', style: 'margin-top:14px' },
-      items.map((it) => h('button', { class: 'btn ' + (it.danger ? 'danger' : '') + (it.current ? ' current' : ''), 'aria-pressed': it.current ? 'true' : null, onclick: () => { d.close(); it.run(); } },
-        it.icon ? icon(it.icon) : null, it.label, it.current ? h('span', { class: 'cur' }, 'aktuell') : null)),
+      items.map((it) => h('button', { class: 'btn ' + (it.danger ? 'danger' : '') + (it.current ? ' current' : ''), 'aria-pressed': it.current ? 'true' : null, disabled: it.blocked || null, onclick: () => { d.close(); it.run(); } },
+        it.icon ? icon(it.icon) : null, it.label, it.current ? h('span', { class: 'cur' }, 'aktuell') : null, it.blocked ? h('span', { class: 'cur' }, it.blocked) : null)),
+      note ? h('p', { class: 'dim small' }, note) : null,
       h('button', { class: 'btn ghost', onclick: () => d.close() }, 'Schließen')));
   d.addEventListener('close', () => d.remove());
   document.body.append(d);
@@ -169,6 +213,7 @@ function diffFeed(a, b) {
     if (!p) addFeed(n.name + ' ist gekoppelt');
     else if (p.erreichbar !== n.erreichbar) addFeed(n.name + (n.erreichbar ? ' ist erreichbar' : ' ist nicht erreichbar'));
     else if (p.seite !== n.seite) addFeed(n.name + ' steht jetzt ' + n.seite);
+    if (p && (p.drueben || '') !== (n.drueben || '')) addFeed(n.drueben ? 'Über Eck: ' + cornerPhrase(n) : 'Über Eck zu ' + n.name + ' aufgehoben');
     if (p && (p.kante || '') !== (n.kante || '')) addFeed('Übergang zu ' + n.name + ': ' + transitionWord(n));
   }
   const now = new Set((b.nachbarn || []).map((n) => n.name));
@@ -201,11 +246,11 @@ function setConn(on) {
     renderBanners();
   }
   const c = $('#conn');
-  c.replaceChildren(h('span', { class: 'dot ' + (on ? 'good' : 'bad') }), on ? 'verbunden' : 'Oberfläche beendet');
+  c.replaceChildren(h('span', { class: 'dot ' + (on ? 'good' : 'bad') }), on ? 'Oberfläche verbunden' : 'Oberfläche beendet');
 }
 
 function connect() {
-  const es = new EventSource('/api/ereignisse');
+  const es = new EventSource('/api/ereignisse?s=' + encodeURIComponent(SESSION || ''));
   es.onmessage = (e) => { setConn(true); try { applyState(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   es.onerror = () => setConn(false);
 }
@@ -257,10 +302,31 @@ let routeQuery = new URLSearchParams();
 
 function renderNav() {
   $('#nav').replaceChildren(...PAGES.map((p) =>
-    h('a', { href: '#/' + (p.id === 'uebersicht' ? '' : p.id), 'aria-current': p.id === currentPage ? 'page' : null }, icon(p.icon), h('span', {}, p.label))));
+    h('a', { href: '#/' + (p.id === 'uebersicht' ? '' : p.id), 'aria-current': p.id === currentPage ? 'page' : null, 'aria-label': p.label, title: p.label }, icon(p.icon), h('span', {}, p.label))));
+}
+
+// leaveGuard: eine Seite mit ungespeicherten Änderungen fragt, bevor sie verlassen wird.
+let leaveGuard = null;
+let lastHash = location.hash;
+let skipHash = false;
+async function guardedRoute() {
+  if (skipHash) { skipHash = false; return; }
+  if (leaveGuard && location.hash !== lastHash) {
+    const target = location.hash;
+    if (!(await leaveGuard())) { // bleiben: zurück zur alten Adresse, ohne einen neuen Verlaufseintrag stehen zu lassen
+      skipHash = true;
+      history.back();
+      return;
+    }
+    leaveGuard = null;
+    location.hash !== target && history.replaceState(null, '', target);
+  }
+  lastHash = location.hash;
+  route();
 }
 
 function route() {
+  leaveGuard = null;
   leaveHooks.splice(0).forEach((f) => { try { f(); } catch { /* egal */ } });
   const [path, q] = location.hash.replace(/^#\/?/, '').split('?');
   routeQuery = new URLSearchParams(q || '');
@@ -279,7 +345,14 @@ function head(title, sub, ...right) {
 }
 
 // ----- Übersicht -----
+let measuredAt = 0;
 function renderOverview() {
+  // Kommt man von einer anderen Seite her und es gibt noch keine Antwortzeiten: gleich messen statt bis zu 20 s warten
+  // (höchstens alle 5 s, damit ein leeres Ergebnis nicht bei jedem Neuzeichnen wieder misst).
+  if (state && state.dienst && Date.now() - measuredAt > 5000 && !Object.keys(latency).length && (state.nachbarn || []).some((n) => n.erreichbar)) {
+    measuredAt = Date.now();
+    measure().catch(() => {});
+  }
   const page = $('#page');
   const s = state;
   if (!s) {
@@ -314,12 +387,17 @@ function renderOverview() {
       return wrap;
     }
     const active = s.dienst && s.aktiv === n.name;
-    const card = h('div', { class: 'node' + (active ? ' active' : '') + (!n.erreichbar ? ' offline' : ''), draggable: 'true', tabindex: '0', 'aria-label': n.name + ', steht ' + side },
-      h('div', { class: 'name' }, h('span', { class: 'dot ' + (n.erreichbar ? 'good' : 'bad') }, ''), h('span', { class: 'nm' }, n.name),
+    const card = h('div', { class: 'node' + (active ? ' active' : '') + (!n.erreichbar ? ' offline' : ''), draggable: 'true', 'aria-label': n.name + ', steht ' + side },
+      h('div', { class: 'name' }, h('span', { class: 'dot ' + (n.erreichbar ? 'good' : 'bad') }, ''), h('span', { class: 'nm', title: n.name }, n.name),
         h('button', { class: 'btn ghost small more', type: 'button', title: 'Mehr', 'aria-label': 'Aktionen für ' + n.name, onclick: () => neighbourMenu(n) }, icon('mehr'))),
       h('div', { class: 'meta' }, h('span', { class: 'pill side-tag' }, SIDE_ARROW[side] + ' ' + side), h('span', {}, n.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'erreichbar') : (s.dienst ? 'nicht erreichbar' : 'unbekannt')), n.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
-      n.kante && n.kante !== 'nahtlos' && !(!s.platz && n.platz) ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'Übergang gesperrt' : 'Übergang mit Taste')) : null,
-      h('div', { class: 'meta mono' }, n.adresse ? n.adresse + (n.port ? ':' + n.port : '') : ''),
+      !n.erreichbar && s.dienst && n.grund ? h('div', { class: 'why' }, human(n.grund.replace(/ – neu koppeln$/, '.')),
+        /neu koppeln/.test(n.grund) ? h('a', { class: 'btn small', href: '#/koppeln' }, 'Neu koppeln') : null) : null,
+      n.drueben ? h('div', { class: 'corner-note' }, icon('eck'), cornerPhrase(n)) : null,
+      // Sieht der Nachbar die Anordnung anders und gleicht es sich nicht selbst ab: sagen, und den Weg über ••• nennen.
+      n.abgleich ? h('div', { class: 'drift-note' }, driftText(n.abgleich)) : null,
+      n.kante && n.kante !== 'nahtlos' && !(!s.platz && n.platz) ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'gesperrt' : 'mit Taste')) : null,
+      h('div', { class: 'meta mono addr', title: n.adresse && n.port ? n.adresse + ':' + n.port : null }, n.adresse || ''),
       active ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
     card.addEventListener('dragstart', (e) => {
       dragging = true;
@@ -337,9 +415,10 @@ function renderOverview() {
       if (dropped && dropped !== n.name) toast('Dort steht schon ' + n.name + ' – an einer Kante steht nur ein Rechner.', 'warn');
     });
     const toSeat = !s.platz && n.platz; // der Weg zum Platz-Rechner ist nie zu
-    const shut = !!n.kante && n.kante !== 'nahtlos' && !toSeat && !(s.dienst && n.offen);
-    wrap.append(card, h('i', { class: 'seam' + (active ? ' on' : '') + (shut ? ' shut' : ''), title: n.kante ? 'Übergang zu ' + n.name + ': ' + transitionWord(n) : null },
-      shut ? h('b', { class: 'seam-lock' }, icon('schloss')) : null));
+    const mode = n.kante || s.kante || 'nahtlos'; // eigener Modus des Übergangs oder der aller Kanten
+    const shut = mode !== 'nahtlos' && !toSeat && !(s.dienst && n.offen);
+    wrap.append(card, h('i', { class: 'seam' + (active ? ' on' : '') + (shut ? ' shut' : '') + (n.drueben ? ' corner' : ''), title: 'Übergang zu ' + n.name + ': ' + transitionWord(n) },
+      shut ? h('b', { class: 'seam-lock' }, icon('schloss')) : n.drueben ? h('b', { class: 'seam-lock seam-corner', 'aria-hidden': 'true' }, icon('eck')) : null));
     return wrap;
   };
 
@@ -356,6 +435,8 @@ function renderOverview() {
       h('a', { class: 'btn', href: '#/koppeln' }, 'Code vom anderen eintragen'))) : null;
   const stage = first || h('div', { class: 'stage' },
     h('div', { class: 'map' }, slot('oben'), slot('links'), h('div', { class: 'slot slot-me' }, meNode), slot('rechts'), slot('unten')),
+    h('p', { class: 'brake-line small' + (s.notbremse_an ? '' : ' warn') }, h('strong', {}, 'Notbremse: '), (s.notbremse || '–').replace(/^Notbremse beim Weitergeben: /, ''),
+      h('span', { class: 'dim' }, ' · Zwischenablage ↑ ' + (s.zwischenablage_gesendet || 0) + ' ↓ ' + (s.zwischenablage_empfangen || 0))),
     h('div', { class: 'stage-foot' },
       h('span', { class: 'legend' }, (s.nachbarn || []).length ? (matchMedia('(pointer: coarse), (max-width: 720px)').matches ? 'Über ••• auf eine andere Seite stellen.' : 'Karten auf freie Plätze ziehen oder über ••• umstellen.') : 'Noch kein Rechner gekoppelt – auf einen freien Platz klicken.'),
       action('Neu messen', measure, 'btn ghost small', 'neu')));
@@ -369,9 +450,15 @@ function renderOverview() {
     feed.length ? h('ul', { class: 'feed', style: 'margin-top:10px' }, shown.map((f) => h('li', {}, h('time', {}, f.t), h('span', {}, f.text))))
       : h('p', { class: 'dim', style: 'margin-top:8px' }, 'Hier erscheint, wohin die Maus wandert und was sich ändert.'));
 
+  const f = document.activeElement;
+  const fkey = f && f !== document.body && page.contains(f) ? (f.getAttribute('aria-label') || f.textContent.trim()) : null;
   page.replaceChildren(
     head('Übersicht', s.dienst ? (s.aktiv === s.rechner ? 'Die Maus ist auf diesem Rechner.' : 'Die Maus ist auf ' + s.aktiv + '.') : null), // ohne Dienst sagt es das Banner
     h('div', { class: 'stage-wrap' }, stage, controls(s, !!first), first ? null : feedCard));
+  if (fkey) { // Fokus bleibt beim Neuzeichnen, wo er war (Tastatur)
+    const again = [...page.querySelectorAll('button, a, [tabindex]')].find((x) => (x.getAttribute('aria-label') || x.textContent.trim()) === fkey);
+    if (again) again.focus({ preventScroll: true });
+  }
 }
 
 function endDrag() {
@@ -382,29 +469,70 @@ function endDrag() {
   if (pendingRender) { pendingRender = false; if (currentPage === 'uebersicht') renderOverview(); }
 }
 
-async function moveTo(name, side) {
+// Über Eck in Worten: wo die Maus hier hinausgeht und wo sie drüben ankommt.
+function cornerPhrase(n, side = n.seite, there = n.drueben) {
+  return 'hier ' + side + ' hinaus, bei ' + n.name + ' ' + there + ' hinein';
+}
+
+async function moveTo(name, side, there) {
+  const before = ((state && state.nachbarn) || []).find((x) => x.name === name);
   try {
-    await api('POST', 'anordnen', { name, seite: side });
-    toast(name + ' steht jetzt ' + side + '.');
+    const r = await api('POST', 'anordnen', { name, seite: side, drueben: there || '' });
+    let msg = there ? 'Die Maus geht jetzt ' + cornerPhrase({ name }, side, there) + '.' : name + ' steht jetzt ' + side + '.';
+    if (!there && before && before.drueben) msg += ' Über Eck aufgehoben.';
+    if (r && r.hinweis) toast(r.hinweis, 'warn', 7000, 'nachbar-' + name);
+    else toast(msg, 'good', 4500, 'nachbar-' + name);
   } catch (e) {
-    toast(e.message, 'bad');
+    // Belegt drüben: gleich den Weg zeigen, der geht (über Eck).
+    const m = /bei (\S+) steht (\S+) schon (\S+);/.exec(e.message);
+    if (!there && before && m) {
+      toast('Bei ' + m[1] + ' ist ' + m[3] + ' schon ' + m[2] + '. Wähle dort eine andere Kante.', 'bad', 9000, 'nachbar-' + name);
+      cornerMenu({ ...before, seite: side, drueben: '' }, m[3]);
+      return;
+    }
+    toast(e.message, 'bad', 7000, 'nachbar-' + name);
   }
+}
+
+// driftText kürzt den Abgleich-Hinweis des Dienstes auf den ersten Satz, ohne den Terminal-Befehl dahinter.
+function driftText(t) {
+  const first = t.includes(' konnte ') ? t.slice(0, t.indexOf(').') + 2) : t.split(' – ')[0] + '.';
+  return human(first) + ' Über ••• neu stellen.';
 }
 
 function neighbourMenu(n) {
   const taken = new Set((state.nachbarn || []).map((x) => x.seite));
   const items = [{ label: 'Übergang: ' + transitionWord(n) + ' …', icon: 'schloss', run: () => transitionMenu(n) }];
   items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Nach ' + x + ' stellen ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
+  items.push({ label: 'Über Eck …', run: () => cornerMenu(n) });
   items.push({
     label: n.name + ' entkoppeln …', danger: true, run: async () => {
       if (!(await confirmBox(n.name + ' entkoppeln?', 'Beide Rechner vergessen sich. Danach muss neu gekoppelt werden, bevor Maus, Zwischenablage und Dateien wieder gehen.', 'Entkoppeln'))) return;
       try {
         const r = await api('POST', 'entkoppeln', { name: n.name });
-        toast(r.gemeldet ? n.name + ' ist entkoppelt und vergisst uns auch.' : n.name + ' ist hier vergessen. Dort war er nicht erreichbar – dort noch „seamwalk entkoppeln ' + state.rechner + '“ ausführen.', r.gemeldet ? 'good' : 'warn');
+        if (r.gemeldet) toast(n.name + ' ist entkoppelt und vergisst uns auch.');
+        else {
+          const msg = n.name + ' ist hier vergessen, war aber aus. Auf ' + n.name + ' danach in seamwalk unter ••• auch „' + state.rechner + ' entkoppeln“ wählen.';
+          toast(msg, 'warn', 0);
+          addFeed(msg);
+        }
       } catch (e) { toast(e.message, 'bad'); }
     },
   });
   sheet(n.name, items);
+}
+
+// Über Eck: Die Maus verlässt diesen Rechner an der Seite des Nachbarn und kommt drüben an einer anderen Kante an als
+// gegenüber (etwa hier links hinaus, drüben unten hinein). Beide Rechner brauchen dafür seamwalk mit „über Eck“.
+const OPPOSITE = { links: 'rechts', rechts: 'links', oben: 'unten', unten: 'oben' };
+// blocked: Kante drüben, an der schon ein anderer Rechner steht (aus einer Ablehnung); sie ist nicht wählbar.
+function cornerMenu(n, blocked) {
+  const opp = OPPOSITE[n.seite];
+  const now = blocked ? null : n.drueben || opp;
+  const why = (x) => (x === blocked ? 'belegt' : null);
+  const items = [{ label: 'Gegenüber: bei ' + n.name + ' ' + opp + ' hinein', current: now === opp, blocked: why(opp), run: () => moveTo(n.name, n.seite) }];
+  items.push(...SIDES.filter((x) => x !== opp).map((x) => ({ label: 'Bei ' + n.name + ' ' + x + ' hinein', current: now === x, blocked: why(x), run: () => moveTo(n.name, n.seite, x) })));
+  sheet('Über Eck zu ' + n.name, items, 'Die Maus geht hier ' + n.seite + ' hinaus. An welcher Kante von ' + n.name + ' soll sie ankommen?');
 }
 
 // Übergang von hier zu einem Nachbarn: eigener Modus oder wie alle Kanten.
@@ -425,7 +553,7 @@ function transitionMenu(n) {
   const opt = (was, label) => ({ label, current: (n.kante || 'standard') === was, run: () => set(was) });
   const note = (state && !state.platz && n.platz)
     ? n.name + ' ist der Platz-Rechner: Der Weg dorthin bleibt immer offen, egal was hier steht.'
-    : 'Gilt für den Weg von diesem Rechner zu ' + n.name + '. Die übrigen Kanten bleiben, wie sie sind. Die Taste ist dieselbe wie bei „halten“ und „umschalten“ für alle Kanten.';
+    : 'Gilt für den Weg von diesem Rechner zu ' + n.name + '. Die übrigen Kanten bleiben, wie sie sind. „Nur mit Taste“ nutzt die Kanten-Taste aus „seamwalk einrichten“ (die Prüfung nennt sie).';
   sheet('Übergang zu ' + n.name, [
     opt('standard', 'Wie alle Kanten (' + ((state && state.kante) || 'nahtlos') + ')'),
     opt('nahtlos', 'Nahtlos'),
@@ -445,10 +573,10 @@ async function measure(btn) {
 function controls(s, alone) {
   const modes = [['nahtlos', 'nahtlos'], ['halten', 'halten'], ['umschalten', 'umschalten']];
   const own = (s.nachbarn || []).filter((n) => n.kante);
-  const edgeHint = ({ nahtlos: 'Die Maus geht über jede Kante mit Nachbar.', halten: 'Die Kante ist zu, solange du die Freigabe nicht gedrückt hältst.', umschalten: 'Die Kante ist zu, bis du sie freigibst; ein weiterer Klick sperrt sie wieder.' }[s.kante] || '')
+  const edgeHint = ({ nahtlos: 'Die Maus geht über jede Kante mit Nachbar.', halten: 'Die Kante ist zu, solange du die Kanten-Taste nicht gedrückt hältst. Die Taste legt „seamwalk einrichten“ an; die Prüfung nennt sie.', umschalten: 'Die Kante ist zu, bis du sie mit der Kanten-Taste oder hier freigibst; noch einmal sperrt sie wieder. Die Taste legt „seamwalk einrichten“ an; die Prüfung nennt sie.' }[s.kante] || '')
     + (own.length ? ' Außer: ' + own.map((n) => 'Übergang zu ' + n.name.replace(/-/g, '\u2011') + ' ' + (TRANSITION[n.kante] || n.kante)).join(', ') + '.' : '');
   const edgeExtra = [];
-  if (s.kante === 'halten') {
+  if (s.kante === 'halten' && matchMedia('(pointer: coarse)').matches) { // mit der Maus hält man die Taste, nicht diesen Knopf
     const b = h('button', { class: 'btn big-btn hold-btn', type: 'button', disabled: !s.dienst }, 'Gedrückt halten = Kante offen');
     const down = async () => { b.classList.add('on'); try { await api('POST', 'kante', { was: 'druecken' }); } catch (e) { toast(e.message, 'bad'); } };
     const up = async () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); try { await api('POST', 'kante', { was: 'loslassen' }); } catch (e) { toast(e.message, 'bad'); } };
@@ -471,25 +599,22 @@ function controls(s, alone) {
     h('h3', {}, 'Diktat'),
     action(rec ? 'Aufnahme beenden und einfügen' : busyDict ? 'transkribiert …' : 'Aufnahme starten', async () => {
       const r = await api('POST', 'diktat');
-      toast(r.text, 'good', 7000, 'diktat');
+      toast(human(r.text), 'good', 7000, 'diktat');
     }, 'btn big-btn' + (rec ? ' danger' : ''), 'mikro'),
     h('div', { class: 'row small dim' }, rec ? h('span', { class: 'mic-wave', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')) : null, 'Mikro: ' + micName));
   dictCard.querySelector('button').disabled = !s.dienst || busyDict;
 
   const lockCard = h('div', { class: 'card ctl' },
-    h('h3', {}, 'Sperre & Zwischenablage'),
+    h('h3', {}, 'Sperre'),
     action('Andere Rechner sperren', async () => {
       const r = await api('POST', 'sperren');
       if (r.gesperrt.length) { toast('Gesperrt: ' + r.gesperrt.join(', ')); addFeed('Gesperrt: ' + r.gesperrt.join(', ')); renderOverview(); }
       if (r.fehlgeschlagen.length) toast('Nicht gesperrt (aus oder nicht erreichbar): ' + r.fehlgeschlagen.join(', '), 'warn');
       if (!r.gesperrt.length && !r.fehlgeschlagen.length) toast('Kein anderer Rechner gekoppelt.', 'warn');
-    }, 'btn big-btn', 'schloss'),
-    h('div', { class: 'row between small dim' }, h('span', {}, '↑ ' + (s.zwischenablage_gesendet || 0) + ' gesendet'), h('span', {}, '↓ ' + (s.zwischenablage_empfangen || 0) + ' empfangen')));
+    }, 'btn big-btn', 'schloss'));
   lockCard.querySelector('button').disabled = !s.dienst;
 
-  const brakeCard = h('div', { class: 'card ctl' }, h('h3', {}, 'Notbremse'), h('p', { class: 'small', style: s.notbremse_an ? '' : 'color:var(--accent)' }, (s.notbremse || '–').replace(/^Notbremse beim Weitergeben: /, '')));
-
-  return alone ? h('div', { class: 'side-col' }, dictCard) : h('div', { class: 'side-col' }, edgeCard, dictCard, lockCard, brakeCard);
+  return alone ? h('div', { class: 'side-col' }, dictCard) : h('div', { class: 'side-col' }, edgeCard, dictCard, lockCard);
 }
 
 // ----- Koppeln -----
@@ -507,10 +632,19 @@ function renderPair() {
 
   // -- Code zeigen --
   let timer = null;
+  let placed = false;
   const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
   onLeave(stopTimer);
   async function drawWait(v) {
-    if (!v) v = await api('GET', 'koppeln/warten');
+    if (!v) {
+      try {
+        v = await api('GET', 'koppeln/warten');
+      } catch (e) { // Oberfläche beendet: sagen, statt eine leere Karte zu zeigen
+        stopTimer();
+        pw.replaceChildren(h('h2', {}, 'Code zeigen'), h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message)));
+        return;
+      }
+    }
     const kids = [h('h2', {}, 'Code zeigen'), h('p', { class: 'dim' }, 'Dieser Rechner wartet, ein anderer tritt mit dem Code bei.')];
     if (v.zustand === 'wartet') {
       const digits = v.code.split('').map((d) => h('div', { class: 'digit' }, d));
@@ -523,8 +657,17 @@ function renderPair() {
         h('li', {}, 'Auf dem anderen Rechner ', h('strong', {}, 'seamwalk gui'), ' öffnen, ', h('strong', {}, 'Koppeln'), ' wählen.'),
         h('li', {}, 'Unter „Beitreten“ eintragen: ', h('code', {}, v.adressen[0]), v.adressen.length > 1 ? h('span', { class: 'dim' }, ' (oder ' + v.adressen.slice(1).join(', ') + ')') : null),
         h('li', {}, 'Den Code eintippen. Oder im Terminal: ', h('code', {}, 'seamwalk koppeln ' + v.adressen[0]))));
-      if (v.versuche && v.versuche.length) kids.push(h('ul', { class: 'check' }, v.versuche.map((a) => h('li', {}, h('span', { class: 'ic hinweis' }, icon('hinweis')), h('span', { class: 'txt' }, a)))));
-      kids.push(action('Abbrechen', async () => { await api('DELETE', 'koppeln/warten'); drawWait(); }, 'btn'));
+      if (v.ersetzen) kids.push(h('p', { class: 'small dim' }, 'Ersetzt einen gleichnamigen, früher gekoppelten Rechner.'));
+      // Versuche, aus Sicht dieses Rechners gesagt: „auf rechner-a ist schon …“ heißt hier „Hier ist schon …“.
+      const attempt = (a) => {
+        const m = /ist schon ein anderer Rechner namens "([^"]+)" gekoppelt/.exec(a);
+        return m ? 'Hier ist schon ein anderer „' + m[1] + '“ gekoppelt. Neu installiert? Dann:' : human(a);
+      };
+      if (v.versuche && v.versuche.length) kids.push(h('ul', { class: 'check' }, v.versuche.map((a) => h('li', {}, h('span', { class: 'ic hinweis' }, icon('hinweis')), h('span', { class: 'txt' }, attempt(a))))));
+      const clash = !v.ersetzen && (v.versuche || []).some((a) => a.includes('„Ersetzen“'));
+      kids.push(h('div', { class: 'row' },
+        clash ? action('Neuer Code mit „Ersetzen“', () => startWait(true), 'btn primary', 'koppeln') : null,
+        action('Abbrechen', async () => { await api('DELETE', 'koppeln/warten'); drawWait(); }, 'btn')));
       const total = Math.max(1, v.gueltig_bis - Math.floor(Date.now() / 1000));
       const tick = () => {
         const rest = v.gueltig_bis - Math.floor(Date.now() / 1000);
@@ -543,17 +686,27 @@ function renderPair() {
     } else if (v.zustand === 'gekoppelt') {
       stopTimer();
       kids.push(h('div', { class: 'banner', style: 'border-color:var(--good)' }, h('span', { class: 'dot good' }), h('div', { class: 'msg' }, h('strong', {}, 'Gekoppelt mit ' + v.rechner + '.'))));
-      kids.push(h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/' }, 'Zur Übersicht'), action('Weiteren Rechner koppeln', async () => { await startWait(); })));
+      // Kam man über einen freien Platz der Karte, steht der neue Rechner dort, sofern der Platz noch frei ist.
+      if (joinSide && !placed) {
+        placed = true;
+        const n = ((state && state.nachbarn) || []).find((x) => x.name === v.rechner);
+        const free = !((state && state.nachbarn) || []).some((x) => x.seite === joinSide && x.name !== v.rechner);
+        if (free && (!n || n.seite !== joinSide)) moveTo(v.rechner, joinSide);
+      }
+      kids.push(h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/' }, 'Zur Übersicht'), action('Weiteren Rechner koppeln', async () => { await api('DELETE', 'koppeln/warten'); drawWait(); })));
+      onLeave(() => { api('DELETE', 'koppeln/warten').catch(() => {}); }); // der Erfolg gilt nur, solange man ihn sieht
     } else {
       stopTimer();
-      if (v.zustand === 'fehler') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, v.fehler)));
+      if (v.zustand === 'fehler') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, human(v.fehler))));
       if (v.zustand === 'abgebrochen') kids.push(h('p', { class: 'dim' }, 'Abgebrochen.'));
       if (v.zustand === 'abgelaufen') kids.push(h('p', { class: 'dim' }, 'Der Code ist abgelaufen. Für einen neuen Versuch einfach einen neuen Code anzeigen.'));
-      kids.push(action(v.zustand === 'abgelaufen' ? 'Neuen Code anzeigen' : 'Code anzeigen', startWait, 'btn primary', 'koppeln'));
+      const waitReplace = h('input', { type: 'checkbox', id: 'wait-replace' });
+      kids.push(h('label', { class: 'switch' }, waitReplace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'einen gleichnamigen, früher gekoppelten Rechner ersetzen (nach Neuinstallation)')));
+      kids.push(h('div', { class: 'row' }, action(v.zustand === 'abgelaufen' ? 'Neuen Code anzeigen' : 'Code anzeigen', () => startWait(waitReplace.checked), 'btn primary', 'koppeln')));
     }
     pw.replaceChildren(...kids);
   }
-  async function startWait() { drawWait(await api('POST', 'koppeln/warten')); }
+  async function startWait(replace = false) { drawWait(await api('POST', 'koppeln/warten', { ersetzen: replace })); }
 
   // -- Beitreten --
   const target = h('input', { type: 'text', id: 'join-target', placeholder: 'z. B. 192.0.2.10 oder rechner-b', autocomplete: 'off', spellcheck: 'false' });
@@ -586,7 +739,13 @@ function renderPair() {
     let r;
     try {
       r = await api('POST', 'koppeln/beitreten', { ziel: target.value, code: code.value, seite: joinSide, ersetzen: replace.checked });
-    } catch (e) { joinErr.textContent = e.message; return; }
+    } catch (e) {
+      const m = human(e.message);
+      if (/code/i.test(e.message) && /falsch|ungültig|gesperrt|abgelaufen/i.test(e.message)) { fieldError(code, m); code.select(); }
+      else if (/antwortet nicht|erreich|verbind|refused|keine Antwort/i.test(e.message)) { fieldError(target, m); target.select(); }
+      else joinErr.textContent = m;
+      return;
+    }
     toast('Gekoppelt mit ' + r.rechner + ' (' + r.seite + ').');
     location.hash = '#/';
   }, 'btn primary', 'koppeln');
@@ -607,10 +766,11 @@ function renderPair() {
     let list = [];
     let err = '';
     try { list = await api('GET', 'finden'); } catch (e) { err = e.message; }
+    if (list && !Array.isArray(list)) { err = list.fehler || 'unbekannt'; list = []; }
     if (currentPage !== 'koppeln') return;
     found.replaceChildren(
       h('div', { class: 'row between' }, h('h3', {}, 'Im Netz gefunden'), action('Neu suchen', search, 'btn ghost small', 'neu')),
-      err ? h('div', { class: 'banner bad', style: 'margin-top:12px' }, h('div', { class: 'msg' }, err))
+      err ? h('p', { class: 'dim small', style: 'margin-top:6px' }, /avahi/.test(err) ? 'Suche im Netz geht hier nicht (avahi läuft nicht). Adresse unten eintragen.' : 'Suche im Netz geht gerade nicht (' + human(err) + '). Adresse unten eintragen.')
         : list.length ? h('div', { class: 'found', style: 'margin-top:6px' }, list.map((f) =>
           h('div', { class: 'found-row' },
             h('span', { class: 'dot ' + (f.erreichbar ? 'good' : 'bad') }),
@@ -619,7 +779,12 @@ function renderPair() {
           : h('p', { class: 'dim small', style: 'margin-top:6px' }, 'Kein anderer seamwalk-Rechner gefunden. Auf dem anderen Rechner muss der Dienst laufen (oder dort „Code zeigen“ und hier die Adresse eintragen).'));
   }
 
-  page.replaceChildren(head('Koppeln', 'Einmal koppeln, danach reden die Rechner verschlüsselt miteinander.'), h('div', { class: 'grid cols-2' }, pw, joinCard));
+  // Ein Rechner hat höchstens vier Nachbarn, einen je Kante.
+  const full = ((state && state.nachbarn) || []).length >= SIDES.length && SIDES.every((x) => (state.nachbarn || []).some((n) => n.seite === x));
+  page.replaceChildren(head('Koppeln', 'Einmal koppeln, danach reden die Rechner verschlüsselt miteinander.'),
+    full ? h('div', { class: 'banner', style: 'margin-bottom:16px' }, h('span', { class: 'dot warn' }), h('div', { class: 'msg' },
+      h('strong', {}, 'Alle vier Seiten sind belegt.'), ' An jeder Kante steht schon ein Rechner; erst einen auf der Übersicht über ••• entkoppeln, dann ist hier wieder Platz.')) : null,
+    h('div', { class: 'grid cols-2' }, pw, joinCard));
   if (routeQuery.get('zeigen')) startWait(); else drawWait();
   search();
   if (routeQuery.get('seite')) target.focus();
@@ -628,11 +793,16 @@ function renderPair() {
 // ----- Dateien -----
 function renderFiles() {
   const page = $('#page');
-  const targetSel = h('select', { id: 'file-target', 'aria-label': 'Zielrechner' });
+  const targetSel = h('select', { id: 'file-target', 'aria-label': 'Zielrechner', style: 'width:100%' });
   const fillTargets = () => {
     const v = targetSel.value;
-    targetSel.replaceChildren(h('option', { value: '' }, 'automatisch (wo die Maus zuletzt war)'), ...((state && state.nachbarn) || []).map((n) => h('option', { value: n.name }, n.name + (n.erreichbar ? '' : ' (nicht erreichbar)'))));
-    targetSel.value = v;
+    const ns = (state && state.nachbarn) || [];
+    // „automatisch“ nur, wenn es ein Ziel ergibt: Maus drüben oder genau ein Nachbar. Sonst ist der erste erreichbare
+    // Nachbar vorgewählt.
+    const auto = state && (state.aktiv !== state.rechner || ns.length === 1);
+    targetSel.replaceChildren(auto ? h('option', { value: '' }, 'automatisch (wo die Maus zuletzt war)') : null, ...ns.map((n) => h('option', { value: n.name }, n.name + (n.erreichbar ? '' : ' (nicht erreichbar)'))));
+    const first = ns.find((n) => n.erreichbar) || ns[0];
+    targetSel.value = v && [...targetSel.options].some((o) => o.value === v) ? v : (auto ? '' : (first ? first.name : ''));
   };
   fillTargets();
   const list = h('ul', { class: 'files' });
@@ -677,6 +847,7 @@ function renderFiles() {
       const x = new XMLHttpRequest();
       x.open('POST', '/api/senden');
       x.setRequestHeader('X-Seamwalk', '1');
+      x.setRequestHeader('X-Seamwalk-Sitzung', SESSION || '');
       stat.textContent = 'lädt …';
       x.upload.onprogress = (e) => { if (e.lengthComputable) bar.firstChild.style.width = (e.loaded / e.total) * 100 + '%'; };
       x.upload.onload = () => { stat.textContent = 'wird übertragen …'; bar.firstChild.style.width = '100%'; };
@@ -690,7 +861,8 @@ function renderFiles() {
           addFeed(file.name + ' an ' + d.an + ' gesendet');
         } else {
           stat.className = 'fstat bad';
-          stat.textContent = '✗ ' + (d.fehler || x.status + ' ' + x.statusText);
+          stat.textContent = '✗ ' + human(d.fehler || x.status + ' ' + x.statusText);
+          if (!to && /--an NAME|Senden an/.test(d.fehler || '')) targetSel.focus();
         }
         resolve();
       };
@@ -717,7 +889,7 @@ function renderFiles() {
 
   page.replaceChildren(head('Dateien', 'Von hier zu einem anderen Rechner – verschlüsselt, ohne Cloud.'),
     h('div', { class: 'stack' },
-      h('div', { class: 'card stack' }, h('label', { class: 'field', style: 'max-width:340px' }, h('span', {}, 'Senden an'), targetSel), drop, input, list),
+      h('div', { class: 'card stack' }, h('label', { class: 'field', style: 'max-width:min(100%, 480px)' }, h('span', {}, 'Senden an'), targetSel), drop, input, list),
       recv));
 }
 
@@ -767,6 +939,8 @@ async function renderSettings() {
     const f = firstInvalid();
     if (f) { f.closest('.ctl-field').scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); }
   });
+  leaveGuard = () => (savebar.classList.contains('hidden') ? Promise.resolve(true)
+    : confirmBox('Änderungen verwerfen?', 'Die Einstellungen sind noch nicht gespeichert.', 'Verwerfen'));
   const touch = () => {
     const bad = checks.map((c) => c()).filter((ok) => !ok).length;
     savebarText.textContent = bad ? (bad === 1 ? 'Ein Feld ist ungültig – zeigen' : bad + ' Felder sind ungültig – zeigen') : 'Ungespeicherte Änderungen';
@@ -881,8 +1055,16 @@ function renderCheck() {
 }
 
 // ---------- Start ----------
-window.addEventListener('hashchange', route);
-window.addEventListener('dragend', () => { if (dragging) endDrag(); });
-$('#conn').replaceChildren(h('span', { class: 'dot' }), 'verbinde …');
-api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
-setInterval(() => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); }, 20000);
+if (!SESSION) {
+  document.body.replaceChildren(h('main', { class: 'deny' },
+    h('h1', {}, 'Zugang nur über seamwalk'),
+    h('p', { class: 'dim' }, 'Die Oberfläche öffnet man mit „seamwalk gui“ oder über das Symbol in der Leiste.')));
+} else {
+  window.addEventListener('hashchange', guardedRoute);
+  window.addEventListener('dragend', () => { if (dragging) endDrag(); });
+  $('#conn').replaceChildren(h('span', { class: 'dot' }), 'verbinde …');
+  api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
+  const measureNow = () => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); };
+  setTimeout(measureNow, 1500); // gleich einmal messen, sonst steht bis zu 20 s nur „erreichbar“
+  setInterval(measureNow, 20000);
+}

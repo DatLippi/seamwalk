@@ -2,7 +2,7 @@
   "files": {
     "internal/gui/gui.go": {
       "name": "Server und Zugangsschutz",
-      "description": "Liefert die Seite aus dem Programm und beantwortet ihre Anfragen; lässt nur Anfragen mit Schlüssel, richtiger Adresse und (bei Änderungen) eigener Herkunft durch, nimmt Dateien zum Senden an und schickt den Stand live an offene Fenster."
+      "description": "Liefert die Seite aus dem Programm und beantwortet ihre Anfragen. Ein Fenster bekommt ein Einmal-Ticket, das gegen eine Sitzung getauscht wird; ohne Sitzung, mit falscher Adresse oder fremder Herkunft kommt nichts durch. Kein Cookie."
     },
     "internal/gui/web/app.css": {
       "name": "Aussehen",

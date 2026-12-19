@@ -2,7 +2,7 @@
   "files": {
     "internal/channel/channel.go": {
       "name": "Verschlüsselter Kanal",
-      "description": "TLS 1.3 zwischen gekoppelten Rechnern mit gegenseitiger Prüfung der Fingerabdrücke; Anfragen mit Kopf und Inhalt und ein dauerhafter Strom für die Maus. Nach dem Entkoppeln schließt er alle offenen Verbindungen dieses Rechners."
+      "description": "TLS 1.3 zwischen gekoppelten Rechnern mit gegenseitiger Prüfung der Fingerabdrücke; begrenzt offene Verbindungen je Absender, damit ein Fremder die Gekoppelten nicht aussperrt, und reicht Fehler des Nachbarn gesäubert weiter."
     }
   }
 }

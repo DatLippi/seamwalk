@@ -332,7 +332,37 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		}, nil
 	})
 
-	// 10. Fremder
+	// 10. Über Eck: B steht links von A, A aber unter B.
+	step("Über Eck: A links hinaus, bei B unten hinein", func() ([]string, error) {
+		if err := a.Node.Arrange(ctx, b.Name, trust.Left, trust.Bottom); err != nil {
+			return nil, err
+		}
+		defer a.Node.Arrange(ctx, b.Name, trust.Left, "")
+		if err := waitFor(ctx, 2*time.Second, func() bool { return edgeKind(b.Input, input.Bottom) == input.EdgeGrab }); err != nil {
+			return nil, errors.New("B hat keinen Streifen unten")
+		}
+		_, before, _ := b.Input.Snapshot()
+		a.Input.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.5})
+		if err := waitFor(ctx, 2*time.Second, func() bool { _, w, _ := b.Input.Snapshot(); return len(w) > len(before) }); err != nil {
+			return nil, errors.New("B hat den Zeiger nicht bekommen")
+		}
+		_, w, _ := b.Input.Snapshot()
+		if got := w[len(w)-1].Side; got != input.Bottom {
+			return nil, fmt.Errorf("Zeiger auf B an %v, erwartet unten", got)
+		}
+		_, _, ub := a.Input.Snapshot()
+		b.Input.Push(input.Event{Kind: input.Cross, Side: input.Bottom, Frac: 0.5})
+		if err := waitFor(ctx, 2*time.Second, func() bool { _, _, u := a.Input.Snapshot(); return len(u) > len(ub) }); err != nil {
+			return nil, errors.New("A hat den Zeiger nicht zurückbekommen")
+		}
+		_, _, u := a.Input.Snapshot()
+		if got := u[len(u)-1].Side; got != input.Left {
+			return nil, fmt.Errorf("Zeiger zurück auf A an %v, erwartet links", got)
+		}
+		return []string{"A links verlassen → B untere Kante; B unten verlassen → zurück auf A links"}, nil
+	})
+
+	// 11. Fremder
 	step("Fremder Rechner wird abgewiesen", func() ([]string, error) {
 		x, err := identity.LoadOrCreate(filepath.Join(base, "fremder"), "fremder")
 		if err != nil {
@@ -341,15 +371,15 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		xs := trust.Memory()
 		xs.Add(trust.Peer{Name: a.Name, Fingerprint: a.ID.Fingerprint, Addr: "127.0.0.1", Port: a.Port})
 		pa, _ := xs.Get(a.Name)
-		before := len(a.Desk.TypedText())
-		_, _, err = channel.NewClient(x, xs).Call(ctx, pa, "einfuegen", nil, strings.NewReader("rm -rf ~"), 8, 1<<10)
+		before := a.Desk.LockCount()
+		_, _, err = channel.NewClient(x, xs).Call(ctx, pa, "sperren", nil, nil, 0, 1<<10)
 		if err == nil {
 			return nil, errors.New("Fremder wurde angenommen")
 		}
-		if len(a.Desk.TypedText()) != before {
-			return nil, errors.New("Fremder konnte tippen")
+		if a.Desk.LockCount() != before {
+			return nil, errors.New("Fremder konnte den Bildschirm sperren")
 		}
-		return []string{"TLS-Handschlag scheitert, nichts eingefügt"}, nil
+		return []string{"TLS-Handschlag scheitert, nichts gesperrt"}, nil
 	})
 
 	rep.Total = time.Since(start)

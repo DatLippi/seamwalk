@@ -8,8 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/node"
 	"github.com/datlippi/seamwalk/internal/tray"
 )
 
@@ -237,5 +239,52 @@ func TestGuiJoinErrSpeaksGUI(t *testing.T) {
 	msg := guiJoinErr(context.Background(), err, "rechner-b", "192.0.2.10:4244").Error()
 	if strings.Contains(msg, "`") || !strings.Contains(msg, "„Code anzeigen“") || !strings.Contains(msg, "4244/tcp") {
 		t.Fatalf("GUI-Fehler: %q", msg)
+	}
+}
+
+// Der Grund, warum ein Nachbar nicht erreichbar ist, kommt vom Dienst bis in den Zustand der Seite.
+func TestStateCarriesUnreachableReason(t *testing.T) {
+	t.Setenv("SEAMWALK_HOME", t.TempDir())
+	st := &node.Status{Name: "rechner-a", Neighbours: []node.Neighbour{{Name: "rechner-b", Side: "links", Why: "Dienst läuft dort nicht", Drift: "rechner-b sieht die Anordnung anders"}}}
+	b, err := json.Marshal(stateFrom(st))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"grund":"Dienst läuft dort nicht"`) {
+		t.Fatalf("Grund fehlt im Zustand: %s", b)
+	}
+	if !strings.Contains(string(b), `"abgleich":"rechner-b sieht die Anordnung anders"`) {
+		t.Fatalf("Abgleich fehlt im Zustand: %s", b)
+	}
+}
+
+// Das Ende eines Kopplungsversuchs bleibt nur kurz stehen: Wer das Fenster schließt und später wiederkommt, sieht
+// wieder „Code zeigen“ statt eines alten „Gekoppelt mit …“.
+func TestFinishedPairingIsForgottenLater(t *testing.T) {
+	run := &pairRun{}
+	run.set(func(v *gui.PairView) { v.State = "wartet" })
+	if run.stale(time.Now().Add(time.Hour)) {
+		t.Fatal("wartender Versuch verfällt")
+	}
+	run.set(func(v *gui.PairView) { v.State, v.Peer = "gekoppelt", "rechner-c" })
+	if run.stale(time.Now()) {
+		t.Fatal("Erfolg sofort vergessen")
+	}
+	if !run.stale(time.Now().Add(pairShown + time.Second)) {
+		t.Fatal("Erfolg steht nach pairShown noch da")
+	}
+	// Und die Seite bekommt ihn danach nicht mehr.
+	run.ended = time.Now().Add(-pairShown - time.Second)
+	b := &guiBackend{pair: run}
+	if v := b.PairWaitView(); v.State != "" || b.pair != nil {
+		t.Fatalf("alter Erfolg noch sichtbar: %+v", v)
+	}
+}
+
+// `senden` druckt eigene und fremde Namen ohne Steuerzeichen.
+func TestSentLineIsCleaned(t *testing.T) {
+	got := sentWhere(node.SendResult{File: "/tmp/a\x1b[2Jb.txt", To: "rechner-b", Remote: "/dl/c\x1b]0;x\x07.txt"})
+	if strings.ContainsAny(got, "\x1b\x07") || got != "a[2Jb.txt → rechner-b:/dl/c]0;x.txt" {
+		t.Fatalf("%q", got)
 	}
 }

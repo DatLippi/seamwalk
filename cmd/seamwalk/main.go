@@ -37,7 +37,7 @@ func init() {
 	commands = []command{
 		{"koppeln", "[ADRESSE] [--seite|--ersetzen]", "ohne Adresse: Code zeigen und warten · mit Adresse: Code dort eingeben", cmdPair},
 		{"nachbarn", "", "gekoppelte Rechner, erreichbar ja/nein, Antwortzeit", cmdNeighbours},
-		{"anordnen", "[NAME SEITE]", "Karte zeigen · NAME steht links/rechts/oben/unten von hier", cmdArrange},
+		{"anordnen", "[NAME SEITE] [--drueben]", "Karte zeigen · NAME steht links/rechts/oben/unten von hier · --drueben SEITE: über Eck, dort an dieser Kante", cmdArrange},
 		{"entkoppeln", "NAME", "Rechner vergessen", cmdUnpair},
 		{"finden", "", "seamwalk-Rechner im Netz suchen (mDNS bzw. Tailscale)", cmdFind},
 		{"status", "[--folgen] [--json|--waybar]", "wer hat die Maus, Kante, Mikro, Diktat", cmdStatus},
@@ -160,6 +160,8 @@ type env struct {
 	cfg   config.Config
 	id    *identity.Identity
 	store *trust.Store
+	// gui sagt, dass die Oberfläche koppelt: Hinweise nennen dann Schalter statt Terminal-Befehle.
+	gui bool
 }
 
 func load() (*env, error) {

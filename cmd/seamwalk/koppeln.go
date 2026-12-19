@@ -51,7 +51,10 @@ func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) err
 	if err != nil {
 		return err
 	}
-	host := listenHost(e.cfg)
+	host, err := listenHost(e.cfg)
+	if err != nil {
+		return err
+	}
 	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(e.cfg.PairPort)))
 	if err != nil {
 		if errors.Is(err, syscall.EADDRINUSE) {
@@ -172,7 +175,7 @@ func joinWithSides(ctx context.Context, e *env, self pairing.Hello, addr, code s
 			return err
 		}
 		if other := sideTaken(e.store.List(), side, h.Name); other != "" {
-			hint := "alle Seiten sind belegt – erst `seamwalk entkoppeln " + other + "`"
+			hint := "alle vier Seiten sind belegt – erst einen Rechner entkoppeln (`seamwalk entkoppeln NAME`)"
 			if fs := freeSides(e.store.List(), h.Name); len(fs) > 0 {
 				hint = "mit --seite " + strings.Join(fs, " oder --seite ") + " koppeln"
 			}
@@ -218,7 +221,11 @@ func pairCheck(e *env, replace bool) func(pairing.Hello) error {
 			return fmt.Errorf("beide Rechner heißen %q – auf einem der beiden `name` in config.json ändern", h.Name)
 		}
 		if q, ok := e.store.Get(h.Name); ok && q.Fingerprint != h.Fingerprint && !replace {
-			return fmt.Errorf("auf %s ist schon ein anderer Rechner namens %q gekoppelt; neu installiert? Dann auf %s `seamwalk koppeln --ersetzen` nehmen", e.cfg.Name, h.Name, e.cfg.Name)
+			how := "`seamwalk koppeln --ersetzen` nehmen"
+			if e.gui {
+				how = "in der Oberfläche einen neuen Code mit „Ersetzen“ anzeigen"
+			}
+			return fmt.Errorf("auf %s ist schon ein anderer Rechner namens %q gekoppelt; neu installiert? Dann auf %s %s", e.cfg.Name, h.Name, e.cfg.Name, how)
 		}
 		// Wartende Seite: h.Side sagt, wo wir aus Sicht des Beitretenden stehen; er steht also auf der Gegenseite.
 		if hs, err := trust.ParseSide(h.Side); err == nil {
@@ -228,7 +235,7 @@ func pairCheck(e *env, replace bool) func(pairing.Hello) error {
 					fs, _ := trust.ParseSide(s)
 					free = append(free, "--seite "+string(fs.Opposite()))
 				}
-				hint := "alle Seiten sind belegt – auf " + e.cfg.Name + " erst `seamwalk entkoppeln " + other + "`"
+				hint := "alle vier Seiten von " + e.cfg.Name + " sind belegt – dort erst einen Rechner entkoppeln"
 				if len(free) > 0 {
 					hint = "beim Beitreten " + strings.Join(free, " oder ") + " angeben (so steht " + h.Name + " auf einer freien Seite von " + e.cfg.Name + ")"
 				}
@@ -335,7 +342,7 @@ func mapNeighbours(ps []trust.Peer, online map[string]bool) []ui.Neighbour {
 		if online != nil {
 			on = online[p.Name]
 		}
-		ns = append(ns, ui.Neighbour{Name: p.Name, Side: string(p.Side), Online: on})
+		ns = append(ns, ui.Neighbour{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: on})
 	}
 	return ns
 }
@@ -369,22 +376,35 @@ func resolveTarget(ctx context.Context, cfg config.Config, target string) (strin
 	return "", fmt.Errorf("%q nicht gefunden – die IP-Adresse angeben, die der andere Rechner zeigt", host)
 }
 
-// listenHost: im Tailscale-Modus nur auf der Tailnet-Adresse lauschen.
-func listenHost(cfg config.Config) string {
+// tailscaleIP fragt Tailscale nach der eigenen Tailnet-Adresse (in Tests ersetzt).
+var tailscaleIP = func() ([]byte, error) { return exec.Command("tailscale", "ip", "-4").Output() }
+
+// listenHost: im Tailscale-Modus nur auf der Tailnet-Adresse lauschen, sonst auf allen Schnittstellen (""). Liefert
+// Tailscale keine Adresse, ist das ein Fehler: Auf alle Schnittstellen auszuweichen, öffnete den Port im Heimnetz,
+// obwohl die Einstellung ihn nur im Tailnet will.
+func listenHost(cfg config.Config) (string, error) {
 	if cfg.Net != config.NetTailscale {
-		return ""
+		return "", nil
 	}
-	out, err := exec.Command("tailscale", "ip", "-4").Output()
-	if err != nil {
-		return ""
+	out, err := tailscaleIP()
+	ip := net.ParseIP(strings.TrimSpace(strings.Split(string(out), "\n")[0]))
+	if err != nil || ip == nil || ip.To4() == nil {
+		why := "keine IPv4-Adresse"
+		if err != nil {
+			why = err.Error()
+		}
+		return "", fmt.Errorf("Tailscale-Modus, aber `tailscale ip -4` liefert keine Adresse (%s) – Tailscale starten oder in den Einstellungen das Netz auf lan stellen", why)
 	}
-	return strings.TrimSpace(strings.Split(string(out), "\n")[0])
+	return ip.String(), nil
 }
 
 // localAddrs liefert die IPv4-Adressen, unter denen andere diesen Rechner erreichen.
 func localAddrs(cfg config.Config) []string {
-	if h := listenHost(cfg); h != "" {
-		return []string{h}
+	if cfg.Net == config.NetTailscale {
+		if h, err := listenHost(cfg); err == nil {
+			return []string{h}
+		}
+		return nil
 	}
 	ifs, _ := net.Interfaces()
 	var out []string

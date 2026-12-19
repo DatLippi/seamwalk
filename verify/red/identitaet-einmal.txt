@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^TestConcurrentLoadOrCreateMakesOneIdentity$' ./internal/identity/
+# defect: internal/identity/identity.go:82 edit: keine Sperre: zwei Prozesse legen zwei Identitäten an
+# exit: 1
+# digest: 66ba53085f032901
+FAIL  identitaet-einmal. a planted defect made the check fail at internal/identity/identity.go:82: edit: keine Sperre: zwei Prozesse legen zwei Identitäten an (exit 1)
+--- FAIL: TestConcurrentLoadOrCreateMakesOneIdentity (0.00s)
+    identity_test.go:33: Runde 0, Prozess 0: Zertifikat laden: tls: private key does not match public key
+FAIL
+FAIL	github.com/lippistudio/seamwalk/internal/identity	0.012s
+FAIL

@@ -1,0 +1,149 @@
+// Betreten, Anordnung (auch über Eck) und Abmelden.
+
+package node
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/trust"
+)
+
+// ---- Betreten und Anordnung ----
+
+// announceActive sagt allen außer from, dass jetzt dieser Rechner aktiv ist.
+func (n *Node) announceActive(ctx context.Context, from string) {
+	for _, p := range n.store.List() {
+		if p.Name == from {
+			continue
+		}
+		cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		n.mu.Lock()
+		seq := n.activeSeq
+		n.mu.Unlock()
+		n.client.Call(cctx, p, "aktiv", map[string]string{"name": n.cfg.Name, "aktiv_zaehler": strconv.FormatUint(seq, 10)}, nil, 0, 1<<10)
+		cancel()
+	}
+}
+
+func (n *Node) handleActive(_ context.Context, r *channel.Request) channel.Response {
+	name := r.Meta["name"]
+	if name != r.From.Name { // jeder darf nur sich selbst als aktiv melden
+		return channel.Response{Err: errors.New("nur der Rechner selbst meldet sich aktiv")}
+	}
+	n.raiseSeq(r.Meta["aktiv_zaehler"])
+	n.setActive(name)
+	return channel.Response{}
+}
+
+// Arrange setzt die Seite eines Nachbarn und sagt dem Nachbarn, wo dieser Rechner bei ihm steht. there ist die Kante
+// drüben; leer oder die Gegenseite heißt: wie üblich gegenüber. Über Eck (etwa hier links, drüben unten) geht nur zu
+// einem Nachbarn, der im Ping „ueber_eck=ja“ meldet, sonst würde er die Anordnung beim nächsten Abgleich zurückdrehen.
+func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side) error {
+	there = trust.ThereFor(side, there)
+	if there != "" && !n.takesCorner(name) {
+		return fmt.Errorf("%s meldet keinen Übergang über Eck (älteres seamwalk oder gerade nicht erreichbar) – nichts geändert", name)
+	}
+	before, ok := n.store.Get(name)
+	if !ok {
+		return fmt.Errorf("%q ist nicht gekoppelt", name)
+	}
+	now := time.Now().UnixMilli()
+	if err := n.store.Update(name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, there, now }); err != nil {
+		return err
+	}
+	p, _ := n.store.Get(name)
+	n.refreshEdges()
+	// Erst nach der Antwort melden: Eine abgelehnte Änderung soll nicht kurz als „steht jetzt …“ im Verlauf stehen.
+	meta := map[string]string{"seite": string(p.There()), "zeit": strconv.FormatInt(now, 10)}
+	if there != "" {
+		meta["drueben"] = string(side)
+	}
+	_, _, err := n.client.Call(ctx, p, "anordnen", meta, nil, 0, 1<<10)
+	var refused *channel.RemoteError
+	if errors.As(err, &refused) { // der Nachbar hat abgelehnt (etwa: dort steht schon einer): hier zurücknehmen
+		n.store.Update(name, func(x *trust.Peer) { x.Side, x.SideThere, x.SideSet = before.Side, before.SideThere, before.SideSet })
+		n.refreshEdges()
+		n.publish()
+		return fmt.Errorf("%v – nichts geändert", err)
+	}
+	if err != nil {
+		n.setReachable(name, err)
+		n.publish()
+		return &NotReached{Peer: name, Why: Reason(err)}
+	}
+	n.mu.Lock()
+	delete(n.drift, name) // beide sehen es jetzt gleich: der Hinweis gilt nicht mehr
+	n.mu.Unlock()
+	n.publish()
+	return nil
+}
+
+// NotReached heißt: hier eingetragen, der Nachbar war aber nicht da. Er übernimmt die Anordnung beim nächsten Ping.
+type NotReached struct{ Peer, Why string }
+
+func (e *NotReached) Error() string {
+	return "Hier eingetragen. " + e.Peer + " ist gerade nicht erreichbar (" + e.Why + ") und übernimmt es, sobald er wieder da ist."
+}
+
+// handleFarewell: Ein gekoppelter Nachbar hat uns vergessen und sagt es. Wir vergessen ihn auch, statt auf Dauer
+// halb gekoppelt zu bleiben. Der Aufruf kommt nur über den geprüften Kanal,
+// also vom Nachbarn selbst.
+func (n *Node) handleFarewell(_ context.Context, r *channel.Request) channel.Response {
+	p, ok := n.store.Get(r.From.Name)
+	if !ok {
+		return channel.Response{}
+	}
+	if err := n.store.Remove(p.Name); err != nil {
+		return channel.Response{Err: err}
+	}
+	n.log.Printf("%s hat uns entkoppelt – hier ebenfalls vergessen", p.Name)
+	if n.desk != nil {
+		n.desk.Notify("seamwalk", p.Name+" hat die Kopplung beendet")
+	}
+	n.forget(p, "hat die Kopplung beendet")
+	n.refreshEdges()
+	n.publish()
+	return channel.Response{}
+}
+
+// sideHolder nennt den Nachbarn außer except, der hier an side steht ("" = frei).
+func (n *Node) sideHolder(side trust.Side, except string) string {
+	for _, q := range n.store.List() {
+		if q.Name != except && q.Side == side {
+			return q.Name
+		}
+	}
+	return ""
+}
+
+func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Response {
+	side, err := trust.ParseSide(r.Meta["seite"])
+	if err != nil {
+		return channel.Response{Err: err}
+	}
+	there := side.Opposite()
+	if d := r.Meta["drueben"]; d != "" {
+		if there, err = trust.ParseSide(d); err != nil {
+			return channel.Response{Err: err}
+		}
+	}
+	at, err := strconv.ParseInt(r.Meta["zeit"], 10, 64)
+	if err != nil || at <= 0 {
+		at = time.Now().UnixMilli()
+	}
+	// An einer Kante steht nur ein Rechner: Ein Nachbar darf uns keinen anderen von seiner Kante schieben.
+	if other := n.sideHolder(side, r.From.Name); other != "" {
+		return channel.Response{Err: fmt.Errorf("bei %s steht %s schon %s; über Eck kann die Maus dort an einer anderen Kante ankommen", n.cfg.Name, other, side)}
+	}
+	if err := n.store.Update(r.From.Name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, trust.ThereFor(side, there), at }); err != nil {
+		return channel.Response{Err: err}
+	}
+	n.refreshEdges()
+	n.publish()
+	return channel.Response{}
+}

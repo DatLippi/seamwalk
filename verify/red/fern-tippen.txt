@@ -1,0 +1,10 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestRemoteTranscriptTypesOneLine$' ./internal/node/
+# defect: internal/node/diktat.go:331 edit: Ferntranskript tippt Enter und Steuerzeichen
+# exit: 1
+# digest: 3e116447bb243ad5
+FAIL  fern-tippen. a planted defect made the check fail at internal/node/diktat.go:331: edit: Ferntranskript tippt Enter und Steuerzeichen (exit 1)
+# github.com/lippistudio/seamwalk/internal/node [github.com/lippistudio/seamwalk/internal/node.test]
+internal/node/diktat.go:18:2: "github.com/lippistudio/seamwalk/internal/ui" imported and not used
+FAIL	github.com/lippistudio/seamwalk/internal/node [build failed]
+FAIL

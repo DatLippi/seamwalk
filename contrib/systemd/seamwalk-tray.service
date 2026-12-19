@@ -7,6 +7,8 @@ PartOf=graphical-session.target
 ExecStart=/usr/bin/seamwalk tray
 Restart=on-failure
 RestartSec=3
+# Neue Dateien (Empfangenes, Aufnahmen, Sockets) gehören nur diesem Konto.
+UMask=0077
 
 [Install]
 WantedBy=graphical-session.target

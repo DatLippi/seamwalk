@@ -1,0 +1,4 @@
+[
+  {"file": "internal/node/ping.go", "find": "if _, service := r.Meta[\"eingabe\"]; service {", "replace": "if true {", "why": "nackter Ping löscht die Fähigkeiten"},
+  {"file": "internal/node/ping.go", "find": "n.setCanCorner(r.From.Name, r.Meta[\"ueber_eck\"] == \"ja\")\n\t}", "replace": "\t}\n\tn.setCanCorner(r.From.Name, r.Meta[\"ueber_eck\"] == \"ja\")", "why": "nur über Eck wird vom nackten Ping gelöscht"}
+]

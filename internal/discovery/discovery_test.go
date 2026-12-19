@@ -46,3 +46,16 @@ func TestFilterAndBestAddress(t *testing.T) {
 		t.Fatalf("beste Adresse: %+v", best)
 	}
 }
+
+// Namen aus dem Netz setzt jeder: Sie kommen ohne Steuerzeichen an, sonst könnte ein Gerät im Netz das Terminal oder
+// die Meldung dessen steuern, der nach Rechnern sucht.
+func TestFoundNamesAreCleaned(t *testing.T) {
+	got := ParseAvahi("=;eth0;IPv4;b\x1b[2Jse\u202eb;_seamwalk._tcp;local;x.local;192.0.2.30;4244;\n")
+	if len(got) != 1 || got[0].Name != "b[2Jseb" {
+		t.Fatalf("mDNS: %+v", got)
+	}
+	ts, err := ParseTailscale([]byte(`{"Peer":{"k":{"HostName":"b\u001b[2Jse","TailscaleIPs":["100.64.0.2"],"OS":"linux"}}}`))
+	if err != nil || len(ts) != 1 || ts[0].Name != "b[2jse" {
+		t.Fatalf("Tailscale: %+v %v", ts, err)
+	}
+}

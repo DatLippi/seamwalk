@@ -30,6 +30,9 @@ type fake struct {
 	cfg      config.Config
 	edge     string
 	follow   chan State
+
+	waitReplace bool // letzte Einstellung „Ersetzen“ beim Code-Zeigen
+	findErr     error
 }
 
 func (f *fake) hit() { f.mu.Lock(); f.calls++; f.mu.Unlock() }
@@ -59,20 +62,21 @@ func (f *fake) Ping(context.Context) map[string]float64 {
 	f.hit()
 	return map[string]float64{"rechner-b": 1.5}
 }
-func (f *fake) Arrange(_ context.Context, name, side string) error {
+func (f *fake) Arrange(_ context.Context, name, side, _ string) (string, error) {
 	f.hit()
 	f.arranged = append(f.arranged, [2]string{name, side})
 	if side == "kaputt" {
-		return errors.New("so nicht")
+		return "", errors.New("so nicht")
 	}
-	return nil
+	return "", nil
 }
 func (f *fake) Unpair(context.Context, string) (Unpaired, error) {
 	f.hit()
 	return Unpaired{Told: true}, nil
 }
-func (f *fake) Find(context.Context) ([]Found, error) { f.hit(); return nil, nil }
-func (f *fake) PairWaitStart(context.Context) (PairView, error) {
+func (f *fake) Find(context.Context) ([]Found, error) { f.hit(); return nil, f.findErr }
+func (f *fake) PairWaitStart(_ context.Context, replace bool) (PairView, error) {
+	f.waitReplace = replace
 	f.hit()
 	return PairView{State: "wartet", Code: "123456"}, nil
 }
@@ -115,7 +119,10 @@ func (f *fake) Check(context.Context) ([]CheckLine, error) {
 	return []CheckLine{{Kind: "ok", Text: "x"}}, nil
 }
 
-const testToken = "geheim-schluessel"
+const (
+	testToken   = "geheim-schluessel"
+	testSession = "5e55105e55105e55105e5510"
+)
 
 func newTest(t *testing.T) (*Server, *fake, *httptest.Server) {
 	t.Helper()
@@ -123,6 +130,7 @@ func newTest(t *testing.T) (*Server, *fake, *httptest.Server) {
 	ts := httptest.NewUnstartedServer(nil)
 	addr := ts.Listener.Addr().String()
 	srv := New(be, testToken, addr, t.TempDir())
+	srv.sessions = append(srv.sessions, testSession) // wie nach dem Einlösen eines Tickets
 	ts.Config.Handler = srv.Handler()
 	ts.Start()
 	t.Cleanup(ts.Close)
@@ -153,7 +161,7 @@ func do(t *testing.T, ts *httptest.Server, method, path string, body io.Reader, 
 
 // authed sind die Köpfe einer erlaubten, ändernden Anfrage.
 func authed() map[string]string {
-	return map[string]string{"Cookie": CookieName + "=" + testToken, "X-Seamwalk": "1"}
+	return map[string]string{SessionHeader: testSession, "X-Seamwalk": "1"}
 }
 
 func TestStaticAssetsServed(t *testing.T) {
@@ -170,33 +178,84 @@ func TestStaticAssetsServed(t *testing.T) {
 	}
 }
 
-func TestTokenInURLSetsCookieAndRedirects(t *testing.T) {
-	_, _, ts := newTest(t)
+// O355: Ein Ticket gilt einmal und wird gegen einen Sitzungsschlüssel im Fragment getauscht; es gibt kein Cookie, das
+// der Browser an andere Ports auf 127.0.0.1 schicken könnte. Der Dauer-Schlüssel öffnet weder Seite noch Schnittstelle.
+func TestTicketOnceForSessionWithoutCookie(t *testing.T) {
+	srv, be, ts := newTest(t)
 	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	res, err := client.Get(ts.URL + "/?t=" + testToken)
-	if err != nil {
-		t.Fatal(err)
+	get := func(path string) *http.Response {
+		res, err := client.Get(ts.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { res.Body.Close() })
+		return res
 	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/" {
-		t.Fatalf("erwartet Umleitung auf /, bekam %d %q", res.StatusCode, res.Header.Get("Location"))
+	ticket, _ := srv.Ticket()
+	res := get("/?t=" + ticket)
+	loc := res.Header.Get("Location")
+	if res.StatusCode != http.StatusSeeOther || !strings.HasPrefix(loc, "/#s=") {
+		t.Fatalf("erwartet Umleitung auf /#s=…, bekam %d %q", res.StatusCode, loc)
 	}
-	var got *http.Cookie
-	for _, c := range res.Cookies() {
-		if c.Name == CookieName {
-			got = c
+	if len(res.Cookies()) != 0 || res.Header.Get("Set-Cookie") != "" {
+		t.Fatalf("Cookie gesetzt: %v", res.Cookies())
+	}
+	session := strings.TrimPrefix(loc, "/#s=")
+	if session == ticket || session == testToken {
+		t.Fatal("Sitzung gleicht Ticket oder Dauer-Schlüssel")
+	}
+	if r := do(t, ts, "GET", "/api/zustand", nil, map[string]string{SessionHeader: session}); r.StatusCode != 200 {
+		t.Fatalf("Sitzung aus dem Ticket gilt nicht: %d", r.StatusCode)
+	}
+	if r := get("/?t=" + ticket); r.StatusCode != 403 {
+		t.Errorf("Ticket zweimal eingelöst: %d", r.StatusCode)
+	}
+	if r := get("/?t=" + testToken); r.StatusCode != 403 {
+		t.Errorf("Dauer-Schlüssel in der URL angenommen: %d", r.StatusCode)
+	}
+	before := be.count()
+	for _, hdr := range []map[string]string{
+		{"Cookie": "seamwalk=" + testToken},
+		{"Cookie": "seamwalk=" + session},
+		{SessionHeader: testToken},
+		{SessionHeader: ticket},
+	} {
+		if r := do(t, ts, "GET", "/api/zustand", nil, hdr); r.StatusCode != 403 {
+			t.Errorf("%v: %d, erwartet 403", hdr, r.StatusCode)
 		}
 	}
-	if got == nil || got.Value != testToken || !got.HttpOnly || got.SameSite != http.SameSiteStrictMode {
-		t.Fatalf("Cookie falsch: %+v", got)
+	if be.count() != before {
+		t.Error("abgewiesene Anfragen erreichten das Backend")
 	}
-	res2, err := client.Get(ts.URL + "/?t=falsch")
-	if err != nil {
-		t.Fatal(err)
+	// Abgelaufen gilt nicht.
+	old, _ := srv.Ticket()
+	srv.authMu.Lock()
+	srv.tickets[old] = time.Now().Add(-time.Second)
+	srv.authMu.Unlock()
+	if r := get("/?t=" + old); r.StatusCode != 403 {
+		t.Errorf("abgelaufenes Ticket: %d", r.StatusCode)
 	}
-	defer res2.Body.Close()
-	if res2.StatusCode != 403 {
-		t.Errorf("falscher Schlüssel in der URL: %d, erwartet 403", res2.StatusCode)
+}
+
+// Ein neues Ticket gibt es nur gegen den Dauer-Schlüssel im Kopf (so holt es `seamwalk gui` bei laufender Oberfläche).
+func TestTicketOnlyForKey(t *testing.T) {
+	_, _, ts := newTest(t)
+	for hdr, want := range map[string]int{"": 403, "falsch": 403, testSession: 403, testToken: 200} {
+		h := map[string]string{}
+		if hdr != "" {
+			h[KeyHeader] = hdr
+		}
+		if r := do(t, ts, "POST", "/api/ticket", nil, h); r.StatusCode != want {
+			t.Errorf("Schlüssel %q: %d, erwartet %d", hdr, r.StatusCode, want)
+		}
+	}
+}
+
+// Die Ereignisse nehmen den Schlüssel auch als ?s= (EventSource setzt keine Köpfe), andere Pfade nicht.
+func TestSessionInQueryOnlyForEvents(t *testing.T) {
+	_, _, ts := newTest(t)
+	if r := do(t, ts, "GET", "/api/zustand?s="+testSession, nil, nil); r.StatusCode != 403 {
+		t.Errorf("?s= bei zustand angenommen: %d", r.StatusCode)
 	}
 }
 
@@ -209,13 +268,13 @@ func TestGuardRefusals(t *testing.T) {
 		want   int
 	}{
 		{"ohne Schlüssel", "GET", nil, 403},
-		{"falscher Schlüssel", "GET", map[string]string{"Cookie": CookieName + "=nein"}, 403},
-		{"falscher Host", "GET", map[string]string{"Cookie": CookieName + "=" + testToken, "Host": "evil.example:80"}, 403},
-		{"Host ohne Port", "GET", map[string]string{"Cookie": CookieName + "=" + testToken, "Host": "127.0.0.1"}, 403},
-		{"POST ohne Kopf", "POST", map[string]string{"Cookie": CookieName + "=" + testToken}, 403},
-		{"POST fremder Origin", "POST", map[string]string{"Cookie": CookieName + "=" + testToken, "X-Seamwalk": "1", "Origin": "http://evil.example"}, 403},
-		{"POST mit null-Origin", "POST", map[string]string{"Cookie": CookieName + "=" + testToken, "X-Seamwalk": "1", "Origin": "null"}, 403},
-		{"DELETE ohne Kopf", "DELETE", map[string]string{"Cookie": CookieName + "=" + testToken}, 403},
+		{"falscher Schlüssel", "GET", map[string]string{SessionHeader: "nein"}, 403},
+		{"falscher Host", "GET", map[string]string{SessionHeader: testSession, "Host": "evil.example:80"}, 403},
+		{"Host ohne Port", "GET", map[string]string{SessionHeader: testSession, "Host": "127.0.0.1"}, 403},
+		{"POST ohne Kopf", "POST", map[string]string{SessionHeader: testSession}, 403},
+		{"POST fremder Origin", "POST", map[string]string{SessionHeader: testSession, "X-Seamwalk": "1", "Origin": "http://evil.example"}, 403},
+		{"POST mit null-Origin", "POST", map[string]string{SessionHeader: testSession, "X-Seamwalk": "1", "Origin": "null"}, 403},
+		{"DELETE ohne Kopf", "DELETE", map[string]string{SessionHeader: testSession}, 403},
 	}
 	for _, c := range cases {
 		path := "/api/zustand"
@@ -258,17 +317,17 @@ func TestPropGuardNeverLetsUnauthorisedThrough(t *testing.T) {
 		ok := true
 		switch pick("gut", "kein", "falsch", "kurz", "lang") {
 		case "gut":
-			hdr["Cookie"] = CookieName + "=" + testToken
+			hdr[SessionHeader] = testSession
 		case "kein":
 			ok = false
 		case "falsch":
-			hdr["Cookie"] = CookieName + "=" + testToken + "x"
+			hdr[SessionHeader] = testSession + "x"
 			ok = false
 		case "kurz":
-			hdr["Cookie"] = CookieName + "=" + testToken[:len(testToken)-1]
+			hdr[SessionHeader] = testSession[:len(testSession)-1]
 			ok = false
 		case "lang":
-			hdr["Cookie"] = CookieName + "=" + strings.Repeat("a", 5000)
+			hdr[SessionHeader] = strings.Repeat("a", 5000)
 			ok = false
 		}
 		if pick("ja", "nein") == "nein" {
@@ -420,7 +479,7 @@ func TestSettingsRoundTripAndValidation(t *testing.T) {
 func TestEventsStreamStateAndCountClients(t *testing.T) {
 	srv, be, ts := newTest(t)
 	req, _ := http.NewRequest("GET", ts.URL+"/api/ereignisse", nil)
-	req.Header.Set("Cookie", CookieName+"="+testToken)
+	req.Header.Set(SessionHeader, testSession)
 	ctx, cancel := context.WithCancel(context.Background())
 	res, err := http.DefaultClient.Do(req.WithContext(ctx))
 	if err != nil {
@@ -483,5 +542,30 @@ func TestURLAndToken(t *testing.T) {
 	}
 	if u := URL("127.0.0.1:99", "a b"); u != "http://127.0.0.1:99/?t=a+b" {
 		t.Errorf("URL %q", u)
+	}
+}
+
+// O422: „Code zeigen“ kann einen gleichnamigen, neu installierten Rechner ersetzen; ohne Inhalt bleibt es aus.
+func TestPairWaitPassesReplace(t *testing.T) {
+	_, be, ts := newTest(t)
+	h := authed()
+	h["Content-Type"] = "application/json"
+	if r := do(t, ts, "POST", "/api/koppeln/warten", strings.NewReader(`{"ersetzen":true}`), h); r.StatusCode != 200 || !be.waitReplace {
+		t.Fatalf("mit ersetzen: %d, ersetzen=%v", r.StatusCode, be.waitReplace)
+	}
+	if r := do(t, ts, "POST", "/api/koppeln/warten", nil, authed()); r.StatusCode != 200 || be.waitReplace {
+		t.Fatalf("ohne Inhalt: %d, ersetzen=%v", r.StatusCode, be.waitReplace)
+	}
+}
+
+// Geht die Suche im Netz hier nicht (etwa ohne avahi), ist das kein Fehler der Oberfläche: 200 mit „fehler“, damit
+// die Browser-Konsole nicht bei jedem Besuch von „Koppeln“ einen 500 zeigt.
+func TestFindFailureIsNoServerError(t *testing.T) {
+	_, be, ts := newTest(t)
+	be.findErr = errors.New("avahi-browse fehlt")
+	res := do(t, ts, "GET", "/api/finden", nil, authed())
+	b, _ := io.ReadAll(res.Body)
+	if res.StatusCode != 200 || !strings.Contains(string(b), `"fehler":"avahi-browse fehlt"`) {
+		t.Fatalf("%d %s", res.StatusCode, b)
 	}
 }
