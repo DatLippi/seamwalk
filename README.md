@@ -20,7 +20,7 @@ The program itself (commands, messages, interface) speaks German.
 ```
 
 - **Mouse across the edge, keyboard follows.** seamwalk does this itself, without an extra program: a narrow strip at the screen edge catches the pointer, and the stream runs over the same secured channel as everything else (Wayland: Hyprland and Sway; other wlroots desktops are not tested). Your keyboard layout travels along: the other machine types exactly as your own keyboard does, even if its layout is different (AltGr, Z/Y, Shift+2). The emergency brake brings the mouse back at once: pause or Esc three times within one second (both can be configured).
-- **Arrangement:** `seamwalk anordnen laptop rechts` – the other machine takes the opposite side by itself. Across a corner works too: `seamwalk anordnen laptop links --drueben unten` (left here, bottom edge over there), if both run this version.
+- **Arrangement:** `seamwalk anordnen laptop rechts` – the other machine takes the opposite side by itself. Across a corner works too: `seamwalk anordnen laptop links --drueben unten` (left here, bottom edge over there), if both run version 0.3.0 or later.
 - **Clipboard:** Ctrl+C here, Ctrl+V there; text and images (one format per copy: text if it is offered, otherwise the image – a table cell arrives as text), up to 20 MB, without echo.
   Files copied in the file manager do not travel – use `seamwalk senden` for those.
 - **Files:** `seamwalk senden urlaub.jpg` lands in `~/Downloads/seamwalk/` on the machine where the mouse is – or was just now, on the one it last visited; with `--an NAME` you name the target yourself.
@@ -44,7 +44,7 @@ Starts two seamwalk nodes on this device, pairs them with a code and runs everyt
 
 ## Setup
 
-Requirements: Linux with Wayland (Hyprland, Sway, KDE; GNOME see „Limits“) or X11, Go ≥ 1.27.4 to build. Under Wayland, seamwalk can pass on and receive the mouse today with the wlroots protocols (Hyprland, Sway). Depending on the desktop: `wl-clipboard` and `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` and `xdotool` (X11); on KDE/GNOME also a running `ydotoold`; `pipewire` for recording, `avahi` for finding machines on the home network, `whisper.cpp` for dictation.
+Requirements: Linux with Wayland (Hyprland, Sway, KDE; GNOME see „Limits“) or X11, Go ≥ 1.27.5 to build. Under Wayland, seamwalk can pass on and receive the mouse today with the wlroots protocols (Hyprland, Sway). Depending on the desktop: `wl-clipboard` and `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` and `xdotool` (X11); on KDE/GNOME also a running `ydotoold`; `pipewire` for recording, `avahi` for finding machines on the home network, `whisper.cpp` for dictation.
 
 Arch: `makepkg -si` in the repo builds and installs the package, including the systemd user unit `seamwalk.service`.
 
@@ -218,7 +218,7 @@ License: GPL-3.0-only.
 
 ## Status
 
-Status: 2026-12-09 · active, public since 2026-12-08 (release v0.1.0), rework onto our own input core largely done
+Status: 2026-12-20 · active, public since 2026-12-08, current release v0.2.2, v0.3.0 (crossing across a corner, hardening, interface) in the release PR; own input core done, hand checks on real hardware pending
 - **Rework (since 2026-12-08):** seamwalk catches and plays back mouse and keyboard itself, without lan-mouse
   (decision `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Done: Wayland backend, frame format, stream over the secured channel, visit control with emergency brake and edge strip, lan-mouse removed, step 4 (keyboard layout travels along, several monitors with plugging, lock screen, taking the pointer lock again; report `docs/berichte/2026-12-09-spike-reste.md`). Open: confirming step 4 on real hardware (see „Limits“).
@@ -230,4 +230,4 @@ Status: 2026-12-09 · active, public since 2026-12-08 (release v0.1.0), rework o
 - Checked: twelve judge rounds before the rework (with lan-mouse) and the judge rounds after it (2026-12-09: code, behavior, interface, ship test); 20 properties in the ledger, all holding; report `docs/berichte/2026-12-07-pruefung.md`. Map of the project: `floorplan/index.html`.
 - Security audit 2026-12-09 (report `docs/berichte/2026-12-09-sicherheitspruefung.md`): unpairing now ends held connections, visits and recordings at once, the trust list is written under a file lock, the microphone is lent only by the seat machine by default, the GUI key no longer appears in the browser's command line; since then the GUI uses a one-time ticket and a session header instead of a cookie, foreign texts are cleaned of control characters before they reach the terminal or a notification, the remote `einfuegen` request is gone, and the channel limits open connections, file sizes and free disk space (report `docs/berichte/2026-12-09-offene-punkte.md`).
 - Dictation ends by itself after ten minutes (with a message); the next press transcribes what was recorded until then.
-- Open: `offen liste --projekt seamwalk-100x` (points from the new build) and `offen liste --projekt seamwalk`
+- Open: `offen liste --projekt seamwalk`; all hand checks on real hardware are collected in one point (O743).

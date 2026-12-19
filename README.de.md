@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:30fe23b4f418 -->
+<!-- translated-from: README.md sha256:a98ab50902f1 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -29,7 +29,7 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   Bildschirmrand fängt den Zeiger ab, der Strom läuft über denselben gesicherten Kanal wie alles andere (Wayland:
   Hyprland und Sway; andere wlroots-Desktops sind nicht erprobt). Die Tastaturbelegung reist mit: Der andere Rechner
   tippt genau wie die eigene Tastatur, auch wenn er eine andere Belegung hat (AltGr, Z/Y, Shift+2). Die Notbremse holt die Maus sofort zurück: Pause oder dreimal Esc binnen einer Sekunde (beides einstellbar).
-- **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst. Über Eck geht auch: `seamwalk anordnen laptop links --drueben unten` (hier links, drüben die untere Kante), wenn beide diese Version haben.
+- **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst. Über Eck geht auch: `seamwalk anordnen laptop links --drueben unten` (hier links, drüben die untere Kante), wenn beide Version 0.3.0 oder neuer haben.
 - **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo.
   Kopierte Dateien aus dem Dateimanager gehen nicht mit – dafür `seamwalk senden`.
 - **Dateien:** `seamwalk senden urlaub.jpg` landet in `~/Downloads/seamwalk/` des Rechners, auf dem die Maus ist – oder
@@ -60,7 +60,7 @@ bleiben unberührt; jeder Schritt zeigt seine Zeit.
 
 ## Einrichten
 
-Voraussetzungen: Linux mit Wayland (Hyprland, Sway, KDE; GNOME siehe Grenzen) oder X11, Go ≥ 1.27.4 zum Bauen. Die Maus
+Voraussetzungen: Linux mit Wayland (Hyprland, Sway, KDE; GNOME siehe Grenzen) oder X11, Go ≥ 1.27.5 zum Bauen. Die Maus
 weitergeben und empfangen kann seamwalk heute unter Wayland mit wlroots-Protokollen (Hyprland, Sway). Je nach Desktop: `wl-clipboard` und `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` und
 `xdotool` (X11), unter KDE/GNOME dazu ein laufender `ydotoold`; `pipewire` für die Aufnahme, `avahi` zum Finden im Heimnetz, `whisper.cpp` fürs Diktat.
 
@@ -314,7 +314,7 @@ Lizenz: GPL-3.0-only.
 
 ## Stand
 
-Stand: 2026-12-09 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0), Umbau auf den eigenen Eingabekern weitgehend fertig
+Stand: 2026-12-20 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Release v0.2.2, v0.3.0 (Übergang über Eck, Härtung, Oberfläche) im Release-PR; eigener Eingabekern fertig, Handtests an echter Hardware stehen aus
 - **Umbau (seit 2026-12-08):** seamwalk fängt Maus und Tastatur selbst ab und spielt sie selbst ein, ohne lan-mouse
   (Entscheidung `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, Plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Fertig: Wayland-Backend, Rahmenformat, Strom über den gesicherten Kanal, Besuchs-Steuerung mit Notbremse und
@@ -338,4 +338,4 @@ Stand: 2026-12-09 · Status: aktiv, öffentlich seit 2026-12-08 (Release v0.1.0)
   Steuerzeichen befreit, die Fernanfrage `einfuegen` ist entfernt, und der Kanal begrenzt offene Verbindungen, Dateigröße und
   Plattenplatz (Bericht `docs/berichte/2026-12-09-offene-punkte.md`).
 - Diktate enden nach zehn Minuten von selbst (Meldung); der nächste Druck transkribiert, was bis dahin aufgenommen ist.
-- Offen: `offen liste --projekt seamwalk-100x` (Punkte aus dem Neubau) und `offen liste --projekt seamwalk`
+- Offen: `offen liste --projekt seamwalk`; alle Handtests an echter Hardware stehen gesammelt in einem Punkt (O743).
