@@ -716,3 +716,66 @@ func TestIPv6StrangersCountPerPrefix(t *testing.T) {
 		t.Fatal("gekoppelter Rechner im vollen /64 eines Fremden abgelehnt")
 	}
 }
+
+// Eine Lesefrist auf der Verbindung (etwa eine Fortschrittsfrist für die Nutzdaten) beendet den Kontext aus
+// UntilHangup nicht: Eine Arbeit, die länger rechnet als die Frist, läuft weiter, solange der Anfragende wartet, und
+// endet erst, wenn er die Verbindung schließt.
+func TestUntilHangupOutlastsReadDeadline(t *testing.T) {
+	server, client := net.Pipe()
+	defer server.Close()
+	const frist = 50 * time.Millisecond
+	server.SetReadDeadline(time.Now().Add(frist)) // wie eine Fortschrittsfrist, die nach den Nutzdaten stehen bleibt
+	r := &Request{Body: strings.NewReader(""), rest: bufio.NewReader(server), conn: server}
+	ctx, cancel := r.UntilHangup(context.Background())
+	defer cancel()
+	select {
+	case <-ctx.Done():
+		t.Fatal("Kontext endete an der Lesefrist, obwohl der Anfragende noch wartet")
+	case <-time.After(6 * frist):
+	}
+	client.Close()
+	select {
+	case <-ctx.Done():
+	case <-time.After(2 * time.Second):
+		t.Fatal("Kontext läuft nach dem Auflegen weiter")
+	}
+}
+
+// Kommen die Nutzdaten nicht vollständig an, ist der Anfragende weg: Der Kontext aus UntilHangup endet sofort, und
+// kein Wächter liest neben dem Server auf derselben Verbindung.
+func TestUntilHangupEndsAtOnceOnTruncatedBody(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA := trust.Memory()
+	storeA.Add(peer("rechner-b", b, 0))
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(a, storeA)
+	endedAtOnce := make(chan bool, 1)
+	srv.Handle("lang", func(ctx context.Context, r *Request) Response {
+		io.ReadAll(r.Body) // endet ohne Fehler, auch wenn Bytes fehlen
+		ctx, cancel := r.UntilHangup(ctx)
+		defer cancel()
+		endedAtOnce <- ctx.Err() != nil
+		return Response{}
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go srv.Serve(ctx, ln)
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.Cert}, InsecureSkipVerify: true}
+	conn, err := tls.Dial("tcp", ln.Addr().String(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintf(conn, `{"art":"lang","laenge":10}`+"\nwav") // 10 angekündigt, 3 geschickt
+	conn.Close()
+	select {
+	case ok := <-endedAtOnce:
+		if !ok {
+			t.Fatal("Kontext läuft weiter, obwohl die Nutzdaten nicht vollständig ankamen")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Handler lief nicht")
+	}
+}

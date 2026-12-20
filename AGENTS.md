@@ -191,7 +191,9 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   header `MaxLivePerPeer` (16 connections per fingerprint: before the header, requests and streams together; the next
   one gets the error „zu viele offene Verbindungen …“) and `BodyIdle` (30 s progress deadline for every read of the
   payload and every 64 KiB of the answer, `payload`, `writeWithin`), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
-  via `fitsOnDisk`, counters below `maxSeq`. `Serve` treats EMFILE/ENFILE from Accept as passing (`acceptCanWait`, backoff
+  via `reserveDisk` (under `diskMu` it checks `fitsOnDisk` against free space minus what running transfers still write,
+  counted by `countingWriter`, and allows at most `MaxFilesPerPeer` = 4 files per neighbor at once; ledger row
+  `datei-platz`), counters below `maxSeq`. `Serve` treats EMFILE/ENFILE from Accept as passing (`acceptCanWait`, backoff
   up to 1 s) instead of ending the service. `listenHost` returns an error instead of falling back to all interfaces. The
   control socket is refused unless the folder is 0700 and the socket 0600, and answers only the own user (`SO_PEERCRED`).
   The units set `UMask=0077`.
@@ -201,6 +203,21 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - The user unit comes from `Unit()` and lives in `contrib/systemd/`; Sway and
   Hyprland without uwsm do not start `graphical-session.target` – `einrichten` and `pruefen` say so.
 - Clipboard entries of the type `x-kde-passwordManagerHint` (password managers) are never read by the adapter (`desktop.IsSecret`).
+- Transcription: `transcribeLocal` takes `transcribeRun` (one transcription at a time, own dictation included);
+  `handleTranscribe` first takes a place via `takeTranscribeSlot` (1 running + `TranscribeQueue` = 2 waiting, at most one
+  place per neighbor in `transcribeBy`, so one neighbor cannot fill the queue with silent requests) without waiting and
+  refuses otherwise („Warteschlange … voll“ or „schon eine Transkription“), before it reads the WAV. It runs with
+  `r.UntilHangup(ctx)`, so the backend process ends when the neighbor closes the connection. A request handler's own
+  `ctx` is the service's and does not end with the connection; long work for a neighbor belongs under `UntilHangup`
+  (call it after reading the body). `UntilHangup` clears the connection's read deadline after draining the body, before its
+  watcher reads: a progress deadline on the body would otherwise cancel every transcription (and every waiting one)
+  that takes longer than the deadline (`TestUntilHangupOutlastsReadDeadline`). Code that sets a read deadline after
+  that point would end the watcher. If the body arrived incomplete (`bodyLeft`), `UntilHangup` returns an ended context
+  and starts no watcher, because `serveConn` still drains the same `bufio.Reader` (`TestUntilHangupEndsAtOnceOnTruncatedBody`;
+  the watcher and the drain on one reader are a data race). If the transcription machine refuses
+  (`*channel.RemoteError`), the local fallback names the refusal (`fallbackNote`), not „nicht erreichbar“. Every paired neighbor may
+  transcribe, there is no setting for it (decision `docs/entscheidungen/2026-12-20-grenzen-diktat-und-dateien.md`;
+  ledger row `transkription-grenze`).
 - Recordings end by themselves after `dictation.MaxRecording` (`limitRecording`); `stop` may be called any number of times afterwards.
 - The channel certificate carries the neutral name „seamwalk“; for existing identities the old name stays in the
   certificate until `cert.pem` and `key.pem` are generated anew.

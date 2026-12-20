@@ -1,5 +1,5 @@
-// Dateien empfangen und senden. Eine empfangene Datei bleibt nur liegen, wenn der Absender nach dem letzten Byte
-// noch gekoppelt ist (stillPaired).
+// Dateien empfangen und senden. Ankommende Dateien werden unter einer Sperre gegen den freien Platz vorgemerkt;
+// eine empfangene Datei bleibt nur liegen, wenn der Absender nach dem letzten Byte noch gekoppelt ist (stillPaired).
 
 package node
 
@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unicode/utf8"
@@ -87,14 +88,16 @@ func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Respo
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return channel.Response{Err: err}
 	}
-	if err := fitsOnDisk(dir, r.Length); err != nil {
+	in, err := n.reserveDisk(dir, r.From.Name, r.Length)
+	if err != nil {
 		return channel.Response{Err: err}
 	}
+	defer n.releaseDisk(in)
 	path, f, err := freePath(dir, name)
 	if err != nil {
 		return channel.Response{Err: err}
 	}
-	written, err := io.Copy(f, r.Body)
+	written, err := io.Copy(countingWriter{f, &in.written}, r.Body)
 	cerr := f.Close()
 	if err == nil {
 		err = cerr
@@ -213,11 +216,63 @@ func (n *Node) SendFile(ctx context.Context, path, to string) (SendResult, error
 	return SendResult{File: path, To: p.Name, Remote: hdr.Meta["pfad"], Bytes: st.Size(), Took: time.Since(start)}, nil
 }
 
-// MaxFile ist die größte Datei, die ein Nachbar schicken darf; dazu bleibt immer DiskReserve auf dem Ziel frei.
+// MaxFile ist die größte Datei, die ein Nachbar schicken darf; dazu bleibt immer DiskReserve auf dem Ziel frei, auch
+// wenn mehrere Dateien gleichzeitig ankommen. MaxFilesPerPeer ist die Zahl der Dateien, die ein Nachbar gleichzeitig
+// schicken darf (seamwalk selbst schickt eine nach der anderen).
 const (
-	MaxFile     int64 = 16 << 30
-	DiskReserve int64 = 1 << 30
+	MaxFile         int64 = 16 << 30
+	DiskReserve     int64 = 1 << 30
+	MaxFilesPerPeer       = 4
 )
+
+// incomingFile ist eine laufende Übertragung hierher: angekündigte Länge und bisher geschriebene Bytes.
+type incomingFile struct {
+	from    string
+	size    int64
+	written atomic.Int64
+}
+
+// countingWriter zählt, was in die Datei geschrieben ist; der Rest der Übertragung bleibt vorgemerkt.
+type countingWriter struct {
+	w io.Writer
+	n *atomic.Int64
+}
+
+func (c countingWriter) Write(p []byte) (int, error) {
+	k, err := c.w.Write(p)
+	c.n.Add(int64(k))
+	return k, err
+}
+
+// reserveDisk prüft eine ankommende Datei und merkt sie vor, in einem Schritt unter diskMu: Der freie Platz muss für
+// sie und für den Rest aller laufenden Übertragungen reichen, und ein Nachbar schickt höchstens MaxFilesPerPeer
+// Dateien gleichzeitig. releaseDisk gibt die Vormerkung frei.
+func (n *Node) reserveDisk(dir, from string, size int64) (*incomingFile, error) {
+	n.diskMu.Lock()
+	defer n.diskMu.Unlock()
+	open, pending := 0, int64(0)
+	for in := range n.incoming {
+		if in.from == from {
+			open++
+		}
+		pending += in.size - in.written.Load()
+	}
+	if open >= MaxFilesPerPeer {
+		return nil, fmt.Errorf("%s schickt schon %d Dateien gleichzeitig – erst eine fertig werden lassen", from, open)
+	}
+	if err := fitsOnDisk(dir, size, pending); err != nil {
+		return nil, err
+	}
+	in := &incomingFile{from: from, size: size}
+	n.incoming[in] = true
+	return in, nil
+}
+
+func (n *Node) releaseDisk(in *incomingFile) {
+	n.diskMu.Lock()
+	defer n.diskMu.Unlock()
+	delete(n.incoming, in)
+}
 
 // freeBytes liefert den freien Platz im Ordner (in Tests ersetzt).
 var freeBytes = func(dir string) (int64, error) {
@@ -229,7 +284,8 @@ var freeBytes = func(dir string) (int64, error) {
 }
 
 // fitsOnDisk lehnt eine Datei ab, die über MaxFile liegt oder den Zielordner bis auf weniger als DiskReserve füllen würde.
-func fitsOnDisk(dir string, size int64) error {
+// pending ist, was laufende Übertragungen noch schreiben werden.
+func fitsOnDisk(dir string, size, pending int64) error {
 	if size < 0 || size > MaxFile {
 		return fmt.Errorf("Datei zu groß: %d Bytes (höchstens %d GiB)", size, MaxFile>>30)
 	}
@@ -237,7 +293,10 @@ func fitsOnDisk(dir string, size int64) error {
 	if err != nil {
 		return fmt.Errorf("freier Platz in %s: %w", dir, err)
 	}
-	if size > free-DiskReserve {
+	if size > free-DiskReserve-pending {
+		if pending > 0 {
+			return fmt.Errorf("zu wenig Platz in %s: %d MiB frei, davon %d MiB für laufende Übertragungen vorgemerkt, Datei %d MiB, 1 GiB bleibt frei", dir, free>>20, pending>>20, size>>20)
+		}
 		return fmt.Errorf("zu wenig Platz in %s: %d MiB frei, Datei %d MiB, 1 GiB bleibt frei", dir, free>>20, size>>20)
 	}
 	return nil

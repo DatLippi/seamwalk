@@ -2,8 +2,10 @@
 // Zertifikats-Fingerabdrücke gegen die Vertrauensliste.
 //
 // Jede Anfrage ist eine eigene Verbindung: ein Kopf (JSON-Zeile mit Art, Absender-Angaben und Länge), danach
-// genau Länge Bytes Nutzdaten; die Antwort hat dieselbe Form. Eine Gegenstelle, deren Fingerabdruck nicht in der
-// Vertrauensliste steht, scheitert schon im TLS-Handschlag und bekommt kein einziges Anwendungs-Byte.
+// genau Länge Bytes Nutzdaten; die Antwort hat dieselbe Form. Wer lange rechnet, nimmt den Kontext aus
+// Request.UntilHangup: er endet, wenn der Anfragende die Verbindung schließt, nicht an einer Lesefrist. Eine
+// Gegenstelle, deren Fingerabdruck nicht in der Vertrauensliste steht, scheitert schon im TLS-Handschlag und bekommt
+// kein einziges Anwendungs-Byte.
 //
 // Die Vertrauensliste wird zweimal gefragt: nach dem Handschlag und noch einmal, wenn der Kopf angekommen ist. Bis
 // zum Kopf gilt eine Frist, danach eine Fortschrittsfrist (BodyIdle) für jedes Lesen der Nutzdaten und jedes Stück
@@ -75,6 +77,54 @@ type Request struct {
 	// RemoteHost ist die Absender-IP dieser Verbindung (ohne Port).
 	RemoteHost string
 	Body       io.Reader
+	rest       io.Reader // die Verbindung hinter den Nutzdaten (für UntilHangup), nil ohne Verbindung
+	conn       net.Conn  // dieselbe Verbindung, damit UntilHangup eine Lesefrist löschen kann; nil ohne Verbindung
+}
+
+// UntilHangup liefert einen Kontext, der endet, sobald der Anfragende die Verbindung schließt, mehr schickt als
+// angekündigt oder ctx endet. So endet eine lange Arbeit (etwa eine Transkription) mit der Verbindung, für die sie
+// läuft. Nicht gelesene Nutzdaten werden vorher verworfen; je Anfrage gibt es einen Wächter, ein zweiter Aufruf
+// endet nur mit ctx oder cancel. Der Wächter liest, bis der Server die Verbindung nach der Antwort schließt.
+//
+// Eine Lesefrist auf der Verbindung (etwa eine Fortschrittsfrist für die Nutzdaten) gilt für den Wächter nicht:
+// UntilHangup löscht sie, nachdem die Nutzdaten gelesen sind. Sonst bräche jede Arbeit, die länger rechnet als die
+// Frist, ab, obwohl der Anfragende noch auf die Antwort wartet.
+//
+// Kamen die Nutzdaten nicht vollständig an, ist der Anfragende schon weg: Der Kontext endet sofort, und es gibt
+// keinen Wächter, denn serveConn liest dann selbst noch auf der Verbindung.
+func (r *Request) UntilHangup(ctx context.Context) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(ctx)
+	rest, conn := r.rest, r.conn
+	if rest == nil {
+		return ctx, cancel
+	}
+	r.rest = nil
+	io.Copy(io.Discard, r.Body)
+	if b, ok := r.Body.(*bodyLeft); ok && b.left > 0 {
+		cancel()
+		return ctx, cancel
+	}
+	if conn != nil {
+		conn.SetReadDeadline(time.Time{}) // eine Frist für die Nutzdaten gilt nicht für das Warten auf das Auflegen
+	}
+	go func() {
+		var b [1]byte
+		rest.Read(b[:]) // EOF, Fehler oder ein Byte zu viel: der Anfragende wartet nicht mehr auf diese Antwort
+		cancel()
+	}()
+	return ctx, cancel
+}
+
+// bodyLeft zählt, wie viele Bytes der Nutzdaten noch fehlen (für UntilHangup).
+type bodyLeft struct {
+	r    io.Reader
+	left int64
+}
+
+func (b *bodyLeft) Read(p []byte) (int, error) {
+	n, err := b.r.Read(p)
+	b.left -= int64(n)
+	return n, err
 }
 
 // Response ist die Antwort eines Handlers.
@@ -396,7 +446,7 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn, slot pendSlot) {
 		resp.Err = fmt.Errorf("unbekannte Anfrage %q", hdr.Kind)
 	} else {
 		host, _, _ := net.SplitHostPort(conn.RemoteAddr().String())
-		resp = h(ctx, &Request{Header: hdr, From: peer, RemoteHost: host, Body: body})
+		resp = h(ctx, &Request{Header: hdr, From: peer, RemoteHost: host, Body: &bodyLeft{r: body, left: hdr.Length}, rest: br, conn: conn})
 	}
 	if _, err := io.Copy(io.Discard, body); err != nil {
 		return // Nutzdaten kamen nicht (mehr): keine Antwort
