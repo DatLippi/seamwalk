@@ -35,6 +35,7 @@ type brakes struct {
 	last      map[string]time.Time  // Art und Nachbar → letzte angenommene Anfrage
 	files     map[string]int        // Nachbar → Dateien seit der letzten Meldung, solange sein Fenster offen ist
 	rejects   map[string]*rejectLog // Absender → letzte Zeile und seither gedrosselte Versuche
+	windows   map[string]*burstWin  // Art und Nachbar → Fenster für allowN
 }
 
 type rejectLog struct {
@@ -58,6 +59,33 @@ func (b *brakes) allow(kind, peer string, every time.Duration) bool {
 	}
 	b.last[key] = now
 	return true
+}
+
+// allowN sagt, ob der Nachbar peer eine Anfrage der Art kind stellen darf: höchstens burst in einem Fenster von window
+// (das Fenster beginnt mit der ersten Anfrage danach). Die Schlüssel sind Namen gekoppelter Rechner.
+func (b *brakes) allowN(kind, peer string, burst int, window time.Duration) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.windows == nil {
+		b.windows = map[string]*burstWin{}
+	}
+	key := kind + "\x00" + peer
+	now := b.now()
+	w := b.windows[key]
+	if w == nil || now.Sub(w.start) >= window {
+		w = &burstWin{start: now}
+		b.windows[key] = w
+	}
+	if w.count >= burst {
+		return false
+	}
+	w.count++
+	return true
+}
+
+type burstWin struct {
+	start time.Time
+	count int
 }
 
 // rejected sagt, ob für einen abgewiesenen Handschlag von remote eine Zeile ins Protokoll gehört, und wie viele

@@ -12,6 +12,7 @@ step "Skripte";      PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s s
 step "Build";        go build -o seamwalk ./cmd/seamwalk
 step "Vorführung";   NO_COLOR=1 ./seamwalk vorfuehren
 step "Zwei Dienste"; ./tests/zwei-dienste.sh
+step "Netzkarte mit fünf Diensten"; ./tests/netz-dienste.sh
 if command -v sway >/dev/null && command -v xkbcli >/dev/null; then
   step "Kopflos (zwei unsichtbare Sways)"; ./tests/kopflos.sh
 else

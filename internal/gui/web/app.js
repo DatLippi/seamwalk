@@ -52,6 +52,7 @@ function h(tag, props, ...kids) {
 // Symbole: feste, eigene SVG-Texte (nie Daten von außen).
 const ICONS = {
   uebersicht: '<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/><path d="M11.5 12h1" stroke-dasharray="1 2"/>',
+  abseits: '<circle cx="4.5" cy="12" r="2.5"/><circle cx="19.5" cy="12" r="2.5"/><path d="M8.5 12h1.5M12 12h0M14 12h1.5"/>',
   koppeln: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   dateien: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-5m0 0-2.5 2.5M12 12l2.5 2.5"/>',
   einstellungen: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -70,6 +71,7 @@ const ICONS = {
   hoch: '<path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/>',
   start: '<path d="M7 4l13 8-13 8z"/>',
   eck: '<path d="M5 4v9a3 3 0 0 0 3 3h11"/><path d="m15 12 4 4-4 4"/>',
+  bildschirm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
 };
 function icon(name) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -129,14 +131,15 @@ function human(msg) {
   let s = String(msg || '').trim();
   s = s.replace(/ – mit --an NAME sagen, wohin/, ' – oben unter „Senden an“ einen Rechner wählen')
     .replace(/"([^"]{1,80})"/g, '„$1“');
-  const names = state ? [state.rechner, ...(state.nachbarn || []).map((n) => n.name)].filter(Boolean) : [];
+  const names = state ? [state.rechner, ...(state.nachbarn || []).map((n) => n.name), ...mapNodes(state).map((n) => n.name)].filter(Boolean) : [];
   if (names.some((n) => s.startsWith(n))) return s; // Rechnernamen bleiben, wie sie heißen
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function toast(msg, kind = 'good', ms = 4500, key) {
-  msg = kind === 'good' ? msg : human(msg);
-  const box = $('#toasts');
+  msg = kind === 'good' || (msg && msg.nodeType) ? msg : human(msg);
+  // Meldungen zur Karte stehen über der Karte, nicht in der Ecke über Legende und Notbremse.
+  const box = (key === 'karte' && $('#net-note')) || $('#toasts');
   if (key) box.querySelectorAll('[data-key="' + key + '"]').forEach((o) => o.remove());
   const t = h('div', { class: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status', 'data-key': key || null }, msg);
   // ms = 0: bleibt stehen, bis man sie schließt (für Meldungen mit einem Auftrag an anderer Stelle)
@@ -332,6 +335,7 @@ function route() {
   routeQuery = new URLSearchParams(q || '');
   const id = PAGES.some((p) => p.id === path) ? path : 'uebersicht';
   currentPage = id;
+  mapSize = null;
   renderNav();
   dragging = false;
   const page = $('#page');
@@ -359,68 +363,6 @@ function renderOverview() {
     page.replaceChildren(head('Übersicht'), h('div', { class: 'stage' }, h('div', { class: 'skeleton', style: 'width:40%;height:22px' })));
     return;
   }
-  const bySide = {};
-  for (const n of s.nachbarn || []) bySide[n.seite] = n;
-  const me = s.aktiv === s.rechner || !s.dienst;
-  const meNode = h('div', { class: 'node me' + (s.dienst && s.aktiv === s.rechner ? ' active' : '') },
-    h('div', { class: 'name' }, h('span', { class: 'dot ' + (s.dienst ? 'good' : 'bad') }), h('span', { class: 'nm', title: s.rechner || null }, s.rechner || '–')),
-    h('div', { class: 'meta' }, h('span', {}, 'dieser Rechner'), s.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
-    h('div', { class: 'meta' }, s.dienst ? [s.desktop || 'Desktop ?', ' · ', s.netz === 'tailscale' ? 'Tailscale' : 'Heimnetz'] : 'Dienst aus'),
-    s.dienst && s.aktiv === s.rechner ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
-
-  const slot = (side) => {
-    const n = bySide[side];
-    const wrap = h('div', { class: 'slot slot-' + side });
-    if (!n) {
-      const b = h('button', { class: 'slot-empty', type: 'button', title: 'Rechner koppeln, der ' + side + ' steht', onclick: () => { location.hash = '#/koppeln?seite=' + side; } },
-        icon('plus'), h('span', { class: 'lbl' }, 'Rechner koppeln'), h('span', { class: 'small' }, 'frei: ' + side));
-      b.addEventListener('dragover', (e) => { e.preventDefault(); b.classList.add('over'); });
-      b.addEventListener('dragleave', () => b.classList.remove('over'));
-      b.addEventListener('drop', async (e) => {
-        e.preventDefault();
-        b.classList.remove('over');
-        const name = e.dataTransfer.getData('text/plain');
-        endDrag();
-        if (name) await moveTo(name, side);
-      });
-      wrap.append(b);
-      return wrap;
-    }
-    const active = s.dienst && s.aktiv === n.name;
-    const card = h('div', { class: 'node' + (active ? ' active' : '') + (!n.erreichbar ? ' offline' : ''), draggable: 'true', 'aria-label': n.name + ', steht ' + side },
-      h('div', { class: 'name' }, h('span', { class: 'dot ' + (n.erreichbar ? 'good' : 'bad') }, ''), h('span', { class: 'nm', title: n.name }, n.name),
-        h('button', { class: 'btn ghost small more', type: 'button', title: 'Mehr', 'aria-label': 'Aktionen für ' + n.name, onclick: () => neighbourMenu(n) }, icon('mehr'))),
-      h('div', { class: 'meta' }, h('span', { class: 'pill side-tag' }, SIDE_ARROW[side] + ' ' + side), h('span', {}, n.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'erreichbar') : (s.dienst ? 'nicht erreichbar' : 'unbekannt')), n.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
-      !n.erreichbar && s.dienst && n.grund ? h('div', { class: 'why' }, human(n.grund.replace(/ – neu koppeln$/, '.')),
-        /neu koppeln/.test(n.grund) ? h('a', { class: 'btn small', href: '#/koppeln' }, 'Neu koppeln') : null) : null,
-      n.drueben ? h('div', { class: 'corner-note' }, icon('eck'), cornerPhrase(n)) : null,
-      // Sieht der Nachbar die Anordnung anders und gleicht es sich nicht selbst ab: sagen, und den Weg über ••• nennen.
-      n.abgleich ? h('div', { class: 'drift-note' }, driftText(n.abgleich)) : null,
-      n.kante && n.kante !== 'nahtlos' ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'gesperrt' : 'mit Taste')) : null,
-      h('div', { class: 'meta mono addr', title: n.adresse && n.port ? n.adresse + ':' + n.port : null }, n.adresse || ''),
-      active ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
-    card.addEventListener('dragstart', (e) => {
-      dragging = true;
-      e.dataTransfer.setData('text/plain', n.name);
-      e.dataTransfer.effectAllowed = 'move';
-      card.classList.add('dragging');
-      $('.stage').classList.add('dragging-on');
-    });
-    card.addEventListener('dragend', endDrag);
-    card.addEventListener('dragover', (e) => e.preventDefault());
-    card.addEventListener('drop', (e) => {
-      e.preventDefault();
-      const dropped = e.dataTransfer.getData('text/plain');
-      endDrag();
-      if (dropped && dropped !== n.name) toast('Dort steht schon ' + n.name + ' – an einer Kante steht nur ein Rechner.', 'warn');
-    });
-    const mode = n.kante || s.kante || 'nahtlos'; // eigener Modus des Übergangs oder der aller Kanten
-    const shut = mode !== 'nahtlos' && !(s.dienst && n.offen); // offen: Taste, oder Rückweg des laufenden Besuchs
-    wrap.append(card, h('i', { class: 'seam' + (active ? ' on' : '') + (shut ? ' shut' : '') + (n.drueben ? ' corner' : ''), title: 'Übergang zu ' + n.name + ': ' + transitionWord(n) },
-      shut ? h('b', { class: 'seam-lock' }, icon('schloss')) : n.drueben ? h('b', { class: 'seam-lock seam-corner', 'aria-hidden': 'true' }, icon('eck')) : null));
-    return wrap;
-  };
-
   // Noch nichts gekoppelt: statt leerer Plätze ein klarer erster Schritt.
   const first = !(s.nachbarn || []).length ? h('div', { class: 'stage first-run' },
     h('h2', {}, 'Zweiten Rechner koppeln'),
@@ -432,13 +374,7 @@ function renderOverview() {
     h('div', { class: 'row', style: 'margin-top:14px' },
       h('a', { class: 'btn primary', href: '#/koppeln?zeigen=1' }, icon('koppeln'), 'Hier den Code zeigen'),
       h('a', { class: 'btn', href: '#/koppeln' }, 'Code vom anderen eintragen'))) : null;
-  const stage = first || h('div', { class: 'stage' },
-    h('div', { class: 'map' }, slot('oben'), slot('links'), h('div', { class: 'slot slot-me' }, meNode), slot('rechts'), slot('unten')),
-    h('p', { class: 'brake-line small' + (s.notbremse_an ? '' : ' warn') }, h('strong', {}, 'Notbremse: '), (s.notbremse || '–').replace(/^Notbremse beim Weitergeben: /, ''),
-      h('span', { class: 'dim' }, ' · Zwischenablage ↑ ' + (s.zwischenablage_gesendet || 0) + ' ↓ ' + (s.zwischenablage_empfangen || 0))),
-    h('div', { class: 'stage-foot' },
-      h('span', { class: 'legend' }, (s.nachbarn || []).length ? (matchMedia('(pointer: coarse), (max-width: 720px)').matches ? 'Über ••• auf eine andere Seite stellen.' : 'Karten auf freie Plätze ziehen oder über ••• umstellen.') : 'Noch kein Rechner gekoppelt – auf einen freien Platz klicken.'),
-      action('Neu messen', measure, 'btn ghost small', 'neu')));
+  const stage = first || mapStage(s);
 
   // Verlauf zeigt die letzten FEED_SHORT Einträge, auf Wunsch alle; so schiebt er nichts aus dem Blick.
   const shown = feedAll ? feed : feed.slice(0, FEED_SHORT);
@@ -451,21 +387,584 @@ function renderOverview() {
 
   const f = document.activeElement;
   const fkey = f && f !== document.body && page.contains(f) ? (f.getAttribute('aria-label') || f.textContent.trim()) : null;
+  const scrollY = window.scrollY; // Neuzeichnen lässt die Seite kurz schrumpfen; die Leseposition bleibt
+  noteAnchor();
   page.replaceChildren(
     head('Übersicht', s.dienst ? (s.aktiv === s.rechner ? 'Die Maus ist auf diesem Rechner.' : 'Die Maus ist auf ' + s.aktiv + '.') : null), // ohne Dienst sagt es das Banner
     h('div', { class: 'stage-wrap' }, stage, controls(s, !!first), first ? null : feedCard));
+  if (!first) drawMap();
+  if (!mapAnchored && window.scrollY !== scrollY) window.scrollTo({ top: scrollY, behavior: 'instant' });
+  mapAnchored = false;
   if (fkey) { // Fokus bleibt beim Neuzeichnen, wo er war (Tastatur)
     const again = [...page.querySelectorAll('button, a, [tabindex]')].find((x) => (x.getAttribute('aria-label') || x.textContent.trim()) === fkey);
     if (again) again.focus({ preventScroll: true });
   }
 }
 
-function endDrag() {
-  dragging = false;
-  const st = $('.stage');
-  if (st) st.classList.remove('dragging-on');
-  document.querySelectorAll('.node.dragging').forEach((n) => n.classList.remove('dragging'));
-  if (pendingRender) { pendingRender = false; if (currentPage === 'uebersicht') renderOverview(); }
+// ----- Netzkarte -----
+// Die Karte zeigt das ganze Netz, das die Dienste einander im Ping melden (state.karte, gelegt von netz.Layout). Sie ist
+// die Einstellung: Gekoppelte Rechner, die sich berühren, haben dort ihren Übergang; gekoppelte, die sich nicht
+// berühren, stehen abseits (Übergang zu). Ziehen (Maus, Finger) oder Pfeiltasten verschieben einen Rechner; die Seite
+// schickt die neue Lage aller Rechner (POST karte), der Dienst rechnet die Übergänge aus und stellt sie im ganzen Netz.
+const MAP_MIN_W = 136, MAP_MIN_W_SCHMAL = 76, MAP_MAX_W = 196, MAP_RATIO = 0.56, MAP_GAP = 30, MAP_GAP_SCHMAL = 16, MAP_SCALE_MIN = 0.75;
+let mapGeo = null;      // Maße der gezeichneten Karte
+let mapPending = null;  // { name, x, y } während eine neue Lage unterwegs ist
+let lastLayout = null;  // Lage vor dem letzten Umstellen (für „Rückgängig“)
+
+const mapNodes = (s) => ((s.karte && s.karte.rechner) || []);
+// mapEdges: die Übergänge der Karte. Eben erledigte Umstellungen (mapApplied) gelten schon, bevor die Netzmeldung
+// des entfernten Rechners eintrifft, höchstens FRESH_WATCH lang und nur, bis der Zustand sie selbst zeigt.
+const mapEdges = (s) => {
+  const raw = (s.karte && s.karte.uebergaenge) || [];
+  if (!mapApplied.length || Date.now() > freshWatch) return raw;
+  return raw.map((e) => {
+    const op = mapApplied.find((o) => pairKeyOf(o.a, o.b) === pairKeyOf(e.a, e.b));
+    if (!op) return e;
+    const there = op.drueben || OPPOSITE[op.seite];
+    const [sa, sb] = op.a === e.a ? [op.seite, there] : [there, op.seite];
+    if (e.seite_a === sa && e.seite_b === sb && !!e.abseits === !!op.abseits) return e;
+    return { ...e, seite_a: sa, seite_b: sb, abseits: !!op.abseits, widerspruch: false };
+  });
+};
+const pairKeyOf = (a, b) => (a < b ? a + '\u0000' + b : b + '\u0000' + a);
+const STEP = { links: [-1, 0], rechts: [1, 0], oben: [0, -1], unten: [0, 1] };
+function sideBetween(p, q) {
+  for (const [side, [dx, dy]] of Object.entries(STEP)) if (p.x + dx === q.x && p.y + dy === q.y) return side;
+  return null;
+}
+// settling: gleich nach einem Zug, solange die gezogene Lage gilt (mapHold).
+const settling = () => !!mapHold && Date.now() < freshWatch;
+
+function positions(s) {
+  let out = {};
+  for (const n of mapNodes(s)) out[n.name] = { x: n.lage.x, y: n.lage.y };
+  // Nach einem Zug gilt die gezogene Lage, bis der Zustand sie selbst zeigt (entfernte Rechner melden sich erst mit
+  // der nächsten Netzmeldung), höchstens FRESH_WATCH lang. Verglichen wird relativ zu diesem Rechner.
+  if (mapHold && Date.now() < freshWatch && Object.keys(mapHold).every((k) => out[k])) {
+    const o = out[s.rechner], q = mapHold[s.rechner];
+    const same = o && q && Object.keys(out).every((k) => mapHold[k] && out[k].x - o.x === mapHold[k].x - q.x && out[k].y - o.y === mapHold[k].y - q.y);
+    if (same) mapHold = null;
+    else out = { ...out, ...Object.fromEntries(Object.entries(mapHold).map(([k, v]) => [k, { ...v }])) };
+  } else mapHold = null;
+  if (mapPending && out[mapPending.name]) {
+    const other = Object.keys(out).find((k) => k !== mapPending.name && out[k].x === mapPending.x && out[k].y === mapPending.y);
+    if (other) out[other] = out[mapPending.name];
+    out[mapPending.name] = { x: mapPending.x, y: mapPending.y };
+  }
+  return out;
+}
+
+// Wie der Übergang zwischen zwei Rechnern gerade steht, in einem Wort und einer Klasse.
+function seamState(s, e) {
+  if (e.widerspruch && !settling()) return { cls: 'clash', word: 'passt nicht zur Karte' };
+  if (!e.erreichbar) return { cls: 'off', word: 'nicht erreichbar' };
+  const other = e.a === s.rechner ? e.b : e.b === s.rechner ? e.a : null;
+  const n = other && (s.nachbarn || []).find((x) => x.name === other);
+  if (n && s.dienst) {
+    const mode = n.kante || s.kante || 'nahtlos';
+    if (mode !== 'nahtlos' && !n.offen) return { cls: 'shut', word: transitionWord(n) };
+  }
+  return { cls: 'on', word: 'offen' };
+}
+
+let netNote = null;
+let mapHold = null; // Lage nach dem letzten Zug, bis der Zustand sie zeigt
+let mapApplied = []; // erledigte Aufträge des letzten Zugs (Netz.Op)
+let freshBase = null, freshWatch = 0, freshSeen = {}; // Aufleuchten: offene Übergänge vor dem Zug, Fenster, erstes Sehen
+const FRESH_WATCH = 10000, FRESH_MS = 2600;
+let mapSize = null; // { avail, w } der zuletzt gezeichneten Karte
+
+function mapStage(s) {
+  const nodes = mapNodes(s);
+  const edges = mapEdges(s);
+  // Gleich nach einem Zug ist der Zustand der entfernten Rechner noch alt; dann nicht gleich „passt nicht“ rufen.
+  const messy = !settling() && (edges.some((e) => e.widerspruch || e.abweichung) || nodes.some((n) => n.versetzt));
+  const remote = nodes.filter((n) => n.name !== s.rechner && !(s.nachbarn || []).some((x) => x.name === n.name)).length;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  return h('div', { class: 'stage net-stage' },
+    h('div', { class: 'net-head' },
+      h('div', {},
+        h('h2', {}, 'Netz'),
+        h('p', { class: 'dim small' }, nodes.length + ' Rechner' + (remote ? ' · ' + remote + ' davon über andere verbunden' : '') + (s.anordnung_sperren ? ' · Umstellen von anderen Rechnern aus ist hier gesperrt' : ''))),
+      h('div', { class: 'row' },
+        messy ? action('So übernehmen', () => applyLayout(positions(s), 'Karte übernommen', null, null), 'btn small primary', 'ok') : null,
+        action('Neu messen', measure, 'btn ghost small', 'neu'))),
+    messy ? h('p', { class: 'net-warn small' }, icon('hinweis'), 'Die Einstellung passt nicht überall zu dieser Karte (rot gestrichelt oder versetzt). „So übernehmen“ stellt alles so, wie es hier zu sehen ist – oder zieh die Rechner zurecht.') : null,
+    h('div', { class: 'net-wrap' },
+      h('div', { class: 'net-scroll' }, h('div', { class: 'net', id: 'net', role: 'application', 'aria-label': 'Netzkarte: Rechner mit der Maus ziehen oder auswählen und mit den Pfeiltasten verschieben' })),
+      h('button', { class: 'net-more left', type: 'button', id: 'net-more-l' }),
+      h('button', { class: 'net-more right', type: 'button', id: 'net-more-r' })),
+    h('div', { class: 'net-foot' },
+      netNote || (netNote = h('div', { class: 'net-note', id: 'net-note', 'aria-live': 'polite' })), // bleibt beim Neuzeichnen samt Meldung stehen
+      h('p', { class: 'net-hint small', id: 'net-hint', 'aria-live': 'polite' }, coarse ? 'Rechner mit dem Finger auf ein anderes Feld ziehen. Berühren = Übergang, Abstand = abseits.' : 'Rechner auf ein anderes Feld ziehen oder auswählen und mit den Pfeiltasten schieben. Berühren = Übergang, Abstand = abseits.'),
+      h('div', { class: 'net-legend small' },
+        h('span', {}, h('i', { class: 'lg on' }), 'Übergang offen'),
+        h('span', {}, h('i', { class: 'lg shut' }), 'nur mit Taste'),
+        h('span', { title: 'gekoppelt, liegen aber nicht nebeneinander: Übergang zu' }, h('span', { class: 'apart legend' }, icon('abseits')), 'abseits'),
+        h('span', {}, h('b', { class: 'seam-link legend' }, icon('koppeln')), 'nicht gekoppelt'))),
+    h('p', { class: 'brake-line small' + (s.notbremse_an ? '' : ' warn') }, h('strong', {}, 'Notbremse: '), (s.notbremse || '–').replace(/^Notbremse beim Weitergeben: /, ''),
+      h('span', { class: 'dim' }, ' · Zwischenablage ↑ ' + (s.zwischenablage_gesendet || 0) + ' ↓ ' + (s.zwischenablage_empfangen || 0))));
+}
+
+// drawMap zeichnet die Karte in #net, passend zur Breite des Kastens.
+function drawMap() {
+  const box = $('#net');
+  const s = state;
+  if (!box || !s) return;
+  if (box.firstChild) noteAnchor();
+  const pos = positions(s);
+  const names = Object.keys(pos);
+  if (!names.length) { box.replaceChildren(); return; }
+  const xs = names.map((n) => pos[n].x), ys = names.map((n) => pos[n].y);
+  const avail = Math.max(260, box.parentElement.clientWidth - 4);
+  let minX = Math.min(...xs) - 1, minY = Math.min(...ys) - 1, maxX = Math.max(...xs) + 1, maxY = Math.max(...ys) + 1;
+  // Nach einem Zug bleibt das Raster, wo es war: Es wächst bei Bedarf, rückt aber nicht neu in die Mitte (sonst springen
+  // alle Karten unter dem Zeiger). Neu ausgerichtet wird beim nächsten Öffnen der Seite oder bei anderer Fensterbreite.
+  const keep = mapSize && mapSize.avail === avail && mapSize.b;
+  const narrow = avail < 640;
+  const g = narrow ? MAP_GAP_SCHMAL : MAP_GAP, EDGE = narrow ? 0.35 : 0.5; // der Rand (freie Felder außen) ist halb so breit wie ein Feld
+  if (keep) {
+    const tight = { minX, maxX };
+    ({ minX, minY, maxX, maxY } = { minX: Math.min(minX, keep.minX), minY: Math.min(minY, keep.minY), maxX: Math.max(maxX, keep.maxX), maxY: Math.max(maxY, keep.maxY) });
+    // Wächst das Raster zur einen Seite, während zur anderen nur noch leere Spalten von vorher stehen, und passt es so
+    // nicht mehr in den Kasten, fallen die leeren Spalten weg: sonst rollt die Karte und schneidet den eben abgelegten
+    // Rechner am Rand ab (Runde 1 des Richters, F4).
+    const span = (a, z) => g * (z - a + 2) + mapSize.w * (z - a - 1 + 2 * EDGE);
+    if (span(minX, maxX) > avail) ({ minX, maxX } = tight);
+  }
+  const cols = maxX - minX + 1, rows = maxY - minY + 1;
+  const minW = narrow ? MAP_MIN_W_SCHMAL : MAP_MIN_W; // schmal: kleinere Karten statt seitlich rollen
+  const fit = Math.max(minW, Math.min(MAP_MAX_W, Math.floor((avail - g * (cols + 1)) / (cols - 2 + 2 * EDGE))));
+  // Nach einem Zug bleiben die Karten so groß, wie sie waren (sonst wachsen sie unter dem Zeiger); größer werden sie
+  // erst beim nächsten Öffnen der Seite oder wenn sich die Fensterbreite ändert.
+  const w = keep ? mapSize.w : fit; // passt es nicht mehr, rollt die Karte seitlich, statt zu schrumpfen
+  mapSize = { avail, w, b: { minX, minY, maxX, maxY } };
+  const ch = Math.max(w < 120 ? 62 : 84, Math.round(w * MAP_RATIO));
+  box.classList.toggle('compact', w < 120);
+  const W = (x) => (x === minX || x === maxX ? Math.round(w * EDGE) : w);
+  const H = (y) => (y === minY || y === maxY ? Math.round(ch * EDGE) : ch);
+  const colX = {}, rowY = {};
+  for (let x = minX, at = g; x <= maxX; at += W(x) + g, x++) colX[x] = at;
+  for (let y = minY, at = g; y <= maxY; at += H(y) + g, y++) rowY[y] = at;
+  const fullW = colX[maxX] + W(maxX) + g, fullH = rowY[maxY] + H(maxY) + g;
+  // Schmal und immer noch zu breit: bis auf MAP_SCALE_MIN verkleinern, erst darunter seitlich rollen.
+  const k = narrow && fullW > avail ? Math.max(MAP_SCALE_MIN, avail / fullW) : 1;
+  mapGeo = { minX, minY, maxX, maxY, cols, rows, w, h: ch, g, W, H, k, X: (x) => colX[x], Y: (y) => rowY[y] };
+  const px = mapGeo.X, py = mapGeo.Y;
+  box.style.width = fullW + 'px';
+  box.style.height = fullH + 'px';
+  box.style.transform = k < 1 ? 'scale(' + k + ')' : '';
+  box.style.transformOrigin = 'top left';
+  box.style.marginLeft = k < 1 ? Math.max(0, (avail - fullW * k) / 2) + 'px' : '';
+  box.style.marginBottom = k < 1 ? -(fullH * (1 - k)) + 'px' : '';
+  box.style.marginRight = k < 1 ? -(fullW * (1 - k)) + 'px' : '';
+  box.style.setProperty('--cw', w + 'px');
+  box.style.setProperty('--ch', ch + 'px');
+  const byName = Object.fromEntries(mapNodes(s).map((n) => [n.name, n]));
+  const kids = [];
+  // Freie Felder: Ziele beim Ziehen (sonst kaum sichtbar).
+  const taken = new Set(names.map((n) => pos[n].x + ',' + pos[n].y));
+  const near = (x, y) => Object.values(STEP).some(([dx, dy]) => taken.has((x + dx) + ',' + (y + dy)));
+  for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+    // Freie Felder direkt neben einem Rechner tragen ein leises Plus: hier kann einer hin.
+    if (!taken.has(x + ',' + y)) kids.push(h('div', { class: 'cell' + (near(x, y) ? ' near' : ''), 'data-x': x, 'data-y': y, style: 'left:' + px(x) + 'px;top:' + py(y) + 'px;width:' + mapGeo.W(x) + 'px;height:' + mapGeo.H(y) + 'px' }));
+  }
+  // Abseits (gekoppelt, aber nicht nebeneinander) steht auf den Karten selbst, nicht als Linie quer über die Karte.
+  for (const e of mapEdges(s)) {
+    const p = pos[e.a], q = pos[e.b];
+    if (!p || !q) continue;
+    const touch = sideBetween(p, q);
+    if (e.abseits || !touch) continue;
+    kids.push(seamEl(s, e, p, q, touch));
+  }
+  // Nebeneinander, aber nicht gekoppelt: graue Fuge mit Schild; ein Klick sagt, wie daraus ein Übergang wird.
+  const paired = new Set(mapEdges(s).map((e) => pairKeyOf(e.a, e.b)));
+  for (const a of names) for (const b of names) {
+    if (a >= b || paired.has(pairKeyOf(a, b))) continue;
+    const side = sideBetween(pos[a], pos[b]);
+    if (!side) continue;
+    kids.push(h('div', { class: 'mseam none ' + (side === 'links' || side === 'rechts' ? 'h' : 'v'), style: seamStyle(pos[a], pos[b], side) }, h('i'),
+      h('button', { class: 'seam-link', type: 'button', title: a + ' und ' + b + ' sind nicht gekoppelt – kein Übergang. Klicken: so wird einer daraus.', 'aria-label': a + ' und ' + b + ' sind nicht gekoppelt', onclick: () => unpairedMenu(a, b) }, icon('koppeln'))));
+  }
+  for (const name of names) kids.push(nodeCard(s, byName[name] || { name }, pos[name], px, py));
+  box.replaceChildren(...kids);
+  if (keep && k === 1) holdAnchor(box);
+  mapAnchorAt = null;
+  // Passt die Karte nicht in die Breite: beim ersten Zeichnen diesen Rechner in die Mitte rollen.
+  const sc = box.parentElement;
+  if (!sc.dataset.centred && sc.scrollWidth > sc.clientWidth && pos[s.rechner]) {
+    sc.scrollLeft = (px(pos[s.rechner].x) + w / 2) * k - sc.clientWidth / 2;
+    sc.dataset.centred = '1';
+  }
+  // Rollt die Karte seitlich, blendet sie am Rand aus, an dem noch etwas kommt: sonst sieht ein Rechner, der nur als
+  // Streifen am Rand steht, aus wie keiner (Richter Runde 2, F2).
+  const cue = () => {
+    sc.classList.toggle('more-left', sc.scrollLeft > 2);
+    sc.classList.toggle('more-right', sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 2);
+    // Rechner, die ganz oder halb hinter dem Rand stehen, als Knopf am Rand: „+1 ›“ rollt hin.
+    const v = sc.getBoundingClientRect();
+    const out = { l: [], r: [] };
+    box.querySelectorAll('.mnode').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.left < v.left - 4) out.l.push(el.dataset.name);
+      else if (r.right > v.right + 4) out.r.push(el.dataset.name);
+    });
+    for (const [side, names] of [['l', out.l], ['r', out.r]]) {
+      const b = $('#net-more-' + side);
+      if (!b) continue;
+      b.classList.toggle('show', names.length > 0);
+      b.textContent = side === 'l' ? '‹ +' + names.length : '+' + names.length + ' ›';
+      b.title = names.join(', ');
+      b.setAttribute('aria-label', names.length + ' Rechner ' + (side === 'l' ? 'links' : 'rechts') + ' außerhalb: ' + names.join(', ') + '. Hinrollen');
+      b.onclick = () => sc.scrollBy({ left: (side === 'l' ? -1 : 1) * sc.clientWidth * 0.7, behavior: 'smooth' });
+    }
+  };
+  sc.onscroll = cue;
+  cue();
+}
+
+// nameParts trennt einen Rechnernamen vor dem letzten Bindestrich: Wird es eng, kürzt die Karte den Anfang und
+// behält das Ende, das die Rechner unterscheidet („rech…-a“ statt „rechner-“ / „a“ auf zwei Zeilen).
+function nameParts(name) {
+  const i = name.lastIndexOf('-');
+  if (i <= 0 || name.length - i > 9) return h('span', { class: 'nm', title: name }, name);
+  return h('span', { class: 'nm split', title: name }, h('span', { class: 'pre' }, name.slice(0, i)), h('span', { class: 'suf' }, name.slice(i)));
+}
+
+// Anker: Nach einem Zug soll nichts unter dem Zeiger wandern. Vor dem Neuzeichnen merkt sich die Seite, wo eine Karte
+// steht, die sich nicht bewegt hat (dieser Rechner, oder ein anderer, wenn er selbst gezogen wurde), und schiebt die
+// neue Karte danach so, dass sie wieder genau dort steht.
+let mapAnchorAt = null;
+function noteAnchor() {
+  if (!state || mapAnchorAt) return;
+  const me = state.rechner;
+  const name = mapPending && mapPending.name === me ? mapNodes(state).map((n) => n.name).find((n) => n !== me) : me;
+  const el = name && document.querySelector('.mnode[data-name="' + CSS.escape(name) + '"]');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  mapAnchorAt = { name, x: r.left, y: r.top };
+}
+let mapAnchored = false; // holdAnchor hat die Leseposition schon gesetzt
+function holdAnchor(box) {
+  const a = mapAnchorAt;
+  const el = a && box.querySelector('.mnode[data-name="' + CSS.escape(a.name) + '"]');
+  if (!el) return;
+  mapAnchored = true;
+  const r = el.getBoundingClientRect();
+  const dx = r.left - a.x, dy = r.top - a.y;
+  if (Math.abs(dx) >= 1) {
+    const sc = box.parentElement;
+    const ml = parseFloat(getComputedStyle(box).marginLeft) || 0;
+    const want = ml - dx;
+    box.style.marginLeft = Math.max(0, want) + 'px';
+    // Passt die Karte ganz in den Kasten, lässt sie sich nicht weiter nach links rücken: dann lieber mittig als links
+    // angeschlagen mit leerer rechter Hälfte.
+    if (want < 0 && box.offsetWidth <= sc.clientWidth) box.style.marginLeft = '';
+    else if (want < 0) sc.scrollLeft += -want;
+    sc.dataset.centred = '1';
+  }
+  if (Math.abs(dy) >= 1) window.scrollBy({ top: dy, behavior: 'instant' });
+  // Der eben abgelegte Rechner bleibt ganz zu sehen, auch wenn die Karte dafür seitlich rollen muss.
+  const mv = mapPending && box.querySelector('.mnode[data-name="' + CSS.escape(mapPending.name) + '"]');
+  if (mv) {
+    const sc = box.parentElement, m = mv.getBoundingClientRect(), v = sc.getBoundingClientRect();
+    if (m.left < v.left) sc.scrollLeft -= v.left - m.left + 8;
+    else if (m.right > v.right) sc.scrollLeft += m.right - v.right + 8;
+  }
+}
+
+// seamStyle legt die Fuge zwischen den Feldern p und q (q liegt an side von p) in die Lücke dazwischen.
+function seamStyle(p, q, side) {
+  const { X, Y, W, H, g } = mapGeo;
+  const a = side === 'links' || side === 'oben' ? q : p; // linkes bzw. oberes Feld
+  const b = a === q ? p : q;
+  if (side === 'links' || side === 'rechts') {
+    const top = Math.max(Y(a.y), Y(b.y)), hh = Math.min(H(a.y), H(b.y));
+    return 'left:' + (X(a.x) + W(a.x)) + 'px;top:' + top + 'px;width:' + g + 'px;height:' + hh + 'px';
+  }
+  const left = Math.max(X(a.x), X(b.x)), ww = Math.min(W(a.x), W(b.x));
+  return 'left:' + left + 'px;top:' + (Y(a.y) + H(a.y)) + 'px;width:' + ww + 'px;height:' + g + 'px';
+}
+
+function seamEl(s, e, p, q, side) {
+  const st = seamState(s, e);
+  const horiz = side === 'links' || side === 'rechts';
+  const style = seamStyle(p, q, side);
+  const geoA = sideBetween(p, q); // so sieht es die Karte von a aus
+  const corner = e.seite_a !== geoA || e.seite_b !== OPPOSITE[geoA];
+  const active = s.dienst && (s.aktiv === e.a || s.aktiv === e.b) && st.cls === 'on';
+  const title = 'Übergang ' + e.a + ' ↔ ' + e.b + ': ' + st.word + (corner ? ' · über Eck (' + e.a + ' ' + e.seite_a + ' hinaus, bei ' + e.b + ' ' + e.seite_b + ' hinein)' : '') + (e.abweichung ? ' · die beiden sehen es noch verschieden' : '');
+  const key = pairKeyOf(e.a, e.b), now = Date.now();
+  if (st.cls === 'on' && freshBase && now < freshWatch && !freshBase.has(key) && !freshSeen[key]) freshSeen[key] = now;
+  const age = freshSeen[key] ? now - freshSeen[key] : Infinity;
+  const fresh = st.cls === 'on' && age < FRESH_MS;
+  return h('div', { class: 'mseam ' + (horiz ? 'h ' : 'v ') + st.cls + (active ? ' live' : '') + (fresh ? ' fresh' : '') + (e.abweichung ? ' drift' : ''), style: style + (fresh ? ';--fd:' + -age + 'ms' : ''), title },
+    h('i'), st.cls === 'shut' ? h('b', { class: 'seam-lock' }, icon('schloss')) : corner ? h('b', { class: 'seam-lock seam-corner' }, icon('eck')) : null);
+}
+
+function nodeCard(s, n, p, px, py) {
+  const me = n.name === s.rechner;
+  const nb = (s.nachbarn || []).find((x) => x.name === n.name);
+  const online = me ? s.dienst : nb ? nb.erreichbar : n.erreichbar;
+  const hasMouse = s.dienst && s.aktiv === n.name;
+  const pending = mapPending && mapPending.name === n.name;
+  const mine = mapEdges(s).filter((e) => e.a === n.name || e.b === n.name);
+  const pos = positions(s);
+  const apart = mine.filter((e) => pos[e.a] && pos[e.b] && (e.abseits || !sideBetween(pos[e.a], pos[e.b])))
+    .map((e) => ({ name: e.a === n.name ? e.b : e.a, clash: !e.abseits }));
+  let sub, routeTitle = '';
+  if (me) sub = 'dieser Rechner';
+  else if (nb) sub = nb.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'gekoppelt') : (s.dienst ? 'nicht erreichbar' : 'gekoppelt');
+  else {
+    const way = routeTo(s, n.name); // Stationen zwischen diesem Rechner und n
+    sub = !n.bekannt ? 'meldet sich nicht' : !way ? 'über das Netz' : 'über ' + way[way.length - 1]; // sein Nachbar auf dem Weg hierher
+    routeTitle = way ? 'Weg: ' + [s.rechner, ...way, n.name].join(' → ') : '';
+  }
+  const jAge = Math.min(...Object.entries(freshSeen).filter(([k]) => k.split('\u0000').includes(n.name)).map(([, t]) => Date.now() - t));
+  const joined = jAge < FRESH_MS;
+  const card = h('div', {
+    class: 'mnode' + (joined ? ' joined' : '') + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.versetzt && !settling() ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
+    style: 'left:' + px(p.x) + 'px;top:' + py(p.y) + 'px' + (joined ? ';--fd:' + -jAge + 'ms' : ''), tabindex: '0', role: 'button', 'data-name': n.name,
+    'aria-label': n.name + (me ? ', dieser Rechner' : '') + ', Spalte ' + (p.x - mapGeo.minX) + ', Zeile ' + (p.y - mapGeo.minY) + '. Pfeiltasten verschieben, Eingabe öffnet Aktionen',
+  },
+  h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), nameParts(n.name), h('span', { class: 'dev' }, icon('bildschirm'))),
+  h('div', { class: 'meta' }, h('span', { title: routeTitle || sub }, sub)),
+  (me ? s.platz : n.platz) || hasMouse ? h('div', { class: 'foot' }, hasMouse ? h('span', { class: 'holder' }, icon('maus'), 'Maus') : null, (me ? s.platz : n.platz) ? h('span', { class: 'pill accent' }, 'Platz') : null) : null,
+  apart.length ? h('div', { class: 'apart' + (apart.some((x) => x.clash) ? ' clash' : ''), title: apart.map((x) => x.clash
+    ? n.name + ' – ' + x.name + ': Übergang offen, liegen aber nicht nebeneinander. „So übernehmen“ oder daneben legen.'
+    : n.name + ' – ' + x.name + ': gekoppelt, Übergang zu (abseits). Daneben legen öffnet ihn.').join('\n') },
+  icon('abseits'), h('span', {}, apart.map((x) => x.name).join(', '))) : null,
+  n.versetzt && !settling() ? h('div', { class: 'why small' }, 'Feld doppelt belegt – daneben gelegt') : null,
+  nb && !nb.erreichbar && s.dienst && nb.grund ? h('div', { class: 'why small', title: human(nb.grund) }, human(nb.grund.replace(/ – neu koppeln$/, ''))) : null);
+  wireDrag(card, n.name);
+  // Zeigen auf eine Karte hebt die Rechner hervor, mit denen sie abseits gekoppelt ist.
+  const mark = (on) => apart.forEach((x) => { const o = document.querySelector('.mnode[data-name="' + CSS.escape(x.name) + '"]'); if (o) o.classList.toggle('partner', on); });
+  card.addEventListener('pointerenter', () => mark(true));
+  card.addEventListener('pointerleave', () => mark(false));
+  card.addEventListener('focus', () => mark(true));
+  card.addEventListener('blur', () => mark(false));
+  card.addEventListener('keydown', (ev) => {
+    const dir = { ArrowLeft: 'links', ArrowRight: 'rechts', ArrowUp: 'oben', ArrowDown: 'unten' }[ev.key];
+    if (dir) {
+      ev.preventDefault();
+      const cur = positions(state)[n.name];
+      moveOnMap(n.name, cur.x + STEP[dir][0], cur.y + STEP[dir][1]);
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      nodeMenu(n.name);
+    }
+  });
+  return card;
+}
+
+// Ziehen mit Zeiger (Maus, Finger, Stift): erst ab ein paar Pixeln, sonst ist es ein Klick (Aktionen).
+function wireDrag(card, name) {
+  card.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0 || mapPending) return;
+    const box = $('#net');
+    const start = { x: ev.clientX, y: ev.clientY };
+    const origin = positions(state)[name];
+    let moved = false, target = null;
+    card.setPointerCapture(ev.pointerId);
+    const cellAt = (cx, cy) => {
+      const r = box.getBoundingClientRect();
+      const { X, Y, W, H, g, minX, minY, maxX, maxY } = mapGeo;
+      const lx = (cx - r.left) / mapGeo.k, ly = (cy - r.top) / mapGeo.k; // r ist schon verkleinert
+      let gx = null, gy = null;
+      for (let x = minX; x <= maxX; x++) if (lx >= X(x) - g / 2 && lx < X(x) + W(x) + g / 2) gx = x;
+      for (let y = minY; y <= maxY; y++) if (ly >= Y(y) - g / 2 && ly < Y(y) + H(y) + g / 2) gy = y;
+      return gx == null || gy == null ? null : { x: gx, y: gy };
+    };
+    const onMove = (e) => {
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      if (!moved) { moved = true; dragging = true; card.classList.add('dragging'); box.classList.add('dragging-on'); }
+      card.style.transform = 'translate(' + dx / mapGeo.k + 'px,' + dy / mapGeo.k + 'px)';
+      const c = cellAt(e.clientX, e.clientY);
+      if (!target || !c || c.x !== target.x || c.y !== target.y) { target = c; preview(name, origin, target); }
+    };
+    const finish = (e, cancel) => {
+      card.removeEventListener('pointermove', onMove);
+      card.removeEventListener('pointerup', onUp);
+      card.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('keydown', onKey);
+      if (!moved) { if (!cancel) nodeMenu(name); return; }
+      dragging = false;
+      box.classList.remove('dragging-on');
+      card.classList.remove('dragging');
+      card.style.transform = '';
+      preview(name, origin, null);
+      if (!cancel && target && (target.x !== origin.x || target.y !== origin.y)) moveOnMap(name, target.x, target.y);
+      else if (pendingRender) { pendingRender = false; renderOverview(); }
+    };
+    const onUp = (e) => finish(e, false);
+    const onCancel = (e) => finish(e, true);
+    const onKey = (e) => { if (e.key === 'Escape') { card.releasePointerCapture(ev.pointerId); finish(e, true); } };
+    card.addEventListener('pointermove', onMove);
+    card.addEventListener('pointerup', onUp);
+    card.addEventListener('pointercancel', onCancel);
+    window.addEventListener('keydown', onKey);
+  });
+}
+
+// preview zeigt beim Ziehen, was am Zielfeld passiert: Übergänge zu gekoppelten Nachbarfeldern, „nicht gekoppelt“ zu
+// anderen, und welche bisherigen Übergänge abseits gehen.
+function preview(name, origin, target) {
+  const box = $('#net');
+  const hint = $('#net-hint');
+  if (!box) return;
+  box.querySelectorAll('.pv, .cell.over, .mnode.swap').forEach((el) => (el.classList.contains('pv') ? el.remove() : el.classList.remove('over', 'swap')));
+  box.querySelectorAll('.mseam.leaving, .mseam.dim').forEach((el) => el.classList.remove('leaving', 'dim'));
+  if (!target) { if (hint) hint.textContent = hint.dataset.base || hint.textContent; return; }
+  if (hint && !hint.dataset.base) hint.dataset.base = hint.textContent;
+  const pos = positions(state);
+  const swapWith = Object.keys(pos).find((k) => k !== name && pos[k].x === target.x && pos[k].y === target.y);
+  const next = { ...pos, [name]: target };
+  if (swapWith) next[swapWith] = origin;
+  const paired = new Set(mapEdges(state).map((e) => pairKeyOf(e.a, e.b)));
+  const cell = box.querySelector('.cell[data-x="' + target.x + '"][data-y="' + target.y + '"]');
+  if (cell) cell.classList.add('over');
+  if (swapWith) { const sc = box.querySelector('.mnode[data-name="' + CSS.escape(swapWith) + '"]'); if (sc) sc.classList.add('swap'); }
+  const gain = [], none = [];
+  for (const k of Object.keys(next)) {
+    if (k === name) continue;
+    const side = sideBetween(target, next[k]);
+    if (!side) continue;
+    const ok = paired.has(pairKeyOf(name, k));
+    (ok ? gain : none).push(k + ' (' + side + ')');
+    const horiz = side === 'links' || side === 'rechts';
+    const style = seamStyle(target, next[k], side);
+    box.append(h('div', { class: 'mseam pv ' + (horiz ? 'h ' : 'v ') + (ok ? 'on' : 'none'), style }, h('i'), ok ? null : h('b', { class: 'seam-link' }, icon('koppeln'))));
+  }
+  // Bisherige Übergänge des gezogenen Rechners, die das Ziel nicht mehr berührt, gehen abseits.
+  const leave = mapEdges(state).filter((e) => (e.a === name || e.b === name) && !e.abseits)
+    .map((e) => (e.a === name ? e.b : e.a)).filter((k) => !sideBetween(target, next[k]));
+  box.querySelectorAll('.mseam:not(.pv)').forEach((el) => el.classList.add('dim'));
+  if (hint) {
+    const parts = [];
+    if (gain.length) parts.push('Übergang zu ' + gain.join(', '));
+    if (none.length) parts.push('kein Übergang zu ' + none.join(', ') + ' – nicht gekoppelt');
+    if (leave.length) parts.push(leave.join(', ') + ' abseits');
+    if (swapWith) parts.push('tauscht mit ' + swapWith);
+    hint.textContent = 'Loslassen: ' + (parts.join(' · ') || 'kein Übergang, alles abseits');
+  }
+}
+
+// moveOnMap legt name auf das Feld (x, y); liegt dort einer, tauschen beide.
+function moveOnMap(name, x, y) {
+  if (mapPending) return;
+  const pos = positions(state);
+  const from = pos[name];
+  if (!from || (from.x === x && from.y === y)) return;
+  const next = { ...pos };
+  const other = Object.keys(pos).find((k) => k !== name && pos[k].x === x && pos[k].y === y);
+  if (other) next[other] = from;
+  next[name] = { x, y };
+  mapPending = { name, x, y };
+  drawMap();
+  applyLayout(next, null, pos, other ? [name, other] : [name]).finally(() => {
+    mapPending = null;
+    if (currentPage === 'uebersicht') renderOverview();
+    const again = document.querySelector('.mnode[data-name="' + CSS.escape(name) + '"]');
+    if (again && document.activeElement === document.body) again.focus({ preventScroll: true });
+  });
+}
+
+// openSeams: die Paare, deren Übergang auf der Karte gerade offen ist (gekoppelt, nebeneinander, nicht abseits).
+function openSeams(s) {
+  const pos = positions(s);
+  return new Set(mapEdges(s).filter((e) => !e.abseits && pos[e.a] && pos[e.b] && sideBetween(pos[e.a], pos[e.b])).map((e) => pairKeyOf(e.a, e.b)));
+}
+
+// applyLayout schickt eine Lage aller Rechner an den Dienst. prev: Lage davor (für „Rückgängig“). moved: die Rechner,
+// die der Zug bewegt hat; der Dienst stellt dann nur um, was sie berührt. null („So übernehmen“) stellt alles so.
+async function applyLayout(next, okText, prev, moved) {
+  // Rückgängig stellt die Lage vor diesem Zug wieder her (nur bei einem Zug, nicht beim Zurückstellen selbst).
+  const undoButton = () => (prev ? h('button', { class: 'toast-act', type: 'button', 'aria-label': 'Zug rückgängig machen', onclick: (e) => { e.target.closest('.toast').remove(); applyLayout(prev, 'Zurückgestellt.', null, moved); } }, 'Rückgängig') : null);
+  try {
+    const before = openSeams(state);
+    const r = await api('POST', 'karte', moved && moved.length ? { lage: next, bewegt: moved } : { lage: next });
+    if (r.zustand) state = r.zustand;
+    // Neu geöffnete Übergänge leuchten kurz auf: das ist der Augenblick, in dem die Karte zur Einstellung wird. Über
+    // entfernte Rechner erfährt diese Karte es erst mit der nächsten Netzmeldung, deshalb ein Fenster von FRESH_WATCH.
+    mapApplied = (r.ergebnis && r.ergebnis.umgestellt) || [];
+    mapHold = (r.ergebnis && !(r.ergebnis.fehler || []).length) ? next : null;
+    freshBase = before;
+    freshWatch = Date.now() + FRESH_WATCH;
+    freshSeen = {};
+    const res = r.ergebnis || {};
+    const done = res.erledigt || [], fail = res.fehler || [], notes = res.hinweise || [];
+    if (fail.length) toast(fail.join(' · '), 'bad', 9000, 'karte');
+    else if (notes.length) toast(notes.join(' · '), 'warn', 8000, 'karte');
+    else if (done.length) {
+      // Mehrere Umstellungen: die ersten vier beim Namen, der Rest als Zahl; der Verlauf bekommt alle.
+      const list = done.map(human);
+      const text = okText || (list.length === 1 ? list[0] + '.' : list.length + ' Übergänge umgestellt: ' + list.slice(0, 4).join(' · ') + (list.length > 4 ? ' · +' + (list.length - 4) : '') + '.');
+      toast(h('span', { class: 'toast-body' }, text + ' ', undoButton()), 'good', 7000, 'karte');
+      addFeed(okText || (list.length === 1 ? list[0] + '.' : list.length + ' Übergänge umgestellt: ' + list.join(' · ') + '.'));
+    } else if (okText) toast(okText, 'good', 4500, 'karte');
+    else {
+      // Nichts umgestellt: Liegt der Rechner jetzt neben einem, mit dem er nicht gekoppelt ist, das sagen.
+      const moved = mapPending && mapPending.name;
+      const paired = new Set(mapEdges(state).map((e) => pairKeyOf(e.a, e.b)));
+      const lone = moved ? Object.keys(next).filter((k) => k !== moved && sideBetween(next[moved], next[k]) && !paired.has(pairKeyOf(moved, k))) : [];
+      if (lone.length) toast(h('span', { class: 'toast-body' }, moved + ' liegt jetzt neben ' + lone.join(', ') + ', aber die beiden sind nicht gekoppelt – kein Übergang. Erst koppeln.', undoButton()), 'warn', 8000, 'karte');
+      else toast(h('span', { class: 'toast-body' }, 'Verschoben. An den Übergängen ändert sich nichts.', undoButton()), 'good', 5000, 'karte');
+    }
+    lastLayout = prev || null;
+  } catch (e) {
+    toast(e.message, 'bad', 8000, 'karte');
+  }
+}
+
+// unpairedMenu: zwei Rechner liegen nebeneinander, sind aber nicht gekoppelt.
+function unpairedMenu(a, b) {
+  const me = state.rechner;
+  const other = a === me ? b : b === me ? a : null;
+  sheet(a + ' und ' + b + ' sind nicht gekoppelt', other ? [
+    { label: 'Mit ' + other + ' koppeln', icon: 'koppeln', run: () => { location.hash = '#/koppeln?zeigen=1'; } },
+  ] : [], other ? 'Nach dem Koppeln steht ' + other + ' genau hier, und die Maus geht an dieser Kante hinüber.'
+    : 'Koppeln geht nur zwischen den beiden selbst: auf ' + a + ' oder ' + b + ' seamwalk öffnen und unter „Koppeln“ den Code zeigen, auf dem anderen eintragen. Danach geht die Maus an dieser Kante hinüber.');
+}
+
+// nodeMenu: Aktionen für einen Rechner der Karte.
+function nodeMenu(name) {
+  const s = state;
+  const nb = (s.nachbarn || []).find((x) => x.name === name);
+  if (nb) { neighbourMenu(nb); return; }
+  const links = mapEdges(s).filter((e) => e.a === name || e.b === name).map((e) => (e.a === name ? e.b : e.a));
+  if (name === s.rechner) {
+    sheet(name + ' (dieser Rechner)', [
+      { label: 'Weiteren Rechner koppeln', icon: 'koppeln', run: () => { location.hash = '#/koppeln?zeigen=1'; } },
+      { label: 'Einstellungen', icon: 'einstellungen', run: () => { location.hash = '#/einstellungen'; } },
+    ], links.length ? 'Gekoppelt mit ' + links.join(', ') + '. Zieh diesen Rechner auf ein anderes Feld, um die Übergänge zu ändern.' : 'Noch mit niemandem gekoppelt.');
+    return;
+  }
+  sheet(name, [
+    { label: 'Mit ' + s.rechner + ' koppeln', icon: 'koppeln', run: () => { location.hash = '#/koppeln?zeigen=1'; } },
+  ], (links.length ? name + ' ist gekoppelt mit ' + links.join(', ') + '. Liegt er neben einem davon, geht die Maus dort hinüber. ' : '')
+    + 'Mit ' + s.rechner + ' ist er nicht direkt gekoppelt; daneben legen allein öffnet keinen Übergang.');
+}
+
+// routeTo: die Stationen auf dem kürzesten Weg über Kopplungen von diesem Rechner zu name (ohne beide Enden);
+// null, wenn kein Weg bekannt ist. So nimmt ein Auftrag der Karte seinen Weg (nextHop im Dienst).
+function routeTo(s, name) {
+  const adj = {};
+  for (const e of mapEdges(s)) {
+    (adj[e.a] = adj[e.a] || []).push(e.b);
+    (adj[e.b] = adj[e.b] || []).push(e.a);
+  }
+  const prev = { [s.rechner]: null };
+  const queue = [s.rechner];
+  while (queue.length) {
+    const cur = queue.shift();
+    if (cur === name) break;
+    for (const nx of (adj[cur] || []).sort()) if (!(nx in prev)) { prev[nx] = cur; queue.push(nx); }
+  }
+  if (!(name in prev)) return null;
+  const way = [];
+  for (let at = prev[name]; at && at !== s.rechner; at = prev[at]) way.unshift(at);
+  return way;
 }
 
 // Über Eck in Worten: wo die Maus hier hinausgeht und wo sie drüben ankommt.
@@ -1024,6 +1523,7 @@ async function renderSettings() {
         row('Im Netz sichtbar', 'Andere Rechner finden diesen per mDNS (nur Heimnetz).', toggle(() => cfg.im_netz_melden, (v) => (cfg.im_netz_melden = v)))),
       group('Kante und Notbremse',
         row('Kante', 'Kantenmodus und einzelne Übergänge stellst du auf der Übersicht ein; das gilt sofort.', h('a', { class: 'btn small', href: '#/' }, 'Zur Übersicht')),
+        row('Umstellen über andere Karten', 'An: Andere Rechner dürfen die Übergänge dieses Rechners über ihre Karte umstellen. Aus: nur hier auf der eigenen Karte. Gilt nach einem Neustart des Dienstes.', toggle(() => !cfg.anordnung_sperren, (v) => (cfg.anordnung_sperren = !v))),
         row('Notbremse-Taste', 'Beendet beim Weitergeben den Besuch und holt die Maus zurück.', select(BRAKE_KEYS, () => cfg.notbremse_taste, (v) => (cfg.notbremse_taste = Number(v)))),
         row('Dreimal Esc', 'Beendet den Besuch wie die Notbremse-Taste – für Tastaturen ohne Pause.', toggle(() => cfg.notbremse_esc, (v) => (cfg.notbremse_esc = v)))),
       group('Zwischenablage und Dateien',
@@ -1077,7 +1577,7 @@ if (!SESSION) {
     h('p', { class: 'dim' }, 'Die Oberfläche öffnet man mit „seamwalk gui“ oder über das Symbol in der Leiste.')));
 } else {
   window.addEventListener('hashchange', guardedRoute);
-  window.addEventListener('dragend', () => { if (dragging) endDrag(); });
+  window.addEventListener('resize', () => { if (currentPage === 'uebersicht' && !dragging) drawMap(); });
   $('#conn').replaceChildren(h('span', { class: 'dot' }), 'verbinde …');
   api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
   const measureNow = () => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); };

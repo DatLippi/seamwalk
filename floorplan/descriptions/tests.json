@@ -106,7 +106,7 @@
     },
     "internal/gui/gui_test.go": {
       "name": "Tests zum Zugangsschutz",
-      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dass ein Ticket nur gegen einen Beleg über eine frische Nonce kommt und die Antwort den Server beweist, dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang; eine gescheiterte Suche ist kein Serverfehler."
+      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dass ein Ticket nur gegen einen Beleg über eine frische Nonce kommt und die Antwort den Server beweist, dazu Hochladen, Einstellungen und den Datenstrom das Setzen des Modus für einen Übergang und das Umsetzen einer gezogenen Karte; eine gescheiterte Suche ist kein Serverfehler."
     },
     "internal/tray/tray_test.go": {
       "name": "Tests zum Symbol",
@@ -227,6 +227,18 @@
     "scripts/test_copilot_auftrag.py": {
       "name": "Tests Auftrag für Übersetzungen",
       "description": "Prüft, welche Issues als eigener Auftrag gelten und wie der Auftrag aussieht."
+    },
+    "internal/netz/netz_test.go": {
+      "name": "Tests der Netzsicht und des Plans",
+      "description": "Prüft an Tausenden zufälliger Netze, dass die Karte genau die Übergänge ergibt, die gekoppelte Nachbarn haben sollen, dass ein Zug nur umstellt, was er berührt, und dass ein lügender Nachbar die Sicht auf direkt gekoppelte Rechner nicht verfälschen kann."
+    },
+    "internal/node/netzkarte_test.go": {
+      "name": "Tests der Umstell-Aufträge",
+      "description": "Prüft, dass Aufträge nur zwischen gekoppelten Rechnern wirken, ungültige oder zu viele Aufträge abgewiesen werden, ein Tausch zweier Rechner gelingt und ein abseits stehender Nachbar mit der Maus nicht hereinkommt."
+    },
+    "tests/netz-dienste.sh": {
+      "name": "Fünf echte Dienste mit Karte",
+      "description": "Startet fünf seamwalk-Dienste in einem Quadrat mit einem abseits stehenden Rechner und prüft Gesamtsicht, Ziehen, Tauschen und dass jede Änderung überall ankommt."
     }
   }
 }

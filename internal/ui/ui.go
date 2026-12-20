@@ -92,13 +92,19 @@ type Neighbour struct {
 	There  string // über Eck: Kante drüben; leer = gegenüber
 	Online bool
 	Active bool
+	Away   bool // gekoppelt, Übergang zu: steht nicht an einer Seite, sondern unter der Anordnung
 }
 
 // Map zeichnet die Anordnung: dieser Rechner in der Mitte, Nachbarn an ihren Seiten. Mehrere Nachbarn auf
 // derselben Seite stehen nebeneinander bzw. übereinander.
 func Map(self string, selfActive bool, ns []Neighbour) string {
 	by := map[string][]Neighbour{}
+	var away []string
 	for _, n := range ns {
+		if n.Away {
+			away = append(away, n.Name)
+			continue
+		}
 		by[n.Side] = append(by[n.Side], n)
 	}
 	box := func(name, there string, active, online, me bool) [3]string {
@@ -187,6 +193,9 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 		b.WriteString("  " + lb + al + center[r] + ar + right[r] + "\n")
 	}
 	vertical("unten", true)
+	if len(away) > 0 {
+		b.WriteString("  " + Dim("abseits (gekoppelt, Übergang zu): "+strings.Join(away, ", ")) + "\n")
+	}
 	return b.String()
 }
 

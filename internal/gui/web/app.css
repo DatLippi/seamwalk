@@ -1,4 +1,4 @@
-/* seamwalk – Oberfläche. Farben als Werte an der Wurzel; dunkel ist der Standard, hell folgt dem System. */
+/* seamwalk – Oberfläche. Farben als Werte an der Wurzel; es gibt nur das dunkle Design. */
 :root {
   --bg: #0f1115;
   --bg-side: #12151b;
@@ -23,29 +23,6 @@
   --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
 }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f5f3ee;
-    --bg-side: #efece5;
-    --surface: #ffffff;
-    --surface-2: #f6f4ef;
-    --surface-3: #ebe8e0;
-    --border: #e2ded4;
-    --border-strong: #cfcabd;
-    --text: #1c1e24;
-    --dim: #5d6375;
-    --accent: #9a5f00;
-    --accent-ink: #ffffff;
-    --accent-soft: rgba(154, 95, 0, .12);
-    --accent-text: #7a4a00;
-    --good: #17794a;
-    --good-soft: rgba(23, 121, 74, .12);
-    --bad: #b93231;
-    --bad-soft: rgba(185, 50, 49, .1);
-    --shadow: 0 1px 2px rgba(40, 30, 10, .08), 0 8px 24px rgba(40, 30, 10, .07);
-  }
-}
-
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
@@ -77,7 +54,7 @@ a { color: var(--accent); }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; color: var(--text); text-decoration: none; font-weight: 650; font-size: 1.1rem; letter-spacing: -.01em; }
 nav { display: flex; flex-direction: column; gap: 2px; }
 nav a {
-  display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: var(--radius-s);
+  display: flex; align-items: center; gap: 11px; padding: 9px 10px; min-height: 44px; border-radius: var(--radius-s);
   color: var(--dim); text-decoration: none; font-weight: 520;
 }
 nav a svg { width: 19px; height: 19px; flex: none; }
@@ -196,96 +173,117 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 dialog .row { margin-top: 20px; justify-content: flex-end; }
 
 /* ---- Karte ---- */
-.stage-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 310px; grid-template-areas: "map ctl" "feed ctl"; gap: 18px; align-items: start; }
+/* Die Netzkarte steht allein in der ganzen Breite, Bedienung und Verlauf darunter. */
+.stage-wrap { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "ctl" "feed"; gap: 18px; align-items: start; }
 .stage-wrap > .stage { grid-area: map; } .stage-wrap > .side-col { grid-area: ctl; } .stage-wrap > .feed-card { grid-area: feed; }
+.stage-wrap > .side-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); align-items: start; }
 .stage {
   position: relative; padding: 26px; border-radius: var(--radius); border: 1px solid var(--border);
   background:
     radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border-strong) 55%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
     var(--surface);
 }
-.map {
-  display: grid; gap: 20px; align-items: center; justify-items: stretch;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr);
-  grid-template-areas: ". top ." "left me right" ". bottom .";
-}
-.slot-oben { grid-area: top; } .slot-links { grid-area: left; } .slot-rechts { grid-area: right; } .slot-unten { grid-area: bottom; } .slot-me { grid-area: me; }
-.node {
-  position: relative; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface-2);
-  padding: 15px 16px; display: flex; flex-direction: column; gap: 6px; min-height: 104px;
-  transition: border-color .2s, box-shadow .25s, background .2s;
-}
-.node .name { font-weight: 650; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; overflow-wrap: normal; word-break: normal; }
-.node .meta { color: var(--dim); font-size: .84rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.node .side-tag { display: none; }
-.node .meta.mono { overflow-wrap: anywhere; min-width: 0; }
-.node.me { background: var(--surface); border-color: var(--border-strong); }
-.node.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 28px var(--accent-soft); }
-.node.offline { opacity: .85; }
-.node.offline .meta { color: var(--dim); }
-.node[draggable="true"] { cursor: grab; }
-.node.dragging { opacity: .35; }
-.node .holder { color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 650; margin-top: 4px; }
-.node .corner-note { color: var(--accent); font-size: .8rem; font-weight: 600; margin-top: 4px; }
 .seam-corner { color: var(--accent); }
-.node .corner-note { display: flex; gap: 6px; align-items: flex-start; }
-.node .corner-note svg { width: 15px; height: 15px; flex: none; margin-top: 2px; }
-.node .why { font-size: .8rem; color: var(--bad); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.node .addr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brake-line { margin: 10px 0 0; color: var(--text); }
 .brake-line.warn strong { color: var(--accent); }
 dialog.sheet .stack { gap: 8px; }
-.node .holder svg { width: 15px; height: 15px; }
-.node .nm { /* lange Namen: am Bindestrich umbrechen, höchstens drei Zeilen, erst dann kürzen */
-  min-width: 0; flex: 1 1 auto; overflow-wrap: break-word; word-break: normal; hyphens: none; /* mitten im Wort nur, wenn ein Teil allein nicht passt */
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
-}
-.node .name { align-items: flex-start; line-height: 1.3; gap: 6px; }
-.node:not(.me) .nm { font-size: .97rem; }
-.node .name .dot { margin-top: .45em; flex: none; }
-.node .more { position: absolute; top: 6px; right: 4px; padding: 2px 4px; }
-.node:has(.more) .name { padding-right: 22px; }
-.node .more svg { width: 18px; height: 18px; }
-/* Schmale Plätze links und rechts: Name bekommt mehr Raum, damit er nicht mitten im Wort bricht. */
-.slot { container-type: inline-size; }
-@container (max-width: 170px) {
-  .node { padding: 12px 10px; }
-  .node .name { font-size: .95rem; gap: 6px; }
-  .node:has(.more) .name { padding-right: 22px; }
-  .node .more { top: 6px; right: 3px; padding: 2px 3px; }
-}
 .seg.tight button { padding: 6px 9px; }
-.slot-empty {
-  border-radius: var(--radius); border: 1.5px dashed var(--border-strong); min-height: 104px; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 6px; color: var(--dim); font-size: .86rem; background: transparent; font-family: inherit;
-  transition: border-color .15s, background .15s, color .15s; cursor: pointer; padding: 10px; width: 100%;
-}
-.slot-empty:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-.slot-empty svg { width: 20px; height: 20px; }
-.stage.dragging-on .slot-empty { border-color: var(--accent); color: var(--accent); }
-.slot-empty.over { background: var(--accent-soft); border-style: solid; }
-.slot-empty .lbl { font-weight: 560; }
-.node .meta .pill { white-space: nowrap; }
-.slot { position: relative; }
-.seam { position: absolute; color: var(--border-strong); pointer-events: none; transition: color .2s; }
-.seam.on { color: var(--accent); }
-/* Übergang mit eigenem Modus, gerade zu: rote Linie mit Schloss in der Mitte. */
-.seam.shut { color: var(--bad); }
 .seam-lock { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 1px solid currentColor; }
 .seam-lock svg { width: 12px; height: 12px; }
-.slot-links .seam-lock, .slot-rechts .seam-lock { top: 50%; transform: translate(-50%, -50%); }
-.slot-links .seam-lock { left: 100%; } .slot-rechts .seam-lock { left: -1px; }
-.slot-oben .seam-lock, .slot-unten .seam-lock { left: 50%; transform: translate(-50%, -50%); }
-.slot-oben .seam-lock { top: 100%; } .slot-unten .seam-lock { top: -1px; }
 dialog .btn.current { border-color: var(--accent); color: var(--accent); }
 dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font-weight: 500; }
-.slot-links .seam { right: -11px; top: 14%; bottom: 14%; border-right: 2px dashed currentColor; }
-.slot-rechts .seam { left: -11px; top: 14%; bottom: 14%; border-left: 2px dashed currentColor; }
-.slot-oben .seam { bottom: -11px; left: 14%; right: 14%; border-bottom: 2px dashed currentColor; }
-.slot-unten .seam { top: -11px; left: 14%; right: 14%; border-top: 2px dashed currentColor; }
-.map .corner-label { position: absolute; font-size: .72rem; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
-.stage-foot { margin-top: 16px; display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-.legend { color: var(--dim); font-size: .84rem; }
+
+/* ---- Netzkarte ---- */
+.net-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.net-head p { margin-top: 3px; }
+.net-warn { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 9px 12px; border-radius: var(--radius-s); background: var(--accent-soft); color: var(--text); }
+.net-warn svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--accent); }
+.net-scroll { overflow: auto; margin: 6px -8px 0; padding: 0 8px; overscroll-behavior: contain; }
+.net { position: relative; margin: 0 auto; user-select: none; -webkit-user-select: none; }
+.net-lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.net-lines line { stroke-width: 2; stroke-linecap: round; }
+.net-lines line.away { stroke: var(--dim); stroke-dasharray: 1 7; opacity: .8; }
+.net-lines line.clash { stroke: var(--bad); stroke-dasharray: 6 6; opacity: .8; }
+.cell {
+  position: absolute; border-radius: var(--radius); border: 1.5px dashed transparent;
+  transition: border-color .15s, background .15s;
+}
+.net.dragging-on .cell { border-color: color-mix(in srgb, var(--border-strong) 80%, transparent); }
+.net.dragging-on .cell.over { border-color: var(--accent); border-style: solid; background: var(--accent-soft); }
+.mnode {
+  position: absolute; width: var(--cw); height: var(--ch); border-radius: var(--radius); border: 1px solid var(--border-strong);
+  background: var(--surface-2); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; overflow: hidden;
+  cursor: grab; touch-action: none; z-index: 2; box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  transition: left .28s cubic-bezier(.2, .8, .2, 1), top .28s cubic-bezier(.2, .8, .2, 1), border-color .2s, box-shadow .25s, opacity .2s;
+}
+.mnode:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong)); }
+.mnode.me { background: var(--surface); border-width: 1.5px; }
+.mnode.me { border-color: color-mix(in srgb, var(--accent) 70%, var(--border-strong)); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 60%); }
+.mnode .dev { margin-left: auto; color: var(--dim); flex: none; display: flex; }
+.mnode .dev svg { width: 16px; height: 16px; }
+.mnode.me .dev { color: var(--accent); }
+.cell.near::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--border-strong); font-size: 1.3rem; font-weight: 300; }
+.net.dragging-on .cell::after { color: var(--dim); }
+.away-tag {
+  position: absolute; transform: translate(-50%, -50%); z-index: 1; font-size: .7rem; font-weight: 600; letter-spacing: .02em;
+  padding: 1px 8px; border-radius: 99px; background: var(--surface); color: var(--dim); border: 1px dashed var(--border-strong); white-space: nowrap;
+}
+.away-tag.clash { color: var(--bad); border-color: var(--bad); }
+.mnode.remote { background: var(--surface-2); border-style: dashed; }
+.mnode.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 28px var(--accent-soft); }
+.mnode.offline { opacity: .72; }
+.mnode.off { border-color: var(--bad); }
+.mnode.dragging { cursor: grabbing; z-index: 10; transition: none; box-shadow: 0 14px 34px rgba(0, 0, 0, .45); border-color: var(--accent); }
+.mnode.swap { outline: 2px dashed var(--accent); outline-offset: 3px; }
+.mnode.pending::before {
+  content: ""; position: absolute; top: 10px; right: 10px; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--dim); border-top-color: var(--accent); animation: spin .7s linear infinite;
+}
+.mnode .name { display: flex; align-items: flex-start; gap: 7px; font-weight: 650; line-height: 1.25; min-width: 0; }
+.mnode .name .dot { margin-top: .4em; }
+.mnode .nm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mnode .meta { color: var(--dim); font-size: .8rem; display: flex; gap: 6px; align-items: center; min-width: 0; white-space: nowrap; overflow: hidden; }
+.mnode .meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.mnode .foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.mnode .foot .pill { padding: 1px 9px; font-size: max(.74rem, 12px); margin-left: auto; }
+.mnode .holder { color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: max(.76rem, 12px); font-weight: 650; }
+.mnode .holder svg { width: 14px; height: 14px; }
+.mnode .why { color: var(--bad); font-size: .74rem; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.mseam { position: absolute; display: grid; place-items: center; pointer-events: auto; z-index: 1; color: var(--accent); }
+.mseam > i { display: block; border-radius: 4px; background: currentColor; transition: opacity .2s, box-shadow .2s; }
+.mseam.h > i { width: 4px; height: 62%; }
+.mseam.v > i { height: 4px; width: 62%; }
+.mseam.on > i { box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent); }
+.mseam.live > i { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 18px var(--accent); } }
+.mseam.shut { color: var(--bad); }
+.mseam.off { color: var(--dim); }
+.mseam.off > i, .mseam.none > i, .mseam.clash > i { background: none; border: 0 dashed currentColor; }
+.mseam.h.off > i, .mseam.h.none > i, .mseam.h.clash > i { border-left-width: 3px; width: 0; }
+.mseam.v.off > i, .mseam.v.none > i, .mseam.v.clash > i { border-top-width: 3px; height: 0; }
+.mseam.clash { color: var(--bad); }
+.mseam.none { color: var(--dim); }
+.mseam.drift > i { opacity: .6; }
+.mseam .seam-lock { position: absolute; }
+.mseam.dim { opacity: .25; }
+.mseam.pv { z-index: 3; pointer-events: none; animation: rise .14s ease-out; }
+.mseam.pv.on { color: var(--good); }
+.mseam.pv.on > i { box-shadow: 0 0 12px var(--good); }
+button.pv-tag { cursor: pointer; font-family: inherit; z-index: 3; }
+button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
+.mseam.none { pointer-events: none; z-index: 3; } .mseam.none .pv-tag { pointer-events: auto; box-shadow: var(--shadow); }
+.pv-tag { position: absolute; white-space: nowrap; font-size: .7rem; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--surface-3); color: var(--dim); border: 1px solid var(--border-strong); }
+.net-foot { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 10px; }
+.net-hint { color: var(--dim); min-height: 1.5em; flex: 1 1 320px; }
+.net-legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--dim); }
+.net-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--accent); border-radius: 2px; }
+.lg.shut { border-color: var(--bad); }
+.lg.away { border-top: 3px dotted var(--dim); }
+.lg.none { border-top: 3px dashed var(--dim); }
+.toast-body { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.toast-act { background: none; border: 1px solid var(--border-strong); color: var(--text); font: inherit; font-weight: 600; font-size: .85rem; padding: 4px 10px; border-radius: 7px; cursor: pointer; }
+.toast-act:hover { background: var(--surface-2); }
 
 .ctl { display: flex; flex-direction: column; gap: 10px; }
 .ctl + .ctl { margin-top: 0; }
@@ -372,17 +370,9 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 /* ---- Schmale Fenster ---- */
-/* Unter 1200 px steht die Karte allein in der Breite; das App-Fenster öffnet mit 1120 px. */
+/* Das App-Fenster öffnet mit 1120 px. */
 @media (max-width: 1200px) {
-  /* Bedienung direkt unter der Karte, Verlauf zuletzt; die Karten der Bedienung nebeneinander. */
-  .stage-wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "ctl" "feed"; }
-  .stage-wrap > .side-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); align-items: start; }
-  /* Karte flacher, damit die Bedienung im ersten Bild beginnt. */
   .stage { padding: 18px; }
-  /* Oben und unten: Symbol und „Rechner koppeln“ in einer Zeile, die freie Seite darunter – nie vierzeilig. */
-  .slot-oben .slot-empty, .slot-unten .slot-empty { min-height: 64px; flex-direction: row; flex-wrap: wrap; gap: 2px 8px; padding: 8px; }
-  .slot-oben .slot-empty .lbl, .slot-unten .slot-empty .lbl { white-space: nowrap; }
-  .slot-oben .slot-empty .small, .slot-unten .slot-empty .small { flex-basis: 100%; text-align: center; }
   .ctl .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ctl .seg button { padding: 6px 2px; font-size: .84rem; text-align: center; justify-content: center; }
 }
@@ -391,11 +381,6 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
 }
 @media (max-width: 720px) {
   .app { grid-template-columns: minmax(0, 1fr); }
-  .map { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "left" "me" "right" "bottom"; }
-  .seam { display: none; }
-  /* Untereinander gestapelt sagt die Karte selbst, wo der Rechner steht; freie Plätze flach. */
-  .node .side-tag { display: inline-flex; }
-  .slot-empty { min-height: 56px; flex-direction: row; gap: 10px; }
   .side { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; padding: 12px 14px; gap: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
   nav { flex-direction: row; flex-wrap: wrap; }
   nav a span { display: none; }
@@ -479,5 +464,84 @@ main.deny h1 { font-size: 1.4rem; margin-bottom: 8px; }
 /* niedrige Fenster: Auswahl rollt, „Schließen“ bleibt sichtbar */
 dialog.sheet { max-height: calc(100dvh - 24px); overflow-y: auto; }
 dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; background: var(--surface); box-shadow: 0 -8px 12px var(--surface); }
-.node .drift-note { font-size: .8rem; color: var(--accent-text); margin-top: 4px; }
-@media (max-width: 1100px) { .node:not(.me) .nm { font-size: .9rem; } }
+
+/* Nicht gekoppelt: runder Knopf in der Fuge statt Schild über der Karte */
+.seam-link { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  border: 1px dashed var(--border-strong); background: var(--surface); color: var(--dim); cursor: pointer; z-index: 3; }
+.seam-link svg { width: 12px; height: 12px; }
+.seam-link:hover, .seam-link:focus-visible { color: var(--accent); border-color: var(--accent); border-style: solid; }
+/* Meldungen zur Karte stehen über der Karte */
+.net-note { display: flex; flex-direction: column; gap: 8px; }
+.net-note:empty { display: none; }
+.net-note .toast { position: static; max-width: none; box-shadow: none; margin-top: 10px; }
+/* Schmale Fenster: kleinere Karten, nur Name und Punkt */
+.net.compact .mnode { padding: 8px 9px; gap: 2px; }
+.net.compact .mnode .meta, .net.compact .mnode .foot .pill, .net.compact .mnode .dev, .net.compact .mnode .why { display: none; }
+.net.compact .mnode .name { font-size: .82rem; gap: 5px; }
+.net.compact .mnode .holder { font-size: 12px; }
+.mseam.none .seam-link { pointer-events: auto; }
+@media (pointer: coarse) { .seam-link { width: 32px; height: 32px; } .seam-link svg { width: 15px; height: 15px; } }
+.net.compact .mnode { padding: 7px 6px; }
+.net.compact .mnode .name { gap: 4px; }
+.net.compact .mnode .name { font-size: .76rem; }
+.mnode .nm.split { display: flex; min-width: 0; }
+.mnode .nm.split .pre { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mnode .nm.split .suf { flex: none; }
+/* Rollt die Karte seitlich, blendet der Rand aus, an dem noch Rechner kommen, und ein Knopf am Rand nennt sie */
+.net-wrap { position: relative; }
+.net-more { position: absolute; top: 50%; transform: translateY(-50%); display: none; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; z-index: 3; }
+.net-more.show { display: flex; }
+.net-more.left { left: -4px; } .net-more.right { right: -4px; }
+.net-scroll.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.net-scroll.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.net-scroll.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+/* Abseits steht auf der Karte: gepunktete Linie und die Namen der abseits gekoppelten Rechner */
+.mnode .apart { display: flex; align-items: center; gap: 6px; font-size: max(.74rem, 12px); color: var(--dim); min-width: 0; white-space: nowrap; }
+.mnode .apart > span { overflow: hidden; text-overflow: ellipsis; }
+.mnode .apart.clash { color: var(--bad); }
+.mnode .apart.clash .lg.away { border-top-color: var(--bad); }
+.mnode .apart .lg { width: 14px; flex: none; }
+.apart.legend { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; margin-right: 6px; border-radius: 99px; border: 1px solid var(--border-strong); font-size: .72rem; color: var(--dim); }
+.apart.legend .lg { width: 12px; }
+.mnode.partner { border-color: var(--dim); border-style: dashed; box-shadow: 0 0 0 3px color-mix(in srgb, var(--dim) 25%, transparent); }
+.seam-link.legend { position: static; display: inline-grid; width: 18px; height: 18px; margin-right: 6px; vertical-align: middle; cursor: default; }
+.net-note { flex: 1 1 100%; }
+.net-note .toast { margin-top: 0; }
+.net-note:not(:empty) + .net-hint { display: none; }
+.mnode .apart svg { width: 16px; height: 16px; flex: none; }
+.apart.legend { padding: 1px 6px; }
+.apart.legend svg { width: 15px; height: 15px; }
+/* Eben geöffneter Übergang: wächst aus der Mitte und leuchtet einmal auf */
+.mseam.fresh > i { animation: seam-open 2.4s cubic-bezier(.2, .8, .2, 1) var(--fd, 0ms) both; }
+.mseam.h.fresh > i { transform-origin: 50% 50%; }
+@keyframes seam-open {
+  0% { transform: scale(.1); box-shadow: 0 0 0 transparent; }
+  18% { transform: scale(1.1); box-shadow: 0 0 30px var(--accent), 0 0 8px var(--accent); }
+  55% { transform: scale(1); box-shadow: 0 0 22px var(--accent), 0 0 6px var(--accent); }
+  100% { transform: scale(1); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent); }
+}
+/* Die beiden Rechner des neuen Übergangs leuchten mit */
+.mnode.joined { animation: card-join 2.4s ease-out var(--fd, 0ms) both; }
+@keyframes card-join {
+  0%, 40% { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 30px var(--accent-soft); }
+  100% { }
+}
+@media (prefers-reduced-motion: reduce) { .mseam.fresh > i, .mnode.joined { animation: none; } }
+/* Schmal: abseits nur als Symbol auf der Karte */
+.net.compact .mnode .apart { display: flex; gap: 3px; font-size: 12px; } .net.compact .mnode .apart svg { width: 13px; height: 13px; }
+/* Neuer Übergang: ein Ring läuft von der Fuge nach außen, zweimal */
+.mseam.fresh::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  border: 2px solid var(--accent); pointer-events: none; animation: seam-ring 1.1s ease-out var(--fd, 0ms) 2 both;
+}
+@keyframes seam-ring { from { transform: scale(.2); opacity: .95; } to { transform: scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mseam.fresh::after { display: none; } }
+/* Meldung im Fuß so hoch wie der Hinweis, damit darunter nichts rutscht */
+.net-hint { min-height: 2.9em; }
+.net-note .toast { padding-top: 8px; padding-bottom: 8px; min-height: 2.9em; display: flex; align-items: center; }
+/* Schmal: Der Name bekommt die ganze Breite (Punkt in die Ecke), der abseits gekoppelte Partner eine eigene Zeile,
+   damit nichts abgeschnitten wird */
+.net.compact .mnode .name { position: relative; padding-right: 5px; }
+.net.compact .mnode .name .dot { position: absolute; right: -4px; top: 50%; margin-top: -3px; width: 6px; height: 6px; }
+.net.compact .mnode .apart { flex-wrap: wrap; row-gap: 0; }
+.net.compact .mnode .apart > span { flex-basis: 100%; overflow: visible; }

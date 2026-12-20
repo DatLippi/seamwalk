@@ -38,7 +38,7 @@
     },
     "cmd/seamwalk/gui_zustand.go": {
       "name": "Oberfläche: Zustand",
-      "description": "Sammelt Rechner, Nachbarn, Anordnung und Dienststatus für die Karte und meldet Änderungen."
+      "description": "Sammelt Rechner, Nachbarn, das ganze Netz und den Dienststatus für die Karte, meldet Änderungen und gibt eine gezogene Karte an den Dienst weiter."
     },
     "cmd/seamwalk/tray.go": {
       "name": "Symbol in der Leiste",
@@ -47,6 +47,10 @@
     "cmd/seamwalk/status.go": {
       "name": "Status und Waybar",
       "description": "seamwalk status: Karte mit den Nachbarn, wer die Maus hat, Kante und Mikro; dazu die Ausgabe für die Waybar-Leiste."
+    },
+    "cmd/seamwalk/gui_karte.go": {
+      "name": "Oberfläche: Karte speichern",
+      "description": "Merkt sich, wo man Rechner auf der Karte abgelegt hat (karte.json), damit lose oder abseits stehende Teile dort bleiben."
     }
   }
 }

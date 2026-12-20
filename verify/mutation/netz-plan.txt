@@ -1,0 +1,29 @@
+$ go test -count=1 -run '^Test(PropPlanMakesMapTheSetting|PropLayoutFitsConsistentNets|PlanMoveNextToOtherMachine|PlanRefusesBadPositions|PlanKeepsCornerWhenUntouched|LayoutKeepsAwayNeighboursApart|LayoutFlagsRingThatDoesNotFit|LayoutHintKeepsLooseMachineWhereDropped|FocusLeavesUntouchedTransitionsAlone|PropFocusChangesOnlyWhatTheMoveTouches|LayoutTakesNeighboursWordOnOnline)$' ./internal/netz/
+mutate netz-plan
+files internal/netz/karte.go
+planted 14 edits from the list you wrote.
+killed    14. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     14 of 14 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/netz/karte.go:436  edit: zwei Rechner auf einem Feld erlaubt. exit 1
+  killed    internal/netz/karte.go:433  edit: Feld außerhalb der Karte erlaubt. exit 1
+  killed    internal/netz/karte.go:527  edit: nicht berührende bleiben offen. exit 1
+  killed    internal/netz/karte.go:476  edit: falsche Gegenseite. exit 1
+  killed    internal/netz/karte.go:487  edit: über Eck belegt eine geometrische oder doppelte Kante. exit 1
+  killed    internal/netz/karte.go:497  edit: abseits behält eine belegte Kante. exit 1
+  killed    internal/netz/karte.go:528  edit: abseits-Wechsel ohne Auftrag. exit 1
+  killed    internal/netz/karte.go:538  edit: schließende Aufträge zuletzt. exit 1
+  killed    internal/netz/karte.go:574  edit: Focus zieht Kanten, die ein Auftrag braucht, nicht nach. exit 1
+  killed    internal/netz/karte.go:569  edit: Focus behält nur Übergänge zwischen zwei bewegten. exit 1
+  killed    internal/netz/karte.go:597  edit: Focus behält alle Aufträge (Zug stellt Unberührtes um). exit 1
+  killed    internal/netz/karte.go:585  edit: Focus erkennt keine belegte Kante. exit 1
+  killed    internal/netz/karte.go:546  edit: So übernehmen stellt nichts mehr um. exit 1
+  killed    internal/netz/karte.go:386  edit: eigener Eintrag zählt vor dem Wort der Nachbarn (ausgeschalteter Rechner bleibt grün). exit 1

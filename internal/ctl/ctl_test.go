@@ -21,8 +21,9 @@ func start(t *testing.T, uidOf func(net.Conn) (int, bool)) string {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	go serve(ctx, path, func(_ context.Context, req Request, emit func(any) error) error { return emit("pong") }, uidOf)
+	// Bereit ist der Socket erst mit 0600: zwischen Listen und Chmod gibt es ihn schon, und Call lehnt ihn dann ab.
 	for i := 0; i < 100; i++ {
-		if _, err := os.Stat(path); err == nil {
+		if fi, err := os.Stat(path); err == nil && fi.Mode().Perm() == 0o600 {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)

@@ -29,6 +29,7 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 		n.setCanInput(r.From.Name, r.Meta["eingabe"] == "ja")
 		n.setCanKeymap(r.From.Name, r.Meta["belegung"] == "ja")
 		n.setCanCorner(r.From.Name, r.Meta["ueber_eck"] == "ja")
+		n.learnNet(r.From.Name, r.Meta["netz"])
 	}
 	meta := n.pingMeta(r.From.Name)
 	meta["name"] = n.cfg.Name
@@ -42,6 +43,9 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 		meta["seite_von_dir"] = string(p.Side)
 		meta["seite_bei_dir"] = string(p.There()) // wo ich mich bei dir sehe (über Eck nicht die Gegenseite)
 		meta["seite_zeit"] = strconv.FormatInt(p.SideSet, 10)
+		if p.Away {
+			meta["abseits_bei_dir"] = "ja" // der Übergang steht abseits (auf der Karte nicht benachbart)
+		}
 	}
 	return channel.Response{Meta: meta}
 }
@@ -63,6 +67,9 @@ func (n *Node) pingMeta(to string) map[string]string {
 	}
 	if n.keymaps && n.vis != nil {
 		m["belegung"] = "ja" // nimmt die Tastaturbelegung des Senders an (wire.TKeymap)
+	}
+	if r := n.netReport(to); r != "" {
+		m["netz"] = r // eigener Eintrag und gehörte: das ganze Netz (netzkarte.go)
 	}
 	return m
 }
@@ -252,8 +259,17 @@ func wherePhrase(who, other string, side trust.Side) string {
 // war): Die neuere Einstellung gilt. Ist die des Nachbarn neuer, übernimmt dieser Rechner sie; ist die eigene neuer,
 // übernimmt der Nachbar sie bei seinem nächsten Ping. Ohne Zeitangabe (ältere Version) bleibt es bei einem Hinweis.
 // refused ist „ja“, wenn der Nachbar die neuere Anordnung von hier nicht übernehmen konnte (Seite dort belegt).
-func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, refused string) {
+func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, refused string, theirAway bool) {
 	msg := SideMismatch(n.cfg.Name, p, n.store.List(), theirView, theirThere)
+	if msg == "" && theirView != "" && theirAway != p.Away {
+		// Gleiche Seiten, aber nur einer sieht den Übergang abseits: Die neuere Einstellung gilt.
+		if at, _ := strconv.ParseInt(theirTime, 10, 64); at > p.SideSet {
+			if err := n.store.Update(p.Name, func(x *trust.Peer) { x.Away, x.SideSet = theirAway, at }); err == nil {
+				n.refreshEdges()
+				n.publish()
+			}
+		}
+	}
 	if msg != "" {
 		their, _ := trust.ParseSide(theirView)
 		mine := their.Opposite()
@@ -263,7 +279,7 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 		at, _ := strconv.ParseInt(theirTime, 10, 64)
 		if at > p.SideSet {
 			// SetSide prüft unter der Dateisperre, dass hier kein anderer an dieser Seite steht.
-			err := n.store.SetSide(p.Name, mine, their, at)
+			err := n.store.SetLink(p.Name, mine, their, at, theirAway)
 			var taken *trust.SideTakenError
 			switch {
 			case err == nil:

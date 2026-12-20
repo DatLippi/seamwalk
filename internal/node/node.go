@@ -29,6 +29,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/edge"
 	"github.com/datlippi/seamwalk/internal/identity"
 	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/netz"
 	"github.com/datlippi/seamwalk/internal/trust"
 	"github.com/datlippi/seamwalk/internal/visit"
 )
@@ -81,6 +82,10 @@ type Node struct {
 	maxRecord time.Duration // Aufnahmegrenze, 0 = dictation.MaxRecording (Tests setzen weniger)
 	pingEvery time.Duration // Takt von pingLoop (PingEvery; Tests setzen ihn vor Run kürzer)
 	brakes    *brakes       // Ratenbegrenzung je Nachbar und gedrosselte Protokollzeilen (bremse.go)
+	layoutMu  sync.Mutex    // eine Karte nach der anderen: zwei Züge zugleich planten auf derselben alten Sicht
+	net       *netz.View    // das ganze Netz: Einträge, die andere Rechner im Ping melden (netzkarte.go)
+	netStand  int64         // letzter Stand des eigenen Eintrags (Unix-Millisekunden, steigt immer)
+	netKick   chan struct{} // eine sichtbare Änderung im Netz: pingLoop pingt gleich (höchstens alle netKickEvery)
 
 	client *channel.Client
 	server *channel.Server
@@ -182,7 +187,10 @@ func New(o Options) (*Node, error) {
 		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1), transcribeBy: map[string]bool{},
 		incoming:  map[*incomingFile]bool{},
 		pingEvery: PingEvery, brakes: newBrakes(),
+		net:     netz.NewView(o.Cfg.Name),
+		netKick: make(chan struct{}, 1),
 	}
+	n.net.SetDirect(func(name string) bool { _, ok := n.store.Get(name); return ok })
 	if o.Cfg.Seat {
 		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping
 	}
@@ -200,6 +208,13 @@ func New(o Options) (*Node, error) {
 			SendKeymap: n.takesKeymap,
 		})
 		n.server.HandleStream("eingabe", func(ctx context.Context, from trust.Peer, _ map[string]string, conn net.Conn) {
+			// Abseits heißt in beide Richtungen zu: Ein Nachbar mit älterem seamwalk kennt „abseits“ nicht und hält
+			// seine Kante offen, seine Maus kommt hier trotzdem nicht herein.
+			if p, ok := n.store.Get(from.Name); ok && p.Away {
+				conn.Close()
+				n.log.Printf("Besuch von %s abgewiesen: steht abseits (Übergang zu)", from.Name)
+				return
+			}
 			n.vis.Accept(ctx, from.Name, conn)
 		})
 	}
@@ -213,6 +228,7 @@ func New(o Options) (*Node, error) {
 	n.server.Handle("anordnen", n.handleArrange)
 	n.server.Handle("sperren", n.handleLock)
 	n.server.Handle("abmelden", n.handleFarewell)
+	n.server.Handle("netzauftrag", n.handleOrder)
 	return n, nil
 }
 
@@ -280,6 +296,9 @@ func (n *Node) pingLoop(ctx context.Context) {
 			n.publish()
 		}
 		n.PingAll(ctx)
+		if n.net.Expire() {
+			n.publish()
+		}
 		n.refreshEdges()
 		if first {
 			close(n.firstPing)
@@ -289,7 +308,26 @@ func (n *Node) pingLoop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		case <-n.netKick:
+			// Das Netz hat sich sichtbar geändert: gleich weitersagen, damit eine Umstellung in Sekunden auf allen
+			// Rechnern ankommt statt nach PingEvery je Station. Die Pause fasst mehrere Meldungen zusammen.
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(netKickEvery):
+			}
 		}
+	}
+}
+
+// netKickEvery ist der kürzeste Abstand zweier Ping-Runden, die eine Änderung im Netz anstößt.
+const netKickEvery = 700 * time.Millisecond
+
+// kickNet stößt eine Ping-Runde an, ohne zu warten.
+func (n *Node) kickNet() {
+	select {
+	case n.netKick <- struct{}{}:
+	default:
 	}
 }
 
@@ -325,7 +363,8 @@ func (n *Node) pingPeer(ctx context.Context, p trust.Peer) (time.Duration, error
 	if err == nil {
 		n.learnSeat(p.Name, hdr.Meta["platz"])
 		n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
-		n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"])
+		n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"], hdr.Meta["abseits_bei_dir"] == "ja")
+		n.learnNet(p.Name, hdr.Meta["netz"])
 		n.setCanCorner(p.Name, hdr.Meta["ueber_eck"] == "ja")
 		n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
 		n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")

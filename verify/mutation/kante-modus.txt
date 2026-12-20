@@ -1,11 +1,11 @@
 $ go test -count=1 -run '^Test(PropEdge|ReturnPathOpenOnlyForVisitingPeer|UnknownPeerEdgeStaysClosed)' ./internal/edge/
 mutate kante-modus
 files internal/edge/edge.go
-planted 13 edits from the list you wrote.
-killed    13. The check failed on a planted defect.
+planted 15 edits from the list you wrote.
+killed    15. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     13 of 13 caught of the defects that ran, 100%.
+score     15 of 15 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -24,5 +24,7 @@ every defect
   killed    internal/edge/edge.go:69  edit: gesperrter Übergang ist offen. exit 1
   killed    internal/edge/edge.go:82  edit: eigener Modus des Übergangs wird übergangen. exit 1
   killed    internal/edge/edge.go:85  edit: unbekannter eigener Modus gilt als „wie alle“ statt gesperrt (S38). exit 1
-  killed    internal/edge/edge.go:97  edit: Allowed nimmt den allgemeinen statt des eigenen Modus. exit 1
+  killed    internal/edge/edge.go:100  edit: Allowed nimmt den allgemeinen statt des eigenen Modus. exit 1
   killed    internal/edge/edge.go:82  edit: unbekannter eigener Modus gilt selbst und ist damit offen (S38). exit 1
+  killed    internal/edge/edge.go:94  edit: abseits öffnet den Übergang. exit 1
+  killed    internal/edge/edge.go:94  edit: abseits zählt nur ohne Besuch. exit 1

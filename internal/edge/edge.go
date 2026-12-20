@@ -91,6 +91,9 @@ func (m *Mode) Allowed(peer trust.Peer, receivingFrom string) bool {
 	if receivingFrom != "" && peer.Name == receivingFrom {
 		return true // Rückweg des laufenden Besuchs
 	}
+	if peer.Away {
+		return false // abseits: auf der Karte nicht benachbart
+	}
 	kind := m.KindFor(peer)
 	m.mu.Lock()
 	defer m.mu.Unlock()

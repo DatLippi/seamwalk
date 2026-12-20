@@ -43,6 +43,10 @@
     "internal/node/bremse.go": {
       "name": "Bremsen gegen Fluten",
       "description": "Begrenzt je Nachbar, wie oft er sperren auslöst und Änderungen aus dem Ping speichert, fasst viele Datei-Meldungen zu einer zusammen und drosselt Protokollzeilen über abgewiesene Verbindungen."
+    },
+    "internal/node/netzkarte.go": {
+      "name": "Netzkarte im Dienst",
+      "description": "Schickt die eigene Sicht im Ping mit, übernimmt die der Nachbarn, setzt eine gezogene Karte um und leitet Aufträge für entfernte Rechner über gekoppelte weiter."
     }
   }
 }

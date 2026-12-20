@@ -68,3 +68,21 @@ func TestCleanStripsControls(t *testing.T) {
 		}
 	}
 }
+
+// Ein Nachbar, der abseits steht, sitzt in der Zeichnung an keiner Seite (sonst sähe es aus, als ginge die Maus dort
+// hinüber), sondern steht darunter als abseits.
+func TestMapPutsAwayNeighbourBelow(t *testing.T) {
+	Color = false
+	out := Map("rechner-a", false, []Neighbour{
+		{Name: "rechner-b", Side: "rechts", Online: true},
+		{Name: "rechner-c", Side: "links", Online: true, Away: true},
+	})
+	for _, l := range strings.Split(out, "\n") {
+		if strings.Contains(l, "rechner-a") && strings.Contains(l, "rechner-c") {
+			t.Fatalf("rechner-c steht neben rechner-a, obwohl abseits:\n%s", out)
+		}
+	}
+	if !strings.Contains(out, "abseits (gekoppelt, Übergang zu): rechner-c") {
+		t.Fatalf("abseits fehlt:\n%s", out)
+	}
+}

@@ -44,8 +44,17 @@ func (n *Node) handleActive(_ context.Context, r *channel.Request) channel.Respo
 // drüben; leer oder die Gegenseite heißt: wie üblich gegenüber. Über Eck (etwa hier links, drüben unten) geht nur zu
 // einem Nachbarn, der im Ping „ueber_eck=ja“ meldet, sonst würde er die Anordnung beim nächsten Abgleich zurückdrehen.
 func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side) error {
+	return n.arrangeLink(ctx, name, side, there, false, false)
+}
+
+// arrangeLink ist Arrange mit dem Schalter abseits (away): Der Übergang bleibt gekoppelt, aber zu, weil die beiden
+// Rechner auf der Karte nicht nebeneinander liegen. Der Nachbar bekommt den Schalter im Auftrag „anordnen“ mit. Ein
+// abseits stehender Übergang trägt keine Maus, darum braucht er auch über Eck kein „ueber_eck“ beim Nachbarn.
+// viaMap: die Änderung kommt von der Karte (ApplyLayout oder ein Auftrag); ein Nachbar mit „anordnung_sperren“ lehnt
+// sie dann ab.
+func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.Side, away, viaMap bool) error {
 	there = trust.ThereFor(side, there)
-	if there != "" && !n.takesCorner(name) {
+	if there != "" && !away && !n.takesCorner(name) {
 		return fmt.Errorf("%s meldet keinen Übergang über Eck (älteres seamwalk oder gerade nicht erreichbar) – nichts geändert", name)
 	}
 	before, ok := n.store.Get(name)
@@ -53,7 +62,7 @@ func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side)
 		return fmt.Errorf("%q ist nicht gekoppelt", name)
 	}
 	now := time.Now().UnixMilli()
-	if err := n.store.SetSide(name, side, there, now); err != nil {
+	if err := n.store.SetLink(name, side, there, now, away); err != nil {
 		var taken *trust.SideTakenError
 		if errors.As(err, &taken) {
 			return fmt.Errorf("%v; nichts geändert", err)
@@ -67,10 +76,18 @@ func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side)
 	if there != "" {
 		meta["drueben"] = string(side)
 	}
+	if away {
+		meta["abseits"] = "ja"
+	}
+	if viaMap {
+		meta["karte"] = "ja"
+	}
 	_, _, err := n.client.Call(ctx, p, "anordnen", meta, nil, 0, 1<<10)
 	var refused *channel.RemoteError
 	if errors.As(err, &refused) { // der Nachbar hat abgelehnt (etwa: dort steht schon einer): hier zurücknehmen
-		n.store.Update(name, func(x *trust.Peer) { x.Side, x.SideThere, x.SideSet = before.Side, before.SideThere, before.SideSet })
+		n.store.Update(name, func(x *trust.Peer) {
+			x.Side, x.SideThere, x.SideSet, x.Away = before.Side, before.SideThere, before.SideSet, before.Away
+		})
 		n.refreshEdges()
 		n.publish()
 		return fmt.Errorf("%v – nichts geändert", err)
@@ -84,14 +101,19 @@ func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side)
 	delete(n.drift, name) // beide sehen es jetzt gleich: der Hinweis gilt nicht mehr
 	n.mu.Unlock()
 	n.publish()
+	n.kickNet()
 	return nil
 }
 
 // NotReached heißt: hier eingetragen, der Nachbar war aber nicht da. Er übernimmt die Anordnung beim nächsten Ping.
-type NotReached struct{ Peer, Why string }
+type NotReached struct{ Peer, Why, At string } // At: wer es eingetragen hat, wenn nicht dieser Rechner (Auftrag über die Karte)
 
 func (e *NotReached) Error() string {
-	return "Hier eingetragen. " + e.Peer + " ist gerade nicht erreichbar (" + e.Why + ") und übernimmt es, sobald er wieder da ist."
+	where := "Hier eingetragen. "
+	if e.At != "" {
+		where = "Auf " + e.At + " eingetragen. "
+	}
+	return where + e.Peer + " ist gerade nicht erreichbar (" + e.Why + ") und übernimmt es, sobald er wieder da ist."
 }
 
 // handleFarewell: Ein gekoppelter Nachbar hat uns vergessen und sagt es. Wir vergessen ihn auch, statt auf Dauer
@@ -112,6 +134,7 @@ func (n *Node) handleFarewell(_ context.Context, r *channel.Request) channel.Res
 	n.forget(p, "hat die Kopplung beendet")
 	n.refreshEdges()
 	n.publish()
+	n.kickNet() // die neue Anordnung gleich dem übrigen Netz melden
 	return channel.Response{}
 }
 
@@ -130,10 +153,16 @@ func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Resp
 	if err != nil || at <= 0 {
 		at = time.Now().UnixMilli()
 	}
-	// An einer Kante steht nur ein Rechner: Ein Nachbar darf uns keinen anderen von seiner Kante schieben. SetSide prüft
+	// An einer Kante steht nur ein Rechner: Ein Nachbar darf uns keinen anderen von seiner Kante schieben. SetLink prüft
 	// das unter derselben Sperre, unter der es schreibt; zwei Nachbarn, die gleichzeitig dieselbe Kante wollen, landen
-	// so nie beide dort.
-	if err := n.store.SetSide(r.From.Name, side, there, at); err != nil {
+	// so nie beide dort. „abseits=ja“ schließt den Übergang; ohne den Schlüssel (auch von älteren Versionen) ist er offen.
+	if !n.stillPaired(r) {
+		return channel.Response{Err: errors.New("nicht (mehr) gekoppelt")}
+	}
+	if r.Meta["karte"] == "ja" && n.cfg.ArrangeLocked {
+		return channel.Response{Err: fmt.Errorf("auf %s ist das Umstellen über die Karte abgeschaltet (Einstellung „Anordnung sperren“)", n.cfg.Name)}
+	}
+	if err := n.store.SetLink(r.From.Name, side, there, at, r.Meta["abseits"] == "ja"); err != nil {
 		var taken *trust.SideTakenError
 		if errors.As(err, &taken) {
 			err = fmt.Errorf("bei %s steht %s schon %s; über Eck kann die Maus dort an einer anderen Kante ankommen", n.cfg.Name, taken.Holder, side)
@@ -142,5 +171,6 @@ func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Resp
 	}
 	n.refreshEdges()
 	n.publish()
+	n.kickNet() // die neue Anordnung gleich dem übrigen Netz melden
 	return channel.Response{}
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/netz"
 )
 
 // ---- Status ----
@@ -22,6 +23,7 @@ type Neighbour struct {
 	Open   bool   `json:"offen"`              // der Übergang dorthin ist nach seinem Modus gerade offen, oder er ist der Rückweg des laufenden Besuchs
 	Why    string `json:"grund,omitempty"`    // warum er nicht erreichbar ist (kurz, für Menschen)
 	Drift  string `json:"abgleich,omitempty"` // er sieht die Anordnung anders und es gleicht sich nicht von selbst ab
+	Away   bool   `json:"abseits,omitempty"`  // gekoppelt, aber der Übergang ist zu (steht auf der Karte nicht daneben)
 }
 
 // Reason sagt in wenigen Worten, warum ein Nachbar nicht antwortet.
@@ -46,16 +48,17 @@ func Reason(err error) string {
 
 // Status ist der Zustand für Anzeige und `seamwalk status`.
 type Status struct {
-	Name       string      `json:"rechner"`
-	Active     string      `json:"aktiv"`
-	Mic        string      `json:"mikro"`
-	Edge       string      `json:"kante"`
-	EdgeOpen   bool        `json:"kante_offen"`
-	Dictation  string      `json:"diktat"`
-	Desktop    string      `json:"desktop"`
-	Neighbours []Neighbour `json:"nachbarn"`
-	ClipSent   int         `json:"zwischenablage_gesendet"`
-	ClipRecv   int         `json:"zwischenablage_empfangen"`
+	Name       string       `json:"rechner"`
+	Active     string       `json:"aktiv"`
+	Mic        string       `json:"mikro"`
+	Edge       string       `json:"kante"`
+	EdgeOpen   bool         `json:"kante_offen"`
+	Dictation  string       `json:"diktat"`
+	Desktop    string       `json:"desktop"`
+	Neighbours []Neighbour  `json:"nachbarn"`
+	ClipSent   int          `json:"zwischenablage_gesendet"`
+	ClipRecv   int          `json:"zwischenablage_empfangen"`
+	Net        []netz.Entry `json:"netz"` // eigener Eintrag zuerst, dann die gehörten (das ganze Netz)
 }
 
 // Status liefert den aktuellen Zustand.
@@ -70,9 +73,10 @@ func (n *Node) Status() Status {
 	if n.desk != nil {
 		st.Desktop = n.desk.Name
 	}
+	st.Net = append([]netz.Entry{n.ownEntryLocked(false)}, n.net.Entries()...)
 	for _, p := range n.store.List() {
 		st.Neighbours = append(st.Neighbours, Neighbour{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: n.online[p.Name], Seat: p.Seat,
-			Edge: p.Edge, Open: n.edge.Allowed(p, n.visPrev.ReceivingFrom), Why: n.why[p.Name], Drift: n.drift[p.Name]})
+			Edge: p.Edge, Open: n.edge.Allowed(p, n.visPrev.ReceivingFrom), Why: n.why[p.Name], Drift: n.drift[p.Name], Away: p.Away})
 	}
 	return st
 }

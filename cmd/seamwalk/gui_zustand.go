@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os/exec"
 	"sort"
@@ -16,6 +17,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/ctl"
 	"github.com/datlippi/seamwalk/internal/discovery"
 	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/netz"
 	"github.com/datlippi/seamwalk/internal/node"
 	"github.com/datlippi/seamwalk/internal/trust"
 )
@@ -90,6 +92,7 @@ func stateFrom(st *node.Status) gui.State {
 	} else {
 		out.Name, out.Seat, out.Net, out.Edge, out.Mic = e.cfg.Name, e.cfg.Seat, e.cfg.Net, e.cfg.Edge, e.cfg.Dictation.Mic
 		out.Brake, out.BrakeOn = BrakeText(e.cfg)
+		out.ArrangeLocked = e.cfg.ArrangeLocked
 	}
 	peers := map[string]trust.Peer{}
 	if e != nil {
@@ -105,7 +108,16 @@ func stateFrom(st *node.Status) gui.State {
 		sort.Strings(names)
 		for _, n := range names {
 			p := peers[n]
-			out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port, Edge: p.Edge, There: string(p.SideThere)})
+			out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port, Edge: p.Edge, There: string(p.SideThere), Away: p.Away})
+		}
+		if out.Name != "" { // ohne Dienst: nur dieser Rechner und seine Nachbarn aus peers.json
+			own := netz.Entry{Origin: out.Name, Seat: out.Seat, Links: []netz.Link{}}
+			for _, n := range names {
+				p := peers[n]
+				own.Links = append(own.Links, netz.Link{Peer: p.Name, Side: p.Side, There: p.SideThere, Away: p.Away})
+			}
+			m := netz.LayoutHinted(out.Name, []netz.Entry{own}, loadMapHints())
+			out.Map = &m
 		}
 		return out
 	}
@@ -119,7 +131,11 @@ func stateFrom(st *node.Status) gui.State {
 	for _, n := range st.Neighbours {
 		p := peers[n.Name]
 		out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: n.Name, Side: n.Side, Online: n.Online, Seat: n.Seat, Addr: p.Addr, Port: p.Port, There: string(p.SideThere),
-			Edge: n.Edge, Open: n.Open, Why: n.Why, Drift: n.Drift})
+			Edge: n.Edge, Open: n.Open, Why: n.Why, Drift: n.Drift, Away: p.Away})
+	}
+	if len(st.Net) > 0 {
+		m := netz.LayoutHinted(st.Name, st.Net, loadMapHints())
+		out.Map = &m
 	}
 	return out
 }
@@ -200,6 +216,28 @@ func (b *guiBackend) Arrange(ctx context.Context, name, side, there string) (str
 		return "", err
 	}
 	return arrangePeer(e, name, s, t)
+}
+
+func (b *guiBackend) ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved []string) (gui.LayoutResult, error) {
+	if !daemonRunning() {
+		return gui.LayoutResult{}, errors.New("Umstellen über die Karte geht nur bei laufendem Dienst – erst den Dienst starten")
+	}
+	arg, err := json.Marshal(pos)
+	if err != nil {
+		return gui.LayoutResult{}, err
+	}
+	mv, err := json.Marshal(moved)
+	if err != nil {
+		return gui.LayoutResult{}, err
+	}
+	var res gui.LayoutResult
+	if err := callDaemon(ctl.Request{Cmd: "karte", Args: []string{string(arg), string(mv)}}, 55*time.Second, &res); err != nil {
+		return gui.LayoutResult{}, err
+	}
+	if e, err := load(); err == nil {
+		saveMapHints(e.cfg.Name, pos) // die Karte legt lose Rechner beim nächsten Mal dorthin
+	}
+	return res, nil
 }
 
 func (b *guiBackend) Unpair(ctx context.Context, name string) (gui.Unpaired, error) {

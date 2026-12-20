@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/netz"
 )
 
 // fake ist ein Backend, das jeden Aufruf zählt.
@@ -110,6 +111,13 @@ func (f *fake) SetPeerEdge(_ context.Context, n, w string) error {
 	f.hit()
 	f.edge = n + ":" + w
 	return nil
+}
+func (f *fake) ApplyLayout(_ context.Context, pos map[string]netz.Pos, _ []string) (LayoutResult, error) {
+	f.hit()
+	if _, ok := pos["rechner-x"]; ok {
+		return LayoutResult{}, errors.New("\"rechner-x\" ist nicht auf der Karte")
+	}
+	return LayoutResult{Done: []string{"ok"}}, nil
 }
 func (f *fake) Settings() (config.Config, error)      { f.hit(); return f.cfg, nil }
 func (f *fake) SaveSettings(c config.Config) error    { f.hit(); f.cfg = c; return c.Validate() }
@@ -332,7 +340,7 @@ func TestPropGuardNeverLetsUnauthorisedThrough(t *testing.T) {
 	_, be, ts := newTest(t)
 	type route struct{ method, path string }
 	routes := []route{
-		{"GET", "/api/zustand"}, {"GET", "/api/pingen"}, {"POST", "/api/anordnen"}, {"POST", "/api/entkoppeln"}, {"GET", "/api/finden"},
+		{"GET", "/api/zustand"}, {"GET", "/api/pingen"}, {"POST", "/api/anordnen"}, {"POST", "/api/karte"}, {"POST", "/api/entkoppeln"}, {"GET", "/api/finden"},
 		{"POST", "/api/koppeln/warten"}, {"GET", "/api/koppeln/warten"}, {"DELETE", "/api/koppeln/warten"}, {"POST", "/api/koppeln/beitreten"},
 		{"POST", "/api/senden"}, {"GET", "/api/empfangen"}, {"POST", "/api/ordner"}, {"POST", "/api/diktat"}, {"POST", "/api/sperren"},
 		{"POST", "/api/kante"}, {"GET", "/api/einstellungen"}, {"PUT", "/api/einstellungen"}, {"POST", "/api/dienst"}, {"GET", "/api/pruefen"},

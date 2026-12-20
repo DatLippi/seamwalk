@@ -51,7 +51,9 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 			seat = ui.Dim(" (Platz)")
 		}
 		where := fmt.Sprintf("%-7s %s:%d", p.Side, p.Addr, p.Port)
-		if p.Diagonal() {
+		if p.Away {
+			where = fmt.Sprintf("%-7s %s:%d", "abseits", p.Addr, p.Port) + ui.Dim(" (Übergang zu)")
+		} else if p.Diagonal() {
 			where += ui.Dim(" (über Eck, drüben " + string(p.There()) + ")")
 		}
 		if err != nil {

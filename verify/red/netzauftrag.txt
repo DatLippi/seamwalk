@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo)$' ./internal/node/
+# defect: internal/node/netzkarte.go:365 edit: Anordnung sperren wirkungslos
+# exit: 1
+# digest: 328f016c15b02245
+FAIL  netzauftrag. a planted defect made the check fail at internal/node/netzkarte.go:365: edit: Anordnung sperren wirkungslos (exit 1)
+--- FAIL: TestArrangeLockedRefusesOrders (0.02s)
+    netzkarte_test.go:114: nicht abgelehnt: {Applied:[{A:rechner-b B:rechner-c Side:unten There:oben Away:false}] Done:[rechner-c steht unterhalb von rechner-b] Notes:[] Failed:[]}
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	1.562s
+FAIL

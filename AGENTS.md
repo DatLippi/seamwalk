@@ -37,7 +37,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 ## Checks
 
 - `./pruefen.sh` (`gofmt`, `go vet ./...`, `go test ./...`, the workflow script tests `scripts/test_*.py`, build,
-  `seamwalk vorfuehren`).
+  `seamwalk vorfuehren`, `tests/zwei-dienste.sh`, `tests/netz-dienste.sh`).
 - Unit tests run against simulations (fake desktop, `input.Fake`, fake dictation). The Wayland backend runs in
   `tests/kopflos.sh` on headless Sways and through the live test (`SEAMWALK_LIVE=1`), which grabs the real mouse and keyboard. A service with `desktop: fake` takes
   `input.Fake`.
@@ -352,6 +352,48 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   lends); recordings go to `~/.cache/seamwalk/aufnahme` (0700, cleared at start), one recorder per neighbor (`recMu`).
 - `seamwalk gui` passes the browser only the path of a start page (`fenster.html`, 0600, in `config.RuntimeDir()`); the
   key must never appear in a browser's argv (`/proc/<pid>/cmdline` is readable by every account).
+
+- Whole-network map (decision `docs/entscheidungen/2026-12-20-netzkarte.md`, ledger rows `netz-plan`, `netz-sicht`,
+  `netzauftrag`): every service puts its own entry (`netz.Entry`: its links with side, side over there, `abseits`,
+  online) and the entries it heard into the ping (meta `netz`, at most 16 KiB, 32 machines). `netz.View.MergeFrom` takes
+  them unsigned, so: about a directly paired machine only that machine's own entry counts (`SetDirect`, always, even
+  against a higher `Stand` someone brought earlier); a `Stand` more than `MaxAhead` (10 min) ahead of the own clock is
+  dropped; one neighbor brings at most `MaxPerVia` (8) other machines in; a full view drops a remote entry for a direct
+  one; entries expire after 2 min without a newer `Stand`, and tombstones keep a copy passed around in a loop from
+  coming back. A change wakes the ping loop (`kickNet`, at most every 700 ms), so others hear it within seconds.
+- The map is the setting: `netz.Plan` turns a layout into orders (`netz.Op`): paired machines that touch get the side
+  of the map, paired ones that do not touch are `abseits` (`trust.Peer.Away`, `edge.Allowed` keeps them closed except
+  the way back of a running visit, and the `eingabe` handler refuses incoming visits from them, because a peer on
+  0.4.0 or older ignores `abseits` and keeps its strip), unpaired ones never get an order. Closing orders run first.
+  A drag sends the moved machines (`bewegt`); `netz.Focus` then keeps only the orders for their links plus those whose
+  current edge a kept order needs, so a drag never quietly rewrites links it did not touch (a ring with a corner link
+  that does not fit the grid, a drift elsewhere); only „So übernehmen“ (no `bewegt`) applies the whole plan.
+  `Node.ApplyLayout` runs one map at a time (`layoutMu`) and runs the orders in rounds and, when two orders block each other (a swap), parks one on free sides `abseits` first. An
+  order for two other machines goes as `netzauftrag` (meta `ziel`, `mit`, `seite`, `drueben`, `abseits`, `ttl` ≤ 6,
+  `von` = origin) over paired online machines (`nextHop`, BFS over the view) to one end, which runs `arrangeLink` like
+  `seamwalk anordnen`; it never pairs. Brakes: 24 orders per 10 s per sender, and per
+  (sender, origin) for executing (`von` is only what the station claims, so it cannot use up another origin's share). A machine with
+  `anordnung_sperren` (GUI: „Umstellen über andere Karten“ off) refuses orders and `karte=ja` arranges; its own map and
+  `seamwalk anordnen` still work. `noteSideDrift` also adopts a newer `abseits` when the sides are equal.
+- Map in the GUI: POST `/api/karte {lage: {name: {x,y}}, bewegt: [name]}` → `{zustand, ergebnis{erledigt, umgestellt, hinweise,
+  fehler}}` (ctl `karte`, 55 s). The page shows `umgestellt` at once (`mapApplied`) and keeps the dragged layout
+  (`mapHold`) until the state shows it, at most 10 s, because remote machines report only with the next ping; without
+  that the card jumped back for about two seconds. Before each redraw it measures a card that did not move and shifts
+  the new map so that card stays put (`noteAnchor`/`holdAnchor`); card size stays for the session (`mapSize`). If the
+  kept grid would no longer fit the box, its empty old columns are dropped and a map that fits is centred, and the dropped
+  card is scrolled into view: keeping the anchor at any price had left it cut off at the edge. A map that scrolls fades
+  at the edge that has more and shows a „+N ›“ button naming the machines outside (`cue` in drawMap); names split
+  before the last hyphen (`nameParts`), so a narrow card shortens the start and keeps the end („rech…-a“). A remote
+  machine's dot follows what its neighbors report about it (`netz.Layout`: any link online wins, otherwise off),
+  not its own entry, which lives on for up to 2 min after it stops. An order whose far end is off is still entered
+  at the reachable end, which answers `nicht_erreicht`/`grund`/`eingetragen`; the page shows it as a yellow hint
+  (`NotReached.At`), not as success. The card line „über X“ names the machine's neighbor on the shortest path over
+  pairings from here (`routeTo`), the full path is in its title. The
+  dragged positions are saved relative to this machine in `karte.json` (0600, at most 64), so loose and `abseits` parts
+  stay where they were dropped (`netz.LayoutHinted`). Only the dark design exists; there is no light theme.
+- `tests/netz-dienste.sh` starts five real services from a prepared `peers.json` (square a b / d c, e `abseits` at c):
+  whole view seen from a, a drag via order, a swap of b and d (blocked orders resolved by the intermediate step), the
+  change reaching e, and 400 for an unknown machine. `NETZ_BLEIBEN=1` keeps them running for a browser.
 
 ## Where things go in the project
 

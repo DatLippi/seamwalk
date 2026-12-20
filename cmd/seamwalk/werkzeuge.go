@@ -369,7 +369,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 		} else {
 			ms := strings.Replace(fmt.Sprintf("%.1f", float64(time.Since(start).Microseconds())/1000), ".", ",", 1) // deutsch wie die Oberfläche
 			where := string(p.Side)
-			if p.Diagonal() {
+			if p.Away {
+				where = "abseits, Übergang zu"
+			} else if p.Diagonal() {
 				where += ", über Eck: drüben " + string(p.There())
 			}
 			ui.OK(os.Stdout, "%s (%s, %s): %s ms", p.Name, p.Addr, where, ms)

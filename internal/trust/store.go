@@ -77,6 +77,9 @@ type Peer struct {
 	// SideThere ist die Kante, an der dieser Rechner drüben beim Nachbarn steht, wenn sie nicht die Gegenseite von Side
 	// ist (Übergang über Eck: hier links hinaus, drüben unten hinein). Leer = Gegenseite, wie bei jeder Kopplung.
 	SideThere Side `json:"seite_drueben,omitempty"`
+	// Away heißt abseits: Auf der Karte liegen die beiden Rechner nicht nebeneinander, der Übergang ist zu, die Kopplung
+	// bleibt. Side und SideThere halten nur die Kante frei, die der Übergang belegt.
+	Away bool `json:"abseits,omitempty"`
 }
 
 // There ist die Kante, an der dieser Rechner beim Nachbarn steht: SideThere, sonst die Gegenseite von Side.
@@ -362,10 +365,16 @@ func (e *SideTakenError) Error() string {
 // ein anderer Nachbar, bleibt alles, wie es ist (*SideTakenError). Prüfen und Schreiben laufen in Update unter einer
 // Sperre, so landen zwei gleichzeitige Anordnungen nie an derselben Kante.
 func (s *Store) SetSide(name string, side, there Side, at int64) error {
+	return s.SetLink(name, side, there, at, false)
+}
+
+// SetLink ist SetSide mit dem Schalter abseits: away schließt den Übergang, ohne die Kopplung zu lösen. Seite und
+// Schalter stehen in einem Schreibvorgang unter derselben Sperre.
+func (s *Store) SetLink(name string, side, there Side, at int64, away bool) error {
 	if _, err := ParseSide(string(side)); err != nil {
 		return err
 	}
-	return s.Update(name, func(p *Peer) { p.Side, p.SideThere, p.SideSet = side, ThereFor(side, there), at })
+	return s.Update(name, func(p *Peer) { p.Side, p.SideThere, p.SideSet, p.Away = side, ThereFor(side, there), at, away })
 }
 
 // Remove entfernt einen Rechner.

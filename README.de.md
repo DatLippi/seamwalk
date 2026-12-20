@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:ef92c80f8076 -->
+<!-- translated-from: README.md sha256:7eaebe10ae47 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -44,7 +44,7 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   Nachbarn abweisen: `seamwalk abweisen` auf dem gesteuerten Rechner beendet den Besuch sofort und lässt den Nachbarn
   eine Weile nicht herein (5 Minuten, sonst `--minuten`); auf eine Taste gelegt, ist das die Notbremse der
   Empfängerseite.
-- **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (Rechner per Ziehen anordnen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
+- **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (das ganze Netz; jeden Rechner auf jedes Feld ziehen, um die Übergänge einzustellen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
 - **Anzeige:** `seamwalk status`, Waybar-Modul, Benachrichtigungen.
 - **Sperre gemeinsam:** Sperrt man den Platz-Rechner, sperren die anderen mit (`seamwalk sperren`, etwa aus hypridle).
 
@@ -129,15 +129,11 @@ seamwalk gui        # Fenster öffnen (Chrome, Chromium, Brave …; sonst der St
 seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fenster
 ```
 
-- **Übersicht:** Karte mit diesem Rechner in der Mitte und den Nachbarn an ihren Seiten; Erreichbarkeit, Antwortzeit,
-  wer die Maus hat. Eine Karte auf einen freien Platz ziehen stellt den Rechner dorthin (die Gegenseite stellt sich
-  drüben von selbst ein). Das „…“-Menü einer Karte stellt den Übergang zu diesem Rechner ein (wie alle Kanten,
-  nahtlos, nur mit Taste, gesperrt); ein gesperrter Übergang zeigt ein Schloss auf der Karte und an der Naht. Unter der Karte Notbremse und Zwischenablage-Zähler, daneben Kantenmodus samt Freigabe, Diktat und Sperren; unten der
-  Verlauf („Maus ist bei …“). Eine Karte über Eck nennt den Weg in Worten („hier links hinaus, bei rechner-b unten hinein“).
+- **Übersicht:** Karte des ganzen Netzes: Jeder Rechner, den ein gekoppelter Nachbar kennt, erscheint, auch die, mit denen dieser Rechner nicht gekoppelt ist (die Rechner geben ihre Übergänge im Ping weiter). Jeder Rechner lässt sich auf jedes Feld ziehen oder mit den Pfeiltasten schieben. Rechner, die sich auf der Karte berühren, bekommen an dieser Seite einen Übergang; gekoppelte, die sich nicht berühren, stehen „abseits“ (gekoppelt, Übergang zu); zwischen nicht gekoppelten gibt es nie einen Übergang (ein Ketten-Knopf in der Fuge sagt, wie man sie koppelt). Eine Änderung zwischen zwei anderen Rechnern geht als Auftrag über gekoppelte Rechner (höchstens sechs Stationen) an einen von beiden; ein Rechner mit ausgeschaltetem „Umstellen über andere Karten“ lehnt ab. Beim Loslassen leuchtet der neue Übergang sofort auf, „Rückgängig“ nimmt den Zug zurück. Ein Zug ändert nur die Übergänge der Rechner, die er bewegt hat; was schon vorher nicht zur Karte passte, bleibt, bis „So übernehmen“ die ganze Karte übernimmt. „Abseits“ hält auch einen Nachbarn mit älterem seamwalk draußen, der es nicht kennt; `nachbarn`, `pruefen` und `status` zeigen ihn als „abseits“. Das Menü „…“ einer Karte stellt den Übergang zu diesem Rechner ein (wie alle Kanten, nahtlos, nur mit Taste, gesperrt); ein gesperrter Übergang zeigt ein Schloss an der Fuge. Unter der Karte: Hinweise, Legende, Notbremse und Zähler der Zwischenablage. Daneben: Kantenmodus samt Freigabe, Diktat und Sperre; unten der Verlauf („Maus ist auf …“). Entscheidung `docs/entscheidungen/2026-12-20-netzkarte.md`.
 - **Koppeln:** „Code zeigen“ (große Ziffern, Adresse, Rest der Gültigkeit, Fehlversuche) oder „Beitreten“ mit Adresse und
   Code; die im Netz gefundenen Rechner stehen oben in „Beitreten“, ein Klick trägt die Adresse ein.
 - **Dateien:** Dateien hineinziehen oder auswählen, Ziel wählen; darunter die empfangenen Dateien mit „Ordner öffnen“.
-- **Einstellungen:** alle Felder der config.json mit Erklärung, außer dem Kantenmodus, den die Übersicht sofort umschaltet; Werte, die eine Funktion still abschalten würden (Kopiergrenze unter 1 MB, unsinnige Sprache), weist Speichern ab; ein Neustart des Dienstes (Knopf im Banner) übernimmt sie.
+- **Einstellungen:** alle Felder der config.json mit Erklärung, außer dem Kantenmodus, den die Übersicht sofort umschaltet; Werte, die eine Funktion still abschalten würden (Kopiergrenze unter 1 MB, unsinnige Sprache), weist Speichern ab; ein Neustart des Dienstes (Knopf im Banner) übernimmt sie. „Umstellen über andere Karten“ (Standard: an) legt fest, ob andere Rechner die Übergänge dieses Rechners über ihre Karte umstellen dürfen.
 - **Prüfung:** dieselben Zeilen wie `seamwalk pruefen`.
 
 Der Server lauscht nur auf `127.0.0.1` (zufälliger Port) und liegt im Binary, es gibt nichts zu installieren. Für jedes
@@ -192,6 +188,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `im_netz_melden` | `true` | per mDNS sichtbar sein |
 | `platz` | `false` | hier sitzt man: die Maus beginnt hier, und Nachbarn mit `diktat.mikro` = `platz` nehmen hier auf, solange man sie von hier steuert (die Nachbarn erfahren eine Änderung beim nächsten Ping) |
 | `kante` | `nahtlos` | `nahtlos`, `halten`, `umschalten` |
+| `anordnung_sperren` | `false` | `true`: Karten anderer Rechner können diesen Rechner nicht umstellen (Aufträge und Anordnen von einer Karte werden abgewiesen); die eigene Karte und `seamwalk anordnen` gehen weiter. In der Oberfläche: Einstellungen, „Umstellen über andere Karten“ |
 | `zwischenablage`, `zwischenablage_max_bytes` | `true`, 20 MB | gemeinsame Zwischenablage an/aus, Grenze |
 | `diktat.server` | leer | Rechner, der transkribiert; leer = dieser |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, Modell `ggml-*.bin`), `superwhisper`, `fake` |
@@ -358,11 +355,11 @@ Stand: 2026-12-20 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Relea
 - Veröffentlicht am 2026-12-08 als v0.1.0: CI, Sicherheitsprüfungen, Community-Dateien, Historie neu begonnen. Die frühere Historie (mit Sitzungsprotokollen) liegt privat in `datlippi/seamwalk-historie`.
 - Fertig: Kopplung, eigener Kanal, Maus und Tastatur über die Kante (eigener Kern), Anordnung, Zwischenablage, Dateien,
   Diktat mit Rückfall, Status und Waybar, Finden per mDNS/Tailscale, Paket und systemd-Unit, grafische Oberfläche
-  (`seamwalk gui`) und Symbol im Systemabschnitt (`seamwalk tray`; Entscheidung `docs/entscheidungen/2026-12-08-gui.md`).
+  (`seamwalk gui`, seit 2026-12-20 mit einer Karte des ganzen Netzes) und Symbol im Systemabschnitt (`seamwalk tray`; Entscheidung `docs/entscheidungen/2026-12-08-gui.md`).
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 38 Eigenschaften im Ledger, alle halten und sind am 2026-12-20 samt Mutationen neu geprüft; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 41 Eigenschaften im Ledger, alle halten und sind am 2026-12-20 samt Mutationen neu geprüft; Bericht
   `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/berichte/2026-12-09-sicherheitspruefung.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon
