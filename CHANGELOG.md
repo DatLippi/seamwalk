@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/DatLippi/seamwalk/compare/v0.3.0...v0.3.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **gui:** lange Rechnernamen ohne Bindestrich werden umbrochen statt abgeschnitten, auch auf der eigenen Karte (O699, O702) ([#14](https://github.com/DatLippi/seamwalk/issues/14)) ([abadd20](https://github.com/DatLippi/seamwalk/commit/abadd203715494569568c56a5df27345516049e3))
+
 ## [0.3.0](https://github.com/DatLippi/seamwalk/compare/v0.2.2...v0.3.0) (2026-12-19)
 
 
