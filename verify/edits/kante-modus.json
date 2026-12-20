@@ -68,7 +68,7 @@
  {
   "file": "internal/edge/edge.go",
   "find": "\treturn m.openLocked(kind)\n}",
-  "replace": "\treturn m.openLocked(m.kind)\n}",
+  "replace": "\t_ = kind\n\treturn m.openLocked(m.kind)\n}",
   "why": "Allowed nimmt den allgemeinen statt des eigenen Modus"
  },
  {
@@ -76,5 +76,17 @@
   "find": "\tcase config.ValidPeerEdge(peer.Edge):\n",
   "replace": "\tcase true:\n",
   "why": "unbekannter eigener Modus gilt selbst und ist damit offen (S38)"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif peer.Away {\n\t\treturn false // abseits: auf der Karte nicht benachbart\n\t}",
+  "replace": "",
+  "why": "abseits öffnet den Übergang"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif peer.Away {",
+  "replace": "\tif peer.Away && receivingFrom == \"\" {",
+  "why": "abseits zählt nur ohne Besuch"
  }
 ]

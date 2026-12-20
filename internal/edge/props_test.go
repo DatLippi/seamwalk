@@ -44,6 +44,9 @@ func (s edgeSpec) allowed(p trust.Peer, receivingFrom string) bool {
 	if receivingFrom != "" && p.Name == receivingFrom {
 		return true
 	}
+	if p.Away {
+		return false // abseits: zu, gleich welcher Modus
+	}
 	switch p.Edge {
 	case "":
 		return s.open()
@@ -73,8 +76,10 @@ func TestPropEdgeMode(t *testing.T) {
 	other := trust.Peer{Name: "anderer"}
 	var own []trust.Peer // Übergänge mit eigenem Modus, auch zum Platz-Rechner und mit kaputtem Eintrag
 	for _, e := range []string{config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, config.EdgeLocked, "kaputt"} {
-		own = append(own, trust.Peer{Name: "eigen", Edge: e}, trust.Peer{Name: "platz", Seat: true, Edge: e})
+		own = append(own, trust.Peer{Name: "eigen", Edge: e}, trust.Peer{Name: "platz", Seat: true, Edge: e},
+			trust.Peer{Name: "eigen", Edge: e, Away: true}, trust.Peer{Name: "platz", Seat: true, Edge: e, Away: true})
 	}
+	own = append(own, trust.Peer{Name: "eigen", Away: true}, trust.Peer{Name: "platz", Seat: true, Away: true})
 	const depth = 7
 	n := 0
 	idx := make([]int, depth)

@@ -140,13 +140,18 @@ func TestOrderNeedsPairedPartnerAndValidInput(t *testing.T) {
 	if err := call(base()); err == nil || !strings.Contains(err.Error(), "nicht gekoppelt") {
 		t.Fatalf("Auftrag mit ungekoppeltem Partner: %v", err)
 	}
-	for k, v := range map[string]string{"ttl": "99", "seite": "quer", "ziel": "../x", "mit": "rechner-b"} {
+	for k, c := range map[string][2]string{"ttl": {"99", "Stationen"}, "seite": {"quer", "quer"}, "ziel": {"../x", "ungültiger Auftrag"}, "mit": {"rechner-b", "ungültiger Auftrag"}} {
 		m := base()
 		m["mit"] = "rechner-c"
-		m[k] = v
-		if err := call(m); err == nil {
-			t.Errorf("%s=%s angenommen", k, v)
+		m[k] = c[0]
+		if err := call(m); err == nil || !strings.Contains(err.Error(), c[1]) {
+			t.Errorf("%s=%s: %v, erwartet eine Ablehnung mit %q", k, c[0], err, c[1])
 		}
+	}
+	m0 := base()
+	m0["mit"], m0["von"] = "rechner-c", "../x"
+	if err := call(m0); err == nil || !strings.Contains(err.Error(), "ungültiger Auftrag") {
+		t.Errorf("ungültiger Ursprung angenommen: %v", err)
 	}
 	// Ein Auftrag für einen Rechner, den b nicht erreicht, endet mit einer Meldung statt im Kreis.
 	m := base()
@@ -155,6 +160,26 @@ func TestOrderNeedsPairedPartnerAndValidInput(t *testing.T) {
 		t.Fatalf("Auftrag ohne Weg: %v", err)
 	}
 	_ = b
+}
+
+// Die Bremse wirkt im Empfang des Auftrags, vor jeder Prüfung: Auch ungültige Aufträge zählen.
+func TestOrderHandlerBrakesSender(t *testing.T) {
+	a, _, _ := chain(t, nil)
+	pb, _ := a.n.store.Get("rechner-b")
+	cl := channel.NewClient(a.id, a.n.store)
+	bad := map[string]string{"ziel": "rechner-b", "mit": "rechner-c", "seite": "oben", "drueben": "unten", "ttl": "99"}
+	var last error
+	for i := 0; i <= orderBurst; i++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		_, _, last = cl.Call(ctx, pb, "netzauftrag", bad, nil, 0, 1<<10)
+		cancel()
+		if i < orderBurst && (last == nil || strings.Contains(last.Error(), "zu viele")) {
+			t.Fatalf("Auftrag %d: %v", i, last)
+		}
+	}
+	if last == nil || !strings.Contains(last.Error(), "zu viele Aufträge") {
+		t.Fatalf("Auftrag über der Grenze: %v", last)
+	}
 }
 
 func TestOrderBrakePerSender(t *testing.T) {

@@ -1298,3 +1298,159 @@ ts	id	event	commit	hash	note	result
 2026-12-20T13:54:13Z	ratenbremse	sync	12fb2e3	7f598d2366540200	Doppelte Vorprüfung sideHolder entfernt: noteSideDrift verlässt sich auf SetSide unter der Dateisperre und meldet SideTakenError; gelesen, Prüfung grün	holds
 2026-12-20T13:54:23Z	ratenbremse	mutate	12fb2e3	7f598d2366540200	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/ratenbremse.txt	killed 8 of 8
 2026-12-20T13:54:46Z	anordnung-eck	mutate	12fb2e3	cf2c746693b8eb84	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/anordnung-eck.txt	killed 11 of 11
+2026-12-20T17:59:53Z	kante-modus	amend	8797ad2	0cd482d55efa80a0	was {"property":"Nahtlos ist offen, halten nur solange gedrückt, umschalten nur solange an; ein Übergang mit eigenem Modus folgt diesem, gesperrt ist immer zu, ein unbekannter eigener Modus gilt als gesperrt; Set löst Taste und Umschalter; offen ohne Rücksicht auf den Modus ist nur der Rückweg zu dem Nachbarn, von dem gerade ein Besuch empfangen wird – die Platz-Angabe eines Nachbarn öffnet nichts","covers":"internal/edge/edge.go","command":"go test -count=1 -run '^Test(PropEdge|ReturnPathOpenOnlyForVisitingPeer|UnknownPeerEdgeStaysClosed)' ./internal/edge/","level":"exhaustive"} evidence: Neu: abseits (trust.Peer.Away) schließt einen Übergang in jedem Modus, außer dem Rückweg des laufenden Besuchs; TestPropEdgeMode prüft es mit abseits-Nachbarn in allen Modi	unchecked
+2026-12-20T18:00:05Z	netz-plan	add	8797ad2	e6098414247b6a26	Die Karte ist die Einstellung: Nach den Aufträgen von Plan stehen genau die gekoppelten Rechner mit offenem Übergang nebeneinander, an der Seite, an der sie sich berühren; gekoppelte, die sich nicht berühren, sind abseits; zwischen nicht gekoppelten gibt es keinen Auftrag; keine Kante trägt zwei Nachbarn; ein zweiter Plan ist leer; ungültige Lagen (doppeltes Feld, fehlender Rechner, zu weit draußen) ändern nichts; Layout legt stimmige Netze so, dass die Karte zur Einstellung passt	unchecked
+2026-12-20T18:00:05Z	netz-sicht	add	8797ad2	8fd226715a79897e	Die Netzsicht nimmt nur Gültiges: neuerer Stand gewinnt, Einträge über sich selbst, ungültige, zu große und unlesbare fallen weg; über einen direkt gekoppelten Rechner zählt nur dessen eigener Eintrag; ein Stand mehr als 10 min voraus zählt nicht; ein Nachbar bringt höchstens 8 fremde Rechner neu hinein; die Sicht hält höchstens 32 Rechner, ein direkt gekoppelter verdrängt einen entfernten; ohne neueren Stand verfällt ein Eintrag nach 2 min und eine im Kreis gereichte Kopie kommt nicht zurück	unchecked
+2026-12-20T18:00:05Z	netzauftrag	add	8797ad2	90736e069e343a93	Ein Auftrag über die Karte stellt nur den Übergang zwischen zwei Rechnern um, die miteinander gekoppelt sind, und koppelt nie; er kommt nur von einem gekoppelten Nachbarn, mit gültigen Namen und Seiten und höchstens 6 Stationen; ein Rechner mit Anordnung sperren lehnt ab und nichts bleibt halb geändert; je Absender und je Ursprung höchstens 24 Aufträge in 10 s; abseits schließt den Übergang auf beiden Seiten	unchecked
+2026-12-20T18:00:05Z	kopplung-sitzung	run	8797ad2	47b357f710ef40f0	exit 0, 0.5 s	holds
+2026-12-20T18:00:06Z	kopplung-protokoll	run	8797ad2	00124cbaf7b91c48	exit 0, 0.5 s	holds
+2026-12-20T18:00:06Z	kanal-vertrauen	run	8797ad2	40ad0c8345510739	exit 0, 3.1 s	holds
+2026-12-20T18:00:09Z	kante-modus	run	8797ad2	0cd482d55efa80a0	exit 0, 6.8 s	holds
+2026-12-20T18:00:16Z	zwischenablage-echo	run	8797ad2	1bc3d8cf550f10a2	exit 0, 1.7 s	holds
+2026-12-20T18:00:18Z	datei-ablage	run	8797ad2	046a813a7ccd1f29	exit 0, 0.6 s	holds
+2026-12-20T18:00:18Z	system-ende-zu-ende	run	8797ad2	9f1afacfc48a82b7	exit 0, 0.8 s	holds
+2026-12-20T18:00:19Z	vertrauensliste-namen	run	8797ad2	ceb8e3f45c1854f6	exit 0, 0.3 s	holds
+2026-12-20T18:00:20Z	besuch-besitzer	run	8797ad2	742e43310103720a	exit 0, 17.5 s	holds
+2026-12-20T18:00:37Z	rahmen-gueltig	run	8797ad2	fdacc55dde964871	exit 0, 1.6 s	holds
+2026-12-20T18:00:39Z	monitor-kante	run	8797ad2	84911c4a08828355	exit 0, 0.3 s	holds
+2026-12-20T18:00:39Z	gui-zugang	run	8797ad2	2035315e9db95d60	exit 0, 1.6 s	holds
+2026-12-20T18:00:40Z	tray-menue	run	8797ad2	5d4d42412cc0915c	exit 0, 0.8 s	holds
+2026-12-20T18:00:41Z	belegung-reist	run	8797ad2	65cff5676ef331cc	exit 0, 1.4 s	holds
+2026-12-20T18:00:43Z	anordnung-eck	run	8797ad2	4b384b2c20bb04f5	exit 0, 11 s	holds
+2026-12-20T18:00:54Z	fern-tippen	run	8797ad2	cf7b180aa24657cd	exit 0, 0.7 s	holds
+2026-12-20T18:00:54Z	lauschen-tailnet	run	8797ad2	116b5a683e37a91c	exit 0, 0.9 s	holds
+2026-12-20T18:00:55Z	identitaet-einmal	run	8797ad2	b167156d5b9d9fa0	exit 0, 2.3 s	holds
+2026-12-20T18:00:58Z	fremde-texte	run	8797ad2	db2388134f9e7fb2	exit 0, 1.2 s	holds
+2026-12-20T18:00:59Z	ping-nackt	run	8797ad2	8568a8379ab696d1	exit 0, 0.7 s	holds
+2026-12-20T18:00:59Z	platz-angabe	run	8797ad2	9aa15b9049df88fb	exit 0, 2.1 s	holds
+2026-12-20T18:01:02Z	belegung-einmal	run	8797ad2	742e43310103720a	exit 0, 1.5 s	holds
+2026-12-20T18:01:03Z	belegung-geprueft	run	8797ad2	a728ef00c65912f1	exit 0, 0.5 s	holds
+2026-12-20T18:01:04Z	transkription-grenze	run	8797ad2	3cea4e7f26765ff3	exit 0, 2.5 s	holds
+2026-12-20T18:01:06Z	datei-platz	run	8797ad2	046a813a7ccd1f29	exit 0, 2.6 s	holds
+2026-12-20T18:01:09Z	gui-schluessel	run	8797ad2	e0c5ebad90efaa97	exit 0, 0.7 s	holds
+2026-12-20T18:01:09Z	units-gehaertet	run	8797ad2	197054ce1efe0087	exit 0, 0.6 s	holds
+2026-12-20T18:01:10Z	copilot-auftrag	run	8797ad2	1996c8ee7e8b3f64	exit 0, 0.2 s	holds
+2026-12-20T18:01:10Z	zwischenablage-lesen	run	8797ad2	b5aacad3d144f6b1	exit 0, 0.6 s	holds
+2026-12-20T18:01:11Z	tippen-ascii	run	8797ad2	3f90c6718506f404	exit 0, 0.5 s	holds
+2026-12-20T18:01:11Z	rekorder-endet	run	8797ad2	348fd3fd82f1b696	exit 0, 0.3 s	holds
+2026-12-20T18:01:12Z	besuch-abweisen	run	8797ad2	f137bc8936bdd689	exit 0, 1.7 s	holds
+2026-12-20T18:01:13Z	seite-einmal	run	8797ad2	189c1764cc995a38	exit 0, 2.1 s	holds
+2026-12-20T18:01:15Z	kopplung-beleg	run	8797ad2	4277747f24303806	exit 0, 0.4 s	holds
+2026-12-20T18:01:16Z	kopplung-fremde	run	8797ad2	4277747f24303806	exit 0, 0.5 s	holds
+2026-12-20T18:01:16Z	ratenbremse	run	8797ad2	bbd92e1620cf2ae1	exit 0, 2.8 s	holds
+2026-12-20T18:01:19Z	entkoppeln-dienst	run	8797ad2	c75930769b6aa20e	exit 0, 2.9 s	holds
+2026-12-20T18:01:22Z	adresse-wiederfinden	run	8797ad2	6c683348ae4953fb	exit 0, 1.6 s	holds
+2026-12-20T18:01:24Z	netz-plan	run	8797ad2	e6098414247b6a26	exit 0, 0.5 s	holds
+2026-12-20T18:01:24Z	netz-sicht	run	8797ad2	8fd226715a79897e	exit 0, 0.4 s	holds
+2026-12-20T18:01:25Z	netzauftrag	run	8797ad2	90736e069e343a93	exit 0, 1.3 s	holds
+2026-12-20T18:02:13Z	netz-plan	mutate	8797ad2	e6098414247b6a26	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/netz-plan.txt	killed 8 of 8
+2026-12-20T18:02:17Z	netz-sicht	mutate	8797ad2	8fd226715a79897e	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/netz-sicht.txt	killed 8 of 8
+2026-12-20T18:02:28Z	netzauftrag	mutate	8797ad2	90736e069e343a93	killed 3, survived 4, invalid 0. 7 planted. Report in verify/mutation/netzauftrag.txt	killed 3 of 7
+2026-12-20T18:02:45Z	kante-modus	mutate	8797ad2	0cd482d55efa80a0	killed 15, survived 0, invalid 0. 15 planted. Report in verify/mutation/kante-modus.txt	killed 15 of 15
+2026-12-20T18:03:19Z	netzauftrag	amend	8797ad2	90736e069e343a93	was {"property":"Ein Auftrag über die Karte stellt nur den Übergang zwischen zwei Rechnern um, die miteinander gekoppelt sind, und koppelt nie; er kommt nur von einem gekoppelten Nachbarn, mit gültigen Namen und Seiten und höchstens 6 Stationen; ein Rechner mit Anordnung sperren lehnt ab und nichts bleibt halb geändert; je Absender und je Ursprung höchstens 24 Aufträge in 10 s; abseits schließt den Übergang auf beiden Seiten","covers":"internal/node/netzkarte.go,internal/node/bremse.go","command":"go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|OrderNeedsPairedPartnerAndValidInput|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick)$' ./internal/node/","level":"sampled"} evidence: Bremse jetzt auch über den Empfang geprüft, Ablehnungen an ihrer Meldung erkannt (Mutationslauf: 4 Überlebende)	unchecked
+2026-12-20T18:03:29Z	netzauftrag	mutate	8797ad2	90736e069e343a93	killed 5, survived 2, invalid 0. 7 planted. Report in verify/mutation/netzauftrag.txt	killed 5 of 7
+2026-12-20T18:03:38Z	kopplung-sitzung	run	8797ad2	47b357f710ef40f0	exit 0, 0.5 s	holds
+2026-12-20T18:03:39Z	kopplung-protokoll	run	8797ad2	00124cbaf7b91c48	exit 0, 0.4 s	holds
+2026-12-20T18:03:39Z	kanal-vertrauen	run	8797ad2	40ad0c8345510739	exit 0, 3 s	holds
+2026-12-20T18:03:42Z	kante-modus	run	8797ad2	0cd482d55efa80a0	exit 0, 6.7 s	holds
+2026-12-20T18:03:49Z	zwischenablage-echo	run	8797ad2	1bc3d8cf550f10a2	exit 0, 1.6 s	holds
+2026-12-20T18:03:50Z	datei-ablage	run	8797ad2	046a813a7ccd1f29	exit 0, 0.6 s	holds
+2026-12-20T18:03:51Z	system-ende-zu-ende	run	8797ad2	9f1afacfc48a82b7	exit 0, 0.8 s	holds
+2026-12-20T18:03:52Z	vertrauensliste-namen	run	8797ad2	ceb8e3f45c1854f6	exit 0, 0.3 s	holds
+2026-12-20T18:03:52Z	besuch-besitzer	run	8797ad2	742e43310103720a	exit 0, 2.4 s	holds
+2026-12-20T18:03:54Z	rahmen-gueltig	run	8797ad2	fdacc55dde964871	exit 0, 1.4 s	holds
+2026-12-20T18:03:56Z	monitor-kante	run	8797ad2	84911c4a08828355	exit 0, 0.3 s	holds
+2026-12-20T18:03:56Z	gui-zugang	run	8797ad2	2035315e9db95d60	exit 0, 1.4 s	holds
+2026-12-20T18:03:58Z	tray-menue	run	8797ad2	5d4d42412cc0915c	exit 0, 0.7 s	holds
+2026-12-20T18:03:58Z	belegung-reist	run	8797ad2	65cff5676ef331cc	exit 0, 1.4 s	holds
+2026-12-20T18:04:00Z	anordnung-eck	run	8797ad2	4b384b2c20bb04f5	exit 0, 3.5 s	holds
+2026-12-20T18:04:03Z	fern-tippen	run	8797ad2	cf7b180aa24657cd	exit 0, 0.4 s	holds
+2026-12-20T18:04:03Z	lauschen-tailnet	run	8797ad2	116b5a683e37a91c	exit 0, 0.5 s	holds
+2026-12-20T18:04:04Z	identitaet-einmal	run	8797ad2	b167156d5b9d9fa0	exit 0, 1.5 s	holds
+2026-12-20T18:04:06Z	fremde-texte	run	8797ad2	db2388134f9e7fb2	exit 0, 0.7 s	holds
+2026-12-20T18:04:06Z	ping-nackt	run	8797ad2	8568a8379ab696d1	exit 0, 0.4 s	holds
+2026-12-20T18:04:07Z	platz-angabe	run	8797ad2	9aa15b9049df88fb	exit 0, 1.8 s	holds
+2026-12-20T18:04:08Z	belegung-einmal	run	8797ad2	742e43310103720a	exit 0, 1.5 s	holds
+2026-12-20T18:04:10Z	belegung-geprueft	run	8797ad2	a728ef00c65912f1	exit 0, 0.6 s	holds
+2026-12-20T18:04:10Z	transkription-grenze	run	8797ad2	3cea4e7f26765ff3	exit 0, 2.1 s	holds
+2026-12-20T18:04:13Z	datei-platz	run	8797ad2	046a813a7ccd1f29	exit 0, 2.4 s	holds
+2026-12-20T18:04:15Z	gui-schluessel	run	8797ad2	e0c5ebad90efaa97	exit 0, 0.6 s	holds
+2026-12-20T18:04:16Z	units-gehaertet	run	8797ad2	197054ce1efe0087	exit 0, 0.5 s	holds
+2026-12-20T18:04:16Z	copilot-auftrag	run	8797ad2	1996c8ee7e8b3f64	exit 0, 0.1 s	holds
+2026-12-20T18:04:16Z	zwischenablage-lesen	run	8797ad2	b5aacad3d144f6b1	exit 0, 0.5 s	holds
+2026-12-20T18:04:17Z	tippen-ascii	run	8797ad2	3f90c6718506f404	exit 0, 0.4 s	holds
+2026-12-20T18:04:17Z	rekorder-endet	run	8797ad2	348fd3fd82f1b696	exit 0, 0.2 s	holds
+2026-12-20T18:04:17Z	besuch-abweisen	run	8797ad2	f137bc8936bdd689	exit 0, 1.6 s	holds
+2026-12-20T18:04:19Z	seite-einmal	run	8797ad2	189c1764cc995a38	exit 0, 1.7 s	holds
+2026-12-20T18:04:21Z	kopplung-beleg	run	8797ad2	4277747f24303806	exit 0, 0.4 s	holds
+2026-12-20T18:04:21Z	kopplung-fremde	run	8797ad2	4277747f24303806	exit 0, 0.5 s	holds
+2026-12-20T18:04:22Z	ratenbremse	run	8797ad2	bbd92e1620cf2ae1	exit 0, 2.7 s	holds
+2026-12-20T18:04:24Z	entkoppeln-dienst	run	8797ad2	c75930769b6aa20e	exit 0, 3.2 s	holds
+2026-12-20T18:04:28Z	adresse-wiederfinden	run	8797ad2	6c683348ae4953fb	exit 0, 1.6 s	holds
+2026-12-20T18:04:29Z	netz-plan	run	8797ad2	e6098414247b6a26	exit 0, 0.6 s	holds
+2026-12-20T18:04:30Z	netz-sicht	run	8797ad2	8fd226715a79897e	exit 0, 0.4 s	holds
+2026-12-20T18:04:30Z	netzauftrag	run	8797ad2	90736e069e343a93	exit 0, 1.3 s	holds
+2026-12-20T18:04:35Z	kopplung-sitzung	run	8797ad2	47b357f710ef40f0	exit 0, 0.5 s	holds
+2026-12-20T18:04:36Z	kopplung-protokoll	run	8797ad2	00124cbaf7b91c48	exit 0, 0.4 s	holds
+2026-12-20T18:04:36Z	kanal-vertrauen	run	8797ad2	40ad0c8345510739	exit 0, 3 s	holds
+2026-12-20T18:04:39Z	kante-modus	run	8797ad2	0cd482d55efa80a0	exit 0, 7 s	holds
+2026-12-20T18:04:46Z	zwischenablage-echo	run	8797ad2	1bc3d8cf550f10a2	exit 0, 1.6 s	holds
+2026-12-20T18:04:48Z	datei-ablage	run	8797ad2	046a813a7ccd1f29	exit 0, 0.6 s	holds
+2026-12-20T18:04:48Z	system-ende-zu-ende	run	8797ad2	9f1afacfc48a82b7	exit 0, 0.8 s	holds
+2026-12-20T18:04:49Z	vertrauensliste-namen	run	8797ad2	ceb8e3f45c1854f6	exit 0, 0.3 s	holds
+2026-12-20T18:04:50Z	besuch-besitzer	run	8797ad2	742e43310103720a	exit 0, 2.3 s	holds
+2026-12-20T18:04:52Z	rahmen-gueltig	run	8797ad2	fdacc55dde964871	exit 0, 1.4 s	holds
+2026-12-20T18:04:53Z	monitor-kante	run	8797ad2	84911c4a08828355	exit 0, 0.3 s	holds
+2026-12-20T18:04:54Z	gui-zugang	run	8797ad2	2035315e9db95d60	exit 0, 1.5 s	holds
+2026-12-20T18:04:55Z	tray-menue	run	8797ad2	5d4d42412cc0915c	exit 0, 0.7 s	holds
+2026-12-20T18:04:56Z	belegung-reist	run	8797ad2	65cff5676ef331cc	exit 0, 1.4 s	holds
+2026-12-20T18:04:57Z	anordnung-eck	run	8797ad2	4b384b2c20bb04f5	exit 0, 2.7 s	holds
+2026-12-20T18:05:00Z	fern-tippen	run	8797ad2	cf7b180aa24657cd	exit 0, 0.5 s	holds
+2026-12-20T18:05:00Z	lauschen-tailnet	run	8797ad2	116b5a683e37a91c	exit 0, 0.5 s	holds
+2026-12-20T18:05:01Z	identitaet-einmal	run	8797ad2	b167156d5b9d9fa0	exit 0, 1.5 s	holds
+2026-12-20T18:05:02Z	fremde-texte	run	8797ad2	db2388134f9e7fb2	exit 0, 0.7 s	holds
+2026-12-20T18:05:03Z	ping-nackt	run	8797ad2	8568a8379ab696d1	exit 0, 0.5 s	holds
+2026-12-20T18:05:04Z	platz-angabe	run	8797ad2	9aa15b9049df88fb	exit 0, 1.8 s	holds
+2026-12-20T18:05:05Z	belegung-einmal	run	8797ad2	742e43310103720a	exit 0, 1.4 s	holds
+2026-12-20T18:05:07Z	belegung-geprueft	run	8797ad2	a728ef00c65912f1	exit 0, 0.5 s	holds
+2026-12-20T18:05:07Z	transkription-grenze	run	8797ad2	3cea4e7f26765ff3	exit 0, 2.2 s	holds
+2026-12-20T18:05:09Z	datei-platz	run	8797ad2	046a813a7ccd1f29	exit 0, 2.5 s	holds
+2026-12-20T18:05:12Z	gui-schluessel	run	8797ad2	e0c5ebad90efaa97	exit 0, 0.6 s	holds
+2026-12-20T18:05:12Z	units-gehaertet	run	8797ad2	197054ce1efe0087	exit 0, 0.8 s	holds
+2026-12-20T18:05:13Z	copilot-auftrag	run	8797ad2	1996c8ee7e8b3f64	exit 0, 0.2 s	holds
+2026-12-20T18:05:13Z	zwischenablage-lesen	run	8797ad2	b5aacad3d144f6b1	exit 0, 0.7 s	holds
+2026-12-20T18:05:14Z	tippen-ascii	run	8797ad2	3f90c6718506f404	exit 0, 0.6 s	holds
+2026-12-20T18:05:15Z	rekorder-endet	run	8797ad2	348fd3fd82f1b696	exit 0, 0.3 s	holds
+2026-12-20T18:05:15Z	besuch-abweisen	run	8797ad2	f137bc8936bdd689	exit 0, 1.7 s	holds
+2026-12-20T18:05:17Z	seite-einmal	run	8797ad2	189c1764cc995a38	exit 0, 1.8 s	holds
+2026-12-20T18:05:18Z	kopplung-beleg	run	8797ad2	4277747f24303806	exit 0, 0.5 s	holds
+2026-12-20T18:05:19Z	kopplung-fremde	run	8797ad2	4277747f24303806	exit 0, 0.5 s	holds
+2026-12-20T18:05:19Z	ratenbremse	run	8797ad2	bbd92e1620cf2ae1	exit 0, 2.6 s	holds
+2026-12-20T18:05:22Z	entkoppeln-dienst	run	8797ad2	c75930769b6aa20e	exit 0, 2.9 s	holds
+2026-12-20T18:05:25Z	adresse-wiederfinden	run	8797ad2	6c683348ae4953fb	exit 0, 1.6 s	holds
+2026-12-20T18:05:26Z	netz-plan	run	8797ad2	e6098414247b6a26	exit 0, 0.6 s	holds
+2026-12-20T18:05:27Z	netz-sicht	run	8797ad2	8fd226715a79897e	exit 0, 0.5 s	holds
+2026-12-20T18:05:27Z	netzauftrag	run	8797ad2	90736e069e343a93	exit 0, 1.6 s	holds
+2026-12-20T18:05:42Z	kanal-vertrauen	sync	8797ad2	40ad0c8345510739	Gelesen (Netzkarte): store.go: Feld Away und SetLink (SetSide ruft es); nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:42Z	system-ende-zu-ende	sync	8797ad2	9f1afacfc48a82b7	Gelesen (Netzkarte): node.go: Netzsicht, Weitergabe-Anstoß und Handler netzauftrag ergänzt; status.go: Feld netz; edge.go: abseits schließt; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:42Z	vertrauensliste-namen	sync	8797ad2	ceb8e3f45c1854f6	Gelesen (Netzkarte): store.go: Feld Away und SetLink (SetSide ruft es); nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:43Z	gui-zugang	sync	8797ad2	2035315e9db95d60	Gelesen (Netzkarte): gui.go: Route /api/karte und Zustandsfelder karte, anordnung_sperren; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:43Z	anordnung-eck	sync	8797ad2	4b384b2c20bb04f5	Gelesen (Netzkarte): anordnung.go: arrangeLink mit abseits und karte=ja, Sperre für Kartenaufträge; ping.go: Netzbericht im Ping, abseits_bei_dir, abseits im Seitenabgleich; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:43Z	fern-tippen	sync	8797ad2	cf7b180aa24657cd	Gelesen (Netzkarte): node.go: Netzsicht, Weitergabe-Anstoß und Handler netzauftrag ergänzt; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:43Z	ping-nackt	sync	8797ad2	8568a8379ab696d1	Gelesen (Netzkarte): ping.go: Netzbericht im Ping, abseits_bei_dir, abseits im Seitenabgleich; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:44Z	platz-angabe	sync	8797ad2	9aa15b9049df88fb	Gelesen (Netzkarte): status.go: Feld netz; ping.go: Netzbericht im Ping, abseits_bei_dir, abseits im Seitenabgleich; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:44Z	transkription-grenze	sync	8797ad2	3cea4e7f26765ff3	Gelesen (Netzkarte): node.go: Netzsicht, Weitergabe-Anstoß und Handler netzauftrag ergänzt; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:44Z	gui-schluessel	sync	8797ad2	e0c5ebad90efaa97	Gelesen (Netzkarte): nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:44Z	besuch-abweisen	sync	8797ad2	f137bc8936bdd689	Gelesen (Netzkarte): ping.go: Netzbericht im Ping, abseits_bei_dir, abseits im Seitenabgleich; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:44Z	seite-einmal	sync	8797ad2	189c1764cc995a38	Gelesen (Netzkarte): store.go: Feld Away und SetLink (SetSide ruft es); nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:45Z	ratenbremse	sync	8797ad2	bbd92e1620cf2ae1	Gelesen (Netzkarte): bremse.go: allowN mit Fenster; ping.go: Netzbericht im Ping, abseits_bei_dir, abseits im Seitenabgleich; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:45Z	entkoppeln-dienst	sync	8797ad2	c75930769b6aa20e	Gelesen (Netzkarte): node.go: Netzsicht, Weitergabe-Anstoß und Handler netzauftrag ergänzt; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:45Z	adresse-wiederfinden	sync	8797ad2	6c683348ae4953fb	Gelesen (Netzkarte): node.go: Netzsicht, Weitergabe-Anstoß und Handler netzauftrag ergänzt; nur ergänzt, die Regel dieser Zeile bleibt unverändert; Prüfung grün	holds
+2026-12-20T18:05:58Z	waived-internal-netz-netz-test-go	waive	8797ad2		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-20T18:05:58Z	waived-internal-node-netzkarte-test-go	waive	8797ad2		Testdateien sind selbst die Prüfungen; sie werden über die Mutationsläufe der Ledger-Zeilen geprüft	waived
+2026-12-20T18:05:58Z	waived-cmd-seamwalk-gui-karte-go	waive	8797ad2		Gemerkte Lage der Karte (karte.json): nur Lesen und Schreiben einer Datei mit Grenzen, ohne eigene Regel; die Wirkung prüfen TestLayoutHintKeepsLooseMachineWhereDropped und tests/netz-dienste.sh	waived
+2026-12-20T18:13:28Z	netz-plan	mutate	8797ad2	e6098414247b6a26	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/netz-plan.txt	killed 8 of 8
+2026-12-20T18:13:32Z	netz-sicht	mutate	8797ad2	8fd226715a79897e	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/netz-sicht.txt	killed 8 of 8
+2026-12-20T18:13:43Z	netzauftrag	mutate	8797ad2	90736e069e343a93	killed 5, survived 2, invalid 0. 7 planted. Report in verify/mutation/netzauftrag.txt	killed 5 of 7
+2026-12-20T18:14:00Z	kante-modus	mutate	8797ad2	0cd482d55efa80a0	killed 15, survived 0, invalid 0. 15 planted. Report in verify/mutation/kante-modus.txt	killed 15 of 15
+2026-12-20T18:14:44Z	kante-modus	mutate	8797ad2	0cd482d55efa80a0	killed 15, survived 0, invalid 0. 15 planted. Report in verify/mutation/kante-modus.txt	killed 15 of 15

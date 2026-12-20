@@ -1,0 +1,50 @@
+[
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\tif o, dup := cells[p]; dup {",
+  "replace": "\t\tif o, dup := cells[p]; dup && false {",
+  "why": "zwei Rechner auf einem Feld erlaubt"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\tif abs(p.X) > MaxCoord || abs(p.Y) > MaxCoord {",
+  "replace": "\t\tif abs(p.X) > 10*MaxCoord {",
+  "why": "Feld außerhalb der Karte erlaubt"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\taway := !touch\n",
+  "replace": "\t\taway := !touch && false\n",
+  "why": "nicht berührende bleiben offen"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\tw := &want{a: s, b: s.Opposite()}",
+  "replace": "\t\tw := &want{a: s, b: s}",
+  "why": "falsche Gegenseite"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\tif free(e.B, e.SideB) && !geo[e.B][e.SideB] {",
+  "replace": "\t\tif true {",
+  "why": "über Eck belegt eine geometrische oder doppelte Kante"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\tif cur != \"\" && free(m, cur) {",
+  "replace": "\t\tif cur != \"\" {",
+  "why": "abseits behält eine belegte Kante"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\tif w.a == e.SideA && w.b == e.SideB && away == e.Away && !e.Drift {",
+  "replace": "\t\tif w.a == e.SideA && w.b == e.SideB && !e.Drift {",
+  "why": "abseits-Wechsel ohne Auftrag"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\treturn append(closing, rest...), nil",
+  "replace": "\treturn append(rest, closing...), nil",
+  "why": "schließende Aufträge zuletzt"
+ }
+]
