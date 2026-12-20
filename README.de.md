@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:a98ab50902f1 -->
+<!-- translated-from: README.md sha256:fab90954aa17 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -45,7 +45,7 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 
 Start: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk vorfuehren`
 
-Prüflauf: 2026-12-09 – `./pruefen.sh`
+Prüflauf: 2026-12-20 – `./pruefen.sh`
 
 ## Ausprobieren ohne zweiten Rechner
 
@@ -314,7 +314,7 @@ Lizenz: GPL-3.0-only.
 
 ## Stand
 
-Stand: 2026-12-20 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Release v0.2.2, v0.3.0 (Übergang über Eck, Härtung, Oberfläche) im Release-PR; eigener Eingabekern fertig, Handtests an echter Hardware stehen aus
+Stand: 2026-12-20 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Release v0.3.2 (v0.3.0: Übergang über Eck, Härtung, Oberfläche; v0.3.1/v0.3.2: Go 1.27.5 gegen Lücken in net/http und Korrekturen an der Oberfläche); eigener Eingabekern fertig, Handtests an echter Hardware stehen aus
 - **Umbau (seit 2026-12-08):** seamwalk fängt Maus und Tastatur selbst ab und spielt sie selbst ein, ohne lan-mouse
   (Entscheidung `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, Plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Fertig: Wayland-Backend, Rahmenformat, Strom über den gesicherten Kanal, Besuchs-Steuerung mit Notbremse und
@@ -329,7 +329,7 @@ Stand: 2026-12-20 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Relea
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09: Code, Verhalten, Oberfläche, Ship-Test), 20 Eigenschaften im Ledger, alle halten; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 20 Eigenschaften im Ledger, alle halten und sind am 2026-12-20 samt Mutationen neu geprüft; Bericht
   `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/berichte/2026-12-09-sicherheitspruefung.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon
