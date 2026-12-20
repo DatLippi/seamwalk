@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/DatLippi/seamwalk/compare/v0.3.1...v0.3.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **gui:** „Gekoppelt mit …“ nur im Tab, der den Code zeigte; Verlassen bricht keinen neuen Code mehr ab (O693) ([#16](https://github.com/DatLippi/seamwalk/issues/16)) ([13542bf](https://github.com/DatLippi/seamwalk/commit/13542bf873fbe83258182db33bc6f80862d774ce))
+
 ## [0.3.1](https://github.com/DatLippi/seamwalk/compare/v0.3.0...v0.3.1) (2026-12-20)
 
 
