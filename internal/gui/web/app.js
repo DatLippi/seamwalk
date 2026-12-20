@@ -363,7 +363,7 @@ function renderOverview() {
   for (const n of s.nachbarn || []) bySide[n.seite] = n;
   const me = s.aktiv === s.rechner || !s.dienst;
   const meNode = h('div', { class: 'node me' + (s.dienst && s.aktiv === s.rechner ? ' active' : '') },
-    h('div', { class: 'name' }, h('span', { class: 'dot ' + (s.dienst ? 'good' : 'bad') }), s.rechner || '–'),
+    h('div', { class: 'name' }, h('span', { class: 'dot ' + (s.dienst ? 'good' : 'bad') }), h('span', { class: 'nm', title: s.rechner || null }, s.rechner || '–')),
     h('div', { class: 'meta' }, h('span', {}, 'dieser Rechner'), s.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
     h('div', { class: 'meta' }, s.dienst ? [s.desktop || 'Desktop ?', ' · ', s.netz === 'tailscale' ? 'Tailscale' : 'Heimnetz'] : 'Dienst aus'),
     s.dienst && s.aktiv === s.rechner ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
