@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:fab90954aa17 -->
+<!-- translated-from: README.md sha256:758dd30a57c5 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -229,8 +229,11 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Kopplung mit CPace (PAKE): Wer den Code nicht kennt, bekommt einen anderen Schlüssel; ein Mithörer kann den Code
   nicht nachträglich raten. Der beitretende Rechner beweist den Schlüssel zuerst, erst dann antwortet der wartende.
 - Danach nur TLS 1.3 mit gegenseitiger Prüfung der Zertifikats-Fingerabdrücke. Ein ungekoppelter Rechner scheitert im
-  Handschlag und bekommt kein Byte Anwendungsdaten; `seamwalk entkoppeln` sperrt sofort: wartende Verbindungen, ein
-  laufender Besuch und eine Aufnahme für diesen Rechner enden gleich.
+  Handschlag und bekommt kein Byte Anwendungsdaten; `seamwalk entkoppeln` sperrt sofort: wartende Verbindungen, noch
+  laufende Übertragungen, ein laufender Besuch und eine Aufnahme für diesen Rechner enden gleich, und eine schon
+  vollständige Zwischenablage oder Datei wird nicht mehr übernommen.
+- Jeder gekoppelte Rechner hält höchstens 16 Verbindungen zugleich offen, und eine Übertragung, die 30 s nicht
+  vorankommt, endet. Ein Fremder mit vielen Adressen (IPv6 je /64 gezählt) sperrt gekoppelte Rechner nicht aus.
 - Dateinamen verlieren jeden Pfad; nichts landet außerhalb des Zielordners. Unvollständige Dateien werden gelöscht.
 - Ein Rechner darf nur sich selbst als „aktiv“ melden.
 - Mit dem Mikrofon aufnehmen dürfen Nachbarn standardmäßig nur am Platz-Rechner (`diktat.mikro_verleihen`); Aufnahmen

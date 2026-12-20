@@ -163,8 +163,14 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Foreign text (mDNS and Tailscale names, refusal reasons, remote errors, file names, transcripts, notifications) goes through
   `ui.Clean` (control, C1 and bidi characters out); `desktop.NotifyArgs` ends options with `--`. There is no remote
   request that types text; only a visit types on another machine.
-- Limits (O356): `channel.MaxPendingPerHost` (8 connections before the header per sender address, so a stranger only locks out itself) and `MaxPending` (512 in total), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
-  via `fitsOnDisk`, counters below `maxSeq`. `listenHost` returns an error instead of falling back to all interfaces. The
+- Limits (O356): `channel.MaxPendingPerHost` (8 connections before the header per sender: IPv4 address, IPv6 /64, or the
+  full address of a paired machine, so a stranger only locks out itself) and `MaxPending` (512 for all strangers
+  together; addresses of paired machines from `trust.Peer.Addr` do not count toward it, `pairedAddr`), after the
+  header `MaxLivePerPeer` (16 connections per fingerprint: before the header, requests and streams together; the next
+  one gets the error „zu viele offene Verbindungen …“) and `BodyIdle` (30 s progress deadline for every read of the
+  payload and every 64 KiB of the answer, `payload`, `writeWithin`), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
+  via `fitsOnDisk`, counters below `maxSeq`. `Serve` treats EMFILE/ENFILE from Accept as passing (`acceptCanWait`, backoff
+  up to 1 s) instead of ending the service. `listenHost` returns an error instead of falling back to all interfaces. The
   control socket is refused unless the folder is 0700 and the socket 0600, and answers only the own user (`SO_PEERCRED`).
   The units set `UMask=0077`.
 - `seamwalk entkoppeln` sends the neighbor „abmelden“ (`handleFarewell`), so that it forgets us too; the joining machine
@@ -193,6 +199,12 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Unpairing must end everything the peer still holds: `node.forget` closes its waiting connections and streams
   (`channel.Server.DropPeer`), its visit (`visit.Controller.Drop`), its recording and its „active“ claim. `serveConn` checks
   the trust list again after reading the header, so a connection held open across the unpairing gets no answer.
+  A request stays tracked until `serveConn` returns; `DropPeer` closes it while payload bytes are still missing
+  (`live[fp][conn] == true`). Once the last byte is read (`settle`, also at once for length 0) it is left alone, so the
+  answer to „abmelden“, whose handler unpairs, still arrives. Handlers with an effect therefore ask `n.stillPaired(r)`
+  right before it (`handleClip` before writing the clipboard, `handleFile` before keeping the file); a new handler
+  with an effect needs the same check (`TestEffectsNeedPeerStillPaired`). A payload that ends early is
+  `io.ErrUnexpectedEOF`, never a short body.
   The check after the handshake and the tracking happen in one step under the server lock (`trackIfTrusted`), and
   unpairing removes the entry before it calls `DropPeer`: a connection is either refused or closed by `DropPeer`.
   `Reload` finds peers removed by another process via `trust.Store.TakeGone`.

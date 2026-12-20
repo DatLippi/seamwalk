@@ -1,7 +1,10 @@
 package node
 
 import (
+	"bufio"
 	"context"
+	"crypto/tls"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -1208,5 +1211,100 @@ func TestArrangeClearsDrift(t *testing.T) {
 	}
 	if st := a.n.Status(); st.Neighbours[0].Drift != "" {
 		t.Fatalf("Hinweis steht noch: %q", st.Neighbours[0].Drift)
+	}
+}
+
+// ---- Wirkung nur, solange der Absender gekoppelt ist (Audit 2026-12-20, S02) ----
+
+// heldRequest schickt als b an a einen Kopf und einen Teil der Nutzdaten und lässt die Verbindung offen.
+func heldRequest(t *testing.T, a, b *testNode, h channel.Header, part []byte) *tls.Conn {
+	t.Helper()
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.id.Cert}, InsecureSkipVerify: true}
+	c, err := tls.Dial("tcp", "127.0.0.1:"+strconv.Itoa(a.port), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	line, _ := json.Marshal(h)
+	if _, err := c.Write(append(append(line, '\n'), part...)); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// unpairOn entkoppelt b auf a wie Reload nach `seamwalk entkoppeln`: Eintrag weg, dann forget.
+func unpairOn(t *testing.T, a *testNode, name string) {
+	t.Helper()
+	p, ok := a.n.store.Get(name)
+	if !ok {
+		t.Fatalf("%s nicht gekoppelt", name)
+	}
+	if err := a.n.store.Remove(name); err != nil {
+		t.Fatal(err)
+	}
+	a.n.forget(p, "entkoppelt")
+}
+
+// finishHeld schickt den Rest der Nutzdaten und liest, was zurückkommt (Antwortzeile oder Fehler).
+func finishHeld(c *tls.Conn, rest []byte) string {
+	c.Write(rest)
+	c.SetReadDeadline(time.Now().Add(2 * time.Second))
+	line, err := bufio.NewReader(c).ReadString('\n')
+	return fmt.Sprintf("%q err=%v", line, err)
+}
+
+// Eine Zwischenablage, deren letzte Bytes erst nach dem Entkoppeln kommen, wird nicht gesetzt.
+func TestClipboardRequestCutOffByUnpair(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	payload := []byte("Text von rechner-b")
+	c := heldRequest(t, a, b, channel.Header{Kind: "zwischenablage", Meta: map[string]string{"typ": "text/plain"},
+		Length: int64(len(payload))}, payload[:len(payload)-1])
+	time.Sleep(200 * time.Millisecond) // der Handler liest schon
+	unpairOn(t, a, "rechner-b")
+	got := finishHeld(c, payload[len(payload)-1:])
+	if string(a.desk.Clip().Data) == string(payload) {
+		t.Fatalf("entkoppelter Rechner setzt die Zwischenablage (Antwort %s)", got)
+	}
+}
+
+// Eine Datei, deren letzte Bytes erst nach dem Entkoppeln kommen, wird nicht abgelegt.
+func TestFileRequestCutOffByUnpair(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	c := heldRequest(t, a, b, channel.Header{Kind: "datei", Meta: map[string]string{"name": "spaet.txt"}, Length: 3}, []byte("ab"))
+	time.Sleep(200 * time.Millisecond)
+	unpairOn(t, a, "rechner-b")
+	got := finishHeld(c, []byte("c"))
+	if entries, _ := os.ReadDir(a.cfg.DownloadDir()); len(entries) > 0 {
+		t.Fatalf("entkoppelter Rechner legt %s ab (Antwort %s)", entries[0].Name(), got)
+	}
+}
+
+// Kamen die Nutzdaten ganz an und ist der Absender inzwischen entkoppelt, wirken handleClip und handleFile nicht:
+// keine Zwischenablage, keine Datei, keine Meldung.
+func TestEffectsNeedPeerStillPaired(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	from, _ := a.n.store.Get("rechner-b")
+	unpairOn(t, a, "rechner-b")
+	req := func(kind string, meta map[string]string, body string) *channel.Request {
+		return &channel.Request{Header: channel.Header{Kind: kind, Meta: meta, Length: int64(len(body))}, From: from,
+			Body: strings.NewReader(body)}
+	}
+	if resp := a.n.handleClip(context.Background(), req("zwischenablage", map[string]string{"typ": "text/plain"}, "neu")); resp.Err == nil || string(a.desk.Clip().Data) == "neu" {
+		t.Fatalf("Zwischenablage eines Entkoppelten gesetzt: %v, %q", resp.Err, a.desk.Clip().Data)
+	}
+	if resp := a.n.handleFile(context.Background(), req("datei", map[string]string{"name": "spaet.txt"}, "abc")); resp.Err == nil {
+		t.Fatalf("Datei eines Entkoppelten angenommen: %v", resp.Meta)
+	}
+	if entries, _ := os.ReadDir(a.cfg.DownloadDir()); len(entries) > 0 {
+		t.Fatalf("Datei eines Entkoppelten liegt im Zielordner: %s", entries[0].Name())
+	}
+	if n := len(a.desk.Notices()); n > 0 {
+		t.Fatalf("%d Meldungen für einen Entkoppelten", n)
 	}
 }

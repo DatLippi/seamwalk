@@ -1,9 +1,11 @@
-// Ping, „wer ist aktiv“ und der Abgleich der Anordnung mit den Nachbarn.
+// Ping, „wer ist aktiv“ und der Abgleich der Anordnung mit den Nachbarn; dazu Hilfen der Handler (readAll,
+// stillPaired).
 
 package node
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -256,6 +258,16 @@ func (n *Node) learnSeat(name, v string) {
 		n.refreshEdges()
 		n.publish()
 	}
+}
+
+// errNotPaired ist die Antwort an einen Absender, der entkoppelt wurde, während seine Nutzdaten kamen.
+var errNotPaired = errors.New("nicht mehr gekoppelt")
+
+// stillPaired sagt, ob der Absender von r noch gekoppelt ist. Handler fragen das unmittelbar vor ihrer Wirkung
+// (Zwischenablage setzen, Datei ablegen): Sind die Nutzdaten ganz da, schließt DropPeer die Anfrage nicht mehr.
+func (n *Node) stillPaired(r *channel.Request) bool {
+	p, ok := n.store.ByFingerprint(r.From.Fingerprint)
+	return ok && p.Name == r.From.Name
 }
 
 func readAll(r *channel.Request, max int64) ([]byte, error) {

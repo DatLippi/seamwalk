@@ -1,4 +1,5 @@
-// Dateien empfangen und senden.
+// Dateien empfangen und senden. Eine empfangene Datei bleibt nur liegen, wenn der Absender nach dem letzten Byte
+// noch gekoppelt ist (stillPaired).
 
 package node
 
@@ -100,6 +101,9 @@ func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Respo
 	}
 	if err == nil && written != r.Length {
 		err = fmt.Errorf("unvollständig: %d von %d Bytes", written, r.Length)
+	}
+	if err == nil && !n.stillPaired(r) { // entkoppelt, während die Datei kam: nichts ablegen, nichts melden
+		err = errNotPaired
 	}
 	if err != nil {
 		os.Remove(path)
