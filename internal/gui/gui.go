@@ -145,9 +145,10 @@ type State struct {
 
 // LayoutResult ist das Ergebnis einer neuen Lage auf der Karte (POST /api/karte).
 type LayoutResult struct {
-	Done   []string `json:"erledigt"`
-	Notes  []string `json:"hinweise,omitempty"`
-	Failed []string `json:"fehler,omitempty"`
+	Applied []netz.Op `json:"umgestellt,omitempty"` // erledigte Aufträge; die Seite zeigt sie, bis die Netzmeldung sie bringt
+	Done    []string  `json:"erledigt"`
+	Notes   []string  `json:"hinweise,omitempty"`
+	Failed  []string  `json:"fehler,omitempty"`
 }
 
 // Found ist ein im Netz gefundener Rechner.

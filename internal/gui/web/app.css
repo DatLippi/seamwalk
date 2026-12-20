@@ -522,3 +522,15 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .net-note { flex: 1 1 100%; }
 .net-note .toast { margin-top: 0; }
 .net-note:not(:empty) + .net-hint { display: none; }
+.mnode .apart svg { width: 16px; height: 16px; flex: none; }
+.apart.legend { padding: 1px 6px; }
+.apart.legend svg { width: 15px; height: 15px; }
+/* Eben geöffneter Übergang: wächst aus der Mitte und leuchtet einmal auf */
+.mseam.fresh > i { animation: seam-open 1.4s cubic-bezier(.2, .8, .2, 1) var(--fd, 0ms) both; }
+.mseam.h.fresh > i { transform-origin: 50% 50%; }
+@keyframes seam-open {
+  0% { transform: scale(.1); box-shadow: 0 0 0 transparent; }
+  35% { transform: scale(1.08); box-shadow: 0 0 26px var(--accent), 0 0 6px var(--accent); }
+  100% { transform: scale(1); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .mseam.fresh > i { animation: none; } }

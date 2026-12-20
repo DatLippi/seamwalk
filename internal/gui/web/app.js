@@ -52,6 +52,7 @@ function h(tag, props, ...kids) {
 // Symbole: feste, eigene SVG-Texte (nie Daten von außen).
 const ICONS = {
   uebersicht: '<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/><path d="M11.5 12h1" stroke-dasharray="1 2"/>',
+  abseits: '<circle cx="4.5" cy="12" r="2.5"/><circle cx="19.5" cy="12" r="2.5"/><path d="M8.5 12h1.5M12 12h0M14 12h1.5"/>',
   koppeln: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   dateien: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-5m0 0-2.5 2.5M12 12l2.5 2.5"/>',
   einstellungen: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -407,16 +408,40 @@ let mapPending = null;  // { name, x, y } während eine neue Lage unterwegs ist
 let lastLayout = null;  // Lage vor dem letzten Umstellen (für „Rückgängig“)
 
 const mapNodes = (s) => ((s.karte && s.karte.rechner) || []);
-const mapEdges = (s) => ((s.karte && s.karte.uebergaenge) || []);
+// mapEdges: die Übergänge der Karte. Eben erledigte Umstellungen (mapApplied) gelten schon, bevor die Netzmeldung
+// des entfernten Rechners eintrifft, höchstens FRESH_WATCH lang und nur, bis der Zustand sie selbst zeigt.
+const mapEdges = (s) => {
+  const raw = (s.karte && s.karte.uebergaenge) || [];
+  if (!mapApplied.length || Date.now() > freshWatch) return raw;
+  return raw.map((e) => {
+    const op = mapApplied.find((o) => pairKeyOf(o.a, o.b) === pairKeyOf(e.a, e.b));
+    if (!op) return e;
+    const there = op.drueben || OPPOSITE[op.seite];
+    const [sa, sb] = op.a === e.a ? [op.seite, there] : [there, op.seite];
+    if (e.seite_a === sa && e.seite_b === sb && !!e.abseits === !!op.abseits) return e;
+    return { ...e, seite_a: sa, seite_b: sb, abseits: !!op.abseits, widerspruch: false };
+  });
+};
 const pairKeyOf = (a, b) => (a < b ? a + '\u0000' + b : b + '\u0000' + a);
 const STEP = { links: [-1, 0], rechts: [1, 0], oben: [0, -1], unten: [0, 1] };
 function sideBetween(p, q) {
   for (const [side, [dx, dy]] of Object.entries(STEP)) if (p.x + dx === q.x && p.y + dy === q.y) return side;
   return null;
 }
+// settling: gleich nach einem Zug, solange die gezogene Lage gilt (mapHold).
+const settling = () => !!mapHold && Date.now() < freshWatch;
+
 function positions(s) {
-  const out = {};
+  let out = {};
   for (const n of mapNodes(s)) out[n.name] = { x: n.lage.x, y: n.lage.y };
+  // Nach einem Zug gilt die gezogene Lage, bis der Zustand sie selbst zeigt (entfernte Rechner melden sich erst mit
+  // der nächsten Netzmeldung), höchstens FRESH_WATCH lang. Verglichen wird relativ zu diesem Rechner.
+  if (mapHold && Date.now() < freshWatch && Object.keys(mapHold).every((k) => out[k])) {
+    const o = out[s.rechner], q = mapHold[s.rechner];
+    const same = o && q && Object.keys(out).every((k) => mapHold[k] && out[k].x - o.x === mapHold[k].x - q.x && out[k].y - o.y === mapHold[k].y - q.y);
+    if (same) mapHold = null;
+    else out = { ...out, ...Object.fromEntries(Object.entries(mapHold).map(([k, v]) => [k, { ...v }])) };
+  } else mapHold = null;
   if (mapPending && out[mapPending.name]) {
     const other = Object.keys(out).find((k) => k !== mapPending.name && out[k].x === mapPending.x && out[k].y === mapPending.y);
     if (other) out[other] = out[mapPending.name];
@@ -427,7 +452,7 @@ function positions(s) {
 
 // Wie der Übergang zwischen zwei Rechnern gerade steht, in einem Wort und einer Klasse.
 function seamState(s, e) {
-  if (e.widerspruch) return { cls: 'clash', word: 'passt nicht zur Karte' };
+  if (e.widerspruch && !settling()) return { cls: 'clash', word: 'passt nicht zur Karte' };
   if (!e.erreichbar) return { cls: 'off', word: 'nicht erreichbar' };
   const other = e.a === s.rechner ? e.b : e.b === s.rechner ? e.a : null;
   const n = other && (s.nachbarn || []).find((x) => x.name === other);
@@ -439,12 +464,17 @@ function seamState(s, e) {
 }
 
 let netNote = null;
+let mapHold = null; // Lage nach dem letzten Zug, bis der Zustand sie zeigt
+let mapApplied = []; // erledigte Aufträge des letzten Zugs (Netz.Op)
+let freshBase = null, freshWatch = 0, freshSeen = {}; // Aufleuchten: offene Übergänge vor dem Zug, Fenster, erstes Sehen
+const FRESH_WATCH = 10000, FRESH_MS = 1800;
 let mapSize = null; // { avail, w } der zuletzt gezeichneten Karte
 
 function mapStage(s) {
   const nodes = mapNodes(s);
   const edges = mapEdges(s);
-  const messy = edges.some((e) => e.widerspruch || e.abweichung) || nodes.some((n) => n.versetzt);
+  // Gleich nach einem Zug ist der Zustand der entfernten Rechner noch alt; dann nicht gleich „passt nicht“ rufen.
+  const messy = !settling() && (edges.some((e) => e.widerspruch || e.abweichung) || nodes.some((n) => n.versetzt));
   const remote = nodes.filter((n) => n.name !== s.rechner && !(s.nachbarn || []).some((x) => x.name === n.name)).length;
   const coarse = matchMedia('(pointer: coarse)').matches;
   return h('div', { class: 'stage net-stage' },
@@ -463,7 +493,7 @@ function mapStage(s) {
       h('div', { class: 'net-legend small' },
         h('span', {}, h('i', { class: 'lg on' }), 'Übergang offen'),
         h('span', {}, h('i', { class: 'lg shut' }), 'nur mit Taste'),
-        h('span', { title: 'gekoppelt, liegen aber nicht nebeneinander: Übergang zu' }, h('span', { class: 'apart legend' }, h('i', { class: 'lg away' })), 'abseits'),
+        h('span', { title: 'gekoppelt, liegen aber nicht nebeneinander: Übergang zu' }, h('span', { class: 'apart legend' }, icon('abseits')), 'abseits'),
         h('span', {}, h('b', { class: 'seam-link legend' }, icon('koppeln')), 'nicht gekoppelt'))),
     h('p', { class: 'brake-line small' + (s.notbremse_an ? '' : ' warn') }, h('strong', {}, 'Notbremse: '), (s.notbremse || '–').replace(/^Notbremse beim Weitergeben: /, ''),
       h('span', { class: 'dim' }, ' · Zwischenablage ↑ ' + (s.zwischenablage_gesendet || 0) + ' ↓ ' + (s.zwischenablage_empfangen || 0))));
@@ -567,7 +597,11 @@ function seamEl(s, e, p, q, side) {
   const corner = e.seite_a !== geoA || e.seite_b !== OPPOSITE[geoA];
   const active = s.dienst && (s.aktiv === e.a || s.aktiv === e.b) && st.cls === 'on';
   const title = 'Übergang ' + e.a + ' ↔ ' + e.b + ': ' + st.word + (corner ? ' · über Eck (' + e.a + ' ' + e.seite_a + ' hinaus, bei ' + e.b + ' ' + e.seite_b + ' hinein)' : '') + (e.abweichung ? ' · die beiden sehen es noch verschieden' : '');
-  return h('div', { class: 'mseam ' + (horiz ? 'h ' : 'v ') + st.cls + (active ? ' live' : '') + (e.abweichung ? ' drift' : ''), style, title },
+  const key = pairKeyOf(e.a, e.b), now = Date.now();
+  if (st.cls === 'on' && freshBase && now < freshWatch && !freshBase.has(key) && !freshSeen[key]) freshSeen[key] = now;
+  const age = freshSeen[key] ? now - freshSeen[key] : Infinity;
+  const fresh = st.cls === 'on' && age < FRESH_MS;
+  return h('div', { class: 'mseam ' + (horiz ? 'h ' : 'v ') + st.cls + (active ? ' live' : '') + (fresh ? ' fresh' : '') + (e.abweichung ? ' drift' : ''), style: style + (fresh ? ';--fd:' + -age + 'ms' : ''), title },
     h('i'), st.cls === 'shut' ? h('b', { class: 'seam-lock' }, icon('schloss')) : corner ? h('b', { class: 'seam-lock seam-corner' }, icon('eck')) : null);
 }
 
@@ -587,7 +621,7 @@ function nodeCard(s, n, p, px, py) {
   else if (nb) sub = nb.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'gekoppelt') : (s.dienst ? 'nicht erreichbar' : 'gekoppelt');
   else sub = n.bekannt ? 'über ' + (links.filter((l) => l !== s.rechner).slice(0, 2).join(', ') || 'das Netz') : 'meldet sich nicht';
   const card = h('div', {
-    class: 'mnode' + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.versetzt ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
+    class: 'mnode' + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.versetzt && !settling() ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
     style: 'left:' + px(p.x) + 'px;top:' + py(p.y) + 'px', tabindex: '0', role: 'button', 'data-name': n.name,
     'aria-label': n.name + (me ? ', dieser Rechner' : '') + ', Spalte ' + (p.x - mapGeo.minX) + ', Zeile ' + (p.y - mapGeo.minY) + '. Pfeiltasten verschieben, Eingabe öffnet Aktionen',
   },
@@ -597,8 +631,8 @@ function nodeCard(s, n, p, px, py) {
   apart.length ? h('div', { class: 'apart' + (apart.some((x) => x.clash) ? ' clash' : ''), title: apart.map((x) => x.clash
     ? n.name + ' – ' + x.name + ': Übergang offen, liegen aber nicht nebeneinander. „So übernehmen“ oder daneben legen.'
     : n.name + ' – ' + x.name + ': gekoppelt, Übergang zu (abseits). Daneben legen öffnet ihn.').join('\n') },
-  h('i', { class: 'lg away' }), h('span', {}, apart.map((x) => x.name).join(', '))) : null,
-  n.versetzt ? h('div', { class: 'why small' }, 'Feld doppelt belegt – daneben gelegt') : null,
+  icon('abseits'), h('span', {}, apart.map((x) => x.name).join(', '))) : null,
+  n.versetzt && !settling() ? h('div', { class: 'why small' }, 'Feld doppelt belegt – daneben gelegt') : null,
   nb && !nb.erreichbar && s.dienst && nb.grund ? h('div', { class: 'why small', title: human(nb.grund) }, human(nb.grund.replace(/ – neu koppeln$/, ''))) : null);
   wireDrag(card, n.name);
   // Zeigen auf eine Karte hebt die Rechner hervor, mit denen sie abseits gekoppelt ist.
@@ -735,10 +769,24 @@ function moveOnMap(name, x, y) {
 }
 
 // applyLayout schickt eine Lage aller Rechner an den Dienst. prev: Lage davor (für „Rückgängig“).
+// openSeams: die Paare, deren Übergang auf der Karte gerade offen ist (gekoppelt, nebeneinander, nicht abseits).
+function openSeams(s) {
+  const pos = positions(s);
+  return new Set(mapEdges(s).filter((e) => !e.abseits && pos[e.a] && pos[e.b] && sideBetween(pos[e.a], pos[e.b])).map((e) => pairKeyOf(e.a, e.b)));
+}
+
 async function applyLayout(next, okText, prev) {
   try {
+    const before = openSeams(state);
     const r = await api('POST', 'karte', { lage: next });
     if (r.zustand) state = r.zustand;
+    // Neu geöffnete Übergänge leuchten kurz auf: das ist der Augenblick, in dem die Karte zur Einstellung wird. Über
+    // entfernte Rechner erfährt diese Karte es erst mit der nächsten Netzmeldung, deshalb ein Fenster von FRESH_WATCH.
+    mapApplied = (r.ergebnis && r.ergebnis.umgestellt) || [];
+    mapHold = (r.ergebnis && !(r.ergebnis.fehler || []).length) ? next : null;
+    freshBase = before;
+    freshWatch = Date.now() + FRESH_WATCH;
+    freshSeen = {};
     const res = r.ergebnis || {};
     const done = res.erledigt || [], fail = res.fehler || [], notes = res.hinweise || [];
     if (fail.length) toast(fail.join(' · '), 'bad', 9000, 'karte');
@@ -1348,6 +1396,7 @@ async function renderSettings() {
         row('Im Netz sichtbar', 'Andere Rechner finden diesen per mDNS (nur Heimnetz).', toggle(() => cfg.im_netz_melden, (v) => (cfg.im_netz_melden = v)))),
       group('Kante und Notbremse',
         row('Kante', 'Kantenmodus und einzelne Übergänge stellst du auf der Übersicht ein; das gilt sofort.', h('a', { class: 'btn small', href: '#/' }, 'Zur Übersicht')),
+        row('Anordnung sperren', 'Andere Rechner dürfen die Übergänge dieses Rechners nicht über ihre Karte umstellen. Hier auf der eigenen Karte geht es weiter.', toggle(() => cfg.anordnung_sperren, (v) => (cfg.anordnung_sperren = v))),
         row('Notbremse-Taste', 'Beendet beim Weitergeben den Besuch und holt die Maus zurück.', select(BRAKE_KEYS, () => cfg.notbremse_taste, (v) => (cfg.notbremse_taste = Number(v)))),
         row('Dreimal Esc', 'Beendet den Besuch wie die Notbremse-Taste – für Tastaturen ohne Pause.', toggle(() => cfg.notbremse_esc, (v) => (cfg.notbremse_esc = v)))),
       group('Zwischenablage und Dateien',

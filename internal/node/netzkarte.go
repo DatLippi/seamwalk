@@ -89,9 +89,10 @@ func (n *Node) NetEntries() []netz.Entry {
 
 // LayoutResult ist das Ergebnis von ApplyLayout.
 type LayoutResult struct {
-	Done   []string `json:"erledigt"`
-	Notes  []string `json:"hinweise,omitempty"`
-	Failed []string `json:"fehler,omitempty"`
+	Applied []netz.Op `json:"umgestellt,omitempty"` // die erledigten Aufträge, damit die Karte sie sofort zeigt
+	Done    []string  `json:"erledigt"`
+	Notes   []string  `json:"hinweise,omitempty"`
+	Failed  []string  `json:"fehler,omitempty"`
 }
 
 // ApplyLayout stellt die Übergänge so, dass die Karte mit der Lage pos die Einstellung ist. pos nennt jeden Rechner der
@@ -116,9 +117,11 @@ func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (Layout
 			switch {
 			case err == nil:
 				res.Done = append(res.Done, opText(op))
+				res.Applied = append(res.Applied, op)
 				sim = netz.Apply(sim, []netz.Op{op})
 			case errors.As(err, &nr):
 				res.Done = append(res.Done, opText(op))
+				res.Applied = append(res.Applied, op)
 				res.Notes = append(res.Notes, err.Error())
 				sim = netz.Apply(sim, []netz.Op{op})
 			case sideTakenText(err) && round < planRounds:
