@@ -116,7 +116,7 @@ func stateFrom(st *node.Status) gui.State {
 				p := peers[n]
 				own.Links = append(own.Links, netz.Link{Peer: p.Name, Side: p.Side, There: p.SideThere, Away: p.Away})
 			}
-			m := netz.Layout(out.Name, []netz.Entry{own})
+			m := netz.LayoutHinted(out.Name, []netz.Entry{own}, loadMapHints())
 			out.Map = &m
 		}
 		return out
@@ -134,7 +134,7 @@ func stateFrom(st *node.Status) gui.State {
 			Edge: n.Edge, Open: n.Open, Why: n.Why, Drift: n.Drift, Away: p.Away})
 	}
 	if len(st.Net) > 0 {
-		m := netz.Layout(st.Name, st.Net)
+		m := netz.LayoutHinted(st.Name, st.Net, loadMapHints())
 		out.Map = &m
 	}
 	return out
@@ -229,6 +229,9 @@ func (b *guiBackend) ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (
 	var res gui.LayoutResult
 	if err := callDaemon(ctl.Request{Cmd: "karte", Args: []string{string(arg)}}, 55*time.Second, &res); err != nil {
 		return gui.LayoutResult{}, err
+	}
+	if e, err := load(); err == nil {
+		saveMapHints(e.cfg.Name, pos) // die Karte legt lose Rechner beim nächsten Mal dorthin
 	}
 	return res, nil
 }

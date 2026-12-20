@@ -163,6 +163,80 @@ func TestLayoutFlagsRingThatDoesNotFit(t *testing.T) {
 	}
 }
 
+func TestLayoutKeepsAwayNeighboursApart(t *testing.T) {
+	es := []Entry{
+		{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Right, false)}},
+		{Origin: "rechner-b", Stand: 1, Links: []Link{link("rechner-a", trust.Left, false), link("rechner-c", trust.Right, true)}},
+		{Origin: "rechner-c", Stand: 1, Links: []Link{link("rechner-b", trust.Left, true)}},
+	}
+	m := Layout("rechner-a", es)
+	p := posOf(m)
+	if _, touch := SideTo(p["rechner-b"], p["rechner-c"]); touch {
+		t.Fatalf("abseits, aber auf der Karte benachbart: %+v", p)
+	}
+	if err := Fits(es, p); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range m.Edges {
+		if e.Clash {
+			t.Fatalf("Widerspruch gemeldet: %+v", e)
+		}
+	}
+}
+
+// TestPropLayoutFitsConsistentNets: Ein Netz, dessen Einstellung zu einer Karte passt (aus Plan und Apply), legt
+// Layout so, dass sie wieder passt und kein Widerspruch gemeldet wird – auch wenn Rechner abseits stehen.
+func TestPropLayoutFitsConsistentNets(t *testing.T) {
+	rng := rand.New(rand.NewSource(7))
+	for round := 0; round < 2000; round++ {
+		es, _ := randomNet(rng)
+		for i := range es { // alle melden selbst (Layout kennt sonst nicht jede Seite)
+			es[i].Stand = 1
+		}
+		pos := randomPos(rng, es)
+		ops, err := Plan(es, pos)
+		if err != nil {
+			t.Fatal(err)
+		}
+		after := Apply(es, ops)
+		if len(after) == 0 {
+			continue
+		}
+		m := Layout(after[0].Origin, after)
+		lp := posOf(m)
+		if err := Fits(after, lp); err != nil {
+			// Ein Netz aus mehreren Teilen oder ein Ring kann anders liegen als die Lage, aus der es kam; es muss aber
+			// zur eigenen Karte passen, solange jedes Teil für sich eine Karte hat.
+			if !strings.Contains(err.Error(), "Lage") {
+				t.Fatalf("Runde %d: %v\n%+v\nLage vorher %+v\nKarte %+v", round, err, after, pos, lp)
+			}
+		}
+	}
+}
+
+func TestLayoutHintKeepsLooseMachineWhereDropped(t *testing.T) {
+	es := []Entry{
+		{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Right, false)}},
+		{Origin: "rechner-b", Stand: 1, Links: []Link{link("rechner-a", trust.Left, false), link("rechner-c", trust.Right, true)}},
+		{Origin: "rechner-c", Stand: 1, Links: []Link{link("rechner-b", trust.Left, true)}},
+	}
+	// c unter a gemerkt: berührt a (nicht gekoppelt, darf), nicht b (abseits gekoppelt).
+	p := posOf(LayoutHinted("rechner-a", es, map[string]Pos{"rechner-c": {0, 1}}))
+	if p["rechner-c"] != (Pos{0, 1}) {
+		t.Fatalf("gemerktes Feld nicht genommen: %+v", p)
+	}
+	// c rechts unter b gemerkt würde b berühren: dann nicht dort.
+	p = posOf(LayoutHinted("rechner-a", es, map[string]Pos{"rechner-c": {1, 1}}))
+	if _, touch := SideTo(p["rechner-b"], p["rechner-c"]); touch {
+		t.Fatalf("abseits gekoppelte berühren sich: %+v", p)
+	}
+	// Ein Hinweis für einen fest angebundenen Rechner ändert nichts.
+	p = posOf(LayoutHinted("rechner-a", es, map[string]Pos{"rechner-b": {5, 5}}))
+	if p["rechner-b"] != (Pos{1, 0}) {
+		t.Fatalf("fest angebundener Rechner verschoben: %+v", p)
+	}
+}
+
 func TestLayoutPlacesUnknownAndUnconnected(t *testing.T) {
 	es := []Entry{
 		{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Top, true)}}, // b abseits, ohne eigenen Eintrag

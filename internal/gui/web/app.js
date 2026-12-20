@@ -70,6 +70,7 @@ const ICONS = {
   hoch: '<path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/>',
   start: '<path d="M7 4l13 8-13 8z"/>',
   eck: '<path d="M5 4v9a3 3 0 0 0 3 3h11"/><path d="m15 12 4 4-4 4"/>',
+  bildschirm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
 };
 function icon(name) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -129,7 +130,7 @@ function human(msg) {
   let s = String(msg || '').trim();
   s = s.replace(/ – mit --an NAME sagen, wohin/, ' – oben unter „Senden an“ einen Rechner wählen')
     .replace(/"([^"]{1,80})"/g, '„$1“');
-  const names = state ? [state.rechner, ...(state.nachbarn || []).map((n) => n.name)].filter(Boolean) : [];
+  const names = state ? [state.rechner, ...(state.nachbarn || []).map((n) => n.name), ...mapNodes(state).map((n) => n.name)].filter(Boolean) : [];
   if (names.some((n) => s.startsWith(n))) return s; // Rechnernamen bleiben, wie sie heißen
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -398,7 +399,7 @@ function renderOverview() {
 // die Einstellung: Gekoppelte Rechner, die sich berühren, haben dort ihren Übergang; gekoppelte, die sich nicht
 // berühren, stehen abseits (Übergang zu). Ziehen (Maus, Finger) oder Pfeiltasten verschieben einen Rechner; die Seite
 // schickt die neue Lage aller Rechner (POST karte), der Dienst rechnet die Übergänge aus und stellt sie im ganzen Netz.
-const MAP_MIN_W = 118, MAP_MAX_W = 184, MAP_RATIO = 0.64, MAP_GAP = 34;
+const MAP_MIN_W = 136, MAP_MAX_W = 196, MAP_RATIO = 0.56, MAP_GAP = 30;
 let mapGeo = null;      // Maße der gezeichneten Karte
 let mapPending = null;  // { name, x, y } während eine neue Lage unterwegs ist
 let lastLayout = null;  // Lage vor dem letzten Umstellen (für „Rückgängig“)
@@ -471,23 +472,31 @@ function drawMap() {
   const names = Object.keys(pos);
   if (!names.length) { box.replaceChildren(); return; }
   const xs = names.map((n) => pos[n].x), ys = names.map((n) => pos[n].y);
-  const minX = Math.min(...xs) - 1, minY = Math.min(...ys) - 1, cols = Math.max(...xs) - minX + 2, rows = Math.max(...ys) - minY + 2;
+  const minX = Math.min(...xs) - 1, minY = Math.min(...ys) - 1, maxX = Math.max(...xs) + 1, maxY = Math.max(...ys) + 1;
+  const cols = maxX - minX + 1, rows = maxY - minY + 1;
   const avail = Math.max(260, box.parentElement.clientWidth - 4);
-  const g = MAP_GAP;
-  const w = Math.max(MAP_MIN_W, Math.min(MAP_MAX_W, Math.floor((avail - g) / cols - g)));
-  const ch = Math.round(w * MAP_RATIO);
-  mapGeo = { minX, minY, cols, rows, w, h: ch, g };
-  const px = (x) => (x - minX) * (w + g) + g, py = (y) => (y - minY) * (ch + g) + g;
-  box.style.width = (cols * (w + g) + g) + 'px';
-  box.style.height = (rows * (ch + g) + g) + 'px';
+  const g = MAP_GAP, EDGE = 0.5; // der Rand (freie Felder außen) ist halb so breit wie ein Feld
+  const w = Math.max(MAP_MIN_W, Math.min(MAP_MAX_W, Math.floor((avail - g * (cols + 1)) / (cols - 2 + 2 * EDGE))));
+  const ch = Math.max(84, Math.round(w * MAP_RATIO));
+  const W = (x) => (x === minX || x === maxX ? Math.round(w * EDGE) : w);
+  const H = (y) => (y === minY || y === maxY ? Math.round(ch * EDGE) : ch);
+  const colX = {}, rowY = {};
+  for (let x = minX, at = g; x <= maxX; at += W(x) + g, x++) colX[x] = at;
+  for (let y = minY, at = g; y <= maxY; at += H(y) + g, y++) rowY[y] = at;
+  mapGeo = { minX, minY, maxX, maxY, cols, rows, w, h: ch, g, W, H, X: (x) => colX[x], Y: (y) => rowY[y] };
+  const px = mapGeo.X, py = mapGeo.Y;
+  box.style.width = (colX[maxX] + W(maxX) + g) + 'px';
+  box.style.height = (rowY[maxY] + H(maxY) + g) + 'px';
   box.style.setProperty('--cw', w + 'px');
   box.style.setProperty('--ch', ch + 'px');
   const byName = Object.fromEntries(mapNodes(s).map((n) => [n.name, n]));
   const kids = [];
   // Freie Felder: Ziele beim Ziehen (sonst kaum sichtbar).
   const taken = new Set(names.map((n) => pos[n].x + ',' + pos[n].y));
-  for (let y = minY; y < minY + rows; y++) for (let x = minX; x < minX + cols; x++) {
-    if (!taken.has(x + ',' + y)) kids.push(h('div', { class: 'cell', 'data-x': x, 'data-y': y, style: 'left:' + px(x) + 'px;top:' + py(y) + 'px' }));
+  const near = (x, y) => Object.values(STEP).some(([dx, dy]) => taken.has((x + dx) + ',' + (y + dy)));
+  for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+    // Freie Felder direkt neben einem Rechner tragen ein leises Plus: hier kann einer hin.
+    if (!taken.has(x + ',' + y)) kids.push(h('div', { class: 'cell' + (near(x, y) ? ' near' : ''), 'data-x': x, 'data-y': y, style: 'left:' + px(x) + 'px;top:' + py(y) + 'px;width:' + mapGeo.W(x) + 'px;height:' + mapGeo.H(y) + 'px' }));
   }
   // Abseits: gestrichelte Linie von Mitte zu Mitte (gekoppelt, Übergang zu).
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -505,21 +514,50 @@ function drawMap() {
       l.setAttribute('x2', px(q.x) + w / 2); l.setAttribute('y2', py(q.y) + ch / 2);
       l.setAttribute('class', e.abseits ? 'away' : 'clash');
       svg.append(l);
+      // In der Mitte sagt ein Schild, was die Linie heißt (abseits: gekoppelt, aber zu).
+      const mx = (px(p.x) + px(q.x)) / 2 + w / 2, my = (py(p.y) + py(q.y)) / 2 + ch / 2;
+      kids.push(h('span', { class: 'away-tag' + (e.abseits ? '' : ' clash'), style: 'left:' + mx + 'px;top:' + my + 'px', title: e.a + ' und ' + e.b + ' sind gekoppelt, liegen aber nicht nebeneinander: Übergang zu. Daneben legen öffnet ihn.' }, e.abseits ? 'abseits' : 'passt nicht'));
       continue;
     }
-    kids.push(seamEl(s, e, p, q, touch, px, py, w, ch, g));
+    kids.push(seamEl(s, e, p, q, touch));
+  }
+  // Nebeneinander, aber nicht gekoppelt: graue Fuge mit Schild; ein Klick sagt, wie daraus ein Übergang wird.
+  const paired = new Set(mapEdges(s).map((e) => pairKeyOf(e.a, e.b)));
+  for (const a of names) for (const b of names) {
+    if (a >= b || paired.has(pairKeyOf(a, b))) continue;
+    const side = sideBetween(pos[a], pos[b]);
+    if (!side) continue;
+    kids.push(h('div', { class: 'mseam none ' + (side === 'links' || side === 'rechts' ? 'h' : 'v'), style: seamStyle(pos[a], pos[b], side) }, h('i'),
+      h('button', { class: 'pv-tag', type: 'button', onclick: () => unpairedMenu(a, b) }, 'nicht gekoppelt')));
   }
   kids.unshift(svg);
   for (const name of names) kids.push(nodeCard(s, byName[name] || { name }, pos[name], px, py));
   box.replaceChildren(...kids);
+  // Passt die Karte nicht in die Breite: beim ersten Zeichnen diesen Rechner in die Mitte rollen.
+  const sc = box.parentElement;
+  if (!sc.dataset.centred && sc.scrollWidth > sc.clientWidth && pos[s.rechner]) {
+    sc.scrollLeft = px(pos[s.rechner].x) + w / 2 - sc.clientWidth / 2;
+    sc.dataset.centred = '1';
+  }
 }
 
-function seamEl(s, e, p, q, side, px, py, w, ch, g) {
+// seamStyle legt die Fuge zwischen den Feldern p und q (q liegt an side von p) in die Lücke dazwischen.
+function seamStyle(p, q, side) {
+  const { X, Y, W, H, g } = mapGeo;
+  const a = side === 'links' || side === 'oben' ? q : p; // linkes bzw. oberes Feld
+  const b = a === q ? p : q;
+  if (side === 'links' || side === 'rechts') {
+    const top = Math.max(Y(a.y), Y(b.y)), hh = Math.min(H(a.y), H(b.y));
+    return 'left:' + (X(a.x) + W(a.x)) + 'px;top:' + top + 'px;width:' + g + 'px;height:' + hh + 'px';
+  }
+  const left = Math.max(X(a.x), X(b.x)), ww = Math.min(W(a.x), W(b.x));
+  return 'left:' + left + 'px;top:' + (Y(a.y) + H(a.y)) + 'px;width:' + ww + 'px;height:' + g + 'px';
+}
+
+function seamEl(s, e, p, q, side) {
   const st = seamState(s, e);
   const horiz = side === 'links' || side === 'rechts';
-  const a = side === 'links' || side === 'oben' ? q : p; // linkes bzw. oberes Feld
-  const style = horiz ? 'left:' + (px(a.x) + w) + 'px;top:' + py(a.y) + 'px;width:' + g + 'px;height:' + ch + 'px'
-    : 'left:' + px(a.x) + 'px;top:' + (py(a.y) + ch) + 'px;width:' + w + 'px;height:' + g + 'px';
+  const style = seamStyle(p, q, side);
   const geoA = sideBetween(p, q); // so sieht es die Karte von a aus
   const corner = e.seite_a !== geoA || e.seite_b !== OPPOSITE[geoA];
   const active = s.dienst && (s.aktiv === e.a || s.aktiv === e.b) && st.cls === 'on';
@@ -542,11 +580,11 @@ function nodeCard(s, n, p, px, py) {
   const card = h('div', {
     class: 'mnode' + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.versetzt ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
     style: 'left:' + px(p.x) + 'px;top:' + py(p.y) + 'px', tabindex: '0', role: 'button', 'data-name': n.name,
-    'aria-label': n.name + (me ? ', dieser Rechner' : '') + ', Feld ' + (p.x - mapGeo.minX) + ' ' + (p.y - mapGeo.minY) + '. Pfeiltasten verschieben, Eingabe öffnet Aktionen',
+    'aria-label': n.name + (me ? ', dieser Rechner' : '') + ', Spalte ' + (p.x - mapGeo.minX) + ', Zeile ' + (p.y - mapGeo.minY) + '. Pfeiltasten verschieben, Eingabe öffnet Aktionen',
   },
-  h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), h('span', { class: 'nm', title: n.name }, n.name)),
-  h('div', { class: 'meta' }, h('span', {}, sub), (me ? s.platz : n.platz) ? h('span', { class: 'pill accent' }, 'Platz') : null),
-  hasMouse ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null,
+  h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), h('span', { class: 'nm', title: n.name }, n.name), h('span', { class: 'dev' }, icon('bildschirm'))),
+  h('div', { class: 'meta' }, h('span', { title: sub }, sub)),
+  (me ? s.platz : n.platz) || hasMouse ? h('div', { class: 'foot' }, hasMouse ? h('span', { class: 'holder' }, icon('maus'), 'Maus') : null, (me ? s.platz : n.platz) ? h('span', { class: 'pill accent' }, 'Platz') : null) : null,
   n.versetzt ? h('div', { class: 'why small' }, 'Feld doppelt belegt – daneben gelegt') : null,
   nb && !nb.erreichbar && s.dienst && nb.grund ? h('div', { class: 'why small', title: human(nb.grund) }, human(nb.grund.replace(/ – neu koppeln$/, ''))) : null);
   wireDrag(card, n.name);
@@ -575,10 +613,12 @@ function wireDrag(card, name) {
     card.setPointerCapture(ev.pointerId);
     const cellAt = (cx, cy) => {
       const r = box.getBoundingClientRect();
-      const { w, h: ch, g, minX, minY, cols, rows } = mapGeo;
-      const gx = Math.floor((cx - r.left - g / 2) / (w + g)), gy = Math.floor((cy - r.top - g / 2) / (ch + g));
-      if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) return null;
-      return { x: gx + minX, y: gy + minY };
+      const { X, Y, W, H, g, minX, minY, maxX, maxY } = mapGeo;
+      const lx = cx - r.left, ly = cy - r.top;
+      let gx = null, gy = null;
+      for (let x = minX; x <= maxX; x++) if (lx >= X(x) - g / 2 && lx < X(x) + W(x) + g / 2) gx = x;
+      for (let y = minY; y <= maxY; y++) if (ly >= Y(y) - g / 2 && ly < Y(y) + H(y) + g / 2) gy = y;
+      return gx == null || gy == null ? null : { x: gx, y: gy };
     };
     const onMove = (e) => {
       const dx = e.clientX - start.x, dy = e.clientY - start.y;
@@ -627,8 +667,6 @@ function preview(name, origin, target) {
   const next = { ...pos, [name]: target };
   if (swapWith) next[swapWith] = origin;
   const paired = new Set(mapEdges(state).map((e) => pairKeyOf(e.a, e.b)));
-  const { w, h: ch, g, minX, minY } = mapGeo;
-  const px = (x) => (x - minX) * (w + g) + g, py = (y) => (y - minY) * (ch + g) + g;
   const cell = box.querySelector('.cell[data-x="' + target.x + '"][data-y="' + target.y + '"]');
   if (cell) cell.classList.add('over');
   if (swapWith) { const sc = box.querySelector('.mnode[data-name="' + CSS.escape(swapWith) + '"]'); if (sc) sc.classList.add('swap'); }
@@ -640,9 +678,7 @@ function preview(name, origin, target) {
     const ok = paired.has(pairKeyOf(name, k));
     (ok ? gain : none).push(k + ' (' + side + ')');
     const horiz = side === 'links' || side === 'rechts';
-    const a = side === 'links' || side === 'oben' ? next[k] : target;
-    const style = horiz ? 'left:' + (px(a.x) + w) + 'px;top:' + py(a.y) + 'px;width:' + g + 'px;height:' + ch + 'px'
-      : 'left:' + px(a.x) + 'px;top:' + (py(a.y) + ch) + 'px;width:' + w + 'px;height:' + g + 'px';
+    const style = seamStyle(target, next[k], side);
     box.append(h('div', { class: 'mseam pv ' + (horiz ? 'h ' : 'v ') + (ok ? 'on' : 'none'), style }, h('i'), ok ? null : h('b', { class: 'pv-tag' }, 'nicht gekoppelt')));
   }
   // Bisherige Übergänge des gezogenen Rechners, die das Ziel nicht mehr berührt, gehen abseits.
@@ -693,11 +729,29 @@ async function applyLayout(next, okText, prev) {
       const undo = prev ? h('button', { class: 'toast-act', type: 'button', onclick: (e) => { e.target.closest('.toast').remove(); applyLayout(prev, 'Zurückgestellt.'); } }, 'Rückgängig') : null;
       toast(h('span', { class: 'toast-body' }, text, undo), 'good', 7000, 'karte');
       addFeed(text);
-    } else toast('Nichts zu ändern – die Übergänge passen schon zur Karte.', 'good', 3500, 'karte');
+    } else if (okText) toast(okText, 'good', 3500, 'karte');
+    else {
+      // Nichts umgestellt: Liegt der Rechner jetzt neben einem, mit dem er nicht gekoppelt ist, das sagen.
+      const moved = mapPending && mapPending.name;
+      const paired = new Set(mapEdges(state).map((e) => pairKeyOf(e.a, e.b)));
+      const lone = moved ? Object.keys(next).filter((k) => k !== moved && sideBetween(next[moved], next[k]) && !paired.has(pairKeyOf(moved, k))) : [];
+      if (lone.length) toast(moved + ' liegt jetzt neben ' + lone.join(', ') + ', aber die beiden sind nicht gekoppelt – kein Übergang. Erst koppeln.', 'warn', 8000, 'karte');
+      else toast('Verschoben. An den Übergängen ändert sich nichts.', 'good', 3500, 'karte');
+    }
     lastLayout = prev || null;
   } catch (e) {
     toast(e.message, 'bad', 8000, 'karte');
   }
+}
+
+// unpairedMenu: zwei Rechner liegen nebeneinander, sind aber nicht gekoppelt.
+function unpairedMenu(a, b) {
+  const me = state.rechner;
+  const other = a === me ? b : b === me ? a : null;
+  sheet(a + ' und ' + b + ' sind nicht gekoppelt', other ? [
+    { label: 'Mit ' + other + ' koppeln', icon: 'koppeln', run: () => { location.hash = '#/koppeln?zeigen=1'; } },
+  ] : [], other ? 'Nach dem Koppeln steht ' + other + ' genau hier, und die Maus geht an dieser Kante hinüber.'
+    : 'Koppeln geht nur zwischen den beiden selbst: auf ' + a + ' oder ' + b + ' seamwalk öffnen und unter „Koppeln“ den Code zeigen, auf dem anderen eintragen. Danach geht die Maus an dieser Kante hinüber.');
 }
 
 // nodeMenu: Aktionen für einen Rechner der Karte.

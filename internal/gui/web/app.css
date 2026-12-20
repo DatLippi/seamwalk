@@ -221,27 +221,37 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
 .net-head p { margin-top: 3px; }
 .net-warn { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 9px 12px; border-radius: var(--radius-s); background: var(--accent-soft); color: var(--text); }
 .net-warn svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--accent); }
-.net-scroll { overflow: auto; margin: 14px -8px 0; padding: 4px 8px; overscroll-behavior: contain; }
+.net-scroll { overflow: auto; margin: 6px -8px 0; padding: 0 8px; overscroll-behavior: contain; }
 .net { position: relative; margin: 0 auto; user-select: none; -webkit-user-select: none; }
 .net-lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .net-lines line { stroke-width: 2; stroke-linecap: round; }
-.net-lines line.away { stroke: var(--border-strong); stroke-dasharray: 2 7; }
+.net-lines line.away { stroke: var(--dim); stroke-dasharray: 1 7; opacity: .8; }
 .net-lines line.clash { stroke: var(--bad); stroke-dasharray: 6 6; opacity: .8; }
 .cell {
-  position: absolute; width: var(--cw); height: var(--ch); border-radius: var(--radius); border: 1.5px dashed transparent;
+  position: absolute; border-radius: var(--radius); border: 1.5px dashed transparent;
   transition: border-color .15s, background .15s;
 }
 .net.dragging-on .cell { border-color: color-mix(in srgb, var(--border-strong) 80%, transparent); }
 .net.dragging-on .cell.over { border-color: var(--accent); border-style: solid; background: var(--accent-soft); }
 .mnode {
   position: absolute; width: var(--cw); height: var(--ch); border-radius: var(--radius); border: 1px solid var(--border-strong);
-  background: var(--surface-2); padding: 11px 12px; display: flex; flex-direction: column; gap: 4px; overflow: hidden;
+  background: var(--surface-2); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; overflow: hidden;
   cursor: grab; touch-action: none; z-index: 2; box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
   transition: left .28s cubic-bezier(.2, .8, .2, 1), top .28s cubic-bezier(.2, .8, .2, 1), border-color .2s, box-shadow .25s, opacity .2s;
 }
 .mnode:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong)); }
 .mnode.me { background: var(--surface); border-width: 1.5px; }
-.mnode.me::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); opacity: .7; }
+.mnode.me { border-color: color-mix(in srgb, var(--accent) 70%, var(--border-strong)); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 60%); }
+.mnode .dev { margin-left: auto; color: var(--dim); flex: none; display: flex; }
+.mnode .dev svg { width: 16px; height: 16px; }
+.mnode.me .dev { color: var(--accent); }
+.cell.near::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--border-strong); font-size: 1.3rem; font-weight: 300; }
+.net.dragging-on .cell::after { color: var(--dim); }
+.away-tag {
+  position: absolute; transform: translate(-50%, -50%); z-index: 1; font-size: .7rem; font-weight: 600; letter-spacing: .02em;
+  padding: 1px 8px; border-radius: 99px; background: var(--surface); color: var(--dim); border: 1px dashed var(--border-strong); white-space: nowrap;
+}
+.away-tag.clash { color: var(--bad); border-color: var(--bad); }
 .mnode.remote { background: color-mix(in srgb, var(--surface-2) 70%, transparent); border-style: dashed; }
 .mnode.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 28px var(--accent-soft); }
 .mnode.offline { opacity: .72; }
@@ -252,11 +262,14 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
   content: ""; position: absolute; top: 10px; right: 10px; width: 14px; height: 14px; border-radius: 50%;
   border: 2px solid var(--dim); border-top-color: var(--accent); animation: spin .7s linear infinite;
 }
-.mnode .name { display: flex; align-items: flex-start; gap: 7px; font-weight: 650; line-height: 1.25; }
+.mnode .name { display: flex; align-items: flex-start; gap: 7px; font-weight: 650; line-height: 1.25; min-width: 0; }
 .mnode .name .dot { margin-top: .4em; }
-.mnode .nm { min-width: 0; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.mnode .meta { color: var(--dim); font-size: .8rem; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.mnode .holder { color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: .76rem; font-weight: 650; margin-top: auto; }
+.mnode .nm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mnode .meta { color: var(--dim); font-size: .8rem; display: flex; gap: 6px; align-items: center; min-width: 0; white-space: nowrap; overflow: hidden; }
+.mnode .meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.mnode .foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.mnode .foot .pill { padding: 1px 9px; font-size: .74rem; margin-left: auto; }
+.mnode .holder { color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: .76rem; font-weight: 650; }
 .mnode .holder svg { width: 14px; height: 14px; }
 .mnode .why { color: var(--bad); font-size: .74rem; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .mseam { position: absolute; display: grid; place-items: center; pointer-events: auto; z-index: 1; color: var(--accent); }
@@ -279,6 +292,9 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
 .mseam.pv { z-index: 3; pointer-events: none; animation: rise .14s ease-out; }
 .mseam.pv.on { color: var(--good); }
 .mseam.pv.on > i { box-shadow: 0 0 12px var(--good); }
+button.pv-tag { cursor: pointer; font-family: inherit; z-index: 3; }
+button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
+.mseam.none { pointer-events: none; z-index: 3; } .mseam.none .pv-tag { pointer-events: auto; box-shadow: var(--shadow); }
 .pv-tag { position: absolute; white-space: nowrap; font-size: .7rem; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--surface-3); color: var(--dim); border: 1px solid var(--border-strong); }
 .net-foot { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 10px; }
 .net-hint { color: var(--dim); min-height: 1.5em; flex: 1 1 320px; }
@@ -286,7 +302,7 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
 .net-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .lg { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--accent); border-radius: 2px; }
 .lg.shut { border-color: var(--bad); }
-.lg.away { border-top: 2px dotted var(--border-strong); }
+.lg.away { border-top: 3px dotted var(--dim); }
 .lg.none { border-top: 3px dashed var(--dim); }
 .toast-body { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toast-act { background: none; border: 1px solid var(--border-strong); color: var(--text); font: inherit; font-weight: 600; font-size: .85rem; padding: 4px 10px; border-radius: 7px; cursor: pointer; }

@@ -1,5 +1,6 @@
 // Karte und Plan: Die Karte legt jeden Rechner auf ein Feld eines Rasters, so dass gekoppelte Rechner mit offenem
-// Übergang nebeneinander liegen. Plan rechnet aus einer neuen Lage der Karte die Übergänge aus: Die Karte ist die
+// Übergang nebeneinander liegen. Je Übergang gilt für die Karte die Seite beim Rechner A (dem nach Namen kleineren);
+// über Eck darf B eine andere Kante als die Gegenseite haben. Plan rechnet aus einer neuen Lage der Karte die Übergänge aus: Die Karte ist die
 // Einstellung. Zwei gekoppelte Rechner, die sich berühren, haben den Übergang an dieser Seite; zwei gekoppelte, die
 // sich nicht berühren, stehen abseits (Übergang zu). Rechner, die nicht gekoppelt sind, haben nie einen Übergang.
 
@@ -67,6 +68,15 @@ func (e Edge) sideAt(m string) trust.Side {
 		return e.SideA
 	}
 	return e.SideB
+}
+
+// stepFrom ist der Schritt auf der Karte von m zum anderen Ende. Die Karte folgt immer der Seite bei A: Über Eck
+// melden die beiden Enden verschiedene Seiten, und nur eine kann zur Karte passen.
+func (e Edge) stepFrom(m string) Pos {
+	if m == e.A {
+		return Step(e.SideA)
+	}
+	return Step(e.SideA.Opposite())
 }
 
 func (e Edge) other(m string) string {
@@ -212,6 +222,19 @@ func nearestFree(from Pos, taken map[Pos]string) Pos {
 	}
 }
 
+// pairedWith liefert alle Rechner, mit denen m gekoppelt ist.
+func (g graph) pairedWith(m string) map[string]bool {
+	out := map[string]bool{}
+	for _, e := range g.edges {
+		if e.A == m {
+			out[e.B] = true
+		} else if e.B == m {
+			out[e.A] = true
+		}
+	}
+	return out
+}
+
 func abs(x int) int {
 	if x < 0 {
 		return -x
@@ -221,68 +244,113 @@ func abs(x int) int {
 
 // Layout legt die Karte: self auf (0,0), seine Nachbarn mit offenem Übergang an ihre Seite, deren Nachbarn weiter
 // außen und so fort (Breitensuche). Ist ein Feld belegt (Ring, Widerspruch), liegt der Rechner auf dem nächsten freien
-// Feld und gilt als versetzt. Rechner, die nur abseits angebunden sind, liegen neben ihrem Nachbarn; ganz
-// unverbundene rechts neben der Karte.
-func Layout(self string, es []Entry) Map {
+// Feld und gilt als versetzt. Teile des Netzes, die nur abseits angebunden sind, liegen als Ganzes mit Abstand neben
+// ihrem Nachbarn, so dass kein Rechner einen berührt, mit dem er abseits gekoppelt ist; ganz unverbundene rechts.
+func Layout(self string, es []Entry) Map { return LayoutHinted(self, es, nil) }
+
+// LayoutHinted ist Layout mit gemerkten Feldern (hints, relativ zu self): Ein Teil des Netzes, das nicht fest an self
+// hängt (abseits oder gar nicht verbunden), liegt dort, wo man es zuletzt hingezogen hat, solange es dort passt.
+// So bleibt ein Rechner auch neben einem liegen, mit dem er nicht gekoppelt ist.
+func LayoutHinted(self string, es []Entry, hints map[string]Pos) Map {
 	g := build(es)
+	if !contains(g.names, self) {
+		g.names = append(g.names, self)
+		sort.Strings(g.names)
+	}
 	pos := map[string]Pos{}
 	taken := map[Pos]string{}
 	off := map[string]bool{}
-	place := func(n string, p Pos, geometric bool) {
-		q := nearestFree(p, taken)
-		if q != p && geometric {
-			off[n] = true
-		}
-		pos[n], taken[q] = q, n
-	}
-	bfs := func(start string) {
-		queue := []string{start}
+	placed := map[string]bool{}
+	// shape legt das Teil um root (offene Übergänge) relativ zu root.
+	shape := func(root string) map[string]Pos {
+		rel := map[string]Pos{root: {}}
+		used := map[Pos]string{{}: root}
+		queue := []string{root}
 		for len(queue) > 0 {
 			m := queue[0]
 			queue = queue[1:]
 			for _, e := range g.edgesOf(m) {
 				o := e.other(m)
-				if e.Away {
+				if _, done := rel[o]; done || e.Away || placed[o] {
 					continue
 				}
-				if _, done := pos[o]; done {
-					continue
+				want := rel[m].add(e.stepFrom(m))
+				q := nearestFree(want, used)
+				if q != want {
+					off[o] = true
 				}
-				place(o, pos[m].add(Step(e.sideAt(m))), true)
+				rel[o], used[q] = q, o
 				queue = append(queue, o)
 			}
 		}
+		return rel
 	}
-	if !contains(g.names, self) {
-		g.names = append(g.names, self)
-		sort.Strings(g.names)
-	}
-	place(self, Pos{}, false)
-	bfs(self)
-	for {
-		// Abseits angebundene Rechner neben ihren schon gelegten Nachbarn.
-		progress := false
-		for _, e := range g.sortedEdges() {
-			_, pa := pos[e.A]
-			_, pb := pos[e.B]
-			if pa == pb {
-				continue
+	fits := func(rel map[string]Pos, at Pos) bool {
+		for n, r := range rel {
+			p := r.add(at)
+			if _, t := taken[p]; t {
+				return false
 			}
-			m, o := e.A, e.B
-			if pb {
-				m, o = e.B, e.A
+			paired := g.pairedWith(n)
+			for _, sd := range sideOrder {
+				if o, t := taken[p.add(Step(sd))]; t && paired[o] {
+					return false // würde einen abseits gekoppelten Rechner berühren
+				}
 			}
-			place(o, pos[m].add(Step(e.sideAt(m))), false)
-			bfs(o)
-			progress = true
 		}
-		if progress {
+		return true
+	}
+	put := func(rel map[string]Pos, want Pos) {
+		at := want
+		for d := 0; d < 4*MaxCoord && !fits(rel, at); d++ {
+			found := false
+			for dy := -d; dy <= d && !found; dy++ {
+				r := d - abs(dy)
+				for _, dx := range []int{r, -r} {
+					if c := (Pos{want.X + dx, want.Y + dy}); fits(rel, c) {
+						at, found = c, true
+						break
+					}
+					if r == 0 {
+						break
+					}
+				}
+			}
+			if found {
+				break
+			}
+		}
+		for n, r := range rel {
+			p := r.add(at)
+			pos[n], taken[p], placed[n] = p, n, true
+		}
+	}
+	put(shape(self), Pos{})
+	for {
+		// Ein Teil, das abseits an einem gelegten Rechner hängt: mit einem Feld Abstand in dessen Richtung.
+		var next *Edge
+		for _, e := range g.sortedEdges() {
+			if placed[e.A] != placed[e.B] {
+				next = e
+				break
+			}
+		}
+		if next != nil {
+			m, o := next.A, next.B
+			if placed[o] {
+				m, o = o, m
+			}
+			rel := shape(o)
+			want := pos[m].add(next.stepFrom(m)).add(next.stepFrom(m))
+			if h, ok := hints[o]; ok {
+				want = h
+			}
+			put(rel, want)
 			continue
 		}
-		// Ganz unverbundene rechts neben die Karte.
 		var rest string
 		for _, n := range g.names {
-			if _, ok := pos[n]; !ok {
+			if !placed[n] {
 				rest = n
 				break
 			}
@@ -296,8 +364,11 @@ func Layout(self string, es []Entry) Map {
 				maxX = p.X
 			}
 		}
-		place(rest, Pos{maxX + 2, 0}, false)
-		bfs(rest)
+		want := Pos{maxX + 2, 0}
+		if h, ok := hints[rest]; ok {
+			want = h
+		}
+		put(shape(rest), want)
 	}
 	m := Map{Nodes: []Node{}, Edges: []Edge{}}
 	reached := map[string]bool{}
@@ -313,8 +384,8 @@ func Layout(self string, es []Entry) Map {
 	for _, e := range g.sortedEdges() {
 		ed := *e
 		s, touch := SideTo(pos[e.A], pos[e.B])
-		if !ed.Away && (!touch || (s != ed.SideA && s.Opposite() != ed.SideB)) {
-			ed.Clash = true
+		if (!ed.Away && (!touch || s != ed.SideA)) || (ed.Away && touch) {
+			ed.Clash = true // passt nicht zur Karte: offen, aber nicht benachbart, oder benachbart, aber abseits
 		}
 		m.Edges = append(m.Edges, ed)
 	}
@@ -376,13 +447,9 @@ func Plan(es []Entry, pos map[string]Pos) ([]Op, error) {
 	}
 	free := func(m string, s trust.Side) bool { return !used[m][s] }
 	edges := g.sortedEdges()
-	// 1. Übergänge zwischen Rechnern, die sich berühren: an der Seite der Karte. Über Eck (ein Ende passt schon zur
-	// Karte, das andere nicht) bleibt die Kante am anderen Ende, wenn sie dort frei bleibt.
-	type corner struct {
-		e   *Edge
-		atA bool // das abweichende Ende ist A
-	}
-	var corners []corner
+	// 1. Übergänge zwischen Rechnern, die sich berühren: an der Seite der Karte. Über Eck (die Seite bei A passt zur
+	// Karte, die Seite bei B ist nicht die Gegenseite) bleibt die Kante bei B, wenn sie dort frei bleibt.
+	var corners []*Edge
 	geo := map[string]map[trust.Side]bool{} // Seiten, an denen auf der Karte ein Nachbar liegt: nie für über Eck
 	for _, e := range edges {
 		if s, touch := SideTo(pos[e.A], pos[e.B]); touch {
@@ -401,31 +468,22 @@ func Plan(es []Entry, pos map[string]Pos) ([]Op, error) {
 		}
 		w := &want{a: s, b: s.Opposite()}
 		wanted[pairKey(e.A, e.B)] = w
-		switch {
-		case !e.Away && e.SideA == s && e.SideB != s.Opposite():
-			use(e.A, w.a)
-			corners = append(corners, corner{e, false})
-		case !e.Away && e.SideB == s.Opposite() && e.SideA != s:
-			use(e.B, w.b)
-			corners = append(corners, corner{e, true})
-		default:
-			use(e.A, w.a)
-			use(e.B, w.b)
+		use(e.A, w.a)
+		if !e.Away && e.SideA == s && e.SideB != s.Opposite() {
+			corners = append(corners, e)
+			continue
 		}
+		use(e.B, w.b)
 	}
-	for _, c := range corners {
-		w := wanted[pairKey(c.e.A, c.e.B)]
-		m, cur, side := c.e.B, c.e.SideB, &w.b
-		if c.atA {
-			m, cur, side = c.e.A, c.e.SideA, &w.a
+	for _, e := range corners {
+		w := wanted[pairKey(e.A, e.B)]
+		if free(e.B, e.SideB) && !geo[e.B][e.SideB] {
+			w.b = e.SideB
 		}
-		if free(m, cur) && !geo[m][cur] {
-			*side = cur
+		if !free(e.B, w.b) {
+			return nil, fmt.Errorf("bei %s ist die Kante %s doppelt belegt", e.B, w.b)
 		}
-		if !free(m, *side) {
-			return nil, fmt.Errorf("bei %s ist die Kante %s doppelt belegt", m, *side)
-		}
-		use(m, *side)
+		use(e.B, w.b)
 	}
 	// 2. Abseits: gekoppelt, aber nicht benachbart. Die bisherige Kante bleibt, wenn sie frei ist, sonst die erste freie.
 	pick := func(m string, cur trust.Side) (trust.Side, error) {
@@ -500,8 +558,8 @@ func Apply(es []Entry, ops []Op) []Entry {
 	return out
 }
 
-// Fits prüft, ob die Einträge zur Lage passen: Gekoppelte Rechner, die sich berühren, haben den Übergang offen und an
-// der Seite der Karte (über Eck: an einem der beiden Enden); gekoppelte, die sich nicht berühren, stehen abseits; beide
+// Fits prüft, ob die Einträge zur Lage passen: Gekoppelte Rechner, die sich berühren, haben den Übergang offen und bei
+// A an der Seite der Karte (über Eck darf B eine andere Kante haben); gekoppelte, die sich nicht berühren, stehen abseits; beide
 // Enden melden dasselbe; je Rechner und Kante höchstens ein Übergang.
 func Fits(es []Entry, pos map[string]Pos) error {
 	for _, e := range es {
@@ -522,7 +580,7 @@ func Fits(es []Entry, pos map[string]Pos) error {
 			return fmt.Errorf("%s und %s melden den Übergang verschieden", e.A, e.B)
 		case touch && e.Away:
 			return fmt.Errorf("%s und %s berühren sich, der Übergang ist aber zu", e.A, e.B)
-		case touch && e.SideA != s && e.SideB != s.Opposite():
+		case touch && e.SideA != s:
 			return fmt.Errorf("%s sieht %s %s, auf der Karte liegt er %s", e.A, e.B, e.SideA, s)
 		case !touch && !e.Away:
 			return fmt.Errorf("%s und %s berühren sich nicht, der Übergang ist aber offen", e.A, e.B)
