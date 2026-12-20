@@ -189,6 +189,7 @@ func New(o Options) (*Node, error) {
 		net:     netz.NewView(o.Cfg.Name),
 		netKick: make(chan struct{}, 1),
 	}
+	n.net.SetDirect(func(name string) bool { _, ok := n.store.Get(name); return ok })
 	if o.Cfg.Seat {
 		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping
 	}

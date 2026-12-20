@@ -407,3 +407,78 @@ func randomPos(rng *rand.Rand, es []Entry) map[string]Pos {
 	}
 	return pos
 }
+
+// Ein gekoppelter Nachbar (rechner-b) lügt: Er kann weder den Eintrag eines anderen direkt gekoppelten Rechners
+// (rechner-d) ersetzen, noch mit einem Stand weit in der Zukunft echte Meldungen sperren, noch die Sicht mit
+// erfundenen Rechnern füllen.
+func TestMergeFromResistsLyingNeighbour(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	v := NewView("rechner-a")
+	v.SetClock(func() time.Time { return now })
+	direct := map[string]bool{"rechner-b": true, "rechner-d": true}
+	v.SetDirect(func(n string) bool { return direct[n] })
+	ms := now.UnixMilli()
+
+	real := Entry{Origin: "rechner-d", Stand: ms, Links: []Link{{Peer: "rechner-a", Side: trust.Right}}}
+	v.MergeFrom("rechner-d", report(t, real))
+	fake := Entry{Origin: "rechner-d", Stand: ms + 1000, Links: []Link{{Peer: "rechner-x", Side: trust.Left}}}
+	v.MergeFrom("rechner-b", report(t, fake))
+	if got := entry(v, "rechner-d"); got.Stand != real.Stand {
+		t.Fatalf("b hat den Eintrag von d ersetzt: %+v", got)
+	}
+
+	// Ein entfernter Rechner (c) mit einem Stand weit in der Zukunft zählt nicht.
+	far := Entry{Origin: "rechner-c", Stand: ms + int64(2*MaxAhead/time.Millisecond), Links: []Link{}}
+	v.MergeFrom("rechner-b", report(t, far))
+	if _, ok := find(v, "rechner-c"); ok {
+		t.Fatal("Stand weit in der Zukunft wurde übernommen")
+	}
+
+	// Erfundene Rechner: höchstens MaxPerVia über b.
+	var es []Entry
+	for i := 0; i < MaxEntries; i++ {
+		es = append(es, Entry{Origin: fmt.Sprintf("erfunden-%02d", i), Stand: ms, Links: []Link{}})
+	}
+	v.MergeFrom("rechner-b", report(t, es...))
+	if c := len(v.Entries()); c != 1+MaxPerVia {
+		t.Fatalf("%d Einträge, erwartet d und %d erfundene", c, MaxPerVia)
+	}
+
+	// Ein direkt gekoppelter Rechner, dessen Eintrag vorher ein anderer mit höherem Stand brachte, gilt trotzdem.
+	direct["rechner-e"] = true
+	v2 := NewView("rechner-a")
+	v2.SetClock(func() time.Time { return now })
+	v2.Merge(report(t, Entry{Origin: "rechner-e", Stand: ms + 5000, Links: []Link{}}))
+	v2.SetDirect(func(n string) bool { return direct[n] })
+	own := Entry{Origin: "rechner-e", Stand: ms, Links: []Link{{Peer: "rechner-a", Side: trust.Top}}}
+	v2.MergeFrom("rechner-e", report(t, own))
+	if got := entry(v2, "rechner-e"); got.Stand != own.Stand {
+		t.Fatalf("eigene Meldung von e verdrängt: %+v", got)
+	}
+}
+
+// Ist die Sicht voll, verdrängt ein direkt gekoppelter Rechner einen entfernten.
+func TestDirectPeerEvictsRemoteWhenFull(t *testing.T) {
+	v := NewView("rechner-a")
+	var es []Entry
+	for i := 0; i < MaxEntries; i++ {
+		es = append(es, Entry{Origin: fmt.Sprintf("weit-%02d", i), Stand: 1, Links: []Link{}})
+	}
+	v.Merge(report(t, es...))
+	v.SetDirect(func(n string) bool { return n == "rechner-b" })
+	v.MergeFrom("rechner-b", report(t, Entry{Origin: "rechner-b", Stand: 2, Links: []Link{}}))
+	if _, ok := find(v, "rechner-b"); !ok || len(v.Entries()) != MaxEntries {
+		t.Fatalf("b fehlt oder Sicht zu groß: %d", len(v.Entries()))
+	}
+}
+
+func find(v *View, name string) (Entry, bool) {
+	for _, e := range v.Entries() {
+		if e.Origin == name {
+			return e, true
+		}
+	}
+	return Entry{}, false
+}
+
+func entry(v *View, name string) Entry { e, _ := find(v, name); return e }

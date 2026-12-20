@@ -20,10 +20,12 @@ import (
 
 // Grenzen der Netzsicht.
 const (
-	MaxEntries = 32              // so viele Rechner merkt sich eine Sicht höchstens
-	MaxLinks   = 4               // ein Rechner hat höchstens einen Nachbarn je Kante
-	MaxReport  = 16 << 10        // Bytes, die ein Bericht im Ping höchstens hat
-	Expiry     = 2 * time.Minute // ohne neueren Stand verfällt ein Eintrag danach
+	MaxEntries = 32               // so viele Rechner merkt sich eine Sicht höchstens
+	MaxLinks   = 4                // ein Rechner hat höchstens einen Nachbarn je Kante
+	MaxReport  = 16 << 10         // Bytes, die ein Bericht im Ping höchstens hat
+	Expiry     = 2 * time.Minute  // ohne neueren Stand verfällt ein Eintrag danach
+	MaxAhead   = 10 * time.Minute // so weit darf der Stand eines Eintrags vor der eigenen Uhr liegen
+	MaxPerVia  = 8                // so viele Rechner, die nicht direkt gekoppelt sind, bringt ein Nachbar höchstens neu in die Sicht
 )
 
 // Link ist ein Übergang eines Rechners zu einem gekoppelten Nachbarn.
@@ -91,8 +93,10 @@ func (e Entry) link(peer string) (Link, bool) {
 }
 
 type held struct {
-	e    Entry
-	seen time.Time // eigene Uhr beim Empfang des neuesten Stands
+	e        Entry
+	seen     time.Time // eigene Uhr beim Empfang des neuesten Stands
+	via      string    // der Nachbar, der den Rechner in die Sicht brachte ("" = ohne Absender, nur in Tests)
+	fromSelf bool      // der Stand kam vom Rechner selbst (direkt gekoppelt)
 }
 
 // View ist die Netzsicht eines Rechners: die Einträge der anderen, je Rechner der neueste Stand.
@@ -102,6 +106,7 @@ type View struct {
 	now     func() time.Time
 	entries map[string]held
 	dead    map[string]tomb // verfallene Rechner: ihr letzter Stand, damit eine weitergereichte Kopie nicht zurückkommt
+	direct  func(name string) bool
 }
 
 type tomb struct {
@@ -117,12 +122,30 @@ func NewView(self string) *View {
 	return &View{self: self, now: time.Now, entries: map[string]held{}, dead: map[string]tomb{}}
 }
 
+// SetDirect sagt der Sicht, welche Rechner direkt gekoppelt sind. Über sie gilt nur, was sie selbst melden: Ein
+// Nachbar kann den Eintrag eines anderen direkt gekoppelten Rechners weder ersetzen noch verdrängen.
+func (v *View) SetDirect(direct func(name string) bool) {
+	v.mu.Lock()
+	v.direct = direct
+	v.mu.Unlock()
+}
+
 // SetClock ersetzt die Uhr (für Tests).
 func (v *View) SetClock(now func() time.Time) { v.mu.Lock(); v.now = now; v.mu.Unlock() }
 
-// Merge übernimmt einen Bericht (JSON-Liste von Einträgen). Ungültige Einträge und Einträge über sich selbst fallen
-// weg; je Rechner gilt der neuere Stand. Liefert, ob sich etwas Sichtbares geändert hat (Übergänge, Platz, neuer Rechner).
-func (v *View) Merge(report string) (changed bool, err error) {
+// Merge übernimmt einen Bericht ohne bekannten Absender (Tests). Siehe MergeFrom.
+func (v *View) Merge(report string) (changed bool, err error) { return v.MergeFrom("", report) }
+
+// MergeFrom übernimmt den Bericht des gekoppelten Nachbarn from (JSON-Liste von Einträgen). Ungültige Einträge und
+// Einträge über sich selbst fallen weg; je Rechner gilt der neuere Stand. Ein Bericht ist unbeglaubigt, deshalb gilt:
+//   - Über einen direkt gekoppelten Rechner zählt nur sein eigener Eintrag, und der gilt immer (auch gegen einen
+//     höheren Stand, den ein anderer vorher brachte).
+//   - Ein Stand weiter als MaxAhead vor der eigenen Uhr zählt nicht (sonst sperrte er echte Meldungen bis zum Verfall).
+//   - Ein Nachbar bringt höchstens MaxPerVia Rechner neu in die Sicht; ist sie voll, verdrängt ein direkt gekoppelter
+//     Rechner den am längsten nicht erneuerten entfernten.
+//
+// Liefert, ob sich etwas Sichtbares geändert hat (Übergänge, Platz, neuer Rechner).
+func (v *View) MergeFrom(from, report string) (changed bool, err error) {
 	if report == "" {
 		return false, nil
 	}
@@ -139,29 +162,74 @@ func (v *View) Merge(report string) (changed bool, err error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	now := v.now()
+	limit := now.Add(MaxAhead).UnixMilli()
 	for _, e := range es {
-		if e.Origin == v.self || e.Check() != nil {
+		if e.Origin == v.self || e.Check() != nil || e.Stand > limit {
 			continue
 		}
+		direct := from != "" && v.direct != nil && v.direct(e.Origin)
+		self := from != "" && e.Origin == from
+		if direct && !self {
+			continue // über einen direkt gekoppelten Rechner spricht nur er selbst
+		}
 		old, ok := v.entries[e.Origin]
-		if ok && e.Stand <= old.e.Stand {
+		if ok && e.Stand <= old.e.Stand && !(direct && !old.fromSelf) {
 			continue
 		}
 		if d, dead := v.dead[e.Origin]; dead {
-			if e.Stand <= d.stand {
+			if e.Stand <= d.stand && !direct {
 				continue // eine Kopie von vor dem Verfall, nur im Kreis weitergereicht
 			}
 			delete(v.dead, e.Origin)
 		}
-		if !ok && len(v.entries) >= MaxEntries {
-			continue
+		if !ok {
+			if !direct && from != "" && v.countVia(from) >= MaxPerVia {
+				continue
+			}
+			if len(v.entries) >= MaxEntries && !(direct && v.evictRemote()) {
+				continue
+			}
 		}
-		v.entries[e.Origin] = held{e: e, seen: now}
+		h := held{e: e, seen: now, via: from, fromSelf: direct}
+		if ok && old.via != "" && !direct {
+			h.via = old.via
+		}
+		v.entries[e.Origin] = h
 		if !ok || !sameLinks(old.e, e) {
 			changed = true
 		}
 	}
 	return changed, nil
+}
+
+// countVia zählt die entfernten Rechner, die via in die Sicht brachte (v.mu gehalten).
+func (v *View) countVia(via string) int {
+	c := 0
+	for _, h := range v.entries {
+		if h.via == via && !h.fromSelf {
+			c++
+		}
+	}
+	return c
+}
+
+// evictRemote wirft den am längsten nicht erneuerten Eintrag eines nicht direkt gekoppelten Rechners weg (v.mu
+// gehalten). Liefert, ob einer wegfiel.
+func (v *View) evictRemote() bool {
+	victim, at := "", time.Time{}
+	for k, h := range v.entries {
+		if h.fromSelf || (v.direct != nil && v.direct(k)) {
+			continue
+		}
+		if victim == "" || h.seen.Before(at) {
+			victim, at = k, h.seen
+		}
+	}
+	if victim == "" {
+		return false
+	}
+	delete(v.entries, victim)
+	return true
 }
 
 func sameLinks(a, b Entry) bool {

@@ -252,7 +252,7 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
   padding: 1px 8px; border-radius: 99px; background: var(--surface); color: var(--dim); border: 1px dashed var(--border-strong); white-space: nowrap;
 }
 .away-tag.clash { color: var(--bad); border-color: var(--bad); }
-.mnode.remote { background: color-mix(in srgb, var(--surface-2) 70%, transparent); border-style: dashed; }
+.mnode.remote { background: var(--surface-2); border-style: dashed; }
 .mnode.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 28px var(--accent-soft); }
 .mnode.offline { opacity: .72; }
 .mnode.off { border-color: var(--bad); }
@@ -487,3 +487,38 @@ main.deny h1 { font-size: 1.4rem; margin-bottom: 8px; }
 /* niedrige Fenster: Auswahl rollt, „Schließen“ bleibt sichtbar */
 dialog.sheet { max-height: calc(100dvh - 24px); overflow-y: auto; }
 dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; background: var(--surface); box-shadow: 0 -8px 12px var(--surface); }
+
+/* Nicht gekoppelt: runder Knopf in der Fuge statt Schild über der Karte */
+.seam-link { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  border: 1px dashed var(--border-strong); background: var(--surface); color: var(--dim); cursor: pointer; z-index: 3; }
+.seam-link svg { width: 12px; height: 12px; }
+.seam-link:hover, .seam-link:focus-visible { color: var(--accent); border-color: var(--accent); border-style: solid; }
+/* Meldungen zur Karte stehen über der Karte */
+.net-note { display: flex; flex-direction: column; gap: 8px; }
+.net-note:empty { display: none; }
+.net-note .toast { position: static; max-width: none; box-shadow: none; margin-top: 10px; }
+/* Schmale Fenster: kleinere Karten, nur Name und Punkt */
+.net.compact .mnode { padding: 8px 9px; gap: 2px; }
+.net.compact .mnode .meta, .net.compact .mnode .foot .pill, .net.compact .mnode .dev, .net.compact .mnode .why { display: none; }
+.net.compact .mnode .name { font-size: .82rem; gap: 5px; }
+.net.compact .mnode .holder { font-size: .7rem; }
+.mseam.none .seam-link { pointer-events: auto; }
+@media (pointer: coarse) { .seam-link { width: 32px; height: 32px; } .seam-link svg { width: 15px; height: 15px; } }
+.net.compact .mnode { padding: 7px 6px; }
+.net.compact .mnode .name { gap: 4px; }
+.net.compact .mnode .name { font-size: .76rem; }
+.net.compact .mnode .nm { white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+/* Abseits steht auf der Karte: gepunktete Linie und die Namen der abseits gekoppelten Rechner */
+.mnode .apart { display: flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--dim); min-width: 0; white-space: nowrap; }
+.mnode .apart > span { overflow: hidden; text-overflow: ellipsis; }
+.mnode .apart.clash { color: var(--bad); }
+.mnode .apart.clash .lg.away { border-top-color: var(--bad); }
+.mnode .apart .lg { width: 14px; flex: none; }
+.apart.legend { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; margin-right: 6px; border-radius: 99px; border: 1px solid var(--border-strong); font-size: .72rem; color: var(--dim); }
+.apart.legend .lg { width: 12px; }
+.mnode.partner { border-color: var(--dim); border-style: dashed; box-shadow: 0 0 0 3px color-mix(in srgb, var(--dim) 25%, transparent); }
+.seam-link.legend { position: static; display: inline-grid; width: 18px; height: 18px; margin-right: 6px; vertical-align: middle; cursor: default; }
+.net.compact .mnode .apart { display: none; }
+.net-note { flex: 1 1 100%; }
+.net-note .toast { margin-top: 0; }
+.net-note:not(:empty) + .net-hint { display: none; }

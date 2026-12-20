@@ -68,7 +68,7 @@ func (n *Node) netReport(to string) string { return n.net.Report(n.ownEntry(), t
 // learnNet übernimmt den Netzbericht eines gekoppelten Nachbarn. Ein unlesbarer Bericht ändert nichts und steht höchstens
 // einmal in der Minute je Nachbar im Protokoll.
 func (n *Node) learnNet(from, report string) {
-	changed, err := n.net.Merge(report)
+	changed, err := n.net.MergeFrom(from, report)
 	if err != nil {
 		if n.brakes.allow("netzbericht", from, time.Minute) {
 			n.log.Printf("Netzbericht von %s verworfen: %v", from, err)
@@ -213,19 +213,20 @@ func (n *Node) runOp(ctx context.Context, op netz.Op) error {
 		s := op.Swap()
 		return n.arrangeLink(ctx, s.B, s.Side, s.There, s.Away, true)
 	}
-	err := n.sendOrder(ctx, op, orderTTL, "")
+	err := n.sendOrder(ctx, op, orderTTL, "", n.cfg.Name)
 	if err == nil || sideTakenText(err) || strings.Contains(err.Error(), "abgeschaltet") {
 		return err
 	}
-	if err2 := n.sendOrder(ctx, op.Swap(), orderTTL, ""); err2 == nil {
+	if err2 := n.sendOrder(ctx, op.Swap(), orderTTL, "", n.cfg.Name); err2 == nil {
 		return nil
 	}
 	return err
 }
 
 // sendOrder schickt den Auftrag op an op.A, über den nächsten gekoppelten Rechner auf dem Weg dorthin (nicht über
-// exclude, von dem er kam).
-func (n *Node) sendOrder(ctx context.Context, op netz.Op, ttl int, exclude string) error {
+// exclude, von dem er kam). origin ist der Rechner, auf dem jemand die Karte umgestellt hat; er reist mit, damit der
+// ausführende Rechner ihn bremsen und ins Protokoll schreiben kann (Angabe der Zwischenstation, nicht beglaubigt).
+func (n *Node) sendOrder(ctx context.Context, op netz.Op, ttl int, exclude, origin string) error {
 	hop, ok := n.nextHop(op.A, exclude)
 	if !ok {
 		return fmt.Errorf("%s ist von %s aus nicht erreichbar", op.A, n.cfg.Name)
@@ -234,7 +235,7 @@ func (n *Node) sendOrder(ctx context.Context, op netz.Op, ttl int, exclude strin
 	if !ok {
 		return fmt.Errorf("%s ist nicht gekoppelt", hop)
 	}
-	meta := map[string]string{"ziel": op.A, "mit": op.B, "seite": string(op.Side), "drueben": string(op.There), "ttl": strconv.Itoa(ttl)}
+	meta := map[string]string{"ziel": op.A, "mit": op.B, "seite": string(op.Side), "drueben": string(op.There), "ttl": strconv.Itoa(ttl), "von": origin}
 	if op.Away {
 		meta["abseits"] = "ja"
 	}
@@ -317,6 +318,13 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 		return channel.Response{Err: errors.New("ungültige Zahl der Stationen")}
 	}
 	away := r.Meta["abseits"] == "ja"
+	origin := r.Meta["von"]
+	if origin == "" {
+		origin = r.From.Name // ältere Fassung ohne „von“
+	}
+	if !trust.ValidName(origin) {
+		return channel.Response{Err: errors.New("ungültiger Auftrag")}
+	}
 	if !n.stillPaired(r) {
 		return channel.Response{Err: errors.New("nicht (mehr) gekoppelt")}
 	}
@@ -324,10 +332,14 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 		if ttl <= 1 {
 			return channel.Response{Err: fmt.Errorf("Auftrag für %s: zu viele Stationen", target)}
 		}
-		if err := n.sendOrder(ctx, netz.Op{A: target, B: with, Side: side, There: there, Away: away}, ttl-1, r.From.Name); err != nil {
+		if err := n.sendOrder(ctx, netz.Op{A: target, B: with, Side: side, There: there, Away: away}, ttl-1, r.From.Name, origin); err != nil {
 			return channel.Response{Err: err}
 		}
 		return channel.Response{}
+	}
+	// Ausführen bremst zusätzlich je Ursprung: Wer hinter einer Station sitzt, verbraucht nicht nur deren Anteil.
+	if origin != r.From.Name && !n.brakes.allowN("netzauftrag-von", origin, orderBurst, orderWindow) {
+		return channel.Response{Err: fmt.Errorf("zu viele Aufträge von %s – später noch einmal", origin)}
 	}
 	if n.cfg.ArrangeLocked {
 		return channel.Response{Err: fmt.Errorf("auf %s ist das Umstellen über die Karte abgeschaltet (Einstellung „Anordnung sperren“)", n.cfg.Name)}
@@ -342,6 +354,6 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 	if err != nil && !errors.As(err, &nr) {
 		return channel.Response{Err: err}
 	}
-	n.log.Printf("über die Karte umgestellt (Auftrag über %s): %s", r.From.Name, opText(netz.Op{A: n.cfg.Name, B: with, Side: side, There: there, Away: away}))
+	n.log.Printf("über die Karte umgestellt (Auftrag von %s über %s): %s", origin, r.From.Name, opText(netz.Op{A: n.cfg.Name, B: with, Side: side, There: there, Away: away}))
 	return channel.Response{}
 }
