@@ -73,6 +73,12 @@ func (tn *testNode) edgeKind(side input.Side) input.EdgeKind {
 
 func start(t *testing.T, name string, seat bool, backend dictation.Backend, mut func(*config.Config)) *testNode {
 	t.Helper()
+	return startWith(t, name, seat, backend, mut, trust.Memory())
+}
+
+// startWith ist start mit eigener Vertrauensliste (etwa aus einer peers.json).
+func startWith(t *testing.T, name string, seat bool, backend dictation.Backend, mut func(*config.Config), store *trust.Store) *testNode {
+	t.Helper()
 	dir := t.TempDir()
 	id, err := identity.LoadOrCreate(dir, name)
 	if err != nil {
@@ -92,7 +98,7 @@ func start(t *testing.T, name string, seat bool, backend dictation.Backend, mut 
 	desk := desktop.NewFake(name)
 	in := input.NewFake()
 	tn := &testNode{desk: desk, in: in, id: id, port: cfg.Port, cfg: cfg}
-	n, err := New(Options{Cfg: cfg, ID: id, Store: trust.Memory(), Desk: desk.Desktop(), Input: in, Backend: backend, TempDir: dir})
+	n, err := New(Options{Cfg: cfg, ID: id, Store: store, Desk: desk.Desktop(), Input: in, Backend: backend, TempDir: dir})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -482,7 +488,7 @@ func TestClipboardBothWaysNoLoop(t *testing.T) {
 	c := start(t, "rechner-c", false, nil, nil)
 	link(a, b, trust.Left)
 	link(a, c, trust.Right)
-	link(b, c, trust.Right)
+	link(b, c, trust.Top) // an einer Kante steht nur ein Nachbar: b hat a schon rechts, c hat a schon links
 	deadline := time.Now().Add(2 * time.Second)
 	for (a.desk.Watching() == 0 || b.desk.Watching() == 0 || c.desk.Watching() == 0) && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)

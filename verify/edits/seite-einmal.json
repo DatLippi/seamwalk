@@ -1,0 +1,56 @@
+[
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif err := sideFree(others, p.Name, p.Side); err != nil {",
+  "replace": "\t\tif err := sideFree(others, p.Name, p.Side); false && err != nil {",
+  "why": "Add stellt einen zweiten Nachbarn an eine belegte Kante"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\t\tif err := sideFree(m, name, p.Side); err != nil {",
+  "replace": "\t\t\tif err := sideFree(m, name, p.Side); false && err != nil {",
+  "why": "Update/SetSide stellt einen Nachbarn an eine belegte Kante"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif n != name && q.Side == side {",
+  "replace": "\t\tif n == name && q.Side == side {",
+  "why": "sideFree prüft den falschen Eintrag"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\t\tif q.Fingerprint != p.Fingerprint {\n\t\t\t\tothers[n] = q",
+  "replace": "\t\t\tif true {\n\t\t\t\tothers[n] = q",
+  "why": "derselbe Rechner unter neuem Namen gilt als Fremder an seiner eigenen Kante"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif p.Side != \"\" {\n\t\t\tif _, err := ParseSide(string(p.Side)); err != nil {\n\t\t\t\treturn nil",
+  "replace": "\t\tif false {\n\t\t\tif _, err := ParseSide(string(p.Side)); err != nil {\n\t\t\t\treturn nil",
+  "why": "eine unbekannte Seite in peers.json lädt"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif _, err := ParseSide(string(side)); err != nil {\n\t\treturn err\n\t}\n\tfor n, q := range m {",
+  "replace": "\tfor n, q := range m {",
+  "why": "Add nimmt eine unbekannte Seite an"
+ },
+ {
+  "file": "internal/node/kanten.go",
+  "find": "\t\tif _, taken := m[side]; ok && !taken {",
+  "replace": "\t\tif ok {",
+  "why": "je Kante gilt der letzte Nachbar statt des ersten"
+ },
+ {
+  "file": "internal/node/kanten.go",
+  "find": "\tfor side, p := range sidePeers(n.store.List()) {\n\t\tm[side] = p.Name\n\t}",
+  "replace": "\tfor _, p := range n.store.List() {\n\t\tif side, ok := toInput(p.Side); ok {\n\t\t\tm[side] = p.Name\n\t\t}\n\t}",
+  "why": "Ziel des Besuchs ist ein anderer Eintrag als der, dessen Freigabe geprüft wird"
+ },
+ {
+  "file": "internal/node/kanten.go",
+  "find": "\t\tif ok && first[side].Name != p.Name {",
+  "replace": "\t\tif false {",
+  "why": "SideConflict nennt eine doppelt belegte Kante nicht"
+ }
+]

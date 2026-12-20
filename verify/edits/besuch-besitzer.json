@@ -82,5 +82,29 @@
   "find": "\tc.foreign = true\n",
   "replace": "",
   "why": "die fremde Belegung wird nicht vermerkt und nie zurückgesetzt"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tr.kmu.Lock()\n\tdefer r.kmu.Unlock()\n\tif r.ended {\n\t\treturn\n\t}\n\tswitch e.Kind {\n\tcase input.Key:\n\t\tr.keys[e.Code] = e.State == 1\n\tcase input.Button:\n\t\tr.buttons[e.Code] = e.State == 1\n\t}\n\tc.cfg.Backend.Inject(e)",
+  "replace": "\tr.kmu.Lock()\n\tif r.ended {\n\t\tr.kmu.Unlock()\n\t\treturn\n\t}\n\tswitch e.Kind {\n\tcase input.Key:\n\t\tr.keys[e.Code] = e.State == 1\n\tcase input.Button:\n\t\tr.buttons[e.Code] = e.State == 1\n\t}\n\tr.kmu.Unlock()\n\tc.cfg.Backend.Inject(e)",
+  "why": "Einspielen läuft außerhalb der Sperre: endet der Besuch währenddessen, bleibt die Taste gedrückt"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif r.ended {\n\t\treturn\n\t}\n\tswitch e.Kind {",
+  "replace": "\tswitch e.Kind {",
+  "why": "nach dem Besuchsende spielt inject weiter ein"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tr.ended = true\n",
+  "replace": "",
+  "why": "endReceive markiert den Besuch nicht als beendet"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tgo c.writeReceiver(r, wire.Frame{Type: wire.TReturn",
+  "replace": "\tc.writeReceiver(r, wire.Frame{Type: wire.TReturn",
+  "why": "Rückweg wartet in der Run-Schleife auf einen Sender, der nicht liest"
  }
 ]

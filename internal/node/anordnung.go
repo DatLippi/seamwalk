@@ -53,7 +53,11 @@ func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side)
 		return fmt.Errorf("%q ist nicht gekoppelt", name)
 	}
 	now := time.Now().UnixMilli()
-	if err := n.store.Update(name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, there, now }); err != nil {
+	if err := n.store.SetSide(name, side, there, now); err != nil {
+		var taken *trust.SideTakenError
+		if errors.As(err, &taken) {
+			return fmt.Errorf("%v; nichts geändert", err)
+		}
 		return err
 	}
 	p, _ := n.store.Get(name)
@@ -136,11 +140,14 @@ func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Resp
 	if err != nil || at <= 0 {
 		at = time.Now().UnixMilli()
 	}
-	// An einer Kante steht nur ein Rechner: Ein Nachbar darf uns keinen anderen von seiner Kante schieben.
-	if other := n.sideHolder(side, r.From.Name); other != "" {
-		return channel.Response{Err: fmt.Errorf("bei %s steht %s schon %s; über Eck kann die Maus dort an einer anderen Kante ankommen", n.cfg.Name, other, side)}
-	}
-	if err := n.store.Update(r.From.Name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, trust.ThereFor(side, there), at }); err != nil {
+	// An einer Kante steht nur ein Rechner: Ein Nachbar darf uns keinen anderen von seiner Kante schieben. SetSide prüft
+	// das unter derselben Sperre, unter der es schreibt; zwei Nachbarn, die gleichzeitig dieselbe Kante wollen, landen
+	// so nie beide dort.
+	if err := n.store.SetSide(r.From.Name, side, there, at); err != nil {
+		var taken *trust.SideTakenError
+		if errors.As(err, &taken) {
+			err = fmt.Errorf("bei %s steht %s schon %s; über Eck kann die Maus dort an einer anderen Kante ankommen", n.cfg.Name, taken.Holder, side)
+		}
 		return channel.Response{Err: err}
 	}
 	n.refreshEdges()

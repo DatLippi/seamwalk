@@ -163,6 +163,20 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				}
 			}
 			return n.Arrange(ctx, arg(0), side, there)
+		case "abweisen": // seamwalk abweisen [NAME] [--minuten N]
+			minutes, err := strconv.Atoi(arg(1))
+			if err != nil || minutes < 0 {
+				return fmt.Errorf("ungültige Dauer %q", arg(1))
+			}
+			name, until, err := n.RefuseVisits(arg(0), time.Duration(minutes)*time.Minute)
+			if err != nil {
+				return err
+			}
+			out := map[string]string{"name": name}
+			if !until.IsZero() {
+				out["bis"] = until.Format(time.RFC3339)
+			}
+			return emit(out)
 		case "sperren":
 			locked, failed := n.LockOthers(ctx)
 			return emit(map[string][]string{"gesperrt": locked, "fehlgeschlagen": failed})

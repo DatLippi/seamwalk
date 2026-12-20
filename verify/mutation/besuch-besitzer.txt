@@ -1,11 +1,11 @@
-$ go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|VisitorEntersAtOwnArrangedEdge|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn)$' ./internal/visit/
+$ go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|VisitorEntersAtOwnArrangedEdge|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn|NoKeyStuckWhenVisitEndsDuringInject|NoKeyInjectedAfterVisitEnded|ReturnDoesNotWaitForSenderThatStopsReading)$' ./internal/visit/
 mutate besuch-besitzer
 files internal/visit/visit.go
-planted 14 edits from the list you wrote.
-killed    14. The check failed on a planted defect.
+planted 18 edits from the list you wrote.
+killed    18. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     14 of 14 caught of the defects that ran, 100%.
+score     18 of 18 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,17 +13,21 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/visit/visit.go:230  edit: Notbremse-Taste beendet den Besuch nicht. exit 1
-  killed    internal/visit/visit.go:376  edit: der Zeiger wird beim Besuchsende nicht freigegeben. exit 1
-  killed    internal/visit/visit.go:209  edit: geschlossene Kante schickt trotzdem hinüber. exit 1
-  killed    internal/visit/visit.go:426  edit: Besucher an der falschen Kante wird angenommen. exit 1
-  killed    internal/visit/visit.go:269  edit: keine Freigabe bei Dial-Fehler. exit 1
-  killed    internal/visit/visit.go:186  edit: verlorenes Abfangen beendet den Besuch nicht. exit 1
-  killed    internal/visit/visit.go:257  edit: volle Warteschlange blockiert die Ereignisschleife, die Notbremse wirkt nicht. exit 1
-  killed    internal/visit/visit.go:243  edit: dreimal Esc beendet den Besuch nicht (erst beim vierten Druck). exit 1
-  killed    internal/visit/visit.go:594  edit: Kette: Weitersenden auf B bleibt nach Ende des Besuchs von A bestehen. exit 1
-  killed    internal/visit/visit.go:318  edit: Belegung geht auch an Empfänger ohne Zusage. exit 1
-  killed    internal/visit/visit.go:445  edit: ein neuer Besuch ohne Belegung tippt mit der Belegung des vorigen. exit 1
-  killed    internal/visit/visit.go:524  edit: ein ersetzter Besuch spielt seine Belegung noch ein. exit 1
-  killed    internal/visit/visit.go:615  edit: nach dem letzten Besuch bleibt die fremde Belegung. exit 1
-  killed    internal/visit/visit.go:531  edit: die fremde Belegung wird nicht vermerkt und nie zurückgesetzt. exit 1
+  killed    internal/visit/visit.go:240  edit: Notbremse-Taste beendet den Besuch nicht. exit 1
+  killed    internal/visit/visit.go:386  edit: der Zeiger wird beim Besuchsende nicht freigegeben. exit 1
+  killed    internal/visit/visit.go:219  edit: geschlossene Kante schickt trotzdem hinüber. exit 1
+  killed    internal/visit/visit.go:469  edit: Besucher an der falschen Kante wird angenommen. exit 1
+  killed    internal/visit/visit.go:279  edit: keine Freigabe bei Dial-Fehler. exit 1
+  killed    internal/visit/visit.go:196  edit: verlorenes Abfangen beendet den Besuch nicht. exit 1
+  killed    internal/visit/visit.go:267  edit: volle Warteschlange blockiert die Ereignisschleife, die Notbremse wirkt nicht. exit 1
+  killed    internal/visit/visit.go:253  edit: dreimal Esc beendet den Besuch nicht (erst beim vierten Druck). exit 1
+  killed    internal/visit/visit.go:654  edit: Kette: Weitersenden auf B bleibt nach Ende des Besuchs von A bestehen. exit 1
+  killed    internal/visit/visit.go:328  edit: Belegung geht auch an Empfänger ohne Zusage. exit 1
+  killed    internal/visit/visit.go:493  edit: ein neuer Besuch ohne Belegung tippt mit der Belegung des vorigen. exit 1
+  killed    internal/visit/visit.go:577  edit: ein ersetzter Besuch spielt seine Belegung noch ein. exit 1
+  killed    internal/visit/visit.go:676  edit: nach dem letzten Besuch bleibt die fremde Belegung. exit 1
+  killed    internal/visit/visit.go:584  edit: die fremde Belegung wird nicht vermerkt und nie zurückgesetzt. exit 1
+  killed    internal/visit/visit.go:537  edit: Einspielen läuft außerhalb der Sperre: endet der Besuch währenddessen, bleibt die Taste gedrückt. exit 1
+  killed    internal/visit/visit.go:539  edit: nach dem Besuchsende spielt inject weiter ein. exit 1
+  killed    internal/visit/visit.go:659  edit: endReceive markiert den Besuch nicht als beendet. exit 1
+  killed    internal/visit/visit.go:640  edit: Rückweg wartet in der Run-Schleife auf einen Sender, der nicht liest. exit 1

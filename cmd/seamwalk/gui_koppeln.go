@@ -102,11 +102,7 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 			})
 			return
 		}
-		side := trust.Left
-		if s, err := trust.ParseSide(res.Peer.Side); err == nil {
-			side = s.Opposite()
-		}
-		p := node.PeerFromPairing(res.Peer, res.RemoteAddr, side)
+		p := node.PeerFromPairing(res.Peer, res.RemoteAddr, waitingSide(e, res.Peer))
 		if err := storePeer(e, p, replace); err != nil {
 			run.set(func(v *gui.PairView) { v.State, v.Err = "fehler", err.Error() })
 			return

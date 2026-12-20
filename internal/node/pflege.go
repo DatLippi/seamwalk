@@ -64,6 +64,9 @@ func (n *Node) Reload() error {
 			n.forget(p, "entkoppelt")
 		}
 	}
+	if msg := SideConflict(n.store.List()); msg != "" {
+		n.log.Print(msg)
+	}
 	n.refreshEdges()
 	n.publish()
 	// Neue Nachbarn gleich anpingen, damit die Karte sie nicht bis zum nächsten Takt als „aus“ zeigt.

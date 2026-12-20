@@ -29,7 +29,7 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   Bildschirmrand fängt den Zeiger ab, der Strom läuft über denselben gesicherten Kanal wie alles andere (Wayland:
   Hyprland und Sway; andere wlroots-Desktops sind nicht erprobt). Die Tastaturbelegung reist mit: Der andere Rechner
   tippt genau wie die eigene Tastatur, auch wenn er eine andere Belegung hat (AltGr, Z/Y, Shift+2). Die Notbremse holt die Maus sofort zurück: Pause oder dreimal Esc binnen einer Sekunde (beides einstellbar).
-- **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst. Über Eck geht auch: `seamwalk anordnen laptop links --drueben unten` (hier links, drüben die untere Kante), wenn beide Version 0.3.0 oder neuer haben.
+- **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst. Über Eck geht auch: `seamwalk anordnen laptop links --drueben unten` (hier links, drüben die untere Kante), wenn beide Version 0.3.0 oder neuer haben. An einer Kante steht ein Rechner: Koppeln und `anordnen` lehnen eine belegte Seite ab, und `seamwalk pruefen` nennt zwei Nachbarn an einer Kante aus einer älteren Version.
 - **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo. Dateilisten (kopierte Dateien) werden weder geschickt noch angenommen.
   Kopierte Dateien aus dem Dateimanager gehen nicht mit – dafür `seamwalk senden`.
 - **Dateien:** `seamwalk senden urlaub.jpg` landet in `~/Downloads/seamwalk/` des Rechners, auf dem die Maus ist – oder
@@ -40,7 +40,10 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 - **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Ein einzelner
   Übergang kann einen eigenen Modus haben, auch ganz gesperrt: etwa der Laptop unten bleibt nahtlos, der links ist
   nur mit der Taste oder gar nicht zu erreichen. Ein gesperrter Übergang gilt nur für den Weg von hier: Ein Nachbar
-  kann weiter herüberkommen, und der Weg zurück zu dem Rechner, der diesen gerade steuert, bleibt so lange offen.
+  kann weiter herüberkommen, und der Weg zurück zu dem Rechner, der diesen gerade steuert, bleibt so lange offen. Einen
+  Nachbarn abweisen: `seamwalk abweisen` auf dem gesteuerten Rechner beendet den Besuch sofort und lässt den Nachbarn
+  eine Weile nicht herein (5 Minuten, sonst `--minuten`); auf eine Taste gelegt, ist das die Notbremse der
+  Empfängerseite.
 - **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (Rechner per Ziehen anordnen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
 - **Anzeige:** `seamwalk status`, Waybar-Modul, Benachrichtigungen.
 - **Sperre gemeinsam:** Sperrt man den Platz-Rechner, sperren die anderen mit (`seamwalk sperren`, etwa aus hypridle).
@@ -165,6 +168,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `kante druecken\|loslassen\|wechseln` | Freigabe-Taste |
 | `kante nahtlos\|halten\|umschalten\|gesperrt\|standard --nachbar NAME` | eigener Modus nur für den Weg von hier zu NAME (`standard`: wieder wie alle Kanten); steht in `peers.json` |
 | `sperren` | die gekoppelten Rechner mitsperren (für hypridle `lock_cmd`) |
+| `abweisen [NAME] [--minuten N]` | Besuch von NAME beenden (ohne NAME: von dem Nachbarn, der diesen Rechner gerade steuert) und ihn N Minuten nicht hereinlassen (Standard 5, `0` hebt es auf); der Nachbar schließt seine Kante hierher; gilt bis zum Neustart des Dienstes |
 | `gui [--kein-fenster] [--bleiben]` | grafische Oberfläche (Fenster); `--kein-fenster` nennt nur die Adresse |
 | `tray` | Symbol im Systemabschnitt: Maus-Stand, Menü (Diktat, Sperren, Dienst starten), Klick öffnet die Oberfläche |
 | `einrichten [--dienst]` | Firewall-Vorschlag, systemd-Units (Dienst und Symbol), Tastenbindungen |
