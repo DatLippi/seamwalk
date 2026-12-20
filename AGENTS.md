@@ -75,6 +75,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `sessionStorage`. Tickets live 2 minutes, at most 16 tickets and 16 sessions; `TestPropGuardNeverLetsUnauthorisedThrough`,
   `TestTicketNeedsProofAndServerProvesKey` and the ledger lines `gui-zugang` (server) and `gui-schluessel` (command)
   secure that.
+  Every answer, refusals included, carries `Cross-Origin-Resource-Policy: same-origin` and `nosniff` (set before the Host
+  check), so foreign pages cannot embed page, script or icon to detect seamwalk (`TestGuardHeadersOnEveryAnswer`). The
+  HTTP server comes from `gui.Server.HTTPServer` (`readHeaderTimeout`, `idleTimeout` 60 s) and deliberately has no
+  `ReadTimeout`/`WriteTimeout`: uploads and the event stream run for as long as they need (`TestHTTPServerClosesIdleConnections`).
   New routes belong in `Handler()` and in the list of routes of that test. The page sets displayed content only via
   `textContent` (helper `h`), never via `innerHTML` with data; the only exception is the fixed icons in `ICONS`.
 - Pairing card: the server keeps the end of a pairing attempt for `pairShown` (2 min), but the page shows it only in the tab

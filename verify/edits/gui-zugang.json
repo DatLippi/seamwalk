@@ -94,5 +94,47 @@
   "find": "\tm.Write([]byte(label + nonce))",
   "replace": "\tm.Write([]byte(nonce))",
   "why": "Etikett fehlt: Beleg und Serverbeweis gleichen sich"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tw.Header().Set(\"Cross-Origin-Resource-Policy\", \"same-origin\")\n",
+  "replace": "",
+  "why": "Antworten ohne Cross-Origin-Resource-Policy: fremde Seiten erkennen die Oberfläche am Laden"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tw.Header().Set(\"X-Content-Type-Options\", \"nosniff\")\n",
+  "replace": "",
+  "why": "Antworten ohne nosniff"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t// Köpfe für jede Antwort",
+  "replace": "\t\tif !s.hosts[r.Host] {\n\t\t\thttp.Error(w, \"falscher Host\", http.StatusForbidden)\n\t\t\treturn\n\t\t}\n\t\t// Köpfe für jede Antwort",
+  "why": "Absage an einen falschen Host ohne Schutzköpfe"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "ReadHeaderTimeout: readHeader, IdleTimeout: idle}",
+  "replace": "ReadHeaderTimeout: readHeader}",
+  "why": "untätige Keep-alive-Verbindungen bleiben für immer offen"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "ReadHeaderTimeout: readHeader, IdleTimeout: idle}",
+  "replace": "IdleTimeout: idle}",
+  "why": "Verbindung ohne Kopf bleibt offen"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "return s.httpServer(readHeaderTimeout, idleTimeout)",
+  "replace": "return s.httpServer(readHeaderTimeout, 0)",
+  "why": "der Server von seamwalk gui hat keine Leerlaufgrenze"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "return s.httpServer(readHeaderTimeout, idleTimeout)",
+  "replace": "return s.httpServer(0, idleTimeout)",
+  "why": "der Server von seamwalk gui hat keine Kopfgrenze"
  }
 ]

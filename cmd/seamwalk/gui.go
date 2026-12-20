@@ -140,7 +140,8 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 	cache, _ := os.UserCacheDir()
 	srv := gui.New(be, token, addr, filepath.Join(cache, "seamwalk", "hochgeladen"))
 	os.RemoveAll(filepath.Join(cache, "seamwalk", "hochgeladen")) // Reste eines abgestürzten Laufs
-	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	// Zeitgrenzen für Kopf und untätige Verbindungen setzt gui.
+	hs := srv.HTTPServer()
 
 	if path, err := guiInfoPath(); err == nil {
 		os.MkdirAll(filepath.Dir(path), 0o700)
