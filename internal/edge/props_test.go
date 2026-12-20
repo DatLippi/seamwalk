@@ -38,9 +38,10 @@ func (s edgeSpec) openAs(kind string) bool {
 	return true
 }
 
-// allowed ist die Beschreibung von Allowed: eigener Modus des Übergangs vor dem allgemeinen, Platz-Rückweg zuerst.
-func (s edgeSpec) allowed(p trust.Peer, selfSeat bool) bool {
-	if p.Seat && !selfSeat {
+// allowed ist die Beschreibung von Allowed: eigener Modus des Übergangs vor dem allgemeinen, der Rückweg des laufenden
+// Besuchs (receivingFrom) zuerst. Die Platz-Angabe des Nachbarn spielt keine Rolle.
+func (s edgeSpec) allowed(p trust.Peer, receivingFrom string) bool {
+	if receivingFrom != "" && p.Name == receivingFrom {
 		return true
 	}
 	switch p.Edge {
@@ -88,16 +89,16 @@ func TestPropEdgeMode(t *testing.T) {
 				if m.Kind() != s.kind || m.Open() != s.open() {
 					t.Fatalf("Start %s, nach %d Schritten (%s): Modus %s offen=%v, erwartet %s offen=%v", start, i+1, ops[o].name, m.Kind(), m.Open(), s.kind, s.open())
 				}
-				if !m.Allowed(seat, false) {
-					t.Fatalf("Rückweg zum Platz-Rechner gesperrt (Modus %s)", s.kind)
+				if !m.Allowed(seat, "platz") || !m.Allowed(other, "anderer") {
+					t.Fatalf("Rückweg des laufenden Besuchs gesperrt (Modus %s)", s.kind)
 				}
-				if m.Allowed(other, false) != s.open() || m.Allowed(seat, true) != s.open() {
+				if m.Allowed(other, "") != s.open() || m.Allowed(seat, "") != s.open() || m.Allowed(seat, "anderer") != s.open() {
 					t.Fatalf("Allowed weicht von offen ab (Modus %s)", s.kind)
 				}
 				for _, p := range own {
-					for _, selfSeat := range []bool{false, true} {
-						if got, want := m.Allowed(p, selfSeat), s.allowed(p, selfSeat); got != want {
-							t.Fatalf("Übergang %s (eigener Modus %q, Platz %v, hier Platz %v) offen=%v, erwartet %v (allgemein %s)", p.Name, p.Edge, p.Seat, selfSeat, got, want, s.kind)
+					for _, from := range []string{"", "platz"} { // kein Besuch; Besuch von diesem bzw. einem anderen Nachbarn
+						if got, want := m.Allowed(p, from), s.allowed(p, from); got != want {
+							t.Fatalf("Übergang %s (eigener Modus %q, Platz %v, Besuch von %q) offen=%v, erwartet %v (allgemein %s)", p.Name, p.Edge, p.Seat, from, got, want, s.kind)
 						}
 					}
 				}

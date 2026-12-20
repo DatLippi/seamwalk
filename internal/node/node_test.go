@@ -247,30 +247,6 @@ func TestDictationNoBackendAnywhere(t *testing.T) {
 	}
 }
 
-func TestDictationMicOnSeat(t *testing.T) {
-	a := start(t, "rechner-a", true, dictation.Fake{}, nil)
-	b := start(t, "rechner-b", false, nil, func(c *config.Config) {
-		c.Dictation.Server = "rechner-a"
-		c.Dictation.Mic = config.MicSeat
-	})
-	link(a, b, trust.Left)
-	a.desk.Speech = "am Platz gesprochen"
-	ctx := context.Background()
-	if r, err := b.n.ToggleDictation(ctx); err != nil || r.Mic != "rechner-a" {
-		t.Fatalf("%+v %v", r, err)
-	}
-	r, err := b.n.ToggleDictation(ctx)
-	if err != nil || r.Text != "am Platz gesprochen" {
-		t.Fatalf("%+v %v", r, err)
-	}
-	if a.desk.Recorded != 1 || b.desk.Recorded != 0 {
-		t.Fatalf("aufgenommen auf A %d, B %d", a.desk.Recorded, b.desk.Recorded)
-	}
-	if typed := b.desk.TypedText(); len(typed) != 1 {
-		t.Fatalf("auf B eingefügt: %q", typed)
-	}
-}
-
 func TestOnlyPeerItselfClaimsActive(t *testing.T) {
 	a := start(t, "rechner-a", true, nil, nil)
 	b := start(t, "rechner-b", false, nil, nil)
@@ -298,8 +274,8 @@ func TestEdgeModeSetsStrips(t *testing.T) {
 	if open(a, input.Left) {
 		t.Fatal("halten: Kante auf dem Platz-Rechner offen")
 	}
-	if !open(b, input.Right) {
-		t.Fatal("halten: Rückweg zum Platz-Rechner gesperrt")
+	if open(b, input.Right) { // ohne laufenden Besuch gilt der Modus auch zum Platz-Rechner
+		t.Fatal("halten: Kante zum Platz-Rechner offen, obwohl kein Besuch läuft")
 	}
 	a.n.EdgeCommand("druecken")
 	if !open(a, input.Left) {

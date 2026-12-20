@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:fab90954aa17 -->
+<!-- translated-from: README.md sha256:84729c83c76f -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -26,7 +26,7 @@ El programa en sí (comandos, mensajes, interfaz) está en alemán.
   Los archivos copiados en el gestor de archivos no viajan – para eso está `seamwalk senden`.
 - **Archivos:** `seamwalk senden urlaub.jpg` aterriza en `~/Downloads/seamwalk/` de la máquina donde está el ratón – o donde estaba hace un momento, en la que visitó por última vez; con `--an NOMBRE` indicas el destino tú mismo.
 - **Dictado:** pulsa la tecla, habla, pulsa la tecla otra vez – se transcribe en la máquina con la GPU (whisper.cpp) y se inserta donde está el ratón. Si esa máquina falla, transcribe la propia.
-- **Modo de borde:** continuo, o bloqueado y abierto solo con una tecla de liberación (mantener o alternar). Una transición concreta puede tener su propio modo, incluso bloqueada del todo: por ejemplo, el portátil de abajo sigue siendo continuo y al de la izquierda solo se llega con la tecla, o no se llega. El camino de vuelta a la máquina de trabajo nunca se bloquea.
+- **Modo de borde:** continuo, o bloqueado y abierto solo con una tecla de liberación (mantener o alternar). Una transición concreta puede tener su propio modo, incluso bloqueada del todo: por ejemplo, el portátil de abajo sigue siendo continuo y al de la izquierda solo se llega con la tecla, o no se llega. Una transición bloqueada vale solo para el camino desde aquí: un vecino puede seguir pasando, y el camino de vuelta a la máquina que está controlando esta sigue abierto mientras lo hace.
 - **Interfaz:** `seamwalk gui` abre una ventana con un mapa (arrastra las máquinas para colocarlas), emparejamiento con código, envío de archivos, ajustes y comprobaciones; `seamwalk tray` pone un icono en la barra.
 - **Estado en pantalla:** `seamwalk status`, un módulo de Waybar, notificaciones.
 - **Bloqueo compartido:** si bloqueas la máquina de trabajo, las demás también se bloquean (`seamwalk sperren`, p. ej. desde hypridle).
@@ -134,12 +134,12 @@ El servidor escucha solo en `127.0.0.1` (puerto aleatorio) y está dentro del bi
 | `notbremse_esc` | `true` | tres Esc en un segundo también devuelven el ratón (para teclados sin Pausa); quien pulse Esc varias veces seguidas pone `false`. Si ambos frenos de emergencia están desactivados, `seamwalk pruefen` avisa |
 | `netz` | `lan` | `lan` (mDNS) o `tailscale` (máquinas de la tailnet; escucha solo allí) |
 | `im_netz_melden` | `true` | visible mediante mDNS |
-| `platz` | `false` | aquí es donde uno se sienta; el camino de vuelta aquí nunca se bloquea (los vecinos conocen un cambio en el siguiente ping) |
+| `platz` | `false` | aquí es donde uno se sienta: el ratón empieza aquí, y los vecinos con `diktat.mikro` = `platz` graban aquí mientras los controlas desde aquí (los vecinos conocen un cambio en el siguiente ping) |
 | `kante` | `nahtlos` | `nahtlos`, `halten`, `umschalten` |
 | `zwischenablage`, `zwischenablage_max_bytes` | `true`, 20 MB | portapapeles compartido activado/desactivado, límite |
 | `diktat.server` | vacío | máquina que transcribe; vacío = esta |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, modelo `ggml-*.bin`), `superwhisper`, `fake` |
-| `diktat.mikro` | `ziel` | `ziel` (donde está el ratón), `platz` (donde uno se sienta) o un nombre de máquina |
+| `diktat.mikro` | `ziel` | `ziel` (donde está el ratón), `platz` (la máquina del puesto, si está controlando esta máquina en este momento; si no, aquí) o un nombre de máquina |
 | `diktat.mikro_verleihen` | `platz` | quién puede grabar con el micrófono de esta máquina: `platz` (solo si es la máquina del puesto), `alle` (cualquier vecino emparejado), `aus` (nadie); cada grabación para un vecino muestra un aviso |
 | `sperre_gemeinsam` | `true` | si un vecino se bloquea con `seamwalk sperren`, esta máquina también se bloquea (`loginctl lock-session`) |
 | `desktop` | detectado | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
@@ -180,6 +180,7 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 - Los nombres de archivo pierden cualquier ruta; nada llega fuera de la carpeta de destino. Los archivos incompletos se borran.
 - Una máquina solo puede declararse a sí misma como „activa“.
 - Por defecto, los vecinos solo pueden grabar con el micrófono en la máquina del puesto (`diktat.mikro_verleihen`); las grabaciones quedan en `~/.cache/seamwalk/aufnahme` (solo tú puedes leerla) y se borran tras transcribir.
+- Un vecino que se presenta como máquina del puesto no gana nada con ello: no abre ninguna transición bloqueada ni obtiene el micrófono; `seamwalk pruefen` avisa cuando más de una máquina dice ser la del puesto.
 - Emparejado significa confianza plena: un vecino emparejado puede escribir y hacer clic en tu máquina (para ello abre un flujo en el borde donde está). Empareja solo máquinas en las que confíes hasta ese punto.
 - El ratón solo va a vecinos que respondieron al último ping y que pueden recibirlo; hacia una máquina apagada el borde permanece cerrado. Una visita termina tras 2 s sin señales de vida; si la línea se cuelga con la cola llena, termina de inmediato, y las teclas mantenidas se sueltan.
 - Portapapeles: las copias que su programa marca como secretas (`x-kde-passwordManagerHint`: KeePassXC, KDE) se quedan en local. Los programas sin esa marca (`pass -c`, `wl-copy`, la mayoría de herramientas de línea de comandos) son texto corriente para seamwalk: una contraseña copiada así llega a todas las máquinas y queda en su historial del portapapeles. Si no lo quieres, pon `zwischenablage` en `false`.

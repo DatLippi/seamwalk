@@ -242,7 +242,9 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 	}
 }
 
-// learnSeat übernimmt, ob ein Nachbar der Platz-Rechner ist; die Einstellung kann sich nach dem Koppeln ändern.
+// learnSeat übernimmt, ob ein Nachbar sich als Platz-Rechner meldet; die Einstellung kann sich nach dem Koppeln ändern.
+// Das ist seine eigene Angabe: Sie öffnet keine Kante und bringt ihm kein Mikrofon (micNode, edge.Allowed), sie wird
+// nur angezeigt. Melden sich mehrere als Platz-Rechner, steht es im Protokoll (und in `seamwalk pruefen`).
 func (n *Node) learnSeat(name, v string) {
 	seat, err := strconv.ParseBool(v)
 	if err != nil {
@@ -253,9 +255,30 @@ func (n *Node) learnSeat(name, v string) {
 		return
 	}
 	if n.store.Update(name, func(q *trust.Peer) { q.Seat = seat }) == nil {
-		n.refreshEdges()
+		if msg := SeatConflict(n.cfg.Name, n.cfg.Seat, n.store.List()); seat && msg != "" {
+			n.log.Print(msg)
+		}
 		n.publish()
 	}
+}
+
+// SeatConflict meldet, wenn sich mehr als ein Rechner Platz-Rechner nennt (dieser selbst eingeschlossen): Platz-Rechner
+// gibt es einen. Dann ist eine Einstellung falsch, oder ein Nachbar behauptet es. "" = kein Widerspruch.
+func SeatConflict(selfName string, selfSeat bool, peers []trust.Peer) string {
+	var names []string
+	if selfSeat {
+		names = append(names, selfName+" (dieser Rechner)")
+	}
+	for _, p := range peers {
+		if p.Seat {
+			names = append(names, p.Name)
+		}
+	}
+	if len(names) < 2 {
+		return ""
+	}
+	return fmt.Sprintf("mehrere Rechner melden sich als Platz-Rechner: %s – „platz: true“ gehört nur auf den Rechner, an dem du sitzt; das Mikrofon „Platz-Rechner“ nimmt nur bei dem auf, der diesen Rechner gerade steuert",
+		strings.Join(names, ", "))
 }
 
 func readAll(r *channel.Request, max int64) ([]byte, error) {

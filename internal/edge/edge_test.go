@@ -53,17 +53,23 @@ func TestModeToggle(t *testing.T) {
 	}
 }
 
-func TestSeatPathNeverLocked(t *testing.T) {
+// Der Rückweg ist nur offen, solange gerade ein Besuch von genau diesem Nachbarn läuft. Dass er sich Platz-Rechner
+// nennt, öffnet einen gesperrten Übergang nicht (Audit 2026-12-20, S01).
+func TestReturnPathOpenOnlyForVisitingPeer(t *testing.T) {
 	m, _ := NewMode(config.EdgeHold)
 	seat := trust.Peer{Name: "platz", Seat: true}
+	locked := trust.Peer{Name: "platz", Seat: true, Edge: config.EdgeLocked}
 	other := trust.Peer{Name: "andere"}
-	if !m.Allowed(seat, false) {
-		t.Fatal("Rückweg zum Platz-Rechner gesperrt")
+	if m.Allowed(seat, "") || m.Allowed(locked, "") {
+		t.Fatal("Platz-Angabe allein öffnet die Kante")
 	}
-	if m.Allowed(other, false) || m.Allowed(other, true) {
-		t.Fatal("gesperrte Kante offen")
+	if !m.Allowed(seat, "platz") || !m.Allowed(locked, "platz") {
+		t.Fatal("Rückweg des laufenden Besuchs gesperrt")
 	}
-	if m.Allowed(seat, true) { // auf dem Platz-Rechner selbst gibt es keinen Rückweg zu sich
-		t.Fatal("Platz-Rechner sieht sich selbst als Rückweg")
+	if m.Allowed(other, "platz") || m.Allowed(locked, "andere") {
+		t.Fatal("Besuch von einem Nachbarn öffnet die Kante zu einem anderen")
+	}
+	if m.Allowed(trust.Peer{}, "") { // ohne Besuch ist auch ein Eintrag ohne Namen kein Rückweg
+		t.Fatal("kein Besuch, trotzdem Rückweg")
 	}
 }

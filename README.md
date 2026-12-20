@@ -25,7 +25,7 @@ The program itself (commands, messages, interface) speaks German.
   Files copied in the file manager do not travel – use `seamwalk senden` for those.
 - **Files:** `seamwalk senden urlaub.jpg` lands in `~/Downloads/seamwalk/` on the machine where the mouse is – or was just now, on the one it last visited; with `--an NAME` you name the target yourself.
 - **Dictation:** press the key, speak, press the key again – transcribed on the machine with the GPU (whisper.cpp), inserted where the mouse is. If that machine fails, your own machine transcribes.
-- **Edge mode:** seamless, or locked and open only with a release key (hold or toggle). A single transition can have its own mode, including fully locked: for example, the laptop below stays seamless while the one on the left can only be reached with the key, or not at all. The way back to the seat machine is never locked.
+- **Edge mode:** seamless, or locked and open only with a release key (hold or toggle). A single transition can have its own mode, including fully locked: for example, the laptop below stays seamless while the one on the left can only be reached with the key, or not at all. A locked transition applies only to the way from here: a neighbor may still come over, and the way back to the machine that is controlling this one stays open while it does.
 - **Interface:** `seamwalk gui` opens a window with a map (drag machines to arrange them), pairing with a code, sending files, settings and checks; `seamwalk tray` puts an icon in the bar.
 - **Status display:** `seamwalk status`, a Waybar module, notifications.
 - **Shared lock:** if you lock the seat machine, the others lock too (`seamwalk sperren`, e.g. from hypridle).
@@ -133,12 +133,12 @@ The server listens only on `127.0.0.1` (random port) and is inside the binary; t
 | `notbremse_esc` | `true` | three Esc within one second also bring the mouse back (for keyboards without Pause); whoever presses Esc several times in a row sets `false`. If both emergency brakes are off, `seamwalk pruefen` warns |
 | `netz` | `lan` | `lan` (mDNS) or `tailscale` (machines from the tailnet; listens only there) |
 | `im_netz_melden` | `true` | visible via mDNS |
-| `platz` | `false` | where you sit; the way back here is never locked (the neighbors learn a change at the next ping) |
+| `platz` | `false` | where you sit: the mouse starts here, and neighbors with `diktat.mikro` = `platz` record here while you control them from here (the neighbors learn a change at the next ping) |
 | `kante` | `nahtlos` | `nahtlos`, `halten`, `umschalten` |
 | `zwischenablage`, `zwischenablage_max_bytes` | `true`, 20 MB | shared clipboard on/off, limit |
 | `diktat.server` | empty | machine that transcribes; empty = this one |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, model `ggml-*.bin`), `superwhisper`, `fake` |
-| `diktat.mikro` | `ziel` | `ziel` (where the mouse is), `platz` (where you sit) or a machine name |
+| `diktat.mikro` | `ziel` | `ziel` (where the mouse is), `platz` (the seat machine, if it is controlling this machine right now; otherwise here) or a machine name |
 | `diktat.mikro_verleihen` | `platz` | who may record with this machine's microphone: `platz` (only if this is the seat machine), `alle` (every paired neighbor), `aus` (nobody); each recording for a neighbor shows a notification |
 | `sperre_gemeinsam` | `true` | if a neighbor locks with `seamwalk sperren`, this machine locks too (`loginctl lock-session`) |
 | `desktop` | detected | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
@@ -179,6 +179,7 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 - File names lose every path; nothing lands outside the target folder. Incomplete files are deleted.
 - A machine may only report itself as „active“.
 - Neighbors may record with the microphone only on the seat machine by default (`diktat.mikro_verleihen`); recordings lie in `~/.cache/seamwalk/aufnahme` (only you can read it) and are deleted after transcribing.
+- A neighbor that calls itself the seat machine gains nothing by it: it opens no locked transition and gets no microphone; `seamwalk pruefen` warns when more than one machine claims the seat.
 - Paired means full trust: a paired neighbor may type and click on your machine (to do so it opens a stream at the edge where it stands). Pair only machines you trust that far.
 - The mouse only goes to neighbors that answered the last ping and can receive the mouse; the edge stays closed toward a switched-off machine. A visit ends after 2 s without a sign of life; if the line hangs with a full queue, it ends at once, and held keys are then released.
 - Clipboard: copies that their program marks as secret (`x-kde-passwordManagerHint`: KeePassXC, KDE) stay local. Programs without this mark (`pass -c`, `wl-copy`, most command-line tools) are ordinary text for seamwalk: a password copied that way goes to all machines and sits in their clipboard history. If you do not want that, set `zwischenablage` to `false`.

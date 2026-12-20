@@ -258,6 +258,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 	}
 	ui.OK(os.Stdout, "Rechner %s, Netz %s, Kante %s%s", ui.Bold(e.cfg.Name), netWord(e.cfg.Net), e.cfg.Edge, map[bool]string{true: ", Platz-Rechner"}[e.cfg.Seat])
 	ui.OK(os.Stdout, "Zertifikat %s", ui.Dim(e.id.Fingerprint[:23]+"…"))
+	if msg := node.SeatConflict(e.cfg.Name, e.cfg.Seat, e.store.List()); msg != "" {
+		warn("%s", msg)
+	}
 
 	// Eingabe: Abfangen und Einspielen
 	if e.cfg.Desktop == "fake" {

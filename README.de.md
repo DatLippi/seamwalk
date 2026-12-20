@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:fab90954aa17 -->
+<!-- translated-from: README.md sha256:84729c83c76f -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -38,7 +38,8 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   eingefügt dort, wo die Maus ist. Fällt der Rechner aus, transkribiert der eigene.
 - **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Ein einzelner
   Übergang kann einen eigenen Modus haben, auch ganz gesperrt: etwa der Laptop unten bleibt nahtlos, der links ist
-  nur mit der Taste oder gar nicht zu erreichen. Der Weg zurück zum Platz-Rechner ist nie gesperrt.
+  nur mit der Taste oder gar nicht zu erreichen. Ein gesperrter Übergang gilt nur für den Weg von hier: Ein Nachbar
+  kann weiter herüberkommen, und der Weg zurück zu dem Rechner, der diesen gerade steuert, bleibt so lange offen.
 - **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (Rechner per Ziehen anordnen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
 - **Anzeige:** `seamwalk status`, Waybar-Modul, Benachrichtigungen.
 - **Sperre gemeinsam:** Sperrt man den Platz-Rechner, sperren die anderen mit (`seamwalk sperren`, etwa aus hypridle).
@@ -180,12 +181,12 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `notbremse_esc` | `true` | dreimal Esc binnen einer Sekunde holt die Maus ebenfalls zurück (für Tastaturen ohne Pause); wer Esc oft mehrfach drückt, setzt `false`. Sind beide Notbremsen aus, warnt `seamwalk pruefen` |
 | `netz` | `lan` | `lan` (mDNS) oder `tailscale` (Rechner aus dem Tailnet, lauscht nur dort) |
 | `im_netz_melden` | `true` | per mDNS sichtbar sein |
-| `platz` | `false` | hier sitzt man; der Rückweg hierher ist nie gesperrt (die Nachbarn erfahren eine Änderung beim nächsten Ping) |
+| `platz` | `false` | hier sitzt man: die Maus beginnt hier, und Nachbarn mit `diktat.mikro` = `platz` nehmen hier auf, solange man sie von hier steuert (die Nachbarn erfahren eine Änderung beim nächsten Ping) |
 | `kante` | `nahtlos` | `nahtlos`, `halten`, `umschalten` |
 | `zwischenablage`, `zwischenablage_max_bytes` | `true`, 20 MB | gemeinsame Zwischenablage an/aus, Grenze |
 | `diktat.server` | leer | Rechner, der transkribiert; leer = dieser |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, Modell `ggml-*.bin`), `superwhisper`, `fake` |
-| `diktat.mikro` | `ziel` | `ziel` (wo die Maus ist), `platz` (wo man sitzt) oder ein Rechnername |
+| `diktat.mikro` | `ziel` | `ziel` (wo die Maus ist), `platz` (der Platz-Rechner, wenn er diesen Rechner gerade steuert, sonst hier) oder ein Rechnername |
 | `diktat.mikro_verleihen` | `platz` | wer mit dem Mikrofon dieses Rechners aufnehmen darf: `platz` (nur wenn er der Platz-Rechner ist), `alle` (jeder gekoppelte Nachbar), `aus` (niemand); jede Aufnahme für einen Nachbarn zeigt eine Meldung |
 | `sperre_gemeinsam` | `true` | sperrt ein Nachbar mit `seamwalk sperren`, sperrt dieser Rechner mit (`loginctl lock-session`) |
 | `desktop` | erkannt | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
@@ -235,6 +236,8 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Ein Rechner darf nur sich selbst als „aktiv“ melden.
 - Mit dem Mikrofon aufnehmen dürfen Nachbarn standardmäßig nur am Platz-Rechner (`diktat.mikro_verleihen`); Aufnahmen
   liegen in `~/.cache/seamwalk/aufnahme` (nur für dich lesbar) und werden nach dem Transkribieren gelöscht.
+- Ein Nachbar, der sich Platz-Rechner nennt, gewinnt damit nichts: Er öffnet keinen gesperrten Übergang und bekommt kein
+  Mikrofon; `seamwalk pruefen` warnt, wenn sich mehr als ein Rechner Platz-Rechner nennt.
 - Gekoppelt heißt volles Vertrauen: Ein gekoppelter Nachbar darf bei dir tippen und klicken (er öffnet dazu einen Strom
   an der Kante, an der er steht). Kopple nur Rechner, denen du so weit traust.
 - Die Maus geht nur zu Nachbarn, die auf den letzten Ping geantwortet haben und die Maus empfangen können; zu einem
