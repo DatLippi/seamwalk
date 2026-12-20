@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:a98ab50902f1 -->
+<!-- translated-from: README.md sha256:fab90954aa17 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -33,7 +33,7 @@ El programa en sí (comandos, mensajes, interfaz) está en alemán.
 
 Ejecutar: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk vorfuehren`
 
-Revisado: 2026-12-09 – `./pruefen.sh`
+Revisado: 2026-12-20 – `./pruefen.sh`
 
 ## Probarlo sin una segunda máquina
 
@@ -219,7 +219,7 @@ Licencia: GPL-3.0-only.
 
 ## Estado
 
-Estado: 2026-12-20 · activo, público desde el 2026-12-08, versión actual v0.2.2, v0.3.0 (paso en esquina, endurecimiento, interfaz) en el PR de versión; núcleo de entrada propio terminado, pruebas manuales en hardware real pendientes
+Estado: 2026-12-20 · activo, público desde el 2026-12-08, versión actual v0.3.2 (v0.3.0: paso en esquina, endurecimiento, interfaz; v0.3.1/v0.3.2: Go 1.27.5 contra fallos de net/http y correcciones de la interfaz); núcleo de entrada propio terminado, pruebas manuales en hardware real pendientes
 - **Reconstrucción (desde el 2026-12-08):** seamwalk captura y reproduce el ratón y el teclado por sí mismo, sin lan-mouse
   (decisión `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Hecho: backend de Wayland, formato de trama, flujo por el canal protegido, control de visitas con freno de emergencia y franja de borde, lan-mouse eliminado, el paso 4 (la distribución de teclado viaja con la visita, varios monitores con conexión y desconexión, pantalla de bloqueo, volver a tomar el bloqueo del puntero; informe `docs/berichte/2026-12-09-spike-reste.md`). Pendiente: confirmar el paso 4 en hardware real (ver „Límites“).
@@ -229,6 +229,6 @@ Estado: 2026-12-20 · activo, público desde el 2026-12-08, versión actual v0.2
 - Pendiente: pruebas a mano en hardware real (atajos de teclado, varios monitores, AltGr, pantalla de bloqueo); backends para KDE/GNOME y X11; prueba del portapapeles en KDE/GNOME.
 - No construido (deseos adicionales): `seamwalk springen` (mover el puntero a una máquina con una tecla) y un plugin propio para la barra de Omarchy; el módulo de Waybar cubre la visualización.
 - Revisión de seguridad 2026-12-09 (informe `docs/berichte/2026-12-09-sicherheitspruefung.md`): desemparejar termina al instante las conexiones retenidas, las visitas y las grabaciones; la lista de confianza se escribe bajo un bloqueo de archivo; por defecto solo la máquina del puesto presta el micrófono; la clave de la interfaz ya no aparece en la línea de comandos del navegador. Desde entonces la interfaz usa un ticket de un solo uso y una cabecera de sesión en lugar de una cookie, los textos ajenos se limpian de caracteres de control antes de llegar al terminal o a una notificación, la petición remota `einfuegen` se eliminó y el canal limita las conexiones abiertas, el tamaño de los archivos y el espacio en disco (informe `docs/berichte/2026-12-09-offene-punkte.md`).
-- Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas de revisión posteriores (2026-12-09: código, comportamiento, interfaz, prueba de lanzamiento); 20 propiedades en el ledger, todas se cumplen; informe `docs/berichte/2026-12-07-pruefung.md`. Mapa del proyecto: `floorplan/index.html`.
+- Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas de revisión posteriores (2026-12-09/10: código, comportamiento, interfaz, prueba de lanzamiento; la séptima ronda respondió «listo para publicar»); 20 propiedades en el ledger, todas se cumplen y se volvieron a comprobar con mutaciones el 2026-12-20; informe `docs/berichte/2026-12-07-pruefung.md`. Mapa del proyecto: `floorplan/index.html`.
 - Los dictados terminan solos tras diez minutos (con aviso); la siguiente pulsación transcribe lo grabado hasta entonces.
 - Pendiente: `offen liste --projekt seamwalk`; todas las pruebas manuales en hardware real están reunidas en un punto (O743).

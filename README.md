@@ -32,7 +32,7 @@ The program itself (commands, messages, interface) speaks German.
 
 Run: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk vorfuehren`
 
-Checked: 2026-12-09 – `./pruefen.sh`
+Checked: 2026-12-20 – `./pruefen.sh`
 
 ## Trying it out without a second machine
 
@@ -218,7 +218,7 @@ License: GPL-3.0-only.
 
 ## Status
 
-Status: 2026-12-20 · active, public since 2026-12-08, current release v0.2.2, v0.3.0 (crossing across a corner, hardening, interface) in the release PR; own input core done, hand checks on real hardware pending
+Status: 2026-12-20 · active, public since 2026-12-08, current release v0.3.2 (v0.3.0: crossing across a corner, hardening, interface; v0.3.1/v0.3.2: Go 1.27.5 against net/http flaws and interface fixes); own input core done, hand checks on real hardware pending
 - **Rework (since 2026-12-08):** seamwalk catches and plays back mouse and keyboard itself, without lan-mouse
   (decision `docs/entscheidungen/2026-12-08-eigener-eingabekern.md`, plan `docs/plaene/2026-12-08-eigener-kern.md`).
   Done: Wayland backend, frame format, stream over the secured channel, visit control with emergency brake and edge strip, lan-mouse removed, step 4 (keyboard layout travels along, several monitors with plugging, lock screen, taking the pointer lock again; report `docs/berichte/2026-12-09-spike-reste.md`). Open: confirming step 4 on real hardware (see „Limits“).
@@ -227,7 +227,7 @@ Status: 2026-12-20 · active, public since 2026-12-08, current release v0.2.2, v
 - Done: pairing, own channel, mouse and keyboard across the edge (own core), arrangement, clipboard, files, dictation with fallback, status and Waybar, finding via mDNS/Tailscale, package and systemd unit, graphical interface (`seamwalk gui`) and icon in the system area (`seamwalk tray`; decision `docs/entscheidungen/2026-12-08-gui.md`).
 - Open: hand checks on real hardware (keyboard shortcuts, several monitors, AltGr, lock screen); backends for KDE/GNOME and X11; testing the clipboard under KDE/GNOME.
 - Not built (extra wishes): `seamwalk springen` (move the pointer to a machine by key) and an own Omarchy bar plugin; the Waybar module covers the display.
-- Checked: twelve judge rounds before the rework (with lan-mouse) and the judge rounds after it (2026-12-09: code, behavior, interface, ship test); 20 properties in the ledger, all holding; report `docs/berichte/2026-12-07-pruefung.md`. Map of the project: `floorplan/index.html`.
+- Checked: twelve judge rounds before the rework (with lan-mouse) and the judge rounds after it (2026-12-09/10: code, behavior, interface, ship test, the seventh round answered „ready to ship“); 20 properties in the ledger, all holding and checked again on 2026-12-20 with mutations; report `docs/berichte/2026-12-07-pruefung.md`. Map of the project: `floorplan/index.html`.
 - Security audit 2026-12-09 (report `docs/berichte/2026-12-09-sicherheitspruefung.md`): unpairing now ends held connections, visits and recordings at once, the trust list is written under a file lock, the microphone is lent only by the seat machine by default, the GUI key no longer appears in the browser's command line; since then the GUI uses a one-time ticket and a session header instead of a cookie, foreign texts are cleaned of control characters before they reach the terminal or a notification, the remote `einfuegen` request is gone, and the channel limits open connections, file sizes and free disk space (report `docs/berichte/2026-12-09-offene-punkte.md`).
 - Dictation ends by itself after ten minutes (with a message); the next press transcribes what was recorded until then.
 - Open: `offen liste --projekt seamwalk`; all hand checks on real hardware are collected in one point (O743).
