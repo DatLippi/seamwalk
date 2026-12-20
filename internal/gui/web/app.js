@@ -388,11 +388,13 @@ function renderOverview() {
   const f = document.activeElement;
   const fkey = f && f !== document.body && page.contains(f) ? (f.getAttribute('aria-label') || f.textContent.trim()) : null;
   const scrollY = window.scrollY; // Neuzeichnen lässt die Seite kurz schrumpfen; die Leseposition bleibt
+  noteAnchor();
   page.replaceChildren(
     head('Übersicht', s.dienst ? (s.aktiv === s.rechner ? 'Die Maus ist auf diesem Rechner.' : 'Die Maus ist auf ' + s.aktiv + '.') : null), // ohne Dienst sagt es das Banner
     h('div', { class: 'stage-wrap' }, stage, controls(s, !!first), first ? null : feedCard));
   if (!first) drawMap();
-  if (window.scrollY !== scrollY) window.scrollTo({ top: scrollY, behavior: 'instant' });
+  if (!mapAnchored && window.scrollY !== scrollY) window.scrollTo({ top: scrollY, behavior: 'instant' });
+  mapAnchored = false;
   if (fkey) { // Fokus bleibt beim Neuzeichnen, wo er war (Tastatur)
     const again = [...page.querySelectorAll('button, a, [tabindex]')].find((x) => (x.getAttribute('aria-label') || x.textContent.trim()) === fkey);
     if (again) again.focus({ preventScroll: true });
@@ -506,6 +508,7 @@ function drawMap() {
   const box = $('#net');
   const s = state;
   if (!box || !s) return;
+  if (box.firstChild) noteAnchor();
   const pos = positions(s);
   const names = Object.keys(pos);
   if (!names.length) { box.replaceChildren(); return; }
@@ -523,7 +526,7 @@ function drawMap() {
   const fit = Math.max(minW, Math.min(MAP_MAX_W, Math.floor((avail - g * (cols + 1)) / (cols - 2 + 2 * EDGE))));
   // Nach einem Zug bleiben die Karten so groß, wie sie waren (sonst wachsen sie unter dem Zeiger); größer werden sie
   // erst beim nächsten Öffnen der Seite oder wenn sich die Fensterbreite ändert.
-  const w = mapSize && mapSize.avail === avail && fit > mapSize.w ? mapSize.w : fit;
+  const w = keep ? mapSize.w : fit; // passt es nicht mehr, rollt die Karte seitlich, statt zu schrumpfen
   mapSize = { avail, w, b: { minX, minY, maxX, maxY } };
   const ch = Math.max(w < 120 ? 62 : 84, Math.round(w * MAP_RATIO));
   box.classList.toggle('compact', w < 120);
@@ -574,12 +577,46 @@ function drawMap() {
   }
   for (const name of names) kids.push(nodeCard(s, byName[name] || { name }, pos[name], px, py));
   box.replaceChildren(...kids);
+  if (keep && k === 1) holdAnchor(box);
+  mapAnchorAt = null;
   // Passt die Karte nicht in die Breite: beim ersten Zeichnen diesen Rechner in die Mitte rollen.
   const sc = box.parentElement;
   if (!sc.dataset.centred && sc.scrollWidth > sc.clientWidth && pos[s.rechner]) {
     sc.scrollLeft = (px(pos[s.rechner].x) + w / 2) * k - sc.clientWidth / 2;
     sc.dataset.centred = '1';
   }
+}
+
+// Anker: Nach einem Zug soll nichts unter dem Zeiger wandern. Vor dem Neuzeichnen merkt sich die Seite, wo eine Karte
+// steht, die sich nicht bewegt hat (dieser Rechner, oder ein anderer, wenn er selbst gezogen wurde), und schiebt die
+// neue Karte danach so, dass sie wieder genau dort steht.
+let mapAnchorAt = null;
+function noteAnchor() {
+  if (!state || mapAnchorAt) return;
+  const me = state.rechner;
+  const name = mapPending && mapPending.name === me ? mapNodes(state).map((n) => n.name).find((n) => n !== me) : me;
+  const el = name && document.querySelector('.mnode[data-name="' + CSS.escape(name) + '"]');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  mapAnchorAt = { name, x: r.left, y: r.top };
+}
+let mapAnchored = false; // holdAnchor hat die Leseposition schon gesetzt
+function holdAnchor(box) {
+  const a = mapAnchorAt;
+  const el = a && box.querySelector('.mnode[data-name="' + CSS.escape(a.name) + '"]');
+  if (!el) return;
+  mapAnchored = true;
+  const r = el.getBoundingClientRect();
+  const dx = r.left - a.x, dy = r.top - a.y;
+  if (Math.abs(dx) >= 1) {
+    const sc = box.parentElement;
+    const ml = parseFloat(getComputedStyle(box).marginLeft) || 0;
+    const want = ml - dx;
+    box.style.marginLeft = Math.max(0, want) + 'px';
+    if (want < 0) sc.scrollLeft += -want;
+    sc.dataset.centred = '1';
+  }
+  if (Math.abs(dy) >= 1) window.scrollBy({ top: dy, behavior: 'instant' });
 }
 
 // seamStyle legt die Fuge zwischen den Feldern p und q (q liegt an side von p) in die Lücke dazwischen.
@@ -787,6 +824,8 @@ function openSeams(s) {
 }
 
 async function applyLayout(next, okText, prev) {
+  // Rückgängig stellt die Lage vor diesem Zug wieder her (nur bei einem Zug, nicht beim Zurückstellen selbst).
+  const undoButton = () => (prev ? h('button', { class: 'toast-act', type: 'button', onclick: (e) => { e.target.closest('.toast').remove(); applyLayout(prev, 'Zurückgestellt.'); } }, 'Rückgängig') : null);
   try {
     const before = openSeams(state);
     const r = await api('POST', 'karte', { lage: next });
@@ -804,17 +843,16 @@ async function applyLayout(next, okText, prev) {
     else if (notes.length) toast(notes.join(' · '), 'warn', 8000, 'karte');
     else if (done.length) {
       const text = okText || (done.length === 1 ? human(done[0]) + '.' : done.length + ' Übergänge umgestellt.');
-      const undo = prev ? h('button', { class: 'toast-act', type: 'button', onclick: (e) => { e.target.closest('.toast').remove(); applyLayout(prev, 'Zurückgestellt.'); } }, 'Rückgängig') : null;
-      toast(h('span', { class: 'toast-body' }, text, undo), 'good', 7000, 'karte');
+      toast(h('span', { class: 'toast-body' }, text, undoButton()), 'good', 7000, 'karte');
       addFeed(text);
-    } else if (okText) toast(okText, 'good', 3500, 'karte');
+    } else if (okText) toast(okText, 'good', 4500, 'karte');
     else {
       // Nichts umgestellt: Liegt der Rechner jetzt neben einem, mit dem er nicht gekoppelt ist, das sagen.
       const moved = mapPending && mapPending.name;
       const paired = new Set(mapEdges(state).map((e) => pairKeyOf(e.a, e.b)));
       const lone = moved ? Object.keys(next).filter((k) => k !== moved && sideBetween(next[moved], next[k]) && !paired.has(pairKeyOf(moved, k))) : [];
-      if (lone.length) toast(moved + ' liegt jetzt neben ' + lone.join(', ') + ', aber die beiden sind nicht gekoppelt – kein Übergang. Erst koppeln.', 'warn', 8000, 'karte');
-      else toast('Verschoben. An den Übergängen ändert sich nichts.', 'good', 3500, 'karte');
+      if (lone.length) toast(h('span', { class: 'toast-body' }, moved + ' liegt jetzt neben ' + lone.join(', ') + ', aber die beiden sind nicht gekoppelt – kein Übergang. Erst koppeln.', undoButton()), 'warn', 8000, 'karte');
+      else toast(h('span', { class: 'toast-body' }, 'Verschoben. An den Übergängen ändert sich nichts.', undoButton()), 'good', 5000, 'karte');
     }
     lastLayout = prev || null;
   } catch (e) {

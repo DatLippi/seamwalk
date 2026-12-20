@@ -1,4 +1,4 @@
-/* seamwalk – Oberfläche. Farben als Werte an der Wurzel; dunkel ist der Standard, hell folgt dem System. */
+/* seamwalk – Oberfläche. Farben als Werte an der Wurzel; es gibt nur das dunkle Design. */
 :root {
   --bg: #0f1115;
   --bg-side: #12151b;
@@ -23,29 +23,6 @@
   --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
 }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f5f3ee;
-    --bg-side: #efece5;
-    --surface: #ffffff;
-    --surface-2: #f6f4ef;
-    --surface-3: #ebe8e0;
-    --border: #e2ded4;
-    --border-strong: #cfcabd;
-    --text: #1c1e24;
-    --dim: #5d6375;
-    --accent: #9a5f00;
-    --accent-ink: #ffffff;
-    --accent-soft: rgba(154, 95, 0, .12);
-    --accent-text: #7a4a00;
-    --good: #17794a;
-    --good-soft: rgba(23, 121, 74, .12);
-    --bad: #b93231;
-    --bad-soft: rgba(185, 50, 49, .1);
-    --shadow: 0 1px 2px rgba(40, 30, 10, .08), 0 8px 24px rgba(40, 30, 10, .07);
-  }
-}
-
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
@@ -542,3 +519,13 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 @media (prefers-reduced-motion: reduce) { .mseam.fresh > i, .mnode.joined { animation: none; } }
 /* Schmal: abseits nur als Symbol auf der Karte */
 .net.compact .mnode .apart { display: flex; } .net.compact .mnode .apart > span { display: none; }
+/* Neuer Übergang: ein Ring läuft von der Fuge nach außen, zweimal */
+.mseam.fresh::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  border: 2px solid var(--accent); pointer-events: none; animation: seam-ring 1.1s ease-out var(--fd, 0ms) 2 both;
+}
+@keyframes seam-ring { from { transform: scale(.2); opacity: .95; } to { transform: scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mseam.fresh::after { display: none; } }
+/* Meldung im Fuß so hoch wie der Hinweis, damit darunter nichts rutscht */
+.net-hint { min-height: 2.9em; }
+.net-note .toast { padding-top: 8px; padding-bottom: 8px; min-height: 2.9em; display: flex; align-items: center; }
