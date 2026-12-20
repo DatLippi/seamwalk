@@ -396,7 +396,7 @@ function renderOverview() {
       n.drueben ? h('div', { class: 'corner-note' }, icon('eck'), cornerPhrase(n)) : null,
       // Sieht der Nachbar die Anordnung anders und gleicht es sich nicht selbst ab: sagen, und den Weg über ••• nennen.
       n.abgleich ? h('div', { class: 'drift-note' }, driftText(n.abgleich)) : null,
-      n.kante && n.kante !== 'nahtlos' && !(!s.platz && n.platz) ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'gesperrt' : 'mit Taste')) : null,
+      n.kante && n.kante !== 'nahtlos' ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'gesperrt' : 'mit Taste')) : null,
       h('div', { class: 'meta mono addr', title: n.adresse && n.port ? n.adresse + ':' + n.port : null }, n.adresse || ''),
       active ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
     card.addEventListener('dragstart', (e) => {
@@ -414,9 +414,8 @@ function renderOverview() {
       endDrag();
       if (dropped && dropped !== n.name) toast('Dort steht schon ' + n.name + ' – an einer Kante steht nur ein Rechner.', 'warn');
     });
-    const toSeat = !s.platz && n.platz; // der Weg zum Platz-Rechner ist nie zu
     const mode = n.kante || s.kante || 'nahtlos'; // eigener Modus des Übergangs oder der aller Kanten
-    const shut = mode !== 'nahtlos' && !toSeat && !(s.dienst && n.offen);
+    const shut = mode !== 'nahtlos' && !(s.dienst && n.offen); // offen: Taste, oder Rückweg des laufenden Besuchs
     wrap.append(card, h('i', { class: 'seam' + (active ? ' on' : '') + (shut ? ' shut' : '') + (n.drueben ? ' corner' : ''), title: 'Übergang zu ' + n.name + ': ' + transitionWord(n) },
       shut ? h('b', { class: 'seam-lock' }, icon('schloss')) : n.drueben ? h('b', { class: 'seam-lock seam-corner', 'aria-hidden': 'true' }, icon('eck')) : null));
     return wrap;
@@ -551,9 +550,7 @@ function transitionMenu(n) {
     } catch (e) { toast(e.message, 'bad'); }
   };
   const opt = (was, label) => ({ label, current: (n.kante || 'standard') === was, run: () => set(was) });
-  const note = (state && !state.platz && n.platz)
-    ? n.name + ' ist der Platz-Rechner: Der Weg dorthin bleibt immer offen, egal was hier steht.'
-    : 'Gilt für den Weg von diesem Rechner zu ' + n.name + '. Die übrigen Kanten bleiben, wie sie sind. „Nur mit Taste“ nutzt die Kanten-Taste aus „seamwalk einrichten“ (die Prüfung nennt sie).';
+  const note = 'Gilt für den Weg von diesem Rechner zu ' + n.name + '; steuert ' + n.name + ' gerade diesen Rechner, bleibt der Weg zurück offen. Die übrigen Kanten bleiben, wie sie sind. „Nur mit Taste“ nutzt die Kanten-Taste aus „seamwalk einrichten“ (die Prüfung nennt sie).';
   sheet('Übergang zu ' + n.name, [
     opt('standard', 'Wie alle Kanten (' + ((state && state.kante) || 'nahtlos') + ')'),
     opt('nahtlos', 'Nahtlos'),
@@ -1020,7 +1017,7 @@ async function renderSettings() {
     h('div', { class: 'stack' },
       group('Dieser Rechner',
         row('Name', 'Steckt im Zertifikat und lässt sich hier nicht ändern.', h('input', { type: 'text', value: cfg.name, disabled: true })),
-        row('Platz-Rechner', 'Hier sitzt du. Der Weg zurück hierher ist nie gesperrt.', toggle(() => cfg.platz, (v) => (cfg.platz = v))),
+        row('Platz-Rechner', 'Hier sitzt du: Die Maus gilt beim Start als hier, und hier wird für „Mikrofon des Platz-Rechners“ aufgenommen, solange du die anderen von hier steuerst.', toggle(() => cfg.platz, (v) => (cfg.platz = v))),
         row('Desktop', 'Meist erkennt seamwalk ihn selbst.', select([['', 'automatisch erkennen'], ['hyprland', 'Hyprland'], ['wlroots', 'Sway / wlroots'], ['kde', 'KDE'], ['gnome', 'GNOME'], ['x11', 'X11']], () => cfg.desktop || '', (v) => (cfg.desktop = v)))),
       group('Netz',
         row('Netz', 'Heimnetz findet Rechner per mDNS; Tailscale nutzt das Tailnet.', segment([['lan', 'Heimnetz'], ['tailscale', 'Tailscale']], () => cfg.netz, (v) => (cfg.netz = v))),

@@ -21,6 +21,9 @@ import (
 // ---- Diktat ----
 
 // micNode liefert, auf welchem Rechner aufgenommen wird ("" = hier).
+// „platz“ heißt: auf dem Platz-Rechner, und als solcher gilt nur, wer sich so meldet und diesen Rechner gerade
+// steuert (laufender Besuch von ihm). Die Angabe im Ping allein genügt nicht, sonst holte sich jeder Nachbar das
+// Diktat, der sie behauptet; der Besucher dagegen tippt hier ohnehin. Ohne solchen Besuch wird hier aufgenommen.
 func (n *Node) micNode() string {
 	switch m := n.cfg.Dictation.Mic; m {
 	case "", config.MicTarget, n.cfg.Name:
@@ -29,10 +32,11 @@ func (n *Node) micNode() string {
 		if n.cfg.Seat {
 			return ""
 		}
-		for _, p := range n.store.List() {
-			if p.Seat {
-				return p.Name
-			}
+		n.mu.Lock()
+		from := n.visPrev.ReceivingFrom
+		n.mu.Unlock()
+		if p, ok := n.store.Get(from); ok && from != "" && p.Seat {
+			return from
 		}
 		return ""
 	default:

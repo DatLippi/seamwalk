@@ -40,13 +40,15 @@ func (n *Node) neighbourSides() map[input.Side]string {
 // sideOpen sagt, ob die Kante side nach dem Kantenmodus offen ist.
 // Eine Kante zu einem Nachbarn, der nicht auf den letzten Ping geantwortet hat, bleibt zu: Sonst fängt jede Berührung
 // die Maus ein und gibt sie erst nach dem Verbindungsversuch wieder her.
+// Den Rückweg des laufenden Besuchs hält visit.Controller selbst offen (EdgeWatch an der Eintrittskante); visPrev
+// hinkt dem Controller nach (Notify kommt nach Refresh), deshalb fragt sideOpen ohne Besuch.
 func (n *Node) sideOpen(side input.Side) bool {
 	for _, p := range n.store.List() {
 		if toInput(p.Side) == side {
 			n.mu.Lock()
 			up := n.online[p.Name] && n.canInput[p.Name]
 			n.mu.Unlock()
-			return up && n.edge.Allowed(p, n.cfg.Seat)
+			return up && n.edge.Allowed(p, "")
 		}
 	}
 	return false

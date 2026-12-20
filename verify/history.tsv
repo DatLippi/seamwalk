@@ -783,3 +783,23 @@ ts	id	event	commit	hash	note	result
 2026-12-20T00:36:25Z	fern-tippen	mutate	585a646	920cc13ccd829a55	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3
 2026-12-20T00:36:27Z	system-ende-zu-ende	mutate	585a646	69d8a23dbb9d58a4	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
 2026-12-20T00:37:09Z	fremde-texte	mutate	da3e8c5	6b26ef5746c974ae	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/fremde-texte.txt	killed 6 of 6
+2026-12-20T09:02:55Z	kante-modus	amend	5206eeb	cc06d4b6a2be3b20	was {"property":"Nahtlos ist offen, halten nur solange gedrückt, umschalten nur solange an; ein Übergang mit eigenem Modus folgt diesem, gesperrt ist immer zu, ein unbekannter eigener Modus gilt als wie alle; Set löst Taste und Umschalter; der Rückweg zum Platz-Rechner ist immer offen, auch wenn er gesperrt ist","covers":"internal/edge/edge.go","command":"go test -count=1 -run '^TestPropEdge' ./internal/edge/","level":"exhaustive"} evidence: Audit 2026-12-20 S01: die Platz-Angabe kam ungeprüft aus dem Ping und öffnete gesperrte Übergänge; offen ist jetzt nur der Rückweg des laufenden Besuchs (Entscheidung docs/entscheidungen/2026-12-20-platz-aus-ping.md). Der Rückweg-Test ohne Namen gehört zur Zeile, damit die Eigenschaftsprüfung nicht länger läuft	unchecked
+2026-12-20T09:02:55Z	platz-angabe	add	5206eeb	26599e2059133bf9	Die Platz-Angabe eines Nachbarn (Ping, Kopplung) öffnet keinen Übergang und bringt ihm kein Mikrofon; diktat.mikro = platz nimmt nur bei einem Nachbarn auf, der sich Platz-Rechner nennt und diesen Rechner gerade steuert, sonst hier; der Status zeigt den Rückweg des laufenden Besuchs als offen und sonst den Modus; melden sich mehrere Rechner als Platz-Rechner, sagt es SeatConflict	unchecked
+2026-12-20T09:03:12Z	kante-modus	mutate	5206eeb	cc06d4b6a2be3b20	killed 12, survived 0, invalid 0. 12 planted. Report in verify/mutation/kante-modus.txt	killed 12 of 12
+2026-12-20T09:03:32Z	platz-angabe	mutate	5206eeb	26599e2059133bf9	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/platz-angabe.txt	killed 8 of 8
+2026-12-20T09:03:37Z	kante-modus	run	5206eeb	cc06d4b6a2be3b20	exit 0, 2.7 s	holds
+2026-12-20T09:03:40Z	platz-angabe	run	5206eeb	26599e2059133bf9	exit 0, 2 s	holds
+2026-12-20T09:03:47Z	system-ende-zu-ende	run	5206eeb	c07ca9acfba4e79e	exit 0, 0.8 s	holds
+2026-12-20T09:03:47Z	anordnung-eck	run	5206eeb	7a860622aeeff812	exit 0, 1.6 s	holds
+2026-12-20T09:03:49Z	fern-tippen	run	5206eeb	207392d3e9666bf0	exit 0, 0.4 s	holds
+2026-12-20T09:03:50Z	ping-nackt	run	5206eeb	215a28e78dcec82e	exit 0, 0.2 s	holds
+2026-12-20T09:04:00Z	system-ende-zu-ende	sync	5206eeb	c07ca9acfba4e79e	Gelesen: edge.Allowed nimmt den Absender des laufenden Besuchs statt der Platz-Angabe, sideOpen fragt ohne Besuch, Status zeigt den Rückweg, micNode folgt dem Besuch, cmd/status.go nur Text (S01); die Vorführung berührt das nicht	holds
+2026-12-20T09:04:00Z	anordnung-eck	sync	5206eeb	7a860622aeeff812	Gelesen: ping.go learnSeat setzt keine Kanten mehr neu (die Platz-Angabe öffnet nichts) und meldet mehrere Platz-Rechner über SeatConflict; Anordnung, Abgleich und Zähler unverändert	holds
+2026-12-20T09:04:00Z	fern-tippen	sync	5206eeb	207392d3e9666bf0	Gelesen: diktat.go micNode wählt bei mikro=platz nur den steuernden Platz-Rechner; der Weg des Ferntranskripts und das Tippen bleiben unverändert	holds
+2026-12-20T09:04:00Z	ping-nackt	sync	5206eeb	215a28e78dcec82e	Gelesen: ping.go learnSeat ohne refreshEdges, neue Funktion SeatConflict; handlePing lernt weiterhin nur aus einem Ping mit eingabe	holds
+2026-12-20T09:04:05Z	system-ende-zu-ende	run	5206eeb	c07ca9acfba4e79e	exit 0, 0.8 s	holds
+2026-12-20T09:04:06Z	anordnung-eck	run	5206eeb	7a860622aeeff812	exit 0, 2.1 s	holds
+2026-12-20T09:04:08Z	fern-tippen	run	5206eeb	207392d3e9666bf0	exit 0, 0.3 s	holds
+2026-12-20T09:04:09Z	ping-nackt	run	5206eeb	215a28e78dcec82e	exit 0, 0.3 s	holds
+2026-12-20T09:10:07Z	platz-angabe	mutate	5206eeb	26599e2059133bf9	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/platz-angabe.txt	killed 8 of 8
+2026-12-20T09:10:07Z	platz-angabe	run	5206eeb	26599e2059133bf9	exit 0, 1.5 s	holds

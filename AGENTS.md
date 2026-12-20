@@ -119,7 +119,11 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   check (`TestReplacingVisitWithoutKeymapRestoresOwn`, three machines).
 - Per-transition edge mode: `trust.Peer.Edge` (`kante` in `peers.json`, empty = like all) overrides `config.kante`
   for the way from here to that neighbor; `gesperrt` exists only there (`config.ValidPeerEdge`). `edge.Mode.Allowed`
-  applies it after the seat rule, so the way back to the seat machine stays open even if locked. `kante wechseln` in
+  opens regardless of mode only the way back to the neighbor this machine is receiving a visit from
+  (`receivingFrom`); `gesperrt` applies to the seat machine too. `sideOpen` passes "" because `visit.Controller` keeps the
+  return strip itself (EdgeWatch) and `visPrev` lags behind it (Notify comes after Refresh); only `Status` passes
+  `visPrev.ReceivingFrom`. The mode applies only outgoing: an incoming visit is accepted whatever the mode
+  (decision `docs/entscheidungen/2026-12-20-platz-aus-ping.md`). `kante wechseln` in
   seamless mode only switches the general mode to `umschalten` when no transition has its own `umschalten`; otherwise
   the key toggles just those. Set via `seamwalk kante MODUS --nachbar NAME`, ctl `kante [MODUS, NAME]`, GUI POST
   `kante {was, nachbar}`; property row `kante-modus`.
@@ -207,6 +211,11 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   status field needs the same step there, or the page never sees it.
 - The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
   `peers.json.sperre` before writing, so a stale copy never restores a removed peer.
+- `platz` in a ping or in the pairing hello is the neighbor's own claim: `learnSeat` stores it in `trust.Peer.Seat` for
+  display only. It opens no edge and does not pick the microphone; `diktat.mikro = platz` records on a neighbor only if it
+  claims the seat and is visiting this machine right now (`micNode`, `visPrev.ReceivingFrom`), otherwise here. Several
+  seat claims (this machine included) are reported by `node.SeatConflict` in `pruefen` and in the log; property row
+  `platz-angabe`, tests in `internal/node/platz_test.go`.
 - Neighbors record with this microphone only if `diktat.mikro_verleihen` allows it (default `platz`: only the seat machine
   lends); recordings go to `~/.cache/seamwalk/aufnahme` (0700, cleared at start), one recorder per neighbor (`recMu`).
 - `seamwalk gui` passes the browser only the path of a start page (`fenster.html`, 0600, in `config.RuntimeDir()`); the
