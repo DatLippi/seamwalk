@@ -251,7 +251,11 @@ func (n *Node) sendOrder(ctx context.Context, op netz.Op, ttl int, exclude, orig
 	}
 	if err != nil {
 		n.setReachable(hop, err)
-		return fmt.Errorf("%s: %s", hop, Reason(err))
+		why := Reason(err)
+		if strings.HasPrefix(why, hop) {
+			return errors.New(why) // nennt den Rechner schon
+		}
+		return fmt.Errorf("%s: %s", hop, why)
 	}
 	return nil
 }

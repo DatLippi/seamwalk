@@ -387,10 +387,12 @@ function renderOverview() {
 
   const f = document.activeElement;
   const fkey = f && f !== document.body && page.contains(f) ? (f.getAttribute('aria-label') || f.textContent.trim()) : null;
+  const scrollY = window.scrollY; // Neuzeichnen lässt die Seite kurz schrumpfen; die Leseposition bleibt
   page.replaceChildren(
     head('Übersicht', s.dienst ? (s.aktiv === s.rechner ? 'Die Maus ist auf diesem Rechner.' : 'Die Maus ist auf ' + s.aktiv + '.') : null), // ohne Dienst sagt es das Banner
     h('div', { class: 'stage-wrap' }, stage, controls(s, !!first), first ? null : feedCard));
   if (!first) drawMap();
+  if (window.scrollY !== scrollY) window.scrollTo({ top: scrollY, behavior: 'instant' });
   if (fkey) { // Fokus bleibt beim Neuzeichnen, wo er war (Tastatur)
     const again = [...page.querySelectorAll('button, a, [tabindex]')].find((x) => (x.getAttribute('aria-label') || x.textContent.trim()) === fkey);
     if (again) again.focus({ preventScroll: true });
@@ -467,7 +469,7 @@ let netNote = null;
 let mapHold = null; // Lage nach dem letzten Zug, bis der Zustand sie zeigt
 let mapApplied = []; // erledigte Aufträge des letzten Zugs (Netz.Op)
 let freshBase = null, freshWatch = 0, freshSeen = {}; // Aufleuchten: offene Übergänge vor dem Zug, Fenster, erstes Sehen
-const FRESH_WATCH = 10000, FRESH_MS = 1800;
+const FRESH_WATCH = 10000, FRESH_MS = 2600;
 let mapSize = null; // { avail, w } der zuletzt gezeichneten Karte
 
 function mapStage(s) {
@@ -508,9 +510,13 @@ function drawMap() {
   const names = Object.keys(pos);
   if (!names.length) { box.replaceChildren(); return; }
   const xs = names.map((n) => pos[n].x), ys = names.map((n) => pos[n].y);
-  const minX = Math.min(...xs) - 1, minY = Math.min(...ys) - 1, maxX = Math.max(...xs) + 1, maxY = Math.max(...ys) + 1;
-  const cols = maxX - minX + 1, rows = maxY - minY + 1;
   const avail = Math.max(260, box.parentElement.clientWidth - 4);
+  let minX = Math.min(...xs) - 1, minY = Math.min(...ys) - 1, maxX = Math.max(...xs) + 1, maxY = Math.max(...ys) + 1;
+  // Nach einem Zug bleibt das Raster, wo es war: Es wächst bei Bedarf, rückt aber nicht neu in die Mitte (sonst springen
+  // alle Karten unter dem Zeiger). Neu ausgerichtet wird beim nächsten Öffnen der Seite oder bei anderer Fensterbreite.
+  const keep = mapSize && mapSize.avail === avail && mapSize.b;
+  if (keep) ({ minX, minY, maxX, maxY } = { minX: Math.min(minX, keep.minX), minY: Math.min(minY, keep.minY), maxX: Math.max(maxX, keep.maxX), maxY: Math.max(maxY, keep.maxY) });
+  const cols = maxX - minX + 1, rows = maxY - minY + 1;
   const narrow = avail < 640;
   const g = narrow ? MAP_GAP_SCHMAL : MAP_GAP, EDGE = narrow ? 0.35 : 0.5; // der Rand (freie Felder außen) ist halb so breit wie ein Feld
   const minW = narrow ? MAP_MIN_W_SCHMAL : MAP_MIN_W; // schmal: kleinere Karten statt seitlich rollen
@@ -518,7 +524,7 @@ function drawMap() {
   // Nach einem Zug bleiben die Karten so groß, wie sie waren (sonst wachsen sie unter dem Zeiger); größer werden sie
   // erst beim nächsten Öffnen der Seite oder wenn sich die Fensterbreite ändert.
   const w = mapSize && mapSize.avail === avail && fit > mapSize.w ? mapSize.w : fit;
-  mapSize = { avail, w };
+  mapSize = { avail, w, b: { minX, minY, maxX, maxY } };
   const ch = Math.max(w < 120 ? 62 : 84, Math.round(w * MAP_RATIO));
   box.classList.toggle('compact', w < 120);
   const W = (x) => (x === minX || x === maxX ? Math.round(w * EDGE) : w);
@@ -620,9 +626,11 @@ function nodeCard(s, n, p, px, py) {
   if (me) sub = 'dieser Rechner';
   else if (nb) sub = nb.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'gekoppelt') : (s.dienst ? 'nicht erreichbar' : 'gekoppelt');
   else sub = n.bekannt ? 'über ' + (links.filter((l) => l !== s.rechner).slice(0, 2).join(', ') || 'das Netz') : 'meldet sich nicht';
+  const jAge = Math.min(...Object.entries(freshSeen).filter(([k]) => k.split('\u0000').includes(n.name)).map(([, t]) => Date.now() - t));
+  const joined = jAge < FRESH_MS;
   const card = h('div', {
-    class: 'mnode' + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.versetzt && !settling() ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
-    style: 'left:' + px(p.x) + 'px;top:' + py(p.y) + 'px', tabindex: '0', role: 'button', 'data-name': n.name,
+    class: 'mnode' + (joined ? ' joined' : '') + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.versetzt && !settling() ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
+    style: 'left:' + px(p.x) + 'px;top:' + py(p.y) + 'px' + (joined ? ';--fd:' + -jAge + 'ms' : ''), tabindex: '0', role: 'button', 'data-name': n.name,
     'aria-label': n.name + (me ? ', dieser Rechner' : '') + ', Spalte ' + (p.x - mapGeo.minX) + ', Zeile ' + (p.y - mapGeo.minY) + '. Pfeiltasten verschieben, Eingabe öffnet Aktionen',
   },
   h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), h('span', { class: 'nm', title: n.name }, n.name), h('span', { class: 'dev' }, icon('bildschirm'))),
@@ -1396,7 +1404,7 @@ async function renderSettings() {
         row('Im Netz sichtbar', 'Andere Rechner finden diesen per mDNS (nur Heimnetz).', toggle(() => cfg.im_netz_melden, (v) => (cfg.im_netz_melden = v)))),
       group('Kante und Notbremse',
         row('Kante', 'Kantenmodus und einzelne Übergänge stellst du auf der Übersicht ein; das gilt sofort.', h('a', { class: 'btn small', href: '#/' }, 'Zur Übersicht')),
-        row('Anordnung sperren', 'Andere Rechner dürfen die Übergänge dieses Rechners nicht über ihre Karte umstellen. Hier auf der eigenen Karte geht es weiter.', toggle(() => cfg.anordnung_sperren, (v) => (cfg.anordnung_sperren = v))),
+        row('Umstellen über andere Karten', 'An: Andere Rechner dürfen die Übergänge dieses Rechners über ihre Karte umstellen. Aus: nur hier auf der eigenen Karte. Gilt nach einem Neustart des Dienstes.', toggle(() => !cfg.anordnung_sperren, (v) => (cfg.anordnung_sperren = !v))),
         row('Notbremse-Taste', 'Beendet beim Weitergeben den Besuch und holt die Maus zurück.', select(BRAKE_KEYS, () => cfg.notbremse_taste, (v) => (cfg.notbremse_taste = Number(v)))),
         row('Dreimal Esc', 'Beendet den Besuch wie die Notbremse-Taste – für Tastaturen ohne Pause.', toggle(() => cfg.notbremse_esc, (v) => (cfg.notbremse_esc = v)))),
       group('Zwischenablage und Dateien',
