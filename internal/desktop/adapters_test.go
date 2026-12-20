@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -18,6 +19,8 @@ func TestPreferMime(t *testing.T) {
 		"interne Ziele fallen": {[]string{"TARGETS", "SAVE_TARGETS", "x-special/gnome-copied-files", "x-kde-foo"}, ""},
 		"leer":                 {nil, ""},
 		"anderes Bild":         {[]string{"text/html", "image/jpeg"}, "image/jpeg"},
+		"Dateiliste von GNOME": {[]string{"x-special/gnome-copied-files", "application/x-kde-cutselection"}, ""},
+		"nur Anwendungstyp":    {[]string{"application/octet-stream"}, ""},
 	} {
 		if got := PreferMime(tc.types); got != tc.want {
 			t.Errorf("%s: PreferMime(%v) = %q, erwartet %q", name, tc.types, got, tc.want)
@@ -35,5 +38,27 @@ func TestIsSecret(t *testing.T) {
 	}
 	if IsSecret([]string{"text/plain", "image/png", "x-kde-other"}) {
 		t.Fatal("normale Kopie als geheim erkannt")
+	}
+}
+
+// Übertragen werden nur Text und Bilder, nie Dateilisten oder Typen, die kein gültiger MIME-Typ sind.
+func TestTransferable(t *testing.T) {
+	for typ, want := range map[string]bool{
+		"text/plain":                       true,
+		"text/plain;charset=utf-8":         true,
+		"text/html":                        true,
+		"image/png":                        true,
+		"text/uri-list":                    false,
+		"x-special/gnome-copied-files":     false,
+		"application/x-kde-cutselection":   false,
+		"x-kde-passwordManagerHint":        false,
+		"TARGETS":                          false,
+		"":                                 false,
+		"text/plain\nx":                    false,
+		"text/" + strings.Repeat("a", 300): false,
+	} {
+		if got := Transferable(typ); got != want {
+			t.Errorf("Transferable(%q) = %v, erwartet %v", typ, got, want)
+		}
 	}
 }

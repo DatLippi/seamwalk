@@ -370,7 +370,7 @@ func cmdDictation(ctx context.Context, args []string) error {
 			ui.Warn(os.Stdout, "%s", r.Note)
 		}
 		if r.Text != "" {
-			ui.OK(os.Stdout, "eingefügt: %q %s", r.Text, ui.Dim("(transkribiert auf "+r.Server+")"))
+			ui.OK(os.Stdout, "%s: %q %s", dictatedWord(r), r.Text, ui.Dim("(transkribiert auf "+r.Server+")"))
 		}
 	}
 	return nil

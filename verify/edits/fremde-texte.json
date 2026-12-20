@@ -1,38 +1,68 @@
 [
-  {
-    "file": "internal/discovery/discovery.go",
-    "find": "name := ui.Clean(unescapeAvahi(f[3]))",
-    "replace": "name := unescapeAvahi(f[3])",
-    "why": "mDNS-Name ungesäubert"
-  },
-  {
-    "file": "internal/discovery/discovery.go",
-    "find": "Name: ui.Clean(strings.ToLower(p.HostName))",
-    "replace": "Name: strings.ToLower(p.HostName)",
-    "why": "Tailscale-Name ungesäubert"
-  },
-  {
-    "file": "internal/pairing/protocol.go",
-    "find": "reason := ui.Clean(r.Reason)",
-    "replace": "reason := r.Reason; _ = ui.Clean",
-    "why": "Ablehnungsgrund ungesäubert"
-  },
-  {
-    "file": "internal/ui/ui.go",
-    "find": "case r >= 0x202a && r <= 0x202e",
-    "replace": "case r >= 0x202b && r <= 0x202e",
-    "why": "Bidi U+202A bleibt"
-  },
-  {
-    "file": "internal/ui/ui.go",
-    "find": "case r < 0x20 || r == 0x7f",
-    "replace": "case r < 0x1b || r == 0x7f",
-    "why": "ESC bleibt"
-  },
-  {
-    "file": "internal/ui/ui.go",
-    "find": "r >= 0x2066 && r <= 0x2069",
-    "replace": "r >= 0x2067 && r <= 0x2069",
-    "why": "Bidi U+2066 bleibt"
-  }
+ {
+  "file": "internal/discovery/discovery.go",
+  "find": "name := ui.Clean(unescapeAvahi(f[3]))",
+  "replace": "name := unescapeAvahi(f[3])",
+  "why": "mDNS-Name ungesäubert"
+ },
+ {
+  "file": "internal/discovery/discovery.go",
+  "find": "Name: ui.Clean(strings.ToLower(p.HostName))",
+  "replace": "Name: strings.ToLower(p.HostName)",
+  "why": "Tailscale-Name ungesäubert"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "reason := ui.Clean(r.Reason)",
+  "replace": "reason := r.Reason; _ = ui.Clean",
+  "why": "Ablehnungsgrund ungesäubert"
+ },
+ {
+  "file": "internal/ui/ui.go",
+  "find": "\t\tcase unicode.Is(unicode.Cf, r) && r != 0x200c && r != 0x200d:\n\t\t\treturn -1\n",
+  "replace": "",
+  "why": "Bidi- und Nullbreitenzeichen bleiben"
+ },
+ {
+  "file": "internal/ui/ui.go",
+  "find": "r != 0x200c && r != 0x200d:",
+  "replace": "r != 0x200c && r != 0x200d && r != 0x200b:",
+  "why": "Nullbreiten-Leerzeichen bleibt"
+ },
+ {
+  "file": "internal/ui/ui.go",
+  "find": " || r == 0x2028 || r == 0x2029:",
+  "replace": ":",
+  "why": "Zeilen- und Absatztrenner bleiben"
+ },
+ {
+  "file": "internal/ui/ui.go",
+  "find": "case r < 0x20 || r == 0x7f",
+  "replace": "case r < 0x1b || r == 0x7f",
+  "why": "ESC bleibt"
+ },
+ {
+  "file": "internal/desktop/desktop.go",
+  "find": "ui.Clean(title), escapeMarkup(ui.Clean(body))}",
+  "replace": "ui.Clean(title), ui.Clean(body)}",
+  "why": "Markup im Text der Meldung wird gedeutet (Befund S35)"
+ },
+ {
+  "file": "internal/desktop/desktop.go",
+  "find": "strings.NewReplacer(\"&\", \"&amp;\", \"<\", \"&lt;\", \">\", \"&gt;\")",
+  "replace": "strings.NewReplacer(\"<\", \"&lt;\", \">\", \"&gt;\")",
+  "why": "& bleibt unmaskiert"
+ },
+ {
+  "file": "internal/desktop/desktop.go",
+  "find": "return []string{\"-a\", \"seamwalk\", \"--\", ",
+  "replace": "return []string{\"-a\", \"seamwalk\", ",
+  "why": "fremder Text kann Option werden"
+ },
+ {
+  "file": "cmd/seamwalk/tray.go",
+  "find": "exec.Command(p, desktop.NotifyArgs(title, body)...).Run()",
+  "replace": "exec.Command(p, \"-a\", \"seamwalk\", title, body).Run()\n\t\t_ = desktop.NotifyArgs",
+  "why": "Tray umgeht NotifyArgs (Befund S35)"
+ }
 ]

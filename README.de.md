@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:ce0d79df24e1 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -30,7 +30,7 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   Hyprland und Sway; andere wlroots-Desktops sind nicht erprobt). Die Tastaturbelegung reist mit: Der andere Rechner
   tippt genau wie die eigene Tastatur, auch wenn er eine andere Belegung hat (AltGr, Z/Y, Shift+2). Die Notbremse holt die Maus sofort zurück: Pause oder dreimal Esc binnen einer Sekunde (beides einstellbar).
 - **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst. Über Eck geht auch: `seamwalk anordnen laptop links --drueben unten` (hier links, drüben die untere Kante), wenn beide Version 0.3.0 oder neuer haben.
-- **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo.
+- **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo. Dateilisten (kopierte Dateien) werden weder geschickt noch angenommen.
   Kopierte Dateien aus dem Dateimanager gehen nicht mit – dafür `seamwalk senden`.
 - **Dateien:** `seamwalk senden urlaub.jpg` landet in `~/Downloads/seamwalk/` des Rechners, auf dem die Maus ist – oder
   war sie gerade hier, bei dem, den sie zuletzt besucht hat; mit `--an NAME` sagt man es selbst.
@@ -254,7 +254,7 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   ausgeschalteten Rechner bleibt die Kante zu. Ein Besuch endet nach 2 s ohne Lebenszeichen, hängt die Leitung bei
   voller Warteschlange, endet er sofort; gehaltene Tasten werden dann losgelassen.
 - Zwischenablage: Kopien, die ihr Programm als geheim markiert (`x-kde-passwordManagerHint`: KeePassXC, KDE), bleiben
-  lokal. Programme ohne diese Markierung (`pass -c`, `wl-copy`, die meisten Kommandozeilen-Werkzeuge) sind für seamwalk
+  lokal, auch wenn die Markierung erscheint, während seamwalk die Kopie liest. Programme ohne diese Markierung (`pass -c`, `wl-copy`, die meisten Kommandozeilen-Werkzeuge) sind für seamwalk
   gewöhnlicher Text: Ein so kopiertes Passwort geht an alle Rechner und steht dort in deren Zwischenablage-Verlauf.
   Wer das nicht will, setzt `zwischenablage` auf `false`.
 
@@ -283,7 +283,8 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Höchstens vier Nachbarn je Rechner, einer je Kante; für einen fünften erst einen entkoppeln.
 - Ziehen über die Kante gibt es unter Wayland nicht – Dateien mit `seamwalk senden`.
 - KDE und GNOME: Das Diktat tippt dort über `ydotool type`, das Zeichen als US-Tastencodes schickt – auf einer deutschen
-  Belegung können y/z vertauscht sein und Umlaute fehlen. Unter Hyprland, Sway und X11 tippt `wtype` bzw. `xdotool`.
+  Belegung können y/z vertauscht sein. Zeichen außerhalb von ASCII (Umlaute) kann `ydotool` nicht tippen: Ein solcher
+  Text wird nicht getippt, sondern in die Zwischenablage gelegt, und eine Meldung sagt, ihn mit Strg+V einzufügen. Unter Hyprland, Sway und X11 tippt `wtype` bzw. `xdotool`.
 - GNOME: Die gemeinsame Zwischenablage braucht das Wayland-Protokoll data-control, das GNOME nicht anbietet;
   `seamwalk pruefen` probiert es aus und meldet es. KDE und GNOME sind nicht auf echten Rechnern erprobt.
 - Oberfläche: Die Seite ist in kopflosem Chrome und Chromium mit Klickfolgen (Koppeln, Ziehen über den Ziehweg des Browsers, Dateien bis 1,5 GiB, Einstellungen, Diktat) gegen zwei echte Dienste geprüft; `seamwalk gui` öffnet ein App-Fenster. Firefox ist nicht geprüft. Das Symbol im Systemabschnitt meldet sich an der Omarchy-Leiste an und wird von ihr abgefragt; Bild und Menü-Klick an einer echten Leiste sind noch nicht gesehen. GNOME zeigt solche Symbole nur mit Erweiterung. Ohne Chromium-Browser öffnet der Standardbrowser die Seite als gewöhnlichen Tab.

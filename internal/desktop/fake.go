@@ -22,6 +22,8 @@ type Fake struct {
 	Locked   int
 	// Speech ist, was das Fake-Mikrofon „hört“ (wird als Marke in die WAV-Datei geschrieben).
 	Speech string
+	// ASCIIOnly lässt Type wie ydotool Text außerhalb von ASCII mit ErrNotTypable ablehnen.
+	ASCIIOnly bool
 }
 
 // NewFake liefert einen Fake mit einem Full-HD-Monitor.
@@ -71,7 +73,13 @@ func (f *Fake) Clip() Item {
 	return f.clip
 }
 
-func (f *Fake) Read(context.Context) (Item, error) { return f.Clip(), nil }
+func (f *Fake) Read(_ context.Context, max int64) (Item, error) {
+	it := f.Clip()
+	if int64(len(it.Data)) > max {
+		return Item{}, ErrTooBig
+	}
+	return it, nil
+}
 
 func (f *Fake) Write(_ context.Context, it Item) error {
 	f.mu.Lock()
@@ -87,7 +95,7 @@ func (f *Fake) Write(_ context.Context, it Item) error {
 	return nil
 }
 
-func (f *Fake) Watch(ctx context.Context, changed func()) error {
+func (f *Fake) Watch(ctx context.Context, _ int64, changed func()) error {
 	ch := make(chan struct{}, 16)
 	f.mu.Lock()
 	f.watchers = append(f.watchers, ch)
@@ -104,6 +112,10 @@ func (f *Fake) Watch(ctx context.Context, changed func()) error {
 
 func (f *Fake) Type(_ context.Context, text string) error {
 	f.mu.Lock()
+	if f.ASCIIOnly && !isASCII(text) {
+		f.mu.Unlock()
+		return ErrNotTypable
+	}
 	f.Typed = append(f.Typed, text)
 	f.mu.Unlock()
 	return nil

@@ -930,3 +930,51 @@ ts	id	event	commit	hash	note	result
 2026-12-20T10:18:25Z	fern-tippen	mutate	ba84473	656006d7992e14de	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3
 2026-12-20T10:18:31Z	datei-ablage	run	ba84473	a840ec90255761bc	exit 0, 0.7 s	holds
 2026-12-20T10:18:32Z	fern-tippen	run	ba84473	656006d7992e14de	exit 0, 0.6 s	holds
+2026-12-20T11:10:08Z	fern-tippen	amend	1527a58	1cded184d8e92c15	was {"property":"Ein Nachbar kann hier nur über einen Besuch tippen: Ein Ferntranskript wird als eine Zeile ohne Steuerzeichen getippt, und es gibt keine Anfrage, die Text auf Zuruf einfügt","covers":"internal/node/diktat.go,internal/node/node.go","command":"go test -count=1 -run '^TestRemoteTranscriptTypesOneLine$' ./internal/node/","level":"sampled"} evidence: Befund S13: Auch das lokale Transkript einer fremden Aufnahme (Mikro-Rechner, Rückfall) geht durch typedText; die Säuberung sitzt jetzt einmal in finishDictation statt nur im Fernweg	unchecked
+2026-12-20T11:10:08Z	fremde-texte	amend	1527a58	b1fef257ad80ee61	was {"property":"Text, den ein anderer setzt (mDNS- und Tailscale-Namen, Ablehnungsgrund beim Koppeln), kommt ohne Steuer- und Bidi-Zeichen in Terminal und Oberfläche","covers":"internal/ui/ui.go,internal/discovery/discovery.go,internal/pairing/protocol.go","command":"go test -count=1 -run '^(TestCleanStripsControls|TestFoundNamesAreCleaned|TestRejectedReasonIsCleaned)$' ./internal/ui/ ./internal/discovery/ ./internal/pairing/","level":"sampled"} evidence: Befund S35: ui.Clean entfernt auch unsichtbare Formatzeichen (Cf außer ZWJ/ZWNJ) und macht U+2028/2029 zu Leerzeichen; Meldungen maskieren Markup im Text, und der Tray nutzt NotifyArgs	unchecked
+2026-12-20T11:10:08Z	zwischenablage-lesen	add	1527a58	8a191cfa57beb4ac	Geteilt und angenommen werden nur Text und Bilder (keine Dateilisten, keine internen Ziele des Desktops); die eigene Zwischenablage wird höchstens bis zwischenablage_max_bytes und innerhalb einer Frist gelesen, eine zu große Kopie wird gemeldet, und eine Kopie, deren Typenliste vor oder nach dem Lesen geheim ist oder sich beim Lesen ändert, geht nicht hinaus	unchecked
+2026-12-20T11:10:09Z	tippen-ascii	add	1527a58	261d4bace9e5f4b3	ydotool (KDE, GNOME) bekommt nur ASCII zu tippen; ein Transkript mit anderen Zeichen wird nicht verstümmelt getippt, sondern landet in der Zwischenablage, und der Hinweis sagt es	unchecked
+2026-12-20T11:10:09Z	rekorder-endet	add	1527a58	543e38ddb541373b	Stirbt der Dienst während einer Aufnahme (auch durch SIGKILL, ohne systemd-Unit), endet der Rekorder mit ihm, das Mikrofon bleibt nicht offen	unchecked
+2026-12-20T11:10:09Z	waived-internal-desktop-lesen-test-go	waive	1527a58		Testdateien; sie sind selbst die Prüfung ihrer Pakete (zwischenablage-lesen, tippen-ascii, rekorder-endet, fern-tippen)	waived
+2026-12-20T11:10:09Z	waived-internal-desktop-rekorder-test-go	waive	1527a58		Testdateien; sie sind selbst die Prüfung ihrer Pakete (zwischenablage-lesen, tippen-ascii, rekorder-endet, fern-tippen)	waived
+2026-12-20T11:10:09Z	waived-internal-node-desktop-test-go	waive	1527a58		Testdateien; sie sind selbst die Prüfung ihrer Pakete (zwischenablage-lesen, tippen-ascii, rekorder-endet, fern-tippen)	waived
+2026-12-20T11:10:19Z	fern-tippen	mutate	1527a58	1cded184d8e92c15	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/fern-tippen.txt	killed 4 of 4
+2026-12-20T11:10:31Z	fremde-texte	mutate	1527a58	b1fef257ad80ee61	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/fremde-texte.txt	killed 11 of 11
+2026-12-20T11:11:08Z	zwischenablage-lesen	mutate	1527a58	8a191cfa57beb4ac	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/zwischenablage-lesen.txt	killed 10 of 10
+2026-12-20T11:11:18Z	tippen-ascii	mutate	1527a58	261d4bace9e5f4b3	killed 4, survived 1, invalid 0. 5 planted. Report in verify/mutation/tippen-ascii.txt	killed 4 of 5
+2026-12-20T11:11:39Z	rekorder-endet	mutate	1527a58	543e38ddb541373b	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/rekorder-endet.txt	killed 2 of 2
+2026-12-20T11:12:00Z	tippen-ascii	mutate	1527a58	261d4bace9e5f4b3	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/tippen-ascii.txt	killed 5 of 5
+2026-12-20T11:12:06Z	fern-tippen	run	1527a58	1cded184d8e92c15	exit 0, 0.9 s	holds
+2026-12-20T11:12:07Z	fremde-texte	run	1527a58	b1fef257ad80ee61	exit 0, 0.8 s	holds
+2026-12-20T11:12:08Z	zwischenablage-lesen	run	1527a58	8a191cfa57beb4ac	exit 0, 1.4 s	holds
+2026-12-20T11:12:10Z	tippen-ascii	run	1527a58	261d4bace9e5f4b3	exit 0, 0.8 s	holds
+2026-12-20T11:12:11Z	rekorder-endet	run	1527a58	543e38ddb541373b	exit 0, 1 s	holds
+2026-12-20T11:15:28Z	kanal-vertrauen	run	1527a58	e916189a13d9aac8	exit 0, 3.4 s	holds
+2026-12-20T11:15:32Z	system-ende-zu-ende	run	1527a58	6a270c9d60be86c6	exit 0, 0.8 s	holds
+2026-12-20T11:15:33Z	platz-angabe	run	1527a58	853fa52a0e77e404	exit 0, 2.7 s	holds
+2026-12-20T11:15:36Z	transkription-grenze	run	1527a58	83a5901175ff9420	exit 0, 2.1 s	holds
+2026-12-20T11:15:38Z	gui-schluessel	run	1527a58	76126c697dd78397	exit 0, 0.8 s	holds
+2026-12-20T11:15:39Z	zwischenablage-lesen	run	1527a58	b5aacad3d144f6b1	exit 0, 0.6 s	holds
+2026-12-20T11:15:40Z	tippen-ascii	run	1527a58	290381029d85bfe7	exit 0, 0.4 s	holds
+2026-12-20T11:15:40Z	rekorder-endet	run	1527a58	348fd3fd82f1b696	exit 0, 0.2 s	holds
+2026-12-20T11:16:00Z	kanal-vertrauen	sync	1527a58	e916189a13d9aac8	Gelesen: handleClip prüft jetzt vor stillPaired den Typ (desktop.Transferable) und onLocalClipboard liest mit Grenze; Reihenfolge Lesen der Nutzdaten, dann stillPaired, dann Wirkung bleibt	holds
+2026-12-20T11:16:00Z	system-ende-zu-ende	sync	1527a58	6a270c9d60be86c6	Gelesen: Zwischenablage liest mit Grenze und nimmt nur Text und Bilder an, Diktat säubert jedes Transkript in finishDictation und legt nicht tippbaren Text in die Zwischenablage; der Demo-Ablauf (Text, PNG, Datei, Diktat, Maus) nutzt nur erlaubte Typen	holds
+2026-12-20T11:16:01Z	platz-angabe	sync	1527a58	853fa52a0e77e404	Gelesen: diktat.go ändert nur finishDictation (typedText für jedes Transkript, Rückfall in die Zwischenablage) und transcribe; micNode und Platz-Angabe unverändert	holds
+2026-12-20T11:16:01Z	transkription-grenze	sync	1527a58	83a5901175ff9420	Gelesen: transcribe liefert das Ferntranskript ungesäubert an finishDictation, das jetzt jedes Transkript säubert; transcribeLocal, takeTranscribeSlot, handleTranscribe und fallbackNote unverändert; node.go nur Grenze beim Lesen der Zwischenablage	holds
+2026-12-20T11:16:01Z	gui-schluessel	sync	1527a58	76126c697dd78397	Gelesen: main.go seit dem letzten Abgleich nur Versionsnummer 0.3.3 (release-please) und signalContext mit SIGHUP, gui.go der Schlüsselbeweis aus S01-S09; beides gehört zur Eigenschaft und ist von ihren Tests gedeckt	holds
+2026-12-20T11:16:01Z	zwischenablage-lesen	sync	1527a58	b5aacad3d144f6b1	Gelesen: cappedBuffer bekam nach dem Mutationslauf eine Sperre und nimmt nach result nichts mehr an; Grenze und Abbruch unverändert	holds
+2026-12-20T11:16:02Z	tippen-ascii	sync	1527a58	290381029d85bfe7	Gelesen: adapters.go nur cappedBuffer (Sperre) geändert; asciiOnly, isASCII und der Rückfall in diktat.go unverändert	holds
+2026-12-20T11:16:02Z	rekorder-endet	sync	1527a58	348fd3fd82f1b696	Gelesen: adapters.go nur cappedBuffer (Sperre) geändert; cmdRecorder mit Pdeathsig unverändert	holds
+2026-12-20T11:16:44Z	zwischenablage-lesen	mutate	1527a58	b5aacad3d144f6b1	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/zwischenablage-lesen.txt	killed 10 of 10
+2026-12-20T11:23:43Z	tippen-ascii	mutate	1527a58	3f90c6718506f404	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/tippen-ascii.txt	killed 6 of 6
+2026-12-20T11:23:46Z	fern-tippen	mutate	1527a58	d0049c85d2861e6c	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/fern-tippen.txt	killed 4 of 4
+2026-12-20T11:23:52Z	system-ende-zu-ende	run	1527a58	ef7660a45d9f76d2	exit 0, 1.9 s	holds
+2026-12-20T11:23:54Z	system-ende-zu-ende	sync	1527a58	ef7660a45d9f76d2	Gelesen: diktat.go bekam nur das Feld DictationResult.Clipboard (zwischenablage), gesetzt beim Rückfall in die Zwischenablage; Säubern, Transkription, Mikrofon und Warteschlange unverändert	holds
+2026-12-20T11:23:55Z	fern-tippen	run	1527a58	d0049c85d2861e6c	exit 0, 0.8 s	holds
+2026-12-20T11:23:56Z	fern-tippen	sync	1527a58	d0049c85d2861e6c	Gelesen: diktat.go bekam nur das Feld DictationResult.Clipboard (zwischenablage), gesetzt beim Rückfall in die Zwischenablage; Säubern, Transkription, Mikrofon und Warteschlange unverändert	holds
+2026-12-20T11:23:56Z	platz-angabe	run	1527a58	d412f7316d76f081	exit 0, 1.6 s	holds
+2026-12-20T11:23:57Z	platz-angabe	sync	1527a58	d412f7316d76f081	Gelesen: diktat.go bekam nur das Feld DictationResult.Clipboard (zwischenablage), gesetzt beim Rückfall in die Zwischenablage; Säubern, Transkription, Mikrofon und Warteschlange unverändert	holds
+2026-12-20T11:23:58Z	transkription-grenze	run	1527a58	7eba09bbbc52cfd2	exit 0, 2.2 s	holds
+2026-12-20T11:24:00Z	transkription-grenze	sync	1527a58	7eba09bbbc52cfd2	Gelesen: diktat.go bekam nur das Feld DictationResult.Clipboard (zwischenablage), gesetzt beim Rückfall in die Zwischenablage; Säubern, Transkription, Mikrofon und Warteschlange unverändert	holds
+2026-12-20T11:24:00Z	tippen-ascii	run	1527a58	3f90c6718506f404	exit 0, 0.4 s	holds
+2026-12-20T11:24:01Z	tippen-ascii	sync	1527a58	3f90c6718506f404	Gelesen: diktat.go bekam nur das Feld DictationResult.Clipboard (zwischenablage), gesetzt beim Rückfall in die Zwischenablage; Säubern, Transkription, Mikrofon und Warteschlange unverändert	holds

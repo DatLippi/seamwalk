@@ -13,3 +13,12 @@ func TestNotifyArgsEndOptions(t *testing.T) {
 		t.Fatalf("NotifyArgs = %q", got)
 	}
 }
+
+// Der Meldedienst deutet den Text als Markup; ein fremder Text darf weder fett werden noch einen Link tragen.
+func TestNotifyArgsEscapeMarkup(t *testing.T) {
+	got := NotifyArgs("Diktat fehlgeschlagen", "<a href='https://192.0.2.1/'>jetzt</a> & <b>mehr</b>")
+	want := "&lt;a href='https://192.0.2.1/'&gt;jetzt&lt;/a&gt; &amp; &lt;b&gt;mehr&lt;/b&gt;"
+	if got[len(got)-1] != want || got[len(got)-2] != "Diktat fehlgeschlagen" {
+		t.Fatalf("NotifyArgs = %q", got)
+	}
+}
