@@ -2,7 +2,7 @@
 # command: go test -count=1 -run '^Test(SystemdUnitsMatchContrib|ServiceUnitIsHardenedTrayUnitIsNot)$' ./cmd/seamwalk/
 # defect: cmd/seamwalk/werkzeuge.go:167 edit: Dienst ohne NoNewPrivileges
 # exit: 1
-# digest: 28514e7ed0229141
+# digest: f8a985e3cf56eeb2
 FAIL  units-gehaertet. a planted defect made the check fail at cmd/seamwalk/werkzeuge.go:167: edit: Dienst ohne NoNewPrivileges (exit 1)
 --- FAIL: TestSystemdUnitsMatchContrib (0.00s)
     systemd_test.go:53: ../../contrib/systemd/seamwalk.service weicht vom Code ab:
@@ -42,5 +42,5 @@ FAIL  units-gehaertet. a planted defect made the check fail at cmd/seamwalk/werk
 --- FAIL: TestServiceUnitIsHardenedTrayUnitIsNot (0.00s)
     systemd_test.go:62: seamwalk.service ohne NoNewPrivileges=yes
 FAIL
-FAIL	github.com/datlippi/seamwalk/cmd/seamwalk	0.018s
+FAIL	github.com/datlippi/seamwalk/cmd/seamwalk	0.039s
 FAIL

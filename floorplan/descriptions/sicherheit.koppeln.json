@@ -2,11 +2,11 @@
   "files": {
     "internal/pairing/protocol.go": {
       "name": "Kopplungsprotokoll",
-      "description": "CPace über TCP: Code prüfen, Hello tauschen, beide Seiten bestätigen; Probe ohne Versuch."
+      "description": "CPace über TCP: Code prüfen, Hello mit Besitznachweis für den Fingerabdruck tauschen, beide Seiten bestätigen; Probe ohne Versuch. Stumme Verbindungen und Müll kosten keinen Versuch."
     },
     "internal/pairing/session.go": {
       "name": "Kopplungs-Sitzung",
-      "description": "Code, Ablauf nach 120 s, einmal benutzbar, Sperre nach drei Fehlversuchen."
+      "description": "Code, Ablauf nach 120 s, einmal benutzbar, Sperre nach drei Fehlversuchen oder sechs Ablehnungen."
     }
   }
 }

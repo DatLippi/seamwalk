@@ -2,11 +2,11 @@
   "files": {
     "cmd/seamwalk/main_test.go": {
       "name": "Tests der Befehle",
-      "description": "Prüft Hilfe, Fehlermeldungen und Firewall-Vorschläge."
+      "description": "Prüft Hilfe, Fehlermeldungen, Firewall-Vorschläge und dass Meldungen des Symbols in der Leiste fremden Text wörtlich zeigen."
     },
     "internal/channel/channel_test.go": {
       "name": "Tests des Kanals",
-      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte, der Strom für die Maus in beide Richtungen und dass ein entkoppelter Rechner auch über eine vorher geöffnete Verbindung nichts mehr erreicht. Dazu die Grenzen nach dem Kopf: Entkoppeln schließt halbe Übertragungen, stockende Übertragungen enden, höchstens 16 Verbindungen je Rechner, Annehmen geht nach zu vielen offenen Dateien weiter, Fremde mit vielen Adressen sperren gekoppelte nicht aus."
+      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte, der Strom für die Maus in beide Richtungen und dass ein entkoppelter Rechner auch über eine vorher geöffnete Verbindung oder eine alte Sitzung nichts mehr erreicht. Dazu die Grenzen nach dem Kopf: Entkoppeln schließt halbe Übertragungen, stockende Übertragungen enden, höchstens 16 Verbindungen je Rechner, Annehmen geht nach zu vielen offenen Dateien weiter, Fremde mit vielen Adressen sperren gekoppelte nicht aus."
     },
     "internal/clip/clip_test.go": {
       "name": "Tests Zwischenablage",
@@ -30,7 +30,7 @@
     },
     "internal/edge/edge_test.go": {
       "name": "Tests Kante",
-      "description": "Modi (nahtlos, halten, umschalten), Tasten und der Rückweg zu dem Rechner, der gerade steuert."
+      "description": "Modi (nahtlos, halten, umschalten), Tasten, der Rückweg zu dem Rechner, der gerade steuert, und dass ein unbekannter Modus geschlossen bleibt."
     },
     "internal/edge/props_test.go": {
       "name": "Eigenschaft Kante",
@@ -38,7 +38,7 @@
     },
     "internal/node/node_test.go": {
       "name": "Tests Dienst",
-      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang. Ein Ping eines Befehls schließt beim Nachbarn keine Kante. Kann ein Nachbar die Anordnung nicht übernehmen, erfährt es der andere. Nach gelungenem Umstellen verschwindet der Abgleich-Hinweis. Zwischenablage oder Datei, die erst nach dem Entkoppeln fertig wird, wirkt nicht."
+      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette und ein Zähler, der nie ausläuft; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang. Zwischenablage oder Datei, die erst nach dem Entkoppeln fertig wird, wirkt nicht."
     },
     "internal/node/props_test.go": {
       "name": "Eigenschaft Gesamtsystem",
@@ -54,7 +54,7 @@
     },
     "internal/trust/store_test.go": {
       "name": "Tests Vertrauensliste",
-      "description": "Doppelte Namen, Umbenennen, zwei Programme mit verschiedenem Stand der Liste und dass der Modus eines Übergangs beim erneuten Koppeln erhalten bleibt."
+      "description": "Doppelte Namen, Umbenennen, zwei Programme mit verschiedenem Stand der Liste, ungültige Seite oder Kante in peers.json und dass der Modus eines Übergangs beim erneuten Koppeln erhalten bleibt."
     },
     "internal/ui/ui_test.go": {
       "name": "Tests Anzeige",
@@ -171,6 +171,62 @@
     "internal/input/wayland/kopflos_test.go": {
       "name": "Kopfloser Belegungstest",
       "description": "Spielt auf einem unsichtbaren Desktop eine fremde Tastaturbelegung ein und prüft, dass eine schädliche den Desktop weder einfriert noch die Verbindung trennt."
+    },
+    "cmd/seamwalk/entkoppeln_test.go": {
+      "name": "Tests Entkoppeln",
+      "description": "Entkoppeln meldet einen Fehler, wenn der laufende Dienst die neue Liste nicht bestätigt; vergessen ist der Nachbar in jedem Fall."
+    },
+    "cmd/seamwalk/koppeln_beleg_test.go": {
+      "name": "Tests Koppeln ohne fremde Fingerabdrücke",
+      "description": "Wer nur den Code kennt, trägt keinen fremden Fingerabdruck ein, und der Code wird in der Befehlszeile abgelehnt."
+    },
+    "cmd/seamwalk/systemd_test.go": {
+      "name": "Tests Dienst-Units",
+      "description": "Die mitgelieferten Units und die von seamwalk einrichten sind gleich; der Dienst ist gehärtet, das Symbol in der Leiste bewusst nicht."
+    },
+    "internal/gui/schutz_test.go": {
+      "name": "Tests Schutzköpfe",
+      "description": "Jede Antwort der Oberfläche trägt Schutzköpfe gegen fremde Webseiten, und untätige Verbindungen werden geschlossen."
+    },
+    "internal/node/bremse_test.go": {
+      "name": "Tests Bremsen",
+      "description": "Sperren, Änderungen aus dem Ping und Datei-Meldungen werden je Nachbar gebremst, abgewiesene Verbindungen gedrosselt protokolliert; der Dienst merkt ein Entkoppeln auch ohne Neuladen, und falsche Funde im Netz verdrängen die echte Adresse nicht."
+    },
+    "internal/node/dateien_test.go": {
+      "name": "Tests Dateiablage",
+      "description": "Dateinamen beginnen nie mit Bindestrich, empfangene Dateien sind privat, eine Datei bekommt ihren Namen erst ganz am Ende, Reste werden beim Start entfernt."
+    },
+    "internal/node/desktop_test.go": {
+      "name": "Tests Diktat und Zwischenablage",
+      "description": "Transkripte werden vor dem Tippen gesäubert, nicht tippbarer Text geht in die Zwischenablage, Dateilisten werden abgelehnt und zu große Kopien gemeldet."
+    },
+    "internal/node/seite_test.go": {
+      "name": "Tests eine Kante, ein Nachbar",
+      "description": "Besuch und Freigabe kommen aus demselben Eintrag, auch bei einer alten peers.json mit zwei Nachbarn an einer Kante; ein abgewiesener Nachbar verliert seine Kante."
+    },
+    "internal/pairing/beleg_test.go": {
+      "name": "Tests Besitznachweis",
+      "description": "Jede Seite beweist beim Koppeln, dass sie den Schlüssel zu ihrem Fingerabdruck hat; eine alte Version bekommt eine klare Meldung."
+    },
+    "internal/pairing/grenzen_test.go": {
+      "name": "Tests Grenzen beim Koppeln",
+      "description": "Abbrechen beendet einen laufenden Versuch, Müll und stumme Verbindungen sperren nichts, Ablehnungen sind begrenzt, fremde Ablehnungsgründe kommen gesäubert an."
+    },
+    "internal/trust/seite_test.go": {
+      "name": "Tests Kante in der Vertrauensliste",
+      "description": "Eine belegte Kante wird abgelehnt, auch von einem Programm mit altem Stand; eine unbekannte Seite lässt das Laden scheitern."
+    },
+    "internal/visit/besuch_ende_test.go": {
+      "name": "Tests Ende eines Besuchs",
+      "description": "Keine Taste bleibt gedrückt, ein Sender, der nicht liest, hält nichts auf, ein abgewiesener Nachbar kommt nicht sofort wieder herein."
+    },
+    "scripts/copilot_auftrag.py": {
+      "name": "Auftrag für Übersetzungen",
+      "description": "Findet den offenen Übersetzungsauftrag des Projekts und schreibt einen neuen für den Copilot-Agenten; Issues von Fremden halten die Automatik nicht an."
+    },
+    "scripts/test_copilot_auftrag.py": {
+      "name": "Tests Auftrag für Übersetzungen",
+      "description": "Prüft, welche Issues als eigener Auftrag gelten und wie der Auftrag aussieht."
     }
   }
 }

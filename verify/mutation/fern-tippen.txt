@@ -16,4 +16,4 @@ every defect
   killed    internal/node/diktat.go:418  edit: Transkript tippt Enter und Steuerzeichen. exit 1
   killed    internal/node/diktat.go:181  edit: Transkript geht ungesäubert an die Tastatur. exit 1
   killed    internal/node/diktat.go:181  edit: nur das Ferntranskript wird gesäubert, das lokale aus fremder Aufnahme nicht (Befund S13). exit 1
-  killed    internal/node/node.go:214  edit: ein Nachbar kann wieder etwas auf Zuruf einfügen lassen. exit 1
+  killed    internal/node/node.go:215  edit: ein Nachbar kann wieder etwas auf Zuruf einfügen lassen. exit 1

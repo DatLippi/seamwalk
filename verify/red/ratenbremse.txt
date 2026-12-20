@@ -1,11 +1,11 @@
 # made by 100x verify mutate
 # command: go test -count=1 -race -run '^Test(LockRequestsPerPeerAreRateLimited|PingChangesAreStoredAtMostOncePerInterval|FileNotificationsPerPeerAreCombined|RejectedHandshakesAreLoggedThrottled)$' ./internal/node/
-# defect: internal/node/pflege.go:148 edit: jedes „sperren“ startet den Sperr-Befehl
+# defect: internal/node/pflege.go:151 edit: jedes „sperren“ startet den Sperr-Befehl
 # exit: 1
-# digest: f646078362a0deee
-FAIL  ratenbremse. a planted defect made the check fail at internal/node/pflege.go:148: edit: jedes „sperren“ startet den Sperr-Befehl (exit 1)
---- FAIL: TestLockRequestsPerPeerAreRateLimited (0.33s)
+# digest: 41895cdaf142fe2b
+FAIL  ratenbremse. a planted defect made the check fail at internal/node/pflege.go:151: edit: jedes „sperren“ startet den Sperr-Befehl (exit 1)
+--- FAIL: TestLockRequestsPerPeerAreRateLimited (0.21s)
     bremse_test.go:63: 20 Anfragen: 20-mal gesperrt, 0 abgelehnt (erwartet 1 und 19)
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	1.245s
+FAIL	github.com/datlippi/seamwalk/internal/node	1.038s
 FAIL

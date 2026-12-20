@@ -2,17 +2,17 @@
 # command: go test -count=1 -run '^(TestPreferMime|TestTransferable|TestReadStopsAtSizeLimit|TestReadGivesUpOnSilentClipboardOwner|TestReadDropsCopyThatChangedWhileReading|TestClipboardReceiverRefusesFileLists|TestTooBigLocalCopyIsReported)$' ./internal/desktop/ ./internal/node/
 # defect: internal/desktop/adapters.go:67 edit: Dateiliste text/uri-list gilt als übertragbar
 # exit: 1
-# digest: da37751aabe5ef10
+# digest: 3bee9b2bccc42d5f
 FAIL  zwischenablage-lesen. a planted defect made the check fail at internal/desktop/adapters.go:67: edit: Dateiliste text/uri-list gilt als übertragbar (exit 1)
 --- FAIL: TestPreferMime (0.00s)
     adapters_test.go:26: nur Pfadliste: PreferMime([text/uri-list]) = "text/uri-list", erwartet ""
 --- FAIL: TestTransferable (0.00s)
     adapters_test.go:61: Transferable("text/uri-list") = true, erwartet false
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/desktop	0.316s
+FAIL	github.com/datlippi/seamwalk/internal/desktop	0.506s
 --- FAIL: TestClipboardReceiverRefusesFileLists (0.01s)
     desktop_test.go:81: text/uri-list: <nil>
     desktop_test.go:85: Zwischenablage geschrieben: {Mime:text/uri-list Data:[99 117 116 10 102 105 108 101 58 47 47 47 104 111 109 101 47 114 101 99 104 110 101 114 45 97 47 68 111 107 117 109 101 110 116 101]}
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	0.026s
+FAIL	github.com/datlippi/seamwalk/internal/node	0.020s
 FAIL

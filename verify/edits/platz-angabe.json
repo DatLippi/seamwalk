@@ -13,8 +13,8 @@
  },
  {
   "file": "internal/node/kanten.go",
-  "find": "\t\t\treturn up && n.edge.Allowed(p, \"\")",
-  "replace": "\t\t\treturn up && (p.Seat || n.edge.Allowed(p, \"\"))",
+  "find": "\treturn up && n.edge.Allowed(p, \"\")",
+  "replace": "\treturn up && (p.Seat || n.edge.Allowed(p, \"\"))",
   "why": "Platz-Angabe öffnet den Streifen eines gesperrten Übergangs (S01)"
  },
  {

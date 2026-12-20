@@ -223,7 +223,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - The waiting side also checks the side during pairing (`pairCheck`): if the opposite side of the proposal is already taken
   there, it refuses and names the matching `--seite`. The hello of the joining machine carries `seite` for this.
 - One neighbor per edge, enforced in `trust.Store`: `Add`, `Update` (when the side changes) and `SetSide` check under
-  the file lock and return `*trust.SideTakenError`; loading refuses an unknown `seite` (empty = no edge). Code that
+  the file lock and return `*trust.SideTakenError`; loading refuses a missing or unknown `seite`. Code that
   moves a neighbor uses `SetSide`, never a check followed by a separate write. A peers.json of an older version may
   still hold two on one edge: `sidePeers` takes the first by name for both target (`neighbourSides`) and release
   (`sideOpen`), and `SideConflict` names the other in `pruefen` and the log.

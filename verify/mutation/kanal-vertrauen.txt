@@ -16,11 +16,11 @@ every defect
   killed    internal/channel/channel.go:207  edit: Server prüft Fingerabdruck nicht. exit 1
   killed    internal/channel/channel.go:202  edit: Client prüft Server nicht. exit 1
   killed    internal/channel/channel.go:218  edit: Client-Zertifikat freiwillig. exit 1
-  killed    internal/trust/store.go:288  edit: Entkoppeln löscht nicht. exit 1
+  killed    internal/trust/store.go:377  edit: Entkoppeln löscht nicht. exit 1
   killed    internal/channel/channel.go:244  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
   killed    internal/channel/channel.go:436  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
-  killed    internal/channel/channel.go:285  edit: Entkoppeln lässt laufende Ströme offen. timed out after 39 s
-  killed    internal/trust/store.go:196  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
+  killed    internal/channel/channel.go:285  edit: Entkoppeln lässt laufende Ströme offen. timed out after 17 s
+  killed    internal/trust/store.go:227  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
   killed    internal/channel/channel.go:383  edit: eine gemeinsame kleine Grenze: ein Fremder sperrt alle Gekoppelten aus. exit 1
   killed    internal/channel/channel.go:383  edit: keine Grenze je Adresse. exit 1
   killed    internal/channel/channel.go:383  edit: keine Gesamtgrenze. exit 1
@@ -37,7 +37,7 @@ every defect
   killed    internal/channel/channel.go:378  edit: Adressen gekoppelter Rechner haben keine eigenen Plätze. exit 1
   killed    internal/channel/channel.go:379  edit: gekoppelte Adresse zählt im /64 des Fremden. exit 1
   killed    internal/channel/channel.go:356  edit: IPv6 zählt je voller Adresse statt je /64. exit 1
-  killed    internal/node/zwischenablage.go:78  edit: Zwischenablage eines Entkoppelten wird gesetzt. exit 1
-  killed    internal/node/dateien.go:109  edit: Datei eines Entkoppelten bleibt liegen. exit 1
+  killed    internal/node/zwischenablage.go:88  edit: Zwischenablage eines Entkoppelten wird gesetzt. exit 1
+  killed    internal/node/dateien.go:170  edit: Datei eines Entkoppelten bleibt liegen. exit 1
   killed    internal/channel/channel.go:502  edit: abgerissene Nutzdaten gelten als vollständig. exit 1
   killed    internal/channel/channel.go:221  edit: Server gibt Sitzungs-Tickets aus: Wiederaufnahme ohne neue Prüfung des Fingerabdrucks. exit 1

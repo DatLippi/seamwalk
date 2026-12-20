@@ -13,12 +13,12 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/trust/store.go:277  edit: vergebener Name verdrängt den ersten. exit 1
-  killed    internal/trust/store.go:270  edit: Name vom Netz ungeprüft. exit 1
-  killed    internal/trust/store.go:260  edit: Leerzeichen im Namen. exit 1
-  killed    internal/trust/store.go:281  edit: Umbenennung lässt alten Eintrag stehen. exit 1
-  killed    internal/trust/store.go:224  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
-  killed    internal/trust/store.go:149  edit: peers.json ohne Prüfung von Seite und Kantenmodus geladen (S38). exit 1
-  killed    internal/trust/store.go:159  edit: ungültige Seite angenommen. exit 1
-  killed    internal/trust/store.go:167  edit: unbekannter Kantenmodus angenommen. exit 1
-  killed    internal/trust/store.go:176  edit: Add/Update speichern, was beim Lesen scheitert. exit 1
+  killed    internal/trust/store.go:280  edit: vergebener Name verdrängt den ersten. exit 1
+  killed    internal/trust/store.go:273  edit: Name vom Netz ungeprüft. exit 1
+  killed    internal/trust/store.go:263  edit: Leerzeichen im Namen. exit 1
+  killed    internal/trust/store.go:293  edit: Umbenennung lässt alten Eintrag stehen. exit 1
+  killed    internal/trust/store.go:227  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
+  killed    internal/trust/store.go:152  edit: peers.json ohne Prüfung von Seite und Kantenmodus geladen (S38). exit 1
+  killed    internal/trust/store.go:162  edit: ungültige Seite angenommen. exit 1
+  killed    internal/trust/store.go:170  edit: unbekannter Kantenmodus angenommen. exit 1
+  killed    internal/trust/store.go:179  edit: Add/Update speichern, was beim Lesen scheitert. exit 1

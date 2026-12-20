@@ -2,7 +2,7 @@
 # command: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_*.py'
 # defect: scripts/copilot_auftrag.py:65 edit: Issue eines Fremden legt die Automatik still
 # exit: 1
-# digest: 48b75dc3828e68bb
+# digest: 1fb9347d6c470a54
 FAIL  copilot-auftrag. a planted defect made the check fail at scripts/copilot_auftrag.py:65: edit: Issue eines Fremden legt die Automatik still (exit 1)
 ..F....F........
 ======================================================================
@@ -27,6 +27,6 @@ AssertionError: '4' != '5'
 
 
 ----------------------------------------------------------------------
-Ran 16 tests in 0.005s
+Ran 16 tests in 0.004s
 
 FAILED (failures=2)

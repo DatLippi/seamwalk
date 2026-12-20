@@ -25,8 +25,8 @@
  },
  {
   "file": "internal/trust/store.go",
-  "find": "\t\tif p.Side != \"\" {\n\t\t\tif _, err := ParseSide(string(p.Side)); err != nil {\n\t\t\t\treturn nil",
-  "replace": "\t\tif false {\n\t\t\tif _, err := ParseSide(string(p.Side)); err != nil {\n\t\t\t\treturn nil",
+  "find": "\t\tif err := checkLayout(p); err != nil {\n\t\t\treturn nil",
+  "replace": "\t\tif err := checkLayout(p); false && err != nil {\n\t\t\treturn nil",
   "why": "eine unbekannte Seite in peers.json lädt"
  },
  {

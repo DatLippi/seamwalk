@@ -2,12 +2,12 @@
 # command: go test -count=1 -run '^Test(OuterOutputPicksOutermostMonitor|WarpPointSingleMonitorMatchesPlain|WarpPointUsesOuterMonitor|PropWarpStaysInOuterMonitor)$' ./internal/input/wayland/
 # defect: internal/input/wayland/outputs.go:107 edit: links wählt den Monitor am weitesten rechts statt links
 # exit: 1
-# digest: b7d87824abd9e118
+# digest: dc5f0f24b4590e73
 FAIL  monitor-kante. a planted defect made the check fail at internal/input/wayland/outputs.go:107: edit: links wählt den Monitor am weitesten rechts statt links (exit 1)
 --- FAIL: TestOuterOutputPicksOutermostMonitor (0.00s)
     outputs_test.go:21: links: &{<nil> <nil> 0 1920 0 2560 1440 rechts}, erwartet links
 --- FAIL: TestWarpPointUsesOuterMonitor (0.00s)
     outputs_test.go:48: links: x = 4371, erwartet nahe 0
 FAIL
-FAIL	github.com/lippistudio/seamwalk/internal/input/wayland	0.015s
+FAIL	github.com/datlippi/seamwalk/internal/input/wayland	0.008s
 FAIL

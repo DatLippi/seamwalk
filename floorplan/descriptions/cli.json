@@ -2,7 +2,7 @@
   "files": {
     "cmd/seamwalk/befehle.go": {
       "name": "Alltagsbefehle",
-      "description": "nachbarn, anordnen, senden, kante, diktat, sperren und entkoppeln."
+      "description": "nachbarn, anordnen, senden, kante, diktat, sperren, abweisen und entkoppeln; entkoppeln meldet einen Fehler, wenn der laufende Dienst die neue Liste nicht bestätigt."
     },
     "cmd/seamwalk/dienst.go": {
       "name": "Dienst starten",

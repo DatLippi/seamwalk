@@ -33,7 +33,7 @@ func TestUnpairReportsServiceThatDidNotReload(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := store.Add(trust.Peer{Name: "rechner-b", Fingerprint: idb.Fingerprint, Addr: "127.0.0.1", Port: 1}); err != nil {
+			if err := store.Add(trust.Peer{Name: "rechner-b", Fingerprint: idb.Fingerprint, Side: trust.Right, Addr: "127.0.0.1", Port: 1}); err != nil {
 				t.Fatal(err)
 			}
 			switch mode {
