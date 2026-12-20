@@ -1,13 +1,13 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^Test(PropFileStaysInside|SafeName|FileStaysInDownloadDir|FileTruncatedIsRemoved|FileSizeAndDiskLimits|FileShorterThanAnnouncedIsRemoved)$' ./internal/node/
-# defect: internal/node/dateien.go:31 edit: Rückstrich bleibt
+# command: go test -count=1 -run '^Test(PropFileStaysInside|SafeName|SafeNameNeverStartsWithDash|FileStaysInDownloadDir|FileTruncatedIsRemoved|FileSizeAndDiskLimits|FileShorterThanAnnouncedIsRemoved|ReceivedFilesPrivateRegardlessOfUmask|FileArrivesUnderPartNameUntilComplete|StalePartsRemovedAtStart)$' ./internal/node/
+# defect: internal/node/dateien.go:35 edit: Rückstrich bleibt
 # exit: 1
-# digest: 988b1afdf6bab98d
-FAIL  datei-ablage. a planted defect made the check fail at internal/node/dateien.go:31: edit: Rückstrich bleibt (exit 1)
+# digest: 6bcc6126b141cc28
+FAIL  datei-ablage. a planted defect made the check fail at internal/node/dateien.go:35: edit: Rückstrich bleibt (exit 1)
 --- FAIL: TestSafeName (0.00s)
     node_test.go:52: SafeName("a\\..\\..\\b.txt") = "a\\..\\..\\b.txt", erwartet "b.txt"
 --- FAIL: TestPropFileStaysInside (0.01s)
-    props_test.go:41: SafeName("..\\..\\win") = "..\\..\\win"
+    props_test.go:42: SafeName("..\\..\\win") = "..\\..\\win"
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	0.129s
+FAIL	github.com/datlippi/seamwalk/internal/node	0.132s
 FAIL

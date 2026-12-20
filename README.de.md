@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:4cc0031c508d -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -33,7 +33,8 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 - **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo.
   Kopierte Dateien aus dem Dateimanager gehen nicht mit – dafür `seamwalk senden`.
 - **Dateien:** `seamwalk senden urlaub.jpg` landet in `~/Downloads/seamwalk/` des Rechners, auf dem die Maus ist – oder
-  war sie gerade hier, bei dem, den sie zuletzt besucht hat; mit `--an NAME` sagt man es selbst.
+  war sie gerade hier, bei dem, den sie zuletzt besucht hat; mit `--an NAME` sagt man es selbst. Empfangene Dateien
+  kann nur man selbst lesen (Ordner 0700, Dateien 0600), und eine Datei bekommt ihren Namen erst, wenn sie ganz da ist.
 - **Diktat:** Taste drücken, sprechen, Taste drücken – transkribiert auf dem Rechner mit der GPU (whisper.cpp),
   eingefügt dort, wo die Maus ist. Fällt der Rechner aus, transkribiert der eigene.
 - **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Ein einzelner
@@ -192,7 +193,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `diktat.mikro_verleihen` | `platz` | wer mit dem Mikrofon dieses Rechners aufnehmen darf: `platz` (nur wenn er der Platz-Rechner ist), `alle` (jeder gekoppelte Nachbar), `aus` (niemand); jede Aufnahme für einen Nachbarn zeigt eine Meldung |
 | `sperre_gemeinsam` | `true` | sperrt ein Nachbar mit `seamwalk sperren`, sperrt dieser Rechner mit (`loginctl lock-session`) |
 | `desktop` | erkannt | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
-| `downloads` | `~/Downloads/seamwalk` | Zielordner für empfangene Dateien |
+| `downloads` | `~/Downloads/seamwalk` | Zielordner für empfangene Dateien; seamwalk legt ihn mit 0700 an, ein eingestellter Ordner behält seine Rechte |
 
 ## Tasten
 

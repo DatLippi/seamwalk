@@ -6,6 +6,9 @@
 // Dienst, Befehle und Oberfläche sind eigene Prozesse mit je einem Store auf derselben Datei. Jede Änderung liest
 // darum die Datei unter einer Dateisperre (flock auf peers.json.sperre) neu, ändert genau einen Eintrag und schreibt
 // zurück. Ein Prozess mit altem Stand kann so keinen Rechner zurückbringen, den ein anderer entfernt hat.
+//
+// Beim Lesen werden Fingerabdruck, Seite, Seite drüben und Kantenmodus jedes Eintrags geprüft; ein ungültiger Wert
+// (etwa von Hand eingetragen) bricht das Laden mit einer Meldung ab, die Datei und Rechner nennt.
 package trust
 
 import (
@@ -18,6 +21,7 @@ import (
 	"sync"
 	"syscall"
 
+	"github.com/datlippi/seamwalk/internal/config"
 	"github.com/datlippi/seamwalk/internal/identity"
 )
 
@@ -141,14 +145,38 @@ func (s *Store) readFile() (map[string]Peer, error) {
 		if !identity.ValidFingerprint(p.Fingerprint) {
 			return nil, fmt.Errorf("%s: Fingerabdruck von %q ist ungültig", s.path, p.Name)
 		}
-		if p.SideThere != "" {
-			if _, err := ParseSide(string(p.SideThere)); err != nil {
-				return nil, fmt.Errorf("%s: Seite drüben von %q: %w", s.path, p.Name, err)
-			}
+		// Wie config.json: ein ungültiger Wert bricht das Laden ab, statt still eine offene Kante zu ergeben.
+		if err := checkLayout(p); err != nil {
+			return nil, fmt.Errorf("%s: %w", s.path, err)
 		}
 		m[p.Name] = p
 	}
 	return m, nil
+}
+
+// checkLayout prüft Seite, Seite drüben und Kantenmodus eines Eintrags.
+func checkLayout(p Peer) error {
+	if _, err := ParseSide(string(p.Side)); err != nil {
+		return fmt.Errorf("Seite von %q: %w", p.Name, err)
+	}
+	if p.SideThere != "" {
+		if _, err := ParseSide(string(p.SideThere)); err != nil {
+			return fmt.Errorf("Seite drüben von %q: %w", p.Name, err)
+		}
+	}
+	if !config.ValidPeerEdge(p.Edge) {
+		return fmt.Errorf("Kantenmodus von %q: unbekannt %q (erlaubt: nahtlos, halten, umschalten, gesperrt oder leer)", p.Name, p.Edge)
+	}
+	return nil
+}
+
+// checkStored lehnt einen Eintrag ab, den readFile beim nächsten Lesen nicht annähme; sonst sperrte ein einziger
+// Eintrag die ganze Datei. Der Store ohne Datei (Memory) nimmt auch unvollständige Einträge.
+func (s *Store) checkStored(p Peer) error {
+	if s.path == "" {
+		return nil
+	}
+	return checkLayout(p)
 }
 
 // replaceLocked übernimmt m und merkt sich, wer dabei verschwunden oder durch einen anderen Rechner ersetzt ist.
@@ -260,6 +288,9 @@ func (s *Store) Add(p Peer) error {
 		if q, ok := m[p.Name]; ok && p.Edge == "" {
 			p.Edge = q.Edge // neu gekoppelt: der eigene Modus des Übergangs bleibt
 		}
+		if err := s.checkStored(p); err != nil {
+			return err
+		}
 		m[p.Name] = p
 		return nil
 	})
@@ -274,6 +305,9 @@ func (s *Store) Update(name string, f func(*Peer)) error {
 		}
 		f(&p)
 		p.Name = name
+		if err := s.checkStored(p); err != nil {
+			return err
+		}
 		m[name] = p
 		return nil
 	})

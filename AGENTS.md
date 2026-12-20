@@ -87,6 +87,13 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   (it is in the certificate). The edge mode takes effect at once via the control socket.
 - Uploaded files briefly sit in `~/.cache/seamwalk/hochgeladen/hoch-*/` (not in `XDG_RUNTIME_DIR`: that is in memory)
   and are deleted after sending.
+- Receiving a file: `handleFile` writes to `.seamwalk-teil-*` (`node.PartPrefix`, 0600 via `os.CreateTemp`, held with
+  flock) in the target folder and only after the last byte gives it its free final name (`keepPart`: `freePath` claims
+  the name with an empty file, the rename replaces exactly that one, so nothing foreign is overwritten on any
+  filesystem). `Run` deletes unheld parts at start (`RemoveStaleParts`), names with the part prefix are refused, and the
+  GUI list hides them. `node.EnsureDownloadDir` (service and „Ordner öffnen“) creates the folder 0700 whatever the
+  UMask and tightens the default `~/Downloads/seamwalk` to 0700; a folder set in `downloads` keeps its permissions.
+  `SafeName` trims spaces and dashes alternately until nothing changes (`- --x` must not become `--x`).
 - The page for a trial in the browser: `seamwalk gui --kein-fenster --bleiben` with its own `SEAMWALK_HOME` and
   `desktop: fake`; the line `gui` in `tests/zwei-dienste.sh` checks key, arranging, uploading and the check without a browser.
   If Chrome or Chromium is installed, it also opens all five pages headless (`#s=SESSION&/route`, own profile folder per
@@ -142,7 +149,9 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   keyboard is not sent again, the last vetted one is not checked again. A refused keymap only logs; the visit types
   with the own keymap.
 - Per-transition edge mode: `trust.Peer.Edge` (`kante` in `peers.json`, empty = like all) overrides `config.kante`
-  for the way from here to that neighbor; `gesperrt` exists only there (`config.ValidPeerEdge`). `edge.Mode.Allowed`
+  for the way from here to that neighbor; `gesperrt` exists only there (`config.ValidPeerEdge`). An unknown `kante` or an
+  invalid `seite`/`seite_drueben` in `peers.json` stops loading with file and peer named (`trust.checkLayout`, also
+  before `Add`/`Update` write), and `edge.KindFor` treats an unknown mode as `gesperrt`, never as open. `edge.Mode.Allowed`
   opens regardless of mode only the way back to the neighbor this machine is receiving a visit from
   (`receivingFrom`); `gesperrt` applies to the seat machine too. `sideOpen` passes "" because `visit.Controller` keeps the
   return strip itself (EdgeWatch) and `visPrev` lags behind it (Notify comes after Refresh); only `Status` passes

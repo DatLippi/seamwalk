@@ -2,6 +2,8 @@ package trust
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -48,7 +50,7 @@ func TestStaleStoreDoesNotRestoreRemovedPeer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []Peer{{Name: "rechner-b", Fingerprint: fp("bb")}, {Name: "rechner-c", Fingerprint: fp("cc")}} {
+	for _, p := range []Peer{{Name: "rechner-b", Fingerprint: fp("bb"), Side: Left}, {Name: "rechner-c", Fingerprint: fp("cc"), Side: Right}} {
 		if err := dienst.Add(p); err != nil {
 			t.Fatal(err)
 		}
@@ -103,5 +105,51 @@ func TestAddKeepsTransitionMode(t *testing.T) {
 	}
 	if p, _ := s.Get("rechner-neu"); p.Edge != "gesperrt" {
 		t.Fatalf("nach dem Umbenennen: %q", p.Edge)
+	}
+}
+
+// Eine ungültige Seite oder ein unbekannter Kantenmodus in peers.json bricht das Laden mit einer Meldung ab, die den
+// Rechner nennt, statt still eine offene Kante zu ergeben; was in die Datei geht, muss beim Lesen wieder durchgehen
+// (Audit 2026-12-20, S38).
+func TestPeersFileRejectsInvalidSideAndEdge(t *testing.T) {
+	bad := []struct{ entry, want string }{
+		{`"seite":"x"`, "Seite von"},
+		{`"seite":""`, "Seite von"},
+		{`"seite":"links","kante":"Gesperrt"`, "Kantenmodus von"},
+		{`"seite":"links","kante":"offen"`, "Kantenmodus von"},
+		{`"seite":"links","seite_drueben":"quer"`, "Seite drüben von"},
+	}
+	for _, c := range bad {
+		dir := t.TempDir()
+		data := `[{"name":"rechner-b","fingerabdruck":"` + fp("ab") + `","adresse":"192.0.2.2","port":4243,` + c.entry + `}]`
+		if err := os.WriteFile(filepath.Join(dir, "peers.json"), []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := Open(dir)
+		if err == nil || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "rechner-b") {
+			t.Errorf("%s: %v", c.entry, err)
+		}
+	}
+	dir := t.TempDir()
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Add(Peer{Name: "rechner-b", Fingerprint: fp("bb"), Side: "quer"}); err == nil {
+		t.Error("ungültige Seite gespeichert")
+	}
+	if err := s.Add(Peer{Name: "rechner-b", Fingerprint: fp("bb"), Side: Left}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Update("rechner-b", func(p *Peer) { p.Edge = "offen" }); err == nil {
+		t.Error("unbekannter Kantenmodus gespeichert")
+	}
+	if _, err := Open(dir); err != nil {
+		t.Fatalf("Datei nach abgelehnten Änderungen unlesbar: %v", err)
+	}
+	for _, e := range []string{"", "nahtlos", "halten", "umschalten", "gesperrt"} {
+		if err := s.Update("rechner-b", func(p *Peer) { p.Edge = e }); err != nil {
+			t.Errorf("Kantenmodus %q abgelehnt: %v", e, err)
+		}
 	}
 }

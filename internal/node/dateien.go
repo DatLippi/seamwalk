@@ -1,5 +1,8 @@
 // Dateien empfangen und senden. Ankommende Dateien werden unter einer Sperre gegen den freien Platz vorgemerkt;
 // eine empfangene Datei bleibt nur liegen, wenn der Absender nach dem letzten Byte noch gekoppelt ist (stillPaired).
+// Bis zum letzten Byte liegt sie unter einem Teilnamen (PartPrefix, 0600, mit flock gehalten) und bekommt erst dann
+// ihren freien endgültigen Namen; Reste abgebrochener Läufe räumt RemoveStaleParts beim Start weg. Den Zielordner legt
+// EnsureDownloadDir mit 0700 an.
 
 package node
 
@@ -18,6 +21,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/config"
 	"github.com/datlippi/seamwalk/internal/trust"
 	"github.com/datlippi/seamwalk/internal/ui"
 )
@@ -36,8 +40,12 @@ func SafeName(name string) string {
 		}
 		return r
 	}, name)
-	name = strings.TrimLeft(strings.TrimSpace(name), "-") // ein Name wie „-rf“ sähe in einer Befehlszeile wie eine Option aus
-	name = strings.TrimSpace(name)
+	// Ein Name wie „-rf“ sähe in einer Befehlszeile wie eine Option aus. Bindestriche und Leerraum wechselnd bis zum
+	// Fixpunkt abschneiden: aus „- --x“ wird sonst nach einem Durchgang „--x“.
+	for trimmed := ""; trimmed != name; {
+		trimmed = name
+		name = strings.TrimLeft(strings.TrimSpace(name), "-")
+	}
 	if strings.Trim(name, ".") == "" { // leer, „.“, „..“ und jede reine Punktfolge
 		return ""
 	}
@@ -55,6 +63,57 @@ func SafeName(name string) string {
 	return name
 }
 
+// PartPrefix beginnt den Namen einer Datei, die gerade ankommt; die Oberfläche zeigt sie nicht unter „Empfangen“.
+// Solche Namen nimmt handleFile nicht von Nachbarn an, damit RemoveStaleParts nie eine fertige Datei für einen Rest hält.
+const PartPrefix = ".seamwalk-teil-"
+
+// EnsureDownloadDir legt den Zielordner für empfangene Dateien an und liefert ihn. Der Ordner selbst entsteht mit
+// 0700, fehlende Elternordner wie ~/Downloads mit den üblichen Rechten (0755 abzüglich UMask). Der eigene
+// Standardordner (~/Downloads/seamwalk) wird auf 0700 gesetzt, auch wenn ihn eine ältere Fassung offener angelegt
+// hat; ein eingestellter Ordner (config.downloads) gehört dem Nutzer und behält seine Rechte.
+func EnsureDownloadDir(cfg config.Config) (string, error) {
+	dir := cfg.DownloadDir()
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		return "", err
+	}
+	if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
+		return "", err
+	}
+	if cfg.Downloads == "" {
+		st, err := os.Stat(dir)
+		if err != nil {
+			return "", err
+		}
+		if st.Mode().Perm() != 0o700 {
+			if err := os.Chmod(dir, 0o700); err != nil {
+				return "", fmt.Errorf("Rechte von %s: %w", dir, err)
+			}
+		}
+	}
+	return dir, nil
+}
+
+// RemoveStaleParts löscht im Zielordner die Teildateien abgebrochener Übertragungen (Absturz, Stromausfall) und
+// liefert ihre Zahl. Eine Teildatei, die ein laufender Empfang noch mit flock hält, bleibt liegen.
+func RemoveStaleParts(dir string) int {
+	paths, _ := filepath.Glob(filepath.Join(dir, PartPrefix+"*"))
+	removed := 0
+	for _, p := range paths {
+		if st, err := os.Lstat(p); err != nil || !st.Mode().IsRegular() {
+			continue
+		}
+		f, err := os.Open(p)
+		if err != nil {
+			continue
+		}
+		if syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) == nil && os.Remove(p) == nil {
+			removed++
+		}
+		f.Close()
+	}
+	return removed
+}
+
 // freePath liefert dir/name oder dir/name (2), (3) … , je nachdem, was frei ist.
 func freePath(dir, name string) (string, *os.File, error) {
 	ext := filepath.Ext(name)
@@ -68,7 +127,7 @@ func freePath(dir, name string) (string, *os.File, error) {
 			cand = fmt.Sprintf("%s (%d)%s", stem, i, ext)
 		}
 		p := filepath.Join(dir, cand)
-		f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if err == nil {
 			return p, f, nil
 		}
@@ -81,11 +140,11 @@ func freePath(dir, name string) (string, *os.File, error) {
 
 func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Response {
 	name := SafeName(r.Meta["name"])
-	if name == "" {
+	if name == "" || strings.HasPrefix(name, PartPrefix) {
 		return channel.Response{Err: fmt.Errorf("ungültiger Dateiname %q", r.Meta["name"])}
 	}
-	dir := n.cfg.DownloadDir()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	dir, err := EnsureDownloadDir(n.cfg)
+	if err != nil {
 		return channel.Response{Err: err}
 	}
 	in, err := n.reserveDisk(dir, r.From.Name, r.Length)
@@ -93,10 +152,12 @@ func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Respo
 		return channel.Response{Err: err}
 	}
 	defer n.releaseDisk(in)
-	path, f, err := freePath(dir, name)
+	f, err := os.CreateTemp(dir, PartPrefix+"*") // 0600
 	if err != nil {
 		return channel.Response{Err: err}
 	}
+	part := f.Name()
+	syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) // hält RemoveStaleParts eines anderen Dienstes fern; ohne flock geht es auch
 	written, err := io.Copy(countingWriter{f, &in.written}, r.Body)
 	cerr := f.Close()
 	if err == nil {
@@ -108,8 +169,12 @@ func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Respo
 	if err == nil && !n.stillPaired(r) { // entkoppelt, während die Datei kam: nichts ablegen, nichts melden
 		err = errNotPaired
 	}
+	var path string
+	if err == nil {
+		path, err = keepPart(dir, name, part)
+	}
 	if err != nil {
-		os.Remove(path)
+		os.Remove(part)
 		return channel.Response{Err: err}
 	}
 	// Ergebnis muss im Zielordner liegen – sonst stimmt etwas mit SafeName nicht.
@@ -122,6 +187,22 @@ func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Respo
 		n.desk.Notify("Datei von "+r.From.Name, filepath.Base(path))
 	}
 	return channel.Response{Meta: map[string]string{"pfad": path}}
+}
+
+// keepPart gibt einer fertigen Teildatei ihren endgültigen Namen: freePath belegt einen freien Namen exklusiv mit einer
+// leeren Datei, das Umbenennen ersetzt genau diese. So überschreibt der Empfang nie eine fremde Datei, auch auf
+// Dateisystemen ohne Hardlinks oder RENAME_NOREPLACE.
+func keepPart(dir, name, part string) (string, error) {
+	path, f, err := freePath(dir, name)
+	if err != nil {
+		return "", err
+	}
+	f.Close()
+	if err := os.Rename(part, path); err != nil {
+		os.Remove(path)
+		return "", err
+	}
+	return path, nil
 }
 
 // escapesDir sagt, ob ein relativer Pfad aus seinem Ordner hinausführt. Eine Datei namens "..txt" tut das nicht.

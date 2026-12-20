@@ -223,6 +223,10 @@ func (n *Node) Store() *trust.Store { return n.store }
 
 // Run bedient den eigenen Kanal auf ln und beobachtet die Zwischenablage, bis ctx endet.
 func (n *Node) Run(ctx context.Context, ln net.Listener) error {
+	// Vor dem ersten Empfang: Teildateien eines abgebrochenen Laufs sind nie fertig geworden.
+	if k := RemoveStaleParts(n.cfg.DownloadDir()); k > 0 {
+		n.log.Printf("%d unvollständige Dateien eines früheren Laufs gelöscht", k)
+	}
 	errc := make(chan error, 1)
 	go func() { errc <- n.server.Serve(ctx, ln) }()
 	if n.cfg.ClipSync && n.desk != nil && n.desk.Clipboard != nil {
