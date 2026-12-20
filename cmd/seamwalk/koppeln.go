@@ -26,25 +26,33 @@ import (
 func cmdPair(ctx context.Context, args []string) error {
 	fs := newFlags("koppeln", "[ADRESSE] [--seite links|rechts|oben|unten]")
 	sideFlag := fs.String("seite", "", "wo der andere Rechner von hier aus steht (nur mit ADRESSE)")
-	code := fs.String("code", "", "Code direkt angeben statt abzufragen")
+	code := fs.String("code", "", "entfallen: den Code in der Abfrage oder über die Standardeingabe eingeben")
 	replace := fs.Bool("ersetzen", false, "einen gleichnamigen, früher gekoppelten Rechner ersetzen (etwa nach Neuinstallation)")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
+	if *code != "" {
+		return errCodeFlag
+	}
 	e, err := load()
 	if err != nil {
 		return err
 	}
-	self := pairing.Hello{Name: e.cfg.Name, Fingerprint: e.id.Fingerprint, Port: e.cfg.Port, Seat: e.cfg.Seat}
+	self := pairing.Hello{Name: e.cfg.Name, Fingerprint: e.id.Fingerprint, Port: e.cfg.Port, Seat: e.cfg.Seat, Cert: &e.id.Cert}
 	if len(pos) == 0 {
 		if *sideFlag != "" {
 			return errors.New("--seite gilt nur beim Beitreten (mit ADRESSE); der wartende Rechner übernimmt die Wahl des anderen")
 		}
 		return pairWait(ctx, e, self, *replace)
 	}
-	return pairJoin(ctx, e, self, pos[0], *sideFlag, *code, *replace)
+	return pairJoin(ctx, e, self, pos[0], *sideFlag, *replace)
 }
+
+// errCodeFlag: Der Code gehört nicht in die Befehlszeile. Die steht in /proc/<pid>/cmdline, und jedes Konto auf
+// diesem Rechner kann sie lesen und mit dem Code selbst zuerst koppeln. Die Abfrage liest von der Standardeingabe,
+// auch ohne Terminal.
+var errCodeFlag = errors.New("--code gibt es nicht mehr: Was in der Befehlszeile steht, kann jedes Konto auf diesem Rechner mitlesen. Den Code in der Abfrage eingeben oder über die Standardeingabe geben, etwa: echo CODE | seamwalk koppeln ADRESSE")
 
 func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) error {
 	sess, err := pairing.NewSession(nil)
@@ -113,15 +121,10 @@ func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) err
 	return finishPairing(e, node.PeerFromPairing(res.Peer, res.RemoteAddr, side), replace)
 }
 
-func pairJoin(ctx context.Context, e *env, self pairing.Hello, target, sideFlag, code string, replace bool) error {
+func pairJoin(ctx context.Context, e *env, self pairing.Hello, target, sideFlag string, replace bool) error {
 	addr, err := resolveTarget(ctx, e.cfg, target)
 	if err != nil {
 		return err
-	}
-	if code != "" {
-		if _, err := normalizeCode(code); err != nil {
-			return err
-		}
 	}
 	fmt.Println(ui.Dim("  verbinde mit " + addr + " …"))
 	if err := pairing.Probe(ctx, addr); err != nil {
@@ -145,13 +148,10 @@ func pairJoin(ctx context.Context, e *env, self pairing.Hello, target, sideFlag,
 			}
 		}
 	}
-	if code == "" {
-		fmt.Printf("  Code von %s: ", target)
-		line, _ := in.ReadString('\n')
-		code = line
-		if !isTTY() {
-			fmt.Println() // ohne Terminal gibt es kein Echo der Eingabe
-		}
+	fmt.Printf("  Code von %s: ", target)
+	code, _ := in.ReadString('\n')
+	if !isTTY() {
+		fmt.Println() // ohne Terminal gibt es kein Echo der Eingabe
 	}
 	if code, err = normalizeCode(code); err != nil {
 		return err

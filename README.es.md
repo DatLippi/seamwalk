@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:680fa46114f5 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -80,7 +80,7 @@ seamwalk koppeln 192.0.2.10        # oder den Namen, wenn mDNS ihn findet (seamw
   Code von 192.0.2.10: 481207
 ```
 
-Después ambas se conocen de forma permanente y ambas muestran el mapa. No se guarda nada hasta que ambos lados están de acuerdo; si uno rechaza, ninguno conserva nada, y el código sigue valiendo. Se rechaza una máquina con el mismo nombre que la propia (entonces cambia `name` en config.json), y también una máquina nueva con un nombre que ya está emparejado. Si es la misma máquina, solo reinstalada, usa `seamwalk koppeln --ersetzen` en el lado con la entrada antigua. El código vale dos minutos, una sola vez, y queda bloqueado tras tres entradas erróneas. Si cambia la dirección de un vecino (nueva IP del router, otro puerto), el servicio la aprende del siguiente ping de ese vecino. Si ambas máquinas han recibido direcciones nuevas, el servicio busca al vecino por su nombre en la red (mDNS o Tailscale) tras tres pings perdidos. Si ya hay una máquina en el lado elegido, el lado que ya tiene un vecino allí rechaza el emparejamiento y nombra el `--seite` correspondiente (solo puede haber una máquina en cada borde); el código sigue valiendo.
+Después ambas se conocen de forma permanente y ambas muestran el mapa. No se guarda nada hasta que ambos lados están de acuerdo; si uno rechaza, ninguno conserva nada, y el código sigue valiendo. Se rechaza una máquina con el mismo nombre que la propia (entonces cambia `name` en config.json), y también una máquina nueva con un nombre que ya está emparejado. Si es la misma máquina, solo reinstalada, usa `seamwalk koppeln --ersetzen` en el lado con la entrada antigua. El código vale dos minutos, una sola vez, y queda bloqueado tras tres entradas erróneas o seis rechazos. El código se escribe en la pregunta o se da por la entrada estándar (`echo CODE | seamwalk koppeln ADRESSE`), nunca en la línea de órdenes, que cualquier cuenta de la máquina puede leer. Si cambia la dirección de un vecino (nueva IP del router, otro puerto), el servicio la aprende del siguiente ping de ese vecino. Si ambas máquinas han recibido direcciones nuevas, el servicio busca al vecino por su nombre en la red (mDNS o Tailscale) tras tres pings perdidos. Si ya hay una máquina en el lado elegido, el lado que ya tiene un vecino allí rechaza el emparejamiento y nombra el `--seite` correspondiente (solo puede haber una máquina en cada borde); el código sigue valiendo.
 
 `seamwalk pruefen` lo revisa todo: protocolos Wayland para el ratón, herramientas del escritorio, dictado, servicio y cada vecino con su tiempo de respuesta.
 
@@ -175,7 +175,7 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 
 ## Seguridad
 
-- Emparejamiento con CPace (PAKE): quien no conoce el código obtiene una clave distinta; un espía no puede adivinar el código después. La máquina que se une demuestra primero la clave; solo entonces responde la que espera.
+- Emparejamiento con CPace (PAKE): quien no conoce el código obtiene una clave distinta; un espía no puede adivinar el código después. La máquina que se une demuestra primero la clave; solo entonces responde la que espera. Además, ambas máquinas demuestran que poseen la clave de la huella que envían, así que quien conoce el código no puede registrar la huella de otra máquina; una máquina con 0.3.3 o anterior se rechaza con el aviso de actualizar las dos. Las conexiones que no adivinan ningún código (mudas, basura) no cuestan ningún intento ni detienen a nadie.
 - Después, solo TLS 1.3 con comprobación mutua de las huellas de los certificados. Una máquina no emparejada falla en el saludo y no recibe ni un byte de datos de aplicación; `seamwalk entkoppeln` bloquea de inmediato: las conexiones en espera, las transferencias que aún llegan, una visita en curso y una grabación para esa máquina terminan enseguida, y un portapapeles o un archivo que ya estaba completo ya no se aplica.
 - Cada máquina emparejada puede mantener como máximo 16 conexiones a la vez, y una transferencia que no avanza durante 30 s termina. Un extraño con muchas direcciones (IPv6 contado por /64) no puede bloquear a las máquinas emparejadas en su dirección conocida; una máquina emparejada cuya dirección acaba de cambiar cuenta como extraña hasta que su primer ping llega, así que un extraño en el mismo /64 de IPv6 puede mantenerla fuera mientras siga insistiendo.
 - Los nombres de archivo pierden cualquier ruta; nada llega fuera de la carpeta de destino. Los archivos incompletos se borran.

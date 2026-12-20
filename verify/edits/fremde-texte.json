@@ -34,5 +34,17 @@
     "find": "r >= 0x2066 && r <= 0x2069",
     "replace": "r >= 0x2067 && r <= 0x2069",
     "why": "Bidi U+2066 bleibt"
+  },
+  {
+    "file": "internal/pairing/protocol.go",
+    "find": "Reason: ui.Clean(string(reason))}",
+    "replace": "Reason: string(reason)}",
+    "why": "Ablehnungsgrund des wartenden Rechners kommt ungesäubert beim Beitretenden an"
+  },
+  {
+    "file": "internal/pairing/protocol.go",
+    "find": "Reason: ui.Clean(c.Reason)}",
+    "replace": "Reason: c.Reason}",
+    "why": "Ablehnungsgrund des Beitretenden kommt ungesäubert beim wartenden Rechner an"
   }
 ]

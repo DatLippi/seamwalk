@@ -1,0 +1,24 @@
+$ go test -count=1 -run '^Test(CancelEndsRunningAttempt|CancelEndsStalledAttempt|NoConsentAfterCancel|GarbageFramesDoNotLock|SilentStrangersDoNotBlockJoin|StrangerConnectionsAreCappedPerSender|AttemptReportsStayBounded|RejectionsLockAfterLimit)$' ./internal/pairing/
+mutate kopplung-fremde
+files internal/pairing/protocol.go
+planted 9 edits from the list you wrote.
+killed    9. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     9 of 9 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/pairing/protocol.go:396  edit: Müll als erste Nachricht zählt als Fehlversuch. exit 1
+  killed    internal/pairing/protocol.go:250  edit: Verbindungen nacheinander: stumme blockieren den Port. exit 1
+  killed    internal/pairing/protocol.go:291  edit: keine Grenze je Absender. exit 1
+  killed    internal/pairing/protocol.go:319  edit: jede Verbindung ohne Rateversuch wird gemeldet. exit 1
+  killed    internal/pairing/protocol.go:331  edit: Abbrechen schließt die laufende Verbindung nicht. exit 1
+  killed    internal/pairing/protocol.go:456  edit: wartender Rechner stimmt nach dem Abbrechen noch zu. exit 1
+  killed    internal/pairing/protocol.go:258  edit: Abbrechen wird nicht als Abbruch gemeldet. exit 1
+  killed    internal/pairing/protocol.go:429  edit: Ablehnungen des wartenden Rechners sind unbegrenzt. exit 1
+  killed    internal/pairing/protocol.go:368  edit: gesperrte Sitzung läuft weiter. exit 1

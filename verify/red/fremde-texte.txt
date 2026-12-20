@@ -1,13 +1,13 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^(TestCleanStripsControls|TestFoundNamesAreCleaned|TestRejectedReasonIsCleaned)$' ./internal/ui/ ./internal/discovery/ ./internal/pairing/
+# command: go test -count=1 -run '^(TestCleanStripsControls|TestFoundNamesAreCleaned|TestRejectedReasonIsCleaned|TestRemoteRejectReasonArrivesCleaned)$' ./internal/ui/ ./internal/discovery/ ./internal/pairing/
 # defect: internal/discovery/discovery.go:48 edit: mDNS-Name ungesäubert
 # exit: 1
-# digest: c649eef35d2331b4
+# digest: d167038bfd11269d
 FAIL  fremde-texte. a planted defect made the check fail at internal/discovery/discovery.go:48: edit: mDNS-Name ungesäubert (exit 1)
-ok  	github.com/datlippi/seamwalk/internal/ui	0.018s
+ok  	github.com/datlippi/seamwalk/internal/ui	0.003s
 --- FAIL: TestFoundNamesAreCleaned (0.00s)
     discovery_test.go:55: mDNS: [{Name:b[2Jse‮b Addr:192.0.2.30 PairPort:4244 Source:mdns Online:true}]
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/discovery	0.012s
-ok  	github.com/datlippi/seamwalk/internal/pairing	0.015s
+FAIL	github.com/datlippi/seamwalk/internal/discovery	0.003s
+ok  	github.com/datlippi/seamwalk/internal/pairing	0.007s
 FAIL

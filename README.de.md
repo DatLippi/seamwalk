@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:680fa46114f5 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -107,7 +107,9 @@ Danach kennen sich beide dauerhaft und beide zeigen die Karte. Gespeichert wird 
 weiter. Abgelehnt wird ein Rechner mit demselben Namen wie man selbst (dann auf einem `name` in der config.json
 ändern) und ein neuer Rechner unter einem Namen, der schon gekoppelt ist. Ist es derselbe Rechner, nur neu
 installiert, auf der Seite mit dem alten Eintrag `seamwalk koppeln --ersetzen` nehmen. Der Code gilt zwei Minuten,
-nur einmal, und nach drei falschen Eingaben ist er gesperrt. Ändert sich die Adresse eines Nachbarn (neue IP vom
+nur einmal, und nach drei falschen Eingaben oder sechs Ablehnungen ist er gesperrt. Den Code gibt man in der Abfrage oder über
+die Standardeingabe ein (`echo CODE | seamwalk koppeln ADRESSE`), nie in der Befehlszeile, die jedes Konto auf dem
+Rechner mitlesen kann. Ändert sich die Adresse eines Nachbarn (neue IP vom
 Router, anderer Port), lernt der Dienst sie aus dessen nächstem Ping. Haben beide
 Rechner neue Adressen bekommen, sucht der Dienst nach drei verpassten Pings den Nachbarn unter seinem Namen im Netz
 (mDNS bzw. Tailscale) neu. Steht schon ein Rechner auf der gewählten Seite, lehnt die Seite, die schon einen Nachbarn dort
@@ -231,6 +233,10 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 
 - Kopplung mit CPace (PAKE): Wer den Code nicht kennt, bekommt einen anderen Schlüssel; ein Mithörer kann den Code
   nicht nachträglich raten. Der beitretende Rechner beweist den Schlüssel zuerst, erst dann antwortet der wartende.
+  Beide weisen außerdem nach, dass sie den Schlüssel zu dem Fingerabdruck besitzen, den sie schicken; wer den Code
+  kennt, kann so keinen fremden Fingerabdruck eintragen lassen. Ein Rechner mit 0.3.3 oder älter wird mit dem Hinweis
+  abgelehnt, beide zu aktualisieren. Verbindungen, die keinen Code raten (stumm, Müll), kosten keinen Versuch und halten
+  niemanden auf.
 - Danach nur TLS 1.3 mit gegenseitiger Prüfung der Zertifikats-Fingerabdrücke. Ein ungekoppelter Rechner scheitert im
   Handschlag und bekommt kein Byte Anwendungsdaten; `seamwalk entkoppeln` sperrt sofort: wartende Verbindungen, noch
   laufende Übertragungen, ein laufender Besuch und eine Aufnahme für diesen Rechner enden gleich, und eine schon
