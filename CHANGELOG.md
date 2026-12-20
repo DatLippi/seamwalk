@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.3](https://github.com/DatLippi/seamwalk/compare/v0.3.2...v0.3.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **diktat:** eine Transkription zur Zeit, Plattenplatz für laufende Dateien vorgemerkt ([34afd49](https://github.com/DatLippi/seamwalk/commit/34afd498d76c07a87242293eae4e39909234330a))
+* **eingabe:** fremde Tastaturbelegung nur geprüft und einmal je Besuch ([34afd49](https://github.com/DatLippi/seamwalk/commit/34afd498d76c07a87242293eae4e39909234330a))
+* **gui:** Ticket nur gegen Beleg, die Oberfläche beweist den Schlüssel ([34afd49](https://github.com/DatLippi/seamwalk/commit/34afd498d76c07a87242293eae4e39909234330a))
+* **kanal:** Grenzen nach dem Kopf und je Absender, Wirkung nur solange gekoppelt ([34afd49](https://github.com/DatLippi/seamwalk/commit/34afd498d76c07a87242293eae4e39909234330a))
+* **kante:** Platz-Angabe eines Nachbarn öffnet keinen Übergang und holt kein Mikrofon ([34afd49](https://github.com/DatLippi/seamwalk/commit/34afd498d76c07a87242293eae4e39909234330a))
+
 ## [0.3.2](https://github.com/DatLippi/seamwalk/compare/v0.3.1...v0.3.2) (2026-12-20)
 
 
