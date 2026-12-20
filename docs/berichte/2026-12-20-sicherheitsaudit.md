@@ -10,7 +10,7 @@ auf `5206eeb` zeigte. Werkzeuge ohne Funde: govulncheck, osv-scanner, semgrep, z
 Kein Befund „kritisch“ oder „hoch“. Die Grenze gegen Fremde hält bis auf eine Lücke in der Verfügbarkeit (S09). Die
 mittleren Befunde lagen bei gekoppelten Nachbarn, die mehr durften als vorgesehen (Platz-Angabe, fremde
 Tastaturbelegung, Grenzen nach dem Kopf), beim Entkoppeln und bei einem lokalen Weg zum GUI-Schlüssel. Insgesamt 50
-Befunde: 9 mittel, 23 niedrig, 18 Hinweis; alle mittleren sind behoben.
+Befunde: 9 mittel, 23 niedrig, 18 Hinweis; alle mittleren sind behoben, von den niedrigen und den Hinweisen alle bis auf S32 und S40.
 
 ## Behobene Befunde
 
@@ -35,8 +35,27 @@ neuen Stand ins Leere.
 Ein gekoppelter Rechner, dessen Adresse sich gerade geändert hat, zählt bis zu seinem ersten Ping von der neuen Adresse
 als Fremder; ein Fremder im selben IPv6-/64 kann ihn so lange fernhalten (README, Abschnitt Security).
 
+## Niedrige Befunde und Hinweise
+
+Behoben in sieben Gruppen (Branches `fix/audit-n-*`, zusammengeführt, je Gruppe ein unabhängiges Review; Stand 2026-12-20):
+
+| Gruppe | Befunde | Was sich ändert |
+|---|---|---|
+| Kopplung | S11 S12 S20 S21 S27 S28 S39 | Code nur über Abfrage oder Standardeingabe; Besitznachweis für den Fingerabdruck im Hello (Kopplung mit 0.3.3 und älter wird mit Hinweis abgelehnt); stumme Verbindungen, Müll und Abbruch vor der Antwort kosten nichts und füllen die Liste nicht; Sperre nach sechs Ablehnungen; Abbrechen beendet den laufenden Versuch |
+| Besuch | S10 S15 S16 S23 | Eine Kante, ein Nachbar (in `trust.Store` unter der Dateisperre); keine hängenden Tasten nach Besuchsende; `seamwalk abweisen`; der Rückweg wartet nicht auf einen Sender, der nicht liest |
+| Desktop | S13 S14 S17 S18 S26 S35 S44 | Zwischenablage mit Größen- und Zeitgrenze, keine Dateilisten; Markup in Meldungen maskiert; ydotool tippt nur ASCII, sonst Zwischenablage; der Rekorder endet mit dem Dienst |
+| Dateien und Konfiguration | S19 S36 S37 S38 | Empfangene Dateien privat (0700/0600), Teilname bis zum letzten Byte; ungültige Seite oder Kante in `peers.json` lädt nicht, unbekannter Modus gilt als gesperrt |
+| Oberfläche | S41 S42 | Schutzköpfe auf jeder Antwort, Leerlaufgrenze für Verbindungen |
+| Lieferkette | S45 S48 S49 S50 | Übersetzungsaufträge begrenzt, Prüfwerkzeuge fest, Dienst-Unit gehärtet |
+| Netz | S22 S29 S30 S31 S33 S43 | Entkoppeln meldet einen Dienst, der nicht neu lud, und der Dienst liest die Liste im Takt neu; Funde im Netz zählen nur mit passendem Fingerabdruck; Aktiv-Zähler ohne Ende; Bremsen je Nachbar; keine Sitzungs-Tickets |
+
+Schon mit den mittleren behoben: S24, S25, S34. In den Einstellungen des Repos erledigt: S46 (unveränderliche Releases,
+Tag-Schutz), S47 (Secret Scanning mit Push-Schutz).
+
 ## Offen
 
-23 niedrige Befunde und 18 Hinweise sind noch nicht behoben. Weil das Repo öffentlich ist, stehen ihre Einzelheiten bis
-zur Behebung nicht hier; sie sind auf der Liste offener Punkte. Nicht geprüft: cpace gegen den heutigen CFRG-Entwurf,
-Hyprland (S04/S05 nur an Sway gezeigt), Fuzzing länger als 5 Minuten je Ziel, Umfang und Ablauf der beiden PATs.
+S32 (Umfang und Ablage der beiden PATs) liegt beim Betreiber des Repos, S40 (cpace gegen den heutigen CFRG-Entwurf, go-wayland
+archiviert) ist ein eigener Punkt auf der Liste offener Punkte. Nicht geprüft: Hyprland (S04/S05 nur an Sway gezeigt),
+Fuzzing länger als 5 Minuten je Ziel. Kleine Reste aus dem Review: `MaxPending` (64) ist mit acht Absendern voll, und
+zwischen dem Schließen einer Teildatei und ihrem Umbenennen könnte ein zweiter Dienst auf demselben Ordner sie als Rest
+löschen.
