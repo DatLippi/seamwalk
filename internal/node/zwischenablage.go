@@ -1,4 +1,5 @@
-// Zwischenablage teilen.
+// Zwischenablage teilen. Eine empfangene Zwischenablage wirkt nur, wenn der Absender nach dem Lesen der Nutzdaten
+// noch gekoppelt ist (stillPaired).
 
 package node
 
@@ -73,6 +74,9 @@ func (n *Node) handleClip(ctx context.Context, r *channel.Request) channel.Respo
 	it := desktop.Item{Mime: r.Meta["typ"], Data: data}
 	if it.Mime == "" {
 		return channel.Response{Err: errors.New("Typ fehlt")}
+	}
+	if !n.stillPaired(r) { // entkoppelt, während die Nutzdaten kamen
+		return channel.Response{Err: errNotPaired}
 	}
 	if _, err := n.clip.Remote(it); err != nil {
 		return channel.Response{Err: err}

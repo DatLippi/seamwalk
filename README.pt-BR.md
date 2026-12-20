@@ -176,7 +176,8 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 ## Segurança
 
 - Pareamento com CPace (PAKE): quem não conhece o código recebe uma chave diferente; quem escuta não consegue adivinhar o código depois. A máquina que entra prova a chave primeiro; só então responde a que estava esperando.
-- Depois disso, apenas TLS 1.3 com verificação mútua das impressões digitais dos certificados. Uma máquina não pareada falha no handshake e não recebe nenhum byte de dados de aplicação; `seamwalk entkoppeln` bloqueia imediatamente: conexões em espera, uma visita em andamento e uma gravação para essa máquina terminam na hora.
+- Depois disso, apenas TLS 1.3 com verificação mútua das impressões digitais dos certificados. Uma máquina não pareada falha no handshake e não recebe nenhum byte de dados de aplicação; `seamwalk entkoppeln` bloqueia imediatamente: conexões em espera, transferências ainda chegando, uma visita em andamento e uma gravação para essa máquina terminam na hora, e uma área de transferência ou um arquivo que já estava completo não é mais aplicado.
+- Cada máquina pareada pode manter no máximo 16 conexões ao mesmo tempo, e uma transferência que não avança por 30 s termina. Um estranho com muitos endereços (IPv6 contado por /64) não consegue bloquear as máquinas pareadas no endereço conhecido delas; uma máquina pareada cujo endereço acabou de mudar conta como estranha até que seu primeiro ping chegue, então um estranho no mesmo /64 de IPv6 pode mantê-la fora enquanto continuar insistindo.
 - Nomes de arquivo perdem qualquer caminho; nada vai parar fora da pasta de destino. Arquivos incompletos são apagados.
 - Uma máquina só pode se declarar „ativa“ por conta própria.
 - Por padrão, vizinhos só podem gravar com o microfone na máquina do posto (`diktat.mikro_verleihen`); as gravações ficam em `~/.cache/seamwalk/aufnahme` (só você pode ler) e são apagadas depois da transcrição.

@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -47,6 +48,15 @@ func startServer(t *testing.T, id *identity.Identity, store *trust.Store) (int, 
 	t.Cleanup(cancel)
 	go srv.Serve(ctx, ln)
 	return ln.Addr().(*net.TCPAddr).Port, &calls, &rejected
+}
+
+// shortIdle setzt die Fortschrittsfrist nach dem Kopf für Tests kurz (vor Serve).
+func shortIdle(s *Server, d time.Duration) { s.bodyIdle = d }
+
+// tryPending belegt einen Platz vor dem Kopf und sagt, ob es ging.
+func tryPending(s *Server, host string) bool {
+	_, ok := s.takePending(host)
+	return ok
 }
 
 func peer(name string, id *identity.Identity, port int) trust.Peer {
@@ -287,7 +297,7 @@ func TestUnpairedPeerIsNotTracked(t *testing.T) {
 	store.Add(peer("rechner-b", b, 0))
 	vorher, gegen := net.Pipe()
 	defer gegen.Close()
-	if !srv.trackIfTrusted(b.Fingerprint, vorher) {
+	if srv.trackIfTrusted(b.Fingerprint, vorher) != nil {
 		t.Fatal("gekoppelter Rechner wurde nicht geführt")
 	}
 	store.Remove("rechner-b")
@@ -298,7 +308,7 @@ func TestUnpairedPeerIsNotTracked(t *testing.T) {
 	danach, gegen2 := net.Pipe()
 	defer danach.Close()
 	defer gegen2.Close()
-	if srv.trackIfTrusted(b.Fingerprint, danach) {
+	if srv.trackIfTrusted(b.Fingerprint, danach) == nil {
 		t.Fatal("entkoppelter Rechner wurde nach dem Handschlag noch geführt")
 	}
 	srv.mu.RLock()
@@ -362,16 +372,347 @@ func TestPendingConnectionsAreLimited(t *testing.T) {
 // Die Grenze aller Adressen zusammen hält auch, wenn jede Adresse unter ihrer eigenen bleibt.
 func TestPendingTotalIsLimited(t *testing.T) {
 	s := NewServer(newID(t, "a"), trust.Memory())
+	var first pendSlot
 	for i := 0; i < MaxPending; i++ {
-		if !s.takePending(fmt.Sprintf("192.0.2.%d/%d", i%250, i)) {
+		slot, ok := s.takePending(fmt.Sprintf("192.0.2.%d/%d", i%250, i))
+		if !ok {
 			t.Fatalf("Platz %d abgelehnt", i)
 		}
+		if i == 0 {
+			first = slot
+		}
 	}
-	if s.takePending("192.0.2.251") {
+	if _, ok := s.takePending("192.0.2.251"); ok {
 		t.Fatal("über der Gesamtgrenze angenommen")
 	}
-	s.freePending("192.0.2.0/0")
-	if !s.takePending("192.0.2.251") {
+	s.freePending(first)
+	if _, ok := s.takePending("192.0.2.251"); !ok {
 		t.Fatal("freier Platz nicht wieder vergeben")
+	}
+}
+
+// ---- Grenzen nach dem Kopf und je Absender (Audit 2026-12-20, S02, S06, S09) ----
+
+// serveOn startet srv auf einem freien Port von 127.0.0.1 und liefert die Adresse.
+func serveOn(t *testing.T, srv *Server) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go srv.Serve(ctx, ln)
+	return ln.Addr().String()
+}
+
+// rawRequest schickt als id einen Kopf und einen Teil der Nutzdaten und lässt die Verbindung offen.
+func rawRequest(t *testing.T, id *identity.Identity, addr string, h Header, part []byte) *tls.Conn {
+	t.Helper()
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{id.Cert}, InsecureSkipVerify: true}
+	c, err := tls.Dial("tcp", addr, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	if err := writeHeader(c, h); err != nil {
+		t.Fatal(err)
+	}
+	if len(part) > 0 {
+		if _, err := c.Write(part); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return c
+}
+
+// blockingReader meldet jeden Handler-Start und gibt den Lesefehler des Körpers weiter.
+func blockingReader(started chan<- struct{}, got chan<- error) Handler {
+	return func(ctx context.Context, r *Request) Response {
+		started <- struct{}{}
+		_, err := io.ReadAll(r.Body)
+		got <- err
+		return Response{}
+	}
+}
+
+// Entkoppeln schließt auch eine Anfrage, deren Kopf schon da ist und deren Nutzdaten noch fehlen: der Handler
+// bekommt einen Lesefehler statt der restlichen Bytes.
+func TestDropPeerClosesRequestWaitingForBody(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	store := trust.Memory()
+	store.Add(peer("rechner-b", b, 0))
+	srv := NewServer(a, store)
+	started, got := make(chan struct{}, 1), make(chan error, 1)
+	srv.Handle("datei", blockingReader(started, got))
+	c := rawRequest(t, b, serveOn(t, srv), Header{Kind: "datei", Length: 10}, []byte("12345"))
+	<-started
+	store.Remove("rechner-b")
+	srv.DropPeer(b.Fingerprint)
+	select {
+	case err := <-got:
+		if err == nil {
+			t.Fatal("Handler las die Nutzdaten nach dem Entkoppeln ohne Fehler")
+		}
+	case <-time.After(2 * time.Second):
+		c.Write([]byte("67890"))
+		t.Fatal("Anfrage des entkoppelten Rechners blieb offen; die restlichen Bytes wären angekommen")
+	}
+}
+
+// Schließt die Gegenstelle vor dem letzten Byte, bekommt der Handler einen Fehler statt verkürzter Nutzdaten.
+func TestBodyCutShortIsAnError(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	store := trust.Memory()
+	store.Add(peer("rechner-b", b, 0))
+	srv := NewServer(a, store)
+	started, got := make(chan struct{}, 1), make(chan error, 1)
+	srv.Handle("zwischenablage", blockingReader(started, got))
+	c := rawRequest(t, b, serveOn(t, srv), Header{Kind: "zwischenablage", Length: 10}, []byte("12345"))
+	<-started
+	c.CloseWrite()
+	select {
+	case err := <-got:
+		if !errors.Is(err, io.ErrUnexpectedEOF) {
+			t.Fatalf("Lesefehler = %v, erwartet io.ErrUnexpectedEOF", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Handler wartet nach dem Ende der Gegenstelle weiter")
+	}
+}
+
+// Sind die Nutzdaten ganz da, schließt DropPeer die Anfrage nicht mehr: die Antwort auf „abmelden“, dessen Handler
+// selbst entkoppelt, kommt an.
+func TestAnsweredRequestSurvivesDropPeer(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA, storeB := trust.Memory(), trust.Memory()
+	storeA.Add(peer("rechner-b", b, 0))
+	srv := NewServer(a, storeA)
+	srv.Handle("abmelden", func(ctx context.Context, r *Request) Response {
+		storeA.Remove(r.From.Name)
+		srv.DropPeer(r.From.Fingerprint)
+		return Response{Body: []byte("vergessen")}
+	})
+	_, port, _ := net.SplitHostPort(serveOn(t, srv))
+	p, _ := strconv.Atoi(port)
+	storeB.Add(peer("rechner-a", a, p))
+	pa, _ := storeB.Get("rechner-a")
+	_, data, err := NewClient(b, storeB).Call(context.Background(), pa, "abmelden", nil, nil, 0, 1<<10)
+	if err != nil || string(data) != "vergessen" {
+		t.Fatalf("Antwort auf abmelden = %q, %v", data, err)
+	}
+}
+
+// Nach dem Kopf gilt eine Fortschrittsfrist: Nutzdaten, die stocken, beenden die Anfrage.
+func TestStalledBodyEndsAfterIdle(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	store := trust.Memory()
+	store.Add(peer("rechner-b", b, 0))
+	srv := NewServer(a, store)
+	shortIdle(srv, 200*time.Millisecond)
+	started, got := make(chan struct{}, 1), make(chan error, 1)
+	srv.Handle("datei", blockingReader(started, got))
+	rawRequest(t, b, serveOn(t, srv), Header{Kind: "datei", Length: 10}, []byte("1"))
+	<-started
+	select {
+	case err := <-got:
+		if !errors.Is(err, os.ErrDeadlineExceeded) {
+			t.Fatalf("Lesefehler = %v, erwartet Fristablauf", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("stockende Nutzdaten halten die Anfrage ohne Frist offen")
+	}
+}
+
+// Auch die Antwort hat eine Fortschrittsfrist: liest die Gegenstelle nicht, endet die Verbindung, statt den
+// Handler-Platz ewig zu halten.
+func TestUnreadResponseEndsAfterIdle(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	store := trust.Memory()
+	store.Add(peer("rechner-b", b, 0))
+	srv := NewServer(a, store)
+	shortIdle(srv, 200*time.Millisecond)
+	const size = 64 << 20 // mehr, als die Puffer der Verbindung fassen
+	srv.Handle("gross", func(ctx context.Context, r *Request) Response { return Response{Body: make([]byte, size)} })
+	c := rawRequest(t, b, serveOn(t, srv), Header{Kind: "gross"}, nil)
+	time.Sleep(time.Second) // die Gegenstelle liest nicht
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	n, _ := io.Copy(io.Discard, c)
+	if n > size {
+		t.Fatalf("Antwort vollständig gelesen (%d Bytes), obwohl die Gegenstelle länger als die Frist nicht las", n)
+	}
+}
+
+// Ein gekoppelter Rechner hält höchstens MaxLivePerPeer Verbindungen zugleich offen; die nächste wird mit einer
+// Meldung abgewiesen, ein anderer gekoppelter Rechner kommt weiter durch, und nach dem Ende einer gehaltenen geht es
+// wieder.
+func TestRequestsPerPeerAreLimited(t *testing.T) {
+	a, b, c := newID(t, "a"), newID(t, "b"), newID(t, "c")
+	storeA := trust.Memory()
+	storeA.Add(peer("rechner-b", b, 0))
+	storeA.Add(peer("rechner-c", c, 0))
+	srv := NewServer(a, storeA)
+	started, got := make(chan struct{}, MaxLivePerPeer+1), make(chan error, MaxLivePerPeer+1)
+	srv.Handle("datei", blockingReader(started, got))
+	srv.Handle("echo", func(ctx context.Context, r *Request) Response { return Response{Body: []byte("da")} })
+	addr := serveOn(t, srv)
+	var held []*tls.Conn
+	for i := 0; i < MaxLivePerPeer; i++ {
+		held = append(held, rawRequest(t, b, addr, Header{Kind: "datei", Length: 1 << 20}, nil))
+		<-started
+	}
+	_, port, _ := net.SplitHostPort(addr)
+	p, _ := strconv.Atoi(port)
+	call := func(id *identity.Identity) error {
+		st := trust.Memory()
+		st.Add(peer("rechner-a", a, p))
+		pa, _ := st.Get("rechner-a")
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_, _, err := NewClient(id, st).Call(ctx, pa, "echo", nil, nil, 0, 1<<10)
+		return err
+	}
+	if err := call(b); err == nil || !strings.Contains(err.Error(), "zu viele offene") {
+		t.Fatalf("Verbindung über MaxLivePerPeer: %v, erwartet Absage „zu viele offene …“", err)
+	}
+	if err := call(c); err != nil {
+		t.Fatalf("anderer gekoppelter Rechner abgewiesen: %v", err)
+	}
+	held[0].Close()
+	<-got
+	deadline := time.Now().Add(2 * time.Second)
+	for call(b) != nil {
+		if time.Now().After(deadline) {
+			t.Fatal("nach dem Ende einer gehaltenen Verbindung kommt der Rechner nicht wieder durch")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// emfileListener meldet beim ersten Accept „zu viele offene Dateien“, danach nimmt er normal an.
+type emfileListener struct {
+	net.Listener
+	failed atomic.Bool
+}
+
+func (l *emfileListener) Accept() (net.Conn, error) {
+	if !l.failed.Swap(true) {
+		return nil, &net.OpError{Op: "accept", Net: "tcp", Err: os.NewSyscallError("accept4", syscall.EMFILE)}
+	}
+	return l.Listener.Accept()
+}
+
+// Fehlen Dateideskriptoren, wartet Serve kurz und nimmt weiter an, statt den Dienst zu beenden.
+func TestServeKeepsAcceptingAfterTooManyFiles(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA, storeB := trust.Memory(), trust.Memory()
+	storeA.Add(peer("rechner-b", b, 0))
+	srv := NewServer(a, storeA)
+	srv.Handle("echo", func(ctx context.Context, r *Request) Response { return Response{} })
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	errc := make(chan error, 1)
+	go func() { errc <- srv.Serve(ctx, &emfileListener{Listener: ln}) }()
+	storeB.Add(peer("rechner-a", a, ln.Addr().(*net.TCPAddr).Port))
+	pa, _ := storeB.Get("rechner-a")
+	cctx, ccancel := context.WithTimeout(ctx, 3*time.Second)
+	defer ccancel()
+	if _, _, err := NewClient(b, storeB).Call(cctx, pa, "echo", nil, nil, 0, 1<<10); err != nil {
+		t.Fatalf("nach EMFILE nicht mehr erreichbar: %v", err)
+	}
+	select {
+	case err := <-errc:
+		t.Fatalf("Serve endete an EMFILE: %v", err)
+	default:
+	}
+}
+
+// Ein Fremder mit vielen Adressen füllt alle Plätze vor dem Kopf; die Adresse eines gekoppelten Rechners hat ihre
+// eigenen Plätze und kommt weiter durch.
+func TestPairedAddressKeepsPlaceAgainstManyStrangers(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA := trust.Memory()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(a, storeA)
+	srv.Handle("echo", func(ctx context.Context, r *Request) Response { return Response{} })
+	ctx, stop := context.WithCancel(context.Background())
+	t.Cleanup(stop)
+	go srv.Serve(ctx, ln)
+	port := ln.Addr().(*net.TCPAddr).Port
+	storeA.Add(peer("rechner-b", b, 0)) // gekoppelt, Adresse 127.0.0.1
+	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	var idle []net.Conn
+	t.Cleanup(func() {
+		for _, c := range idle {
+			c.Close()
+		}
+	})
+	for h := 0; h < MaxPending/MaxPendingPerHost; h++ {
+		d := net.Dialer{LocalAddr: &net.TCPAddr{IP: net.IPv4(127, 0, 1, byte(h+1))}}
+		for i := 0; i < MaxPendingPerHost; i++ {
+			c, err := d.Dial("tcp", addr)
+			if err != nil {
+				t.Skipf("Quelladresse nicht nutzbar: %v", err)
+			}
+			idle = append(idle, c)
+		}
+	}
+	if got := waitPendingTotal(srv, MaxPending, 3*time.Second); got != MaxPending {
+		t.Fatalf("Server hat %d von %d stummen Verbindungen angenommen", got, MaxPending)
+	}
+	storeB := trust.Memory()
+	storeB.Add(peer("rechner-a", a, port))
+	pa, _ := storeB.Get("rechner-a")
+	callCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if _, _, err := NewClient(b, storeB).Call(callCtx, pa, "echo", nil, strings.NewReader("x"), 1, 1<<10); err != nil {
+		t.Fatalf("%d stumme Verbindungen von vielen Adressen sperren den gekoppelten Rechner aus: %v", len(idle), err)
+	}
+}
+
+// waitPendingTotal wartet bis zu wait, bis want fremde Verbindungen vor dem Kopf stehen, und liefert den letzten Stand.
+func waitPendingTotal(s *Server, want int, wait time.Duration) int {
+	deadline := time.Now().Add(wait)
+	for {
+		s.pendMu.Lock()
+		got := s.pendingTotal
+		s.pendMu.Unlock()
+		if got >= want || time.Now().After(deadline) {
+			return got
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// IPv6-Absender zählen je /64: viele Adressen aus einem Präfix teilen sich MaxPendingPerHost. Die Adresse eines
+// gekoppelten Rechners im selben /64 zählt für sich.
+func TestIPv6StrangersCountPerPrefix(t *testing.T) {
+	store := trust.Memory()
+	p := peer("rechner-b", newID(t, "b"), 1)
+	p.Addr = "2001:db8:1:2::ff"
+	if err := store.Add(p); err != nil {
+		t.Fatal(err)
+	}
+	s := NewServer(newID(t, "a"), store)
+	for i := 1; i <= MaxPendingPerHost; i++ {
+		if !tryPending(s, fmt.Sprintf("2001:db8:1:2::%x", i)) {
+			t.Fatalf("Platz %d im /64 abgelehnt", i)
+		}
+	}
+	if tryPending(s, "2001:db8:1:2:abcd::1") {
+		t.Fatal("weitere Adresse aus demselben /64 über MaxPendingPerHost angenommen")
+	}
+	if !tryPending(s, "2001:db8:1:3::1") {
+		t.Fatal("Adresse aus einem anderen /64 abgelehnt")
+	}
+	if !tryPending(s, "2001:db8:1:2::ff") {
+		t.Fatal("gekoppelter Rechner im vollen /64 eines Fremden abgelehnt")
 	}
 }

@@ -176,7 +176,8 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 ## Seguridad
 
 - Emparejamiento con CPace (PAKE): quien no conoce el código obtiene una clave distinta; un espía no puede adivinar el código después. La máquina que se une demuestra primero la clave; solo entonces responde la que espera.
-- Después, solo TLS 1.3 con comprobación mutua de las huellas de los certificados. Una máquina no emparejada falla en el saludo y no recibe ni un byte de datos de aplicación; `seamwalk entkoppeln` bloquea de inmediato: las conexiones en espera, una visita en curso y una grabación para esa máquina terminan enseguida.
+- Después, solo TLS 1.3 con comprobación mutua de las huellas de los certificados. Una máquina no emparejada falla en el saludo y no recibe ni un byte de datos de aplicación; `seamwalk entkoppeln` bloquea de inmediato: las conexiones en espera, las transferencias que aún llegan, una visita en curso y una grabación para esa máquina terminan enseguida, y un portapapeles o un archivo que ya estaba completo ya no se aplica.
+- Cada máquina emparejada puede mantener como máximo 16 conexiones a la vez, y una transferencia que no avanza durante 30 s termina. Un extraño con muchas direcciones (IPv6 contado por /64) no puede bloquear a las máquinas emparejadas en su dirección conocida; una máquina emparejada cuya dirección acaba de cambiar cuenta como extraña hasta que su primer ping llega, así que un extraño en el mismo /64 de IPv6 puede mantenerla fuera mientras siga insistiendo.
 - Los nombres de archivo pierden cualquier ruta; nada llega fuera de la carpeta de destino. Los archivos incompletos se borran.
 - Una máquina solo puede declararse a sí misma como „activa“.
 - Por defecto, los vecinos solo pueden grabar con el micrófono en la máquina del puesto (`diktat.mikro_verleihen`); las grabaciones quedan en `~/.cache/seamwalk/aufnahme` (solo tú puedes leerla) y se borran tras transcribir.

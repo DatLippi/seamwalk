@@ -175,7 +175,8 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 ## Security
 
 - Pairing with CPace (PAKE): whoever does not know the code gets a different key; an eavesdropper cannot guess the code afterwards. The joining machine proves the key first; only then does the waiting machine answer.
-- After that only TLS 1.3 with mutual checking of the certificate fingerprints. An unpaired machine fails at the handshake and gets not a single byte of application data; `seamwalk entkoppeln` blocks at once: waiting connections, a running visit and a recording for that machine end immediately.
+- After that only TLS 1.3 with mutual checking of the certificate fingerprints. An unpaired machine fails at the handshake and gets not a single byte of application data; `seamwalk entkoppeln` blocks at once: waiting connections, transfers still arriving, a running visit and a recording for that machine end immediately, and a clipboard or file that was already complete is no longer applied.
+- Each paired machine may hold at most 16 connections at a time, and a transfer that makes no progress for 30 s ends. A stranger with many addresses (IPv6 counted per /64) cannot lock out paired machines at their known address; a paired machine whose address just changed counts as a stranger until its first ping gets through, so a stranger in the same IPv6 /64 can keep it out for as long as it keeps going.
 - File names lose every path; nothing lands outside the target folder. Incomplete files are deleted.
 - A machine may only report itself as „active“.
 - Neighbors may record with the microphone only on the seat machine by default (`diktat.mikro_verleihen`); recordings lie in `~/.cache/seamwalk/aufnahme` (only you can read it) and are deleted after transcribing.

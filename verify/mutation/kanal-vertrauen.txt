@@ -1,11 +1,11 @@
-$ go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|PendingTotalIsLimited|RemoteErrorIsCleaned)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/
+$ go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|PendingTotalIsLimited|RemoteErrorIsCleaned|DropPeerClosesRequestWaitingForBody|BodyCutShortIsAnError|AnsweredRequestSurvivesDropPeer|StalledBodyEndsAfterIdle|UnreadResponseEndsAfterIdle|RequestsPerPeerAreLimited|ServeKeepsAcceptingAfterTooManyFiles|PairedAddressKeepsPlaceAgainstManyStrangers|IPv6StrangersCountPerPrefix)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/ && go test -count=1 -run '^Test(ClipboardRequestCutOffByUnpair|FileRequestCutOffByUnpair|EffectsNeedPeerStillPaired)$' ./internal/node/
 mutate kanal-vertrauen
-files internal/channel/channel.go, internal/trust/store.go
-planted 12 edits from the list you wrote.
-killed    12 (1 by a timeout). The check failed on a planted defect.
+files internal/channel/channel.go, internal/trust/store.go, internal/node/zwischenablage.go, internal/node/dateien.go
+planted 27 edits from the list you wrote.
+killed    27 (1 by a timeout). The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     12 of 12 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 11 of 12, 91.7%.
+score     27 of 27 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 26 of 27, 96.3%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,15 +13,30 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/channel/channel.go:131  edit: Server prüft Fingerabdruck nicht. exit 1
-  killed    internal/channel/channel.go:126  edit: Client prüft Server nicht. exit 1
-  killed    internal/channel/channel.go:142  edit: Client-Zertifikat freiwillig. exit 1
+  killed    internal/channel/channel.go:156  edit: Server prüft Fingerabdruck nicht. exit 1
+  killed    internal/channel/channel.go:151  edit: Client prüft Server nicht. exit 1
+  killed    internal/channel/channel.go:167  edit: Client-Zertifikat freiwillig. exit 1
   killed    internal/trust/store.go:288  edit: Entkoppeln löscht nicht. exit 1
-  killed    internal/channel/channel.go:154  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
-  killed    internal/channel/channel.go:272  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
-  killed    internal/channel/channel.go:180  edit: Entkoppeln lässt laufende Ströme offen. timed out after 10 s
+  killed    internal/channel/channel.go:180  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
+  killed    internal/channel/channel.go:372  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
+  killed    internal/channel/channel.go:221  edit: Entkoppeln lässt laufende Ströme offen. timed out after 21 s
   killed    internal/trust/store.go:196  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
-  killed    internal/channel/channel.go:226  edit: eine gemeinsame kleine Grenze: ein Fremder sperrt alle Gekoppelten aus. exit 1
-  killed    internal/channel/channel.go:226  edit: keine Grenze je Adresse. exit 1
-  killed    internal/channel/channel.go:226  edit: keine Gesamtgrenze. exit 1
-  killed    internal/channel/channel.go:240  edit: freie Plätze werden nicht zurückgegeben. exit 1
+  killed    internal/channel/channel.go:319  edit: eine gemeinsame kleine Grenze: ein Fremder sperrt alle Gekoppelten aus. exit 1
+  killed    internal/channel/channel.go:319  edit: keine Grenze je Adresse. exit 1
+  killed    internal/channel/channel.go:319  edit: keine Gesamtgrenze. exit 1
+  killed    internal/channel/channel.go:336  edit: freie Plätze werden nicht zurückgegeben. exit 1
+  killed    internal/channel/channel.go:359  edit: Anfrage nach dem Handschlag nicht mehr geführt: DropPeer schließt sie nicht. exit 1
+  killed    internal/channel/channel.go:220  edit: DropPeer schließt auch beantwortete Anfragen: Antwort auf abmelden geht verloren. exit 1
+  killed    internal/channel/channel.go:391  edit: Anfrage ohne Nutzdaten bleibt schließbar. exit 1
+  killed    internal/channel/channel.go:198  edit: vollständige Nutzdaten machen die Anfrage nicht unschließbar. exit 1
+  killed    internal/channel/channel.go:432  edit: keine Fortschrittsfrist für Nutzdaten. exit 1
+  killed    internal/channel/channel.go:448  edit: keine Fortschrittsfrist für die Antwort. exit 1
+  killed    internal/channel/channel.go:183  edit: keine Grenze je Fingerabdruck. exit 1
+  killed    internal/channel/channel.go:354  edit: Absage über der Grenze ohne Meldung. exit 1
+  killed    internal/channel/channel.go:268  edit: EMFILE beendet Serve. exit 1
+  killed    internal/channel/channel.go:314  edit: Adressen gekoppelter Rechner haben keine eigenen Plätze. exit 1
+  killed    internal/channel/channel.go:315  edit: gekoppelte Adresse zählt im /64 des Fremden. exit 1
+  killed    internal/channel/channel.go:292  edit: IPv6 zählt je voller Adresse statt je /64. exit 1
+  killed    internal/node/zwischenablage.go:78  edit: Zwischenablage eines Entkoppelten wird gesetzt. exit 1
+  killed    internal/node/dateien.go:105  edit: Datei eines Entkoppelten bleibt liegen. exit 1
+  killed    internal/channel/channel.go:438  edit: abgerissene Nutzdaten gelten als vollständig. exit 1
