@@ -474,3 +474,74 @@ func TestReplacingVisitWithoutKeymapRestoresOwn(t *testing.T) {
 		t.Fatalf("nach dem Ende noch einmal umgestellt: %d Aufrufe", len(u))
 	}
 }
+
+// Je Besuch eine Belegung, und nur gleich nach dem Eintritt: Eine zweite Belegung, eine nach dem ersten Eingaberahmen
+// und eine nach einer verworfenen erreichen das Backend nicht (sonst übersetzt der Compositor beliebig oft).
+func TestOnlyOneKeymapPerVisitRightAfterEnter(t *testing.T) {
+	keymapB := []byte("xkb_keymap {\n\txkb_symbols \"pc+de\" { key <AC01> { [ a, A ] }; };\n};\n")
+	frames := func(km []byte) []wire.Frame {
+		fs, err := wire.KeymapFrames(km)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fs
+	}
+	broken := frames(keymapB)
+	broken[len(broken)-1].Event.Code++ // Länge stimmt nicht: verworfen
+	move := []wire.Frame{{Type: wire.TMove, Event: input.Event{Kind: input.Move, DX: 1}}}
+	cat := func(parts ...[]wire.Frame) []wire.Frame {
+		var all []wire.Frame
+		for _, p := range parts {
+			all = append(all, p...)
+		}
+		return all
+	}
+	for name, tc := range map[string]struct {
+		frames []wire.Frame
+		want   int // Aufrufe von UseKeymap
+	}{
+		"zwei Belegungen":              {cat(frames(keymapA), frames(keymapB)), 1},
+		"Belegung nach Bewegung":       {cat(move, frames(keymapA)), 0},
+		"Belegung nach verworfener":    {cat(broken, frames(keymapA)), 0},
+		"Belegung nach Ping":           {cat([]wire.Frame{{Type: wire.TPing}}, frames(keymapA)), 0},
+		"eine Belegung, dann Bewegung": {cat(frames(keymapA), move), 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			fb := input.NewFake()
+			defer fb.Close()
+			cb := New(Config{Backend: fb, Allowed: func(input.Side) bool { return true },
+				Neighbors: func() map[input.Side]string { return map[input.Side]string{input.Left: "a"} }})
+			c1, c2 := net.Pipe()
+			defer c1.Close()
+			go cb.Accept(ctx, "a", c2)
+			go func() {
+				for {
+					if _, err := wire.Read(c1); err != nil {
+						return
+					}
+				}
+			}()
+			all := append([]wire.Frame{{Type: wire.TEnter, Event: input.Event{Side: input.Left, Frac: 0.5}}}, tc.frames...)
+			all = append(all, wire.Frame{Type: wire.TKey, Event: input.Event{Kind: input.Key, Code: 30, State: 1}})
+			for _, f := range all {
+				if err := wire.Write(c1, f); err != nil {
+					t.Fatal(err)
+				}
+			}
+			waitFor(t, "B spielt die Taste ein", func() bool {
+				inj, _, _ := fb.Snapshot()
+				for _, e := range inj {
+					if e.Kind == input.Key && e.Code == 30 {
+						return true
+					}
+				}
+				return false
+			})
+			if got := len(fb.Keymaps()); got != tc.want {
+				t.Fatalf("UseKeymap %d-mal aufgerufen, erwartet %d", got, tc.want)
+			}
+		})
+	}
+}

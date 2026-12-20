@@ -86,7 +86,7 @@
     },
     "internal/visit/visit_test.go": {
       "name": "Tests Besuch",
-      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, falsche Kante, eingefrorene Leitung, Kette über drei Rechner, Ende beim Entkoppeln, die mitreisende Tastaturbelegung und ihre Rückgabe, wenn ein neuer Besuch den alten ablöst."
+      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, falsche Kante, eingefrorene Leitung, Kette über drei Rechner, Ende beim Entkoppeln, die mitreisende Tastaturbelegung und ihre Rückgabe, wenn ein neuer Besuch den alten ablöst. Je Besuch kommt höchstens eine Belegung an, und nur gleich nach dem Eintritt."
     },
     "internal/wire/wire_test.go": {
       "name": "Tests Rahmenformat",
@@ -114,7 +114,7 @@
     },
     "internal/wire/keymap_test.go": {
       "name": "Tests Belegung verschicken",
-      "description": "Prüft, dass eine Belegung vollständig ankommt und kaputte, zu große oder manipulierte Stücke abgelehnt werden."
+      "description": "Prüft, dass eine Belegung vollständig ankommt und kaputte, zu große, manipulierte oder Dateien nachladende Belegungen abgelehnt werden."
     },
     "tests/kopflos.sh": {
       "name": "Lauf auf unsichtbaren Desktops",

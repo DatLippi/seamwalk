@@ -58,7 +58,11 @@
     },
     "internal/wire/keymap.go": {
       "name": "Tastaturbelegung verschicken",
-      "description": "Packt die Tastaturbelegung des Senders in kleine Stücke für den Eingabestrom und setzt sie drüben wieder zusammen; nimmt nur vollständige, echte Belegungen bis 1 MiB an."
+      "description": "Packt die Tastaturbelegung des Senders in kleine Stücke für den Eingabestrom und setzt sie drüben wieder zusammen; nimmt nur vollständige, echte Belegungen bis 1 MiB an, die keine Dateien nachladen."
+    },
+    "internal/input/wayland/keymapcheck.go": {
+      "name": "Fremde Belegung prüfen",
+      "description": "Lässt die Tastaturbelegung eines Besuchers erst vom Werkzeug xkbcli probeweise übersetzen, bevor der Desktop sie bekommt; ohne xkbcli oder bei einem Fehler bleibt die eigene Belegung."
     }
   }
 }
