@@ -972,3 +972,21 @@ ts	id	event	commit	hash	note	result
 2026-12-20T11:28:24Z	ping-nackt	run	1527a58	19636b34c251207c	exit 0, 9.4 s	holds
 2026-12-20T11:28:34Z	platz-angabe	run	1527a58	9071b4ca94d5fd7b	exit 0, 17.9 s	holds
 2026-12-20T11:29:09Z	system-ende-zu-ende	mutate	1527a58	39e34141e815e5ee	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
+2026-12-20T13:21:54Z	system-ende-zu-ende	run	1146345	4efb482813f90a4e	exit 0, 0.9 s	holds
+2026-12-20T13:21:55Z	anordnung-eck	run	1146345	0ce5d7fba4ccd174	exit 0, 2.1 s	holds
+2026-12-20T13:21:58Z	fern-tippen	run	1146345	204ed10f933fbd83	exit 0, 0.7 s	holds
+2026-12-20T13:21:58Z	ping-nackt	run	1146345	7a62d966c877e04c	exit 0, 0.3 s	holds
+2026-12-20T13:21:59Z	platz-angabe	run	1146345	3fe679ebc8f786b5	exit 0, 1.7 s	holds
+2026-12-20T13:22:01Z	transkription-grenze	run	1146345	5419255ad3e5853d	exit 0, 2 s	holds
+2026-12-20T13:22:03Z	ratenbremse	run	1146345	302c01cc0a354651	exit 0, 2.3 s	holds
+2026-12-20T13:22:05Z	entkoppeln-dienst	run	1146345	7732d1b128a4cbbd	exit 0, 2.3 s	holds
+2026-12-20T13:22:08Z	adresse-wiederfinden	run	1146345	6e93651bf3d72149	exit 0, 1.5 s	holds
+2026-12-20T13:22:16Z	system-ende-zu-ende	sync	1146345	4efb482813f90a4e	Netz-Befunde S22 S29 S30 S31 S33 S43: Ratenbremse in ping.go/node.go, Adresse nur nach Ping mit Fingerabdruck, Neuladen-Takt in pflege.go, Zähler mit Seriennummern-Arithmetik (Gleichstand bei genau 2^63 bleibt offen); gelesen, Prüfung grün	holds
+2026-12-20T13:22:16Z	anordnung-eck	sync	1146345	0ce5d7fba4ccd174	Netz-Befunde S22 S29 S30 S31 S33 S43: Ratenbremse in ping.go/node.go, Adresse nur nach Ping mit Fingerabdruck, Neuladen-Takt in pflege.go, Zähler mit Seriennummern-Arithmetik (Gleichstand bei genau 2^63 bleibt offen); gelesen, Prüfung grün	holds
+2026-12-20T13:22:16Z	fern-tippen	sync	1146345	204ed10f933fbd83	Netz-Befunde S22 S29 S30 S31 S33 S43: Ratenbremse in ping.go/node.go, Adresse nur nach Ping mit Fingerabdruck, Neuladen-Takt in pflege.go, Zähler mit Seriennummern-Arithmetik (Gleichstand bei genau 2^63 bleibt offen); gelesen, Prüfung grün	holds
+2026-12-20T13:22:16Z	ping-nackt	sync	1146345	7a62d966c877e04c	Netz-Befunde S22 S29 S30 S31 S33 S43: Ratenbremse in ping.go/node.go, Adresse nur nach Ping mit Fingerabdruck, Neuladen-Takt in pflege.go, Zähler mit Seriennummern-Arithmetik (Gleichstand bei genau 2^63 bleibt offen); gelesen, Prüfung grün	holds
+2026-12-20T13:22:17Z	platz-angabe	sync	1146345	3fe679ebc8f786b5	Netz-Befunde S22 S29 S30 S31 S33 S43: Ratenbremse in ping.go/node.go, Adresse nur nach Ping mit Fingerabdruck, Neuladen-Takt in pflege.go, Zähler mit Seriennummern-Arithmetik (Gleichstand bei genau 2^63 bleibt offen); gelesen, Prüfung grün	holds
+2026-12-20T13:22:17Z	transkription-grenze	sync	1146345	5419255ad3e5853d	Netz-Befunde S22 S29 S30 S31 S33 S43: Ratenbremse in ping.go/node.go, Adresse nur nach Ping mit Fingerabdruck, Neuladen-Takt in pflege.go, Zähler mit Seriennummern-Arithmetik (Gleichstand bei genau 2^63 bleibt offen); gelesen, Prüfung grün	holds
+2026-12-20T13:22:17Z	ratenbremse	sync	1146345	302c01cc0a354651	Netz-Befunde S22 S29 S30 S31 S33 S43: Ratenbremse in ping.go/node.go, Adresse nur nach Ping mit Fingerabdruck, Neuladen-Takt in pflege.go, Zähler mit Seriennummern-Arithmetik (Gleichstand bei genau 2^63 bleibt offen); gelesen, Prüfung grün	holds
+2026-12-20T13:22:17Z	entkoppeln-dienst	sync	1146345	7732d1b128a4cbbd	Netz-Befunde S22 S29 S30 S31 S33 S43: Ratenbremse in ping.go/node.go, Adresse nur nach Ping mit Fingerabdruck, Neuladen-Takt in pflege.go, Zähler mit Seriennummern-Arithmetik (Gleichstand bei genau 2^63 bleibt offen); gelesen, Prüfung grün	holds
+2026-12-20T13:22:17Z	adresse-wiederfinden	sync	1146345	6e93651bf3d72149	Netz-Befunde S22 S29 S30 S31 S33 S43: Ratenbremse in ping.go/node.go, Adresse nur nach Ping mit Fingerabdruck, Neuladen-Takt in pflege.go, Zähler mit Seriennummern-Arithmetik (Gleichstand bei genau 2^63 bleibt offen); gelesen, Prüfung grün	holds
