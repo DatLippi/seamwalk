@@ -487,7 +487,7 @@ function mapStage(s) {
         h('h2', {}, 'Netz'),
         h('p', { class: 'dim small' }, nodes.length + ' Rechner' + (remote ? ' · ' + remote + ' davon über andere verbunden' : '') + (s.anordnung_sperren ? ' · Umstellen von anderen Rechnern aus ist hier gesperrt' : ''))),
       h('div', { class: 'row' },
-        messy ? action('So übernehmen', () => applyLayout(positions(s), 'Karte übernommen'), 'btn small primary', 'ok') : null,
+        messy ? action('So übernehmen', () => applyLayout(positions(s), 'Karte übernommen', null, null), 'btn small primary', 'ok') : null,
         action('Neu messen', measure, 'btn ghost small', 'neu'))),
     messy ? h('p', { class: 'net-warn small' }, icon('hinweis'), 'Die Einstellung passt nicht überall zu dieser Karte (rot gestrichelt oder versetzt). „So übernehmen“ stellt alles so, wie es hier zu sehen ist – oder zieh die Rechner zurecht.') : null,
     h('div', { class: 'net-scroll' }, h('div', { class: 'net', id: 'net', role: 'application', 'aria-label': 'Netzkarte: Rechner mit der Maus ziehen oder auswählen und mit den Pfeiltasten verschieben' })),
@@ -518,10 +518,18 @@ function drawMap() {
   // Nach einem Zug bleibt das Raster, wo es war: Es wächst bei Bedarf, rückt aber nicht neu in die Mitte (sonst springen
   // alle Karten unter dem Zeiger). Neu ausgerichtet wird beim nächsten Öffnen der Seite oder bei anderer Fensterbreite.
   const keep = mapSize && mapSize.avail === avail && mapSize.b;
-  if (keep) ({ minX, minY, maxX, maxY } = { minX: Math.min(minX, keep.minX), minY: Math.min(minY, keep.minY), maxX: Math.max(maxX, keep.maxX), maxY: Math.max(maxY, keep.maxY) });
-  const cols = maxX - minX + 1, rows = maxY - minY + 1;
   const narrow = avail < 640;
   const g = narrow ? MAP_GAP_SCHMAL : MAP_GAP, EDGE = narrow ? 0.35 : 0.5; // der Rand (freie Felder außen) ist halb so breit wie ein Feld
+  if (keep) {
+    const tight = { minX, maxX };
+    ({ minX, minY, maxX, maxY } = { minX: Math.min(minX, keep.minX), minY: Math.min(minY, keep.minY), maxX: Math.max(maxX, keep.maxX), maxY: Math.max(maxY, keep.maxY) });
+    // Wächst das Raster zur einen Seite, während zur anderen nur noch leere Spalten von vorher stehen, und passt es so
+    // nicht mehr in den Kasten, fallen die leeren Spalten weg: sonst rollt die Karte und schneidet den eben abgelegten
+    // Rechner am Rand ab (Runde 1 des Richters, F4).
+    const span = (a, z) => g * (z - a + 2) + mapSize.w * (z - a - 1 + 2 * EDGE);
+    if (span(minX, maxX) > avail) ({ minX, maxX } = tight);
+  }
+  const cols = maxX - minX + 1, rows = maxY - minY + 1;
   const minW = narrow ? MAP_MIN_W_SCHMAL : MAP_MIN_W; // schmal: kleinere Karten statt seitlich rollen
   const fit = Math.max(minW, Math.min(MAP_MAX_W, Math.floor((avail - g * (cols + 1)) / (cols - 2 + 2 * EDGE))));
   // Nach einem Zug bleiben die Karten so groß, wie sie waren (sonst wachsen sie unter dem Zeiger); größer werden sie
@@ -613,10 +621,20 @@ function holdAnchor(box) {
     const ml = parseFloat(getComputedStyle(box).marginLeft) || 0;
     const want = ml - dx;
     box.style.marginLeft = Math.max(0, want) + 'px';
-    if (want < 0) sc.scrollLeft += -want;
+    // Passt die Karte ganz in den Kasten, lässt sie sich nicht weiter nach links rücken: dann lieber mittig als links
+    // angeschlagen mit leerer rechter Hälfte.
+    if (want < 0 && box.offsetWidth <= sc.clientWidth) box.style.marginLeft = '';
+    else if (want < 0) sc.scrollLeft += -want;
     sc.dataset.centred = '1';
   }
   if (Math.abs(dy) >= 1) window.scrollBy({ top: dy, behavior: 'instant' });
+  // Der eben abgelegte Rechner bleibt ganz zu sehen, auch wenn die Karte dafür seitlich rollen muss.
+  const mv = mapPending && box.querySelector('.mnode[data-name="' + CSS.escape(mapPending.name) + '"]');
+  if (mv) {
+    const sc = box.parentElement, m = mv.getBoundingClientRect(), v = sc.getBoundingClientRect();
+    if (m.left < v.left) sc.scrollLeft -= v.left - m.left + 8;
+    else if (m.right > v.right) sc.scrollLeft += m.right - v.right + 8;
+  }
 }
 
 // seamStyle legt die Fuge zwischen den Feldern p und q (q liegt an side von p) in die Lücke dazwischen.
@@ -808,7 +826,7 @@ function moveOnMap(name, x, y) {
   next[name] = { x, y };
   mapPending = { name, x, y };
   drawMap();
-  applyLayout(next, null, pos).finally(() => {
+  applyLayout(next, null, pos, other ? [name, other] : [name]).finally(() => {
     mapPending = null;
     if (currentPage === 'uebersicht') renderOverview();
     const again = document.querySelector('.mnode[data-name="' + CSS.escape(name) + '"]');
@@ -816,19 +834,20 @@ function moveOnMap(name, x, y) {
   });
 }
 
-// applyLayout schickt eine Lage aller Rechner an den Dienst. prev: Lage davor (für „Rückgängig“).
 // openSeams: die Paare, deren Übergang auf der Karte gerade offen ist (gekoppelt, nebeneinander, nicht abseits).
 function openSeams(s) {
   const pos = positions(s);
   return new Set(mapEdges(s).filter((e) => !e.abseits && pos[e.a] && pos[e.b] && sideBetween(pos[e.a], pos[e.b])).map((e) => pairKeyOf(e.a, e.b)));
 }
 
-async function applyLayout(next, okText, prev) {
+// applyLayout schickt eine Lage aller Rechner an den Dienst. prev: Lage davor (für „Rückgängig“). moved: die Rechner,
+// die der Zug bewegt hat; der Dienst stellt dann nur um, was sie berührt. null („So übernehmen“) stellt alles so.
+async function applyLayout(next, okText, prev, moved) {
   // Rückgängig stellt die Lage vor diesem Zug wieder her (nur bei einem Zug, nicht beim Zurückstellen selbst).
-  const undoButton = () => (prev ? h('button', { class: 'toast-act', type: 'button', onclick: (e) => { e.target.closest('.toast').remove(); applyLayout(prev, 'Zurückgestellt.'); } }, 'Rückgängig') : null);
+  const undoButton = () => (prev ? h('button', { class: 'toast-act', type: 'button', onclick: (e) => { e.target.closest('.toast').remove(); applyLayout(prev, 'Zurückgestellt.', null, moved); } }, 'Rückgängig') : null);
   try {
     const before = openSeams(state);
-    const r = await api('POST', 'karte', { lage: next });
+    const r = await api('POST', 'karte', moved && moved.length ? { lage: next, bewegt: moved } : { lage: next });
     if (r.zustand) state = r.zustand;
     // Neu geöffnete Übergänge leuchten kurz auf: das ist der Augenblick, in dem die Karte zur Einstellung wird. Über
     // entfernte Rechner erfährt diese Karte es erst mit der nächsten Netzmeldung, deshalb ein Fenster von FRESH_WATCH.

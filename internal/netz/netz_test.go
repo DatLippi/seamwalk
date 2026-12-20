@@ -482,3 +482,120 @@ func find(v *View, name string) (Entry, bool) {
 }
 
 func entry(v *View, name string) Entry { e, _ := find(v, name); return e }
+
+// Der Fall aus Runde 1 des Richters: ein gültiger Ring mit einem Übergang über Eck passt nicht aufs Raster. Zieht man
+// einen Rechner ohne Kopplung (rechner-e), darf sich am Ring nichts ändern; „So übernehmen“ (ohne bewegte) stellt
+// dagegen alles so, wie die Karte es zeigt.
+func TestFocusLeavesUntouchedTransitionsAlone(t *testing.T) {
+	es := []Entry{
+		{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Right, false), {Peer: "rechner-d", Side: trust.Left, There: trust.Top}}},
+		{Origin: "rechner-b", Stand: 1, Links: []Link{link("rechner-a", trust.Left, false), link("rechner-c", trust.Bottom, false)}},
+		{Origin: "rechner-c", Stand: 1, Links: []Link{link("rechner-b", trust.Top, false), link("rechner-d", trust.Left, false)}},
+		{Origin: "rechner-d", Stand: 1, Links: []Link{link("rechner-c", trust.Right, false), {Peer: "rechner-a", Side: trust.Top, There: trust.Left}}},
+		{Origin: "rechner-e", Stand: 1},
+	}
+	pos := posOf(Layout("rechner-a", es))
+	e := pos["rechner-e"]
+	for free := false; !free; {
+		e.X++
+		free = true
+		for _, p := range pos {
+			free = free && p != e
+		}
+	}
+	pos["rechner-e"] = e
+	all, err := Plan(es, pos)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) == 0 {
+		t.Fatal("Vorbedingung: der Ring passt nicht aufs Raster, der ganze Plan sollte ihn umstellen")
+	}
+	if ops := Focus(es, all, []string{"rechner-e"}); len(ops) != 0 {
+		t.Fatalf("Zug eines ungekoppelten Rechners stellt um: %+v", ops)
+	}
+	if ops := Focus(es, all, nil); len(ops) != len(all) {
+		t.Fatalf("ohne bewegte Rechner muss der ganze Plan bleiben: %d von %d", len(ops), len(all))
+	}
+}
+
+// TestPropFocusChangesOnlyWhatTheMoveTouches: Für zufällige Netze wird ein Rechner der Karte auf ein anderes Feld
+// gezogen (liegt dort einer, tauschen beide). Nach den Aufträgen von Focus gilt: Jeder Übergang eines bewegten
+// Rechners steht so, wie die Karte es zeigt (berühren = offen an dieser Seite, sonst abseits); jeder Auftrag ist auch
+// einer des ganzen Plans; ein Übergang ohne bewegten Rechner ändert sich nur, wenn ein Auftrag seine Kante braucht;
+// und kein Rechner hat an einer Kante zwei Nachbarn.
+func TestPropFocusChangesOnlyWhatTheMoveTouches(t *testing.T) {
+	rng := rand.New(rand.NewSource(7))
+	for round := 0; round < 3000; round++ {
+		es, _ := randomNet(rng)
+		g := build(es)
+		if len(g.names) == 0 {
+			continue
+		}
+		pos := posOf(LayoutHinted(g.names[0], es, nil))
+		name := g.names[rng.Intn(len(g.names))]
+		to := Pos{pos[name].X + rng.Intn(5) - 2, pos[name].Y + rng.Intn(5) - 2}
+		next := map[string]Pos{}
+		moved := []string{name}
+		for k, p := range pos {
+			next[k] = p
+			if k != name && p == to {
+				next[k] = pos[name]
+				moved = append(moved, k)
+			}
+		}
+		next[name] = to
+		all, err := Plan(es, next)
+		if err != nil {
+			t.Fatalf("Runde %d: %v", round, err)
+		}
+		ops := Focus(es, all, moved)
+		inAll := map[Op]bool{}
+		for _, o := range all {
+			inAll[o] = true
+		}
+		need := map[string]map[trust.Side]bool{}
+		for _, o := range ops {
+			if !inAll[o] {
+				t.Fatalf("Runde %d: Auftrag %+v steht nicht im Plan", round, o)
+			}
+			for m, s := range map[string]trust.Side{o.A: o.Side, o.B: o.There} {
+				if need[m] == nil {
+					need[m] = map[trust.Side]bool{}
+				}
+				need[m][s] = true
+			}
+		}
+		isMoved := map[string]bool{}
+		for _, m := range moved {
+			isMoved[m] = true
+		}
+		before := map[[2]string]*Edge{}
+		for _, e := range g.sortedEdges() {
+			before[pairKey(e.A, e.B)] = e
+		}
+		after := Apply(es, ops)
+		for _, e := range build(after).sortedEdges() {
+			if isMoved[e.A] || isMoved[e.B] {
+				s, touch := SideTo(next[e.A], next[e.B])
+				if e.Away == touch || (touch && e.SideA != s) {
+					t.Fatalf("Runde %d: %s–%s passt nach dem Zug nicht zur Karte: %+v\nAufträge %+v", round, e.A, e.B, *e, ops)
+				}
+				continue
+			}
+			b := before[pairKey(e.A, e.B)]
+			if b != nil && (b.SideA != e.SideA || b.SideB != e.SideB || b.Away != e.Away) && !need[e.A][b.SideA] && !need[e.B][b.SideB] {
+				t.Fatalf("Runde %d: %s–%s ohne Grund umgestellt: vorher %+v, nachher %+v", round, e.A, e.B, *b, *e)
+			}
+		}
+		for _, en := range after {
+			seen := map[trust.Side]string{}
+			for _, l := range en.Links {
+				if o, dup := seen[l.Side]; dup {
+					t.Fatalf("Runde %d: bei %s stehen %s und %s an %s\nAufträge %+v", round, en.Origin, o, l.Peer, l.Side, ops)
+				}
+				seen[l.Side] = l.Peer
+			}
+		}
+	}
+}

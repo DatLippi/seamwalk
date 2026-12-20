@@ -99,13 +99,16 @@ type LayoutResult struct {
 // Karte. Aufträge, deren Kante noch belegt ist (ein anderer Auftrag macht sie erst frei), versucht es in weiteren Runden
 // noch einmal. Blockieren sie sich gegenseitig (zwei Nachbarn tauschen die Seiten), stellt es einen davon kurz auf eine
 // freie Kante abseits (Zwischenschritt) und macht dann weiter.
-func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (LayoutResult, error) {
+func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved []string) (LayoutResult, error) {
+	n.layoutMu.Lock() // ein zweiter Zug plant erst auf der Sicht nach dem ersten
+	defer n.layoutMu.Unlock()
 	res := LayoutResult{Done: []string{}}
 	sim := n.NetEntries() // was dieser Rechner vom Netz weiß, nach jedem erledigten Auftrag nachgeführt
 	ops, err := netz.Plan(sim, pos)
 	if err != nil {
 		return res, err
 	}
+	ops = netz.Focus(sim, ops, moved) // ein Zug stellt nur um, was er berührt
 	pending := ops
 	stashed := map[[2]string]bool{}
 	for round := 1; round <= planRounds && len(pending) > 0; round++ {
@@ -344,8 +347,9 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 		}
 		return channel.Response{}
 	}
-	// Ausführen bremst zusätzlich je Ursprung: Wer hinter einer Station sitzt, verbraucht nicht nur deren Anteil.
-	if origin != r.From.Name && !n.brakes.allowN("netzauftrag-von", origin, orderBurst, orderWindow) {
+	// Ausführen bremst zusätzlich je Ursprung, gezählt je Station und Ursprung: „von“ ist nur die Angabe der Station,
+	// so verbraucht eine Station, die einen fremden Ursprung nennt, nur ihren eigenen Anteil, nie den des Ursprungs.
+	if origin != r.From.Name && !n.brakes.allowN("netzauftrag-von", r.From.Name+"\x00"+origin, orderBurst, orderWindow) {
 		return channel.Response{Err: fmt.Errorf("zu viele Aufträge von %s – später noch einmal", origin)}
 	}
 	if n.cfg.ArrangeLocked {

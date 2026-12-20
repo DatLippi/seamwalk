@@ -116,7 +116,7 @@ func cmdStatus(ctx context.Context, args []string) error {
 func printStatus(st node.Status) {
 	var ns []ui.Neighbour
 	for _, n := range st.Neighbours {
-		ns = append(ns, ui.Neighbour{Name: n.Name, Side: n.Side, There: n.There, Online: n.Online, Active: n.Name == st.Active})
+		ns = append(ns, ui.Neighbour{Name: n.Name, Side: n.Side, There: n.There, Online: n.Online, Active: n.Name == st.Active, Away: n.Away})
 	}
 	fmt.Println()
 	fmt.Print(ui.Map(st.Name, st.Active == st.Name, ns))
@@ -181,7 +181,11 @@ func Waybar(st node.Status) WaybarOut {
 		if n.Online {
 			mark = "erreichbar"
 		}
-		on = append(on, fmt.Sprintf("%s (%s, %s)", n.Name, n.Side, mark))
+		side := n.Side
+		if n.Away {
+			side = "abseits"
+		}
+		on = append(on, fmt.Sprintf("%s (%s, %s)", n.Name, side, mark))
 	}
 	sort.Strings(on)
 	neighbours := "keine"

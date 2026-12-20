@@ -1,15 +1,15 @@
-$ go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick)$' ./internal/node/
+$ go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation)$' ./internal/node/
 mutate netzauftrag
-files internal/node/netzkarte.go
-planted 7 edits from the list you wrote.
-killed    5. The check failed on a planted defect.
+files internal/node/netzkarte.go, internal/node/node.go
+planted 9 edits from the list you wrote.
+killed    7. The check failed on a planted defect.
 survived  2. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     5 of 7 caught of the defects that ran, 71.4%.
+score     7 of 9 caught of the defects that ran, 77.8%.
 
 survivors. Each is a defect the check did not notice.
-  internal/node/netzkarte.go:354  edit: Auftrag für nicht gekoppelten Partner
-  internal/node/netzkarte.go:335  edit: entkoppelter Absender
+  internal/node/netzkarte.go:358  edit: Auftrag für nicht gekoppelten Partner
+  internal/node/netzkarte.go:338  edit: entkoppelter Absender
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
@@ -19,10 +19,12 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  survived  internal/node/netzkarte.go:354  edit: Auftrag für nicht gekoppelten Partner
-  killed    internal/node/netzkarte.go:351  edit: Anordnung sperren wirkungslos. exit 1
-  killed    internal/node/netzkarte.go:324  edit: beliebig viele Stationen. exit 1
-  killed    internal/node/netzkarte.go:308  edit: keine Bremse je Absender. exit 1
-  killed    internal/node/netzkarte.go:312  edit: Namen ungeprüft. exit 1
-  survived  internal/node/netzkarte.go:335  edit: entkoppelter Absender
-  killed    internal/node/netzkarte.go:359  edit: abseits geht verloren. exit 1
+  survived  internal/node/netzkarte.go:358  edit: Auftrag für nicht gekoppelten Partner
+  killed    internal/node/netzkarte.go:355  edit: Anordnung sperren wirkungslos. exit 1
+  killed    internal/node/netzkarte.go:327  edit: beliebig viele Stationen. exit 1
+  killed    internal/node/netzkarte.go:311  edit: keine Bremse je Absender. exit 1
+  killed    internal/node/netzkarte.go:315  edit: Namen ungeprüft. exit 1
+  survived  internal/node/netzkarte.go:338  edit: entkoppelter Absender
+  killed    internal/node/netzkarte.go:363  edit: abseits geht verloren. exit 1
+  killed    internal/node/netzkarte.go:352  edit: Bremse je Ursprung über alle Stationen (eine Station verbraucht den Anteil eines anderen). exit 1
+  killed    internal/node/node.go:213  edit: abseits lässt eingehende Besuche herein. exit 1

@@ -218,7 +218,7 @@ func (b *guiBackend) Arrange(ctx context.Context, name, side, there string) (str
 	return arrangePeer(e, name, s, t)
 }
 
-func (b *guiBackend) ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (gui.LayoutResult, error) {
+func (b *guiBackend) ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved []string) (gui.LayoutResult, error) {
 	if !daemonRunning() {
 		return gui.LayoutResult{}, errors.New("Umstellen über die Karte geht nur bei laufendem Dienst – erst den Dienst starten")
 	}
@@ -226,8 +226,12 @@ func (b *guiBackend) ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (
 	if err != nil {
 		return gui.LayoutResult{}, err
 	}
+	mv, err := json.Marshal(moved)
+	if err != nil {
+		return gui.LayoutResult{}, err
+	}
 	var res gui.LayoutResult
-	if err := callDaemon(ctl.Request{Cmd: "karte", Args: []string{string(arg)}}, 55*time.Second, &res); err != nil {
+	if err := callDaemon(ctl.Request{Cmd: "karte", Args: []string{string(arg), string(mv)}}, 55*time.Second, &res); err != nil {
 		return gui.LayoutResult{}, err
 	}
 	if e, err := load(); err == nil {

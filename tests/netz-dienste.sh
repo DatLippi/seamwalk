@@ -99,9 +99,12 @@ assert pos=={"rechner-a":(0,0),"rechner-b":(1,0),"rechner-c":(1,1),"rechner-d":(
 assert any(e["abseits"] for e in k["uebergaenge"] if {e["a"],e["b"]}=={"rechner-c","rechner-e"}), k
 assert not any(e.get("widerspruch") for e in k["uebergaenge"]), k'
 ok "Karte von rechner-a: Quadrat a b / d c, e abseits an c"
+S rechner-c nachbarn | grep 'rechner-e' | grep -q 'abseits' || { S rechner-c nachbarn; echo "nachbarn zeigt e nicht als abseits"; exit 1; }
+S rechner-c pruefen 2>&1 | grep 'rechner-e' | grep -q 'abseits' || { S rechner-c pruefen; echo "pruefen zeigt e nicht als abseits"; exit 1; }
+ok "Terminal (nachbarn, pruefen) zeigt e auf c als abseits, nicht als offene Seite"
 
 # e rechts neben c ziehen: Übergang c–e, an dem rechner-a nicht beteiligt ist (Auftrag über b oder d an c).
-G -X POST -H 'Content-Type: application/json' -d '{"lage":{"rechner-a":{"x":0,"y":0},"rechner-b":{"x":1,"y":0},"rechner-c":{"x":1,"y":1},"rechner-d":{"x":0,"y":1},"rechner-e":{"x":2,"y":1}}}' "$BASE/api/karte" \
+G -X POST -H 'Content-Type: application/json' -d '{"lage":{"rechner-a":{"x":0,"y":0},"rechner-b":{"x":1,"y":0},"rechner-c":{"x":1,"y":1},"rechner-d":{"x":0,"y":1},"rechner-e":{"x":2,"y":1}},"bewegt":["rechner-e"]}' "$BASE/api/karte" \
   | python3 -c 'import json,sys; r=json.load(sys.stdin)["ergebnis"]; assert not r.get("fehler") and len(r["erledigt"])==1, r'
 S rechner-c status --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert [n for n in s["netz"][0]["l"] if n["r"]=="rechner-e" and not n.get("a") and n["s"]=="rechts"], s["netz"][0]'
 S rechner-e status --json | python3 -c 'import json,sys; s=json.load(sys.stdin); l=s["netz"][0]["l"][0]; assert l["r"]=="rechner-c" and l["s"]=="links" and not l.get("a"), l'

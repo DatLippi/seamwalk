@@ -235,8 +235,9 @@ type Backend interface {
 	SetEdge(ctx context.Context, what string) error
 	// SetPeerEdge gibt dem Übergang zu name einen eigenen Modus (nahtlos, halten, umschalten, gesperrt, standard).
 	SetPeerEdge(ctx context.Context, name, what string) error
-	// ApplyLayout stellt die Übergänge im ganzen Netz so, dass die Karte mit dieser Lage die Einstellung ist.
-	ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (LayoutResult, error)
+	// ApplyLayout stellt die Übergänge im ganzen Netz so, dass die Karte mit dieser Lage die Einstellung ist. moved
+	// nennt die Rechner, die ein Zug bewegt hat: Dann ändert sich nur, was sie berührt; leer stellt alles so.
+	ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved []string) (LayoutResult, error)
 	Settings() (config.Config, error)
 	SaveSettings(c config.Config) error
 	Service(ctx context.Context, action string) error
@@ -621,21 +622,22 @@ func (s *Server) arrange(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"zustand": s.be.State(ctx), "hinweis": hint})
 }
 
-// applyLayout nimmt die neue Lage aller Rechner der Karte ({"lage": {"name": {"x":…, "y":…}}}).
+// applyLayout nimmt die neue Lage aller Rechner der Karte ({"lage": {"name": {"x":…, "y":…}}, "bewegt": ["name"]}).
 func (s *Server) applyLayout(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Pos map[string]netz.Pos `json:"lage"`
+		Pos   map[string]netz.Pos `json:"lage"`
+		Moved []string            `json:"bewegt"`
 	}
 	if !readJSON(w, r, &in) {
 		return
 	}
-	if len(in.Pos) == 0 || len(in.Pos) > netz.MaxEntries+netz.MaxEntries*netz.MaxLinks {
+	if len(in.Pos) == 0 || len(in.Pos) > netz.MaxEntries+netz.MaxEntries*netz.MaxLinks || len(in.Moved) > len(in.Pos) {
 		fail(w, http.StatusBadRequest, errors.New("ungültige Lage"))
 		return
 	}
 	ctx, cancel := ctxTimeout(r, 60*time.Second)
 	defer cancel()
-	res, err := s.be.ApplyLayout(ctx, in.Pos)
+	res, err := s.be.ApplyLayout(ctx, in.Pos, in.Moved)
 	if err != nil {
 		fail(w, http.StatusBadRequest, err)
 		return

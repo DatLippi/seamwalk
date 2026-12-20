@@ -363,18 +363,25 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   coming back. A change wakes the ping loop (`kickNet`, at most every 700 ms), so others hear it within seconds.
 - The map is the setting: `netz.Plan` turns a layout into orders (`netz.Op`): paired machines that touch get the side
   of the map, paired ones that do not touch are `abseits` (`trust.Peer.Away`, `edge.Allowed` keeps them closed except
-  the way back of a running visit), unpaired ones never get an order. Closing orders run first. `Node.ApplyLayout`
-  runs them in rounds and, when two orders block each other (a swap), parks one on free sides `abseits` first. An
+  the way back of a running visit, and the `eingabe` handler refuses incoming visits from them, because a peer on
+  0.4.0 or older ignores `abseits` and keeps its strip), unpaired ones never get an order. Closing orders run first.
+  A drag sends the moved machines (`bewegt`); `netz.Focus` then keeps only the orders for their links plus those whose
+  current edge a kept order needs, so a drag never quietly rewrites links it did not touch (a ring with a corner link
+  that does not fit the grid, a drift elsewhere); only „So übernehmen“ (no `bewegt`) applies the whole plan.
+  `Node.ApplyLayout` runs one map at a time (`layoutMu`) and runs the orders in rounds and, when two orders block each other (a swap), parks one on free sides `abseits` first. An
   order for two other machines goes as `netzauftrag` (meta `ziel`, `mit`, `seite`, `drueben`, `abseits`, `ttl` ≤ 6,
   `von` = origin) over paired online machines (`nextHop`, BFS over the view) to one end, which runs `arrangeLink` like
-  `seamwalk anordnen`; it never pairs. Brakes: 24 orders per 10 s per sender and per origin (`allowN`). A machine with
+  `seamwalk anordnen`; it never pairs. Brakes: 24 orders per 10 s per sender, and per
+  (sender, origin) for executing (`von` is only what the station claims, so it cannot use up another origin's share). A machine with
   `anordnung_sperren` (GUI: „Umstellen über andere Karten“ off) refuses orders and `karte=ja` arranges; its own map and
   `seamwalk anordnen` still work. `noteSideDrift` also adopts a newer `abseits` when the sides are equal.
-- Map in the GUI: POST `/api/karte {lage: {name: {x,y}}}` → `{zustand, ergebnis{erledigt, umgestellt, hinweise,
+- Map in the GUI: POST `/api/karte {lage: {name: {x,y}}, bewegt: [name]}` → `{zustand, ergebnis{erledigt, umgestellt, hinweise,
   fehler}}` (ctl `karte`, 55 s). The page shows `umgestellt` at once (`mapApplied`) and keeps the dragged layout
   (`mapHold`) until the state shows it, at most 10 s, because remote machines report only with the next ping; without
   that the card jumped back for about two seconds. Before each redraw it measures a card that did not move and shifts
-  the new map so that card stays put (`noteAnchor`/`holdAnchor`); card size stays for the session (`mapSize`). The
+  the new map so that card stays put (`noteAnchor`/`holdAnchor`); card size stays for the session (`mapSize`). If the
+  kept grid would no longer fit the box, its empty old columns are dropped and a map that fits is centred, and the dropped
+  card is scrolled into view: keeping the anchor at any price had left it cut off at the edge. The
   dragged positions are saved relative to this machine in `karte.json` (0600, at most 64), so loose and `abseits` parts
   stay where they were dropped (`netz.LayoutHinted`). Only the dark design exists; there is no light theme.
 - `tests/netz-dienste.sh` starts five real services from a prepared `peers.json` (square a b / d c, e `abseits` at c):

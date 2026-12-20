@@ -54,7 +54,7 @@ a { color: var(--accent); }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; color: var(--text); text-decoration: none; font-weight: 650; font-size: 1.1rem; letter-spacing: -.01em; }
 nav { display: flex; flex-direction: column; gap: 2px; }
 nav a {
-  display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: var(--radius-s);
+  display: flex; align-items: center; gap: 11px; padding: 9px 10px; min-height: 44px; border-radius: var(--radius-s);
   color: var(--dim); text-decoration: none; font-weight: 520;
 }
 nav a svg { width: 19px; height: 19px; flex: none; }
@@ -246,7 +246,7 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
 .mnode .meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .mnode .foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
 .mnode .foot .pill { padding: 1px 9px; font-size: .74rem; margin-left: auto; }
-.mnode .holder { color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: .76rem; font-weight: 650; }
+.mnode .holder { color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: max(.76rem, 12px); font-weight: 650; }
 .mnode .holder svg { width: 14px; height: 14px; }
 .mnode .why { color: var(--bad); font-size: .74rem; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .mseam { position: absolute; display: grid; place-items: center; pointer-events: auto; z-index: 1; color: var(--accent); }
@@ -478,7 +478,7 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .net.compact .mnode { padding: 8px 9px; gap: 2px; }
 .net.compact .mnode .meta, .net.compact .mnode .foot .pill, .net.compact .mnode .dev, .net.compact .mnode .why { display: none; }
 .net.compact .mnode .name { font-size: .82rem; gap: 5px; }
-.net.compact .mnode .holder { font-size: .7rem; }
+.net.compact .mnode .holder { font-size: 12px; }
 .mseam.none .seam-link { pointer-events: auto; }
 @media (pointer: coarse) { .seam-link { width: 32px; height: 32px; } .seam-link svg { width: 15px; height: 15px; } }
 .net.compact .mnode { padding: 7px 6px; }

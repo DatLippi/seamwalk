@@ -82,6 +82,7 @@ type Node struct {
 	maxRecord time.Duration // Aufnahmegrenze, 0 = dictation.MaxRecording (Tests setzen weniger)
 	pingEvery time.Duration // Takt von pingLoop (PingEvery; Tests setzen ihn vor Run kürzer)
 	brakes    *brakes       // Ratenbegrenzung je Nachbar und gedrosselte Protokollzeilen (bremse.go)
+	layoutMu  sync.Mutex    // eine Karte nach der anderen: zwei Züge zugleich planten auf derselben alten Sicht
 	net       *netz.View    // das ganze Netz: Einträge, die andere Rechner im Ping melden (netzkarte.go)
 	netStand  int64         // letzter Stand des eigenen Eintrags (Unix-Millisekunden, steigt immer)
 	netKick   chan struct{} // eine sichtbare Änderung im Netz: pingLoop pingt gleich (höchstens alle netKickEvery)
@@ -207,6 +208,13 @@ func New(o Options) (*Node, error) {
 			SendKeymap: n.takesKeymap,
 		})
 		n.server.HandleStream("eingabe", func(ctx context.Context, from trust.Peer, _ map[string]string, conn net.Conn) {
+			// Abseits heißt in beide Richtungen zu: Ein Nachbar mit älterem seamwalk kennt „abseits“ nicht und hält
+			// seine Kante offen, seine Maus kommt hier trotzdem nicht herein.
+			if p, ok := n.store.Get(from.Name); ok && p.Away {
+				conn.Close()
+				n.log.Printf("Besuch von %s abgewiesen: steht abseits (Übergang zu)", from.Name)
+				return
+			}
 			n.vis.Accept(ctx, from.Name, conn)
 		})
 	}

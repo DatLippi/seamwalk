@@ -40,5 +40,17 @@
   "find": "\terr = n.arrangeLink(cctx, with, side, there, away, true)",
   "replace": "\terr = n.arrangeLink(cctx, with, side, there, false, true)",
   "why": "abseits geht verloren"
+ },
+ {
+  "file": "internal/node/netzkarte.go",
+  "find": "r.From.Name+\"\\x00\"+origin, orderBurst",
+  "replace": "origin, orderBurst",
+  "why": "Bremse je Ursprung über alle Stationen (eine Station verbraucht den Anteil eines anderen)"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "if p, ok := n.store.Get(from.Name); ok && p.Away {",
+  "replace": "if p, ok := n.store.Get(from.Name); ok && p.Away && false {",
+  "why": "abseits lässt eingehende Besuche herein"
  }
 ]

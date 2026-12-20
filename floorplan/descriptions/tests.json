@@ -230,11 +230,11 @@
     },
     "internal/netz/netz_test.go": {
       "name": "Tests der Netzsicht und des Plans",
-      "description": "Prüft an Tausenden zufälliger Netze, dass die Karte genau die Übergänge ergibt, die gekoppelte Nachbarn haben sollen, und dass ein lügender Nachbar die Sicht auf direkt gekoppelte Rechner nicht verfälschen kann."
+      "description": "Prüft an Tausenden zufälliger Netze, dass die Karte genau die Übergänge ergibt, die gekoppelte Nachbarn haben sollen, dass ein Zug nur umstellt, was er berührt, und dass ein lügender Nachbar die Sicht auf direkt gekoppelte Rechner nicht verfälschen kann."
     },
     "internal/node/netzkarte_test.go": {
       "name": "Tests der Umstell-Aufträge",
-      "description": "Prüft, dass Aufträge nur zwischen gekoppelten Rechnern wirken, ungültige oder zu viele Aufträge abgewiesen werden und ein Tausch zweier Rechner gelingt."
+      "description": "Prüft, dass Aufträge nur zwischen gekoppelten Rechnern wirken, ungültige oder zu viele Aufträge abgewiesen werden, ein Tausch zweier Rechner gelingt und ein abseits stehender Nachbar mit der Maus nicht hereinkommt."
     },
     "tests/netz-dienste.sh": {
       "name": "Fünf echte Dienste mit Karte",

@@ -112,7 +112,7 @@ func (f *fake) SetPeerEdge(_ context.Context, n, w string) error {
 	f.edge = n + ":" + w
 	return nil
 }
-func (f *fake) ApplyLayout(_ context.Context, pos map[string]netz.Pos) (LayoutResult, error) {
+func (f *fake) ApplyLayout(_ context.Context, pos map[string]netz.Pos, _ []string) (LayoutResult, error) {
 	f.hit()
 	if _, ok := pos["rechner-x"]; ok {
 		return LayoutResult{}, errors.New("\"rechner-x\" ist nicht auf der Karte")

@@ -531,6 +531,69 @@ func Plan(es []Entry, pos map[string]Pos) ([]Op, error) {
 	return append(closing, rest...), nil
 }
 
+// Focus behält von den Aufträgen eines Plans nur die, die ein Zug wirklich braucht: jeden Übergang eines bewegten
+// Rechners und jeden, dessen jetzige Kante ein behaltener Auftrag belegt (bis nichts mehr dazukommt). Alles andere
+// bleibt, wie es ist, auch was schon vorher nicht zur Karte passte (Ring, über Eck, Abweichung): Das stellt nur
+// „So übernehmen“ (ohne moved) gerade. Ohne moved bleibt der ganze Plan.
+func Focus(es []Entry, ops []Op, moved []string) []Op {
+	if len(moved) == 0 {
+		return ops
+	}
+	g := build(es)
+	cur := map[[2]string]*Edge{}
+	for _, e := range g.sortedEdges() {
+		cur[pairKey(e.A, e.B)] = e
+	}
+	isMoved := map[string]bool{}
+	for _, m := range moved {
+		isMoved[m] = true
+	}
+	keep := make([]bool, len(ops))
+	taken := map[string]map[trust.Side]string{} // Rechner → Kante → Partner eines behaltenen Auftrags
+	take := func(o Op) {
+		for m, x := range map[string][2]string{o.A: {string(o.Side), o.B}, o.B: {string(o.There), o.A}} {
+			if taken[m] == nil {
+				taken[m] = map[trust.Side]string{}
+			}
+			taken[m][trust.Side(x[0])] = x[1]
+		}
+	}
+	for i, o := range ops {
+		if isMoved[o.A] || isMoved[o.B] {
+			keep[i] = true
+			take(o)
+		}
+	}
+	for grew := true; grew; {
+		grew = false
+		for i, o := range ops {
+			if keep[i] {
+				continue
+			}
+			e := cur[pairKey(o.A, o.B)]
+			if e == nil {
+				continue
+			}
+			for _, m := range []string{e.A, e.B} {
+				if p, ok := taken[m][e.sideAt(m)]; ok && p != e.other(m) {
+					keep[i] = true
+				}
+			}
+			if keep[i] {
+				take(o)
+				grew = true
+			}
+		}
+	}
+	var out []Op
+	for i, o := range ops {
+		if keep[i] {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
 // Apply führt Aufträge auf Einträgen aus, wie es die Rechner täten (für Tests und die Vorschau): Bei A und bei B steht
 // danach der Übergang so, wie der Auftrag sagt. Rechner ohne Eintrag bleiben ohne.
 func Apply(es []Entry, ops []Op) []Entry {

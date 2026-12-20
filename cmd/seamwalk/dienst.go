@@ -164,12 +164,18 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				}
 			}
 			return n.Arrange(ctx, arg(0), side, there)
-		case "karte": // neue Lage aller Rechner der Karte als JSON {"name": {"x":…, "y":…}}
+		case "karte": // neue Lage aller Rechner der Karte als JSON {"name": {"x":…, "y":…}}, dazu die bewegten als ["name"]
 			var pos map[string]netz.Pos
 			if err := json.Unmarshal([]byte(arg(0)), &pos); err != nil {
 				return fmt.Errorf("ungültige Lage: %w", err)
 			}
-			res, err := n.ApplyLayout(ctx, pos)
+			var moved []string // Rechner, die der Zug bewegt hat; leer = alles so stellen wie die Karte
+			if arg(1) != "" {
+				if err := json.Unmarshal([]byte(arg(1)), &moved); err != nil {
+					return fmt.Errorf("ungültige Liste bewegter Rechner: %w", err)
+				}
+			}
+			res, err := n.ApplyLayout(ctx, pos, moved)
 			if err != nil {
 				return err
 			}

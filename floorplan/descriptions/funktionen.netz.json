@@ -2,7 +2,7 @@
   "files": {
     "internal/netz/karte.go": {
       "name": "Karte und Plan",
-      "description": "Legt das ganze Netz auf ein Raster, so dass offene Übergänge sich berühren, und macht aus einer neu gezogenen Karte die Liste der Umstellungen."
+      "description": "Legt das ganze Netz auf ein Raster, so dass offene Übergänge sich berühren, und macht aus einer neu gezogenen Karte die Umstellungen; ein Zug stellt nur um, was er berührt (Focus)."
     },
     "internal/netz/netz.go": {
       "name": "Netzsicht",

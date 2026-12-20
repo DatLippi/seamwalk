@@ -31,6 +31,12 @@ gekoppelten Rechnern um.
   Sonst geht `netzauftrag` über gekoppelte Rechner (höchstens 6 Stationen) an ein Ende. Ein Auftrag koppelt nie und
   stellt nur einen Übergang zwischen zwei Rechnern um, die miteinander gekoppelt sind. Bremse je Absender und je
   Ursprung (24 in 10 s). Blockieren sich zwei Aufträge (Tausch), stellt `ApplyLayout` einen davon kurz abseits.
+- Ein Zug schickt die bewegten Rechner mit (`bewegt`); `netz.Focus` behält nur die Aufträge für deren Übergänge und
+  für Kanten, die diese Aufträge brauchen. Was schon vorher nicht aufs Raster passte (Ring mit Übergang über Eck,
+  Abweichung irgendwo im Netz), bleibt, bis „So übernehmen“ den ganzen Plan ausführt. Vorher stellte jeder Zug das
+  ganze Netz auf das Bild dieser Karte um, auch Übergänge, die niemand angefasst hatte (Richter Runde 1, F1).
+- Abseits gilt in beide Richtungen: Der Eingabekanal weist Besuche von einem abseits stehenden Nachbarn ab. Ein
+  Nachbar mit seamwalk 0.4.0 oder älter kennt „abseits“ nicht und hält seine Kante offen (F2).
 - Oberfläche: Ziehen mit Maus, Finger oder Pfeiltasten, Vorschau beim Ziehen, sofortiges Aufleuchten des neuen
   Übergangs, „Rückgängig“, Anker gegen Springen. Nur das dunkle Design (Lippi, 2026-12-20).
 
@@ -43,6 +49,9 @@ nicht gekoppelt ist. Das ist die Wahl „Ganzes Netz“. Begrenzt wird es so:
 - Jeder Rechner kann es für sich abschalten: Einstellung „Umstellen über andere Karten“ (`anordnung_sperren`); die
   eigene Karte und `seamwalk anordnen` bleiben.
 - Der Ursprung reist mit (`von`) und steht im Protokoll; er ist eine Angabe der Zwischenstation, keine Beglaubigung.
+  Die Bremse je Ursprung zählt deshalb je Station und Ursprung: Eine Station verbraucht nie den Anteil eines anderen.
+- Eine Karte nach der anderen: `ApplyLayout` läuft je Rechner nacheinander, ein zweiter Zug plant auf der Sicht nach
+  dem ersten. Zwei Rechner, die zugleich ziehen, können sich weiter überschreiben; es gilt der letzte Zug.
 - Ein gekoppelter Nachbar darf ohnehin Maus und Tastatur auf diesen Rechner schicken; die Kopplung bleibt die
   Vertrauensgrenze.
 

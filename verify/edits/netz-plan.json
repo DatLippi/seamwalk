@@ -46,5 +46,35 @@
   "find": "\treturn append(closing, rest...), nil",
   "replace": "\treturn append(rest, closing...), nil",
   "why": "schließende Aufträge zuletzt"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\tfor grew := true; grew; {",
+  "replace": "\tfor grew := false; grew; {",
+  "why": "Focus zieht Kanten, die ein Auftrag braucht, nicht nach"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\tif isMoved[o.A] || isMoved[o.B] {",
+  "replace": "\t\tif isMoved[o.A] && isMoved[o.B] {",
+  "why": "Focus behält nur Übergänge zwischen zwei bewegten"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\tif keep[i] {\n\t\t\tout = append(out, o)\n\t\t}",
+  "replace": "\t\t_ = keep[i]\n\t\tout = append(out, o)",
+  "why": "Focus behält alle Aufträge (Zug stellt Unberührtes um)"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "ok && p != e.other(m) {",
+  "replace": "ok && p == e.other(m) {",
+  "why": "Focus erkennt keine belegte Kante"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\tif len(moved) == 0 {\n\t\treturn ops\n\t}",
+  "replace": "\tif len(moved) == 0 {\n\t\treturn nil\n\t}",
+  "why": "So übernehmen stellt nichts mehr um"
  }
 ]

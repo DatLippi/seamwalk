@@ -1,11 +1,11 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^Test(PropPlanMakesMapTheSetting|PropLayoutFitsConsistentNets|PlanMoveNextToOtherMachine|PlanRefusesBadPositions|PlanKeepsCornerWhenUntouched|LayoutKeepsAwayNeighboursApart|LayoutFlagsRingThatDoesNotFit|LayoutHintKeepsLooseMachineWhereDropped)$' ./internal/netz/
+# command: go test -count=1 -run '^Test(PropPlanMakesMapTheSetting|PropLayoutFitsConsistentNets|PlanMoveNextToOtherMachine|PlanRefusesBadPositions|PlanKeepsCornerWhenUntouched|LayoutKeepsAwayNeighboursApart|LayoutFlagsRingThatDoesNotFit|LayoutHintKeepsLooseMachineWhereDropped|FocusLeavesUntouchedTransitionsAlone|PropFocusChangesOnlyWhatTheMoveTouches)$' ./internal/netz/
 # defect: internal/netz/karte.go:429 edit: zwei Rechner auf einem Feld erlaubt
 # exit: 1
-# digest: 28556ba02ddb8098
+# digest: f33be83f5ad54d51
 FAIL  netz-plan. a planted defect made the check fail at internal/netz/karte.go:429: edit: zwei Rechner auf einem Feld erlaubt (exit 1)
 --- FAIL: TestPlanRefusesBadPositions (0.00s)
     netz_test.go:290: doppelt: Lage angenommen
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/netz	0.257s
+FAIL	github.com/datlippi/seamwalk/internal/netz	0.465s
 FAIL

@@ -11,6 +11,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/input"
 	"github.com/datlippi/seamwalk/internal/netz"
 	"github.com/datlippi/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/wire"
 )
 
 // chain baut a – b – c in einer Reihe (b rechts von a, c rechts von b) und lässt alle zweimal pingen, damit jeder das
@@ -57,7 +58,7 @@ func TestNetSeesMachineBehindNeighbour(t *testing.T) {
 func TestMoveOtherMachineOverMap(t *testing.T) {
 	a, b, c := chain(t, nil)
 	// a stellt c unter b: ein Übergang, an dem a nicht beteiligt ist; der Auftrag geht über b.
-	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}})
+	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}, nil)
 	if err != nil || len(res.Failed) != 0 || len(res.Done) != 1 {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -80,7 +81,7 @@ func TestMoveAwayParksTransition(t *testing.T) {
 		t.Fatal("vorher: Übergang b → c sollte offen sein")
 	}
 	// c zwei Felder weiter rechts: berührt b nicht mehr, die Kopplung bleibt, der Übergang ist zu.
-	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 3}})
+	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 3}}, nil)
 	if err != nil || len(res.Failed) != 0 {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -93,7 +94,7 @@ func TestMoveAwayParksTransition(t *testing.T) {
 		t.Fatal("abseits, aber der Übergang ist offen")
 	}
 	// Zurückziehen öffnet ihn wieder.
-	if res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 2}}); err != nil || len(res.Failed) != 0 {
+	if res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 2}}, nil); err != nil || len(res.Failed) != 0 {
 		t.Fatalf("zurück: res=%+v err=%v", res, err)
 	}
 	if p, _ := b.n.store.Get("rechner-c"); p.Away {
@@ -105,7 +106,7 @@ func TestArrangeLockedRefusesOrders(t *testing.T) {
 	a, b, c := chain(t, func(c *config.Config) { c.ArrangeLocked = true })
 	// Ob der Auftrag an b selbst geht oder über c (das andere Ende, das b dann „anordnen“ schickt): b lehnt ab, und c
 	// nimmt seine Änderung zurück.
-	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}})
+	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,4 +235,64 @@ func TestNetChangeSpreadsWithoutWaitingForTick(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	t.Fatalf("c kennt die neue Lage von a nicht: %+v", c.n.net.Entries())
+}
+
+// Abseits gilt auch eingehend: Ein Nachbar, der „abseits“ nicht kennt (seamwalk 0.4.0 und älter) und seine Kante
+// offen hält, kommt mit der Maus nicht herein. Simuliert durch einen Eintritt direkt über den Eingabekanal.
+func TestAwayRefusesIncomingVisit(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	up(a, b)
+	enter := func() {
+		pb, _ := a.n.store.Get("rechner-b")
+		conn, err := a.n.client.Stream(context.Background(), pb, "eingabe", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { conn.Close() })
+		if err := wire.Write(conn, wire.Frame{Type: wire.TEnter, Event: input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := b.n.store.Update("rechner-a", func(p *trust.Peer) { p.Away = true }); err != nil {
+		t.Fatal(err)
+	}
+	b.n.Reload()
+	enter()
+	time.Sleep(300 * time.Millisecond)
+	if got := receivingFrom(b); got != "" {
+		t.Fatalf("B nimmt einen Besuch von %q an, obwohl A dort abseits steht", got)
+	}
+	// Gegenprobe: ohne abseits kommt derselbe Eintritt an.
+	if err := b.n.store.Update("rechner-a", func(p *trust.Peer) { p.Away = false }); err != nil {
+		t.Fatal(err)
+	}
+	b.n.Reload()
+	enter()
+	waitUntil(t, "Besuch von A ohne abseits", func() bool { return receivingFrom(b) == "rechner-a" })
+}
+
+// „von“ ist nur die Angabe einer Station: Nennt rechner-a bei rechner-b einen fremden Ursprung (rechner-q) bis zur
+// Grenze, bekommt rechner-c mit demselben Ursprung trotzdem keine Bremse (Runde 1 des Richters, F6).
+func TestOriginBrakeCountsPerStation(t *testing.T) {
+	a, b, c := chain(t, nil)
+	pb, _ := a.n.store.Get("rechner-b")
+	order := map[string]string{"ziel": "rechner-b", "mit": "rechner-z", "seite": "oben", "drueben": "unten", "ttl": "2", "von": "rechner-q"}
+	call := func(from *testNode) error {
+		cl := channel.NewClient(from.id, from.n.store)
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_, _, err := cl.Call(ctx, pb, "netzauftrag", order, nil, 0, 1<<10)
+		return err
+	}
+	for i := 0; i < orderBurst; i++ {
+		if err := call(a); err == nil || !strings.Contains(err.Error(), "nicht gekoppelt") {
+			t.Fatalf("Auftrag %d von a: %v", i, err)
+		}
+	}
+	if err := call(c); err == nil || strings.Contains(err.Error(), "zu viele") {
+		t.Fatalf("c wird gebremst, weil a den Ursprung rechner-q verbraucht hat: %v", err)
+	}
+	_ = b
 }
