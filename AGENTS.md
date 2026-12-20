@@ -158,7 +158,11 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `kante {was, nachbar}`; property row `kante-modus`.
 - go-wayland panics on events for objects already destroyed (e.g. keyboard leave for a destroyed strip);
   `wl.Session.dispatch` recovers and counts them in `Discarded`.
-- Clipboard: `PreferMime` takes text before image (table cells offer both).
+- Clipboard: `PreferMime` takes text before image (table cells offer both). Only `desktop.Transferable` types (text/…,
+  image/…, not `text/uri-list`) are sent, and `handleClip` refuses every other type: a file list pasted in a file
+  manager would move files there. `Clipboard.Read(ctx, max)` goes through `readTool`: at most `max` bytes
+  (`zwischenablage_max_bytes`, then `ErrTooBig`, which the service shows as a notification) and `readTimeout` (10 s) per
+  query, so a selection owner that never answers cannot stop sharing; ledger row `zwischenablage-lesen`.
 - Keyboard shortcuts: when capturing, the backend requests `zwp_keyboard_shortcuts_inhibit_manager_v1` for the strip
   (`proto/inhibit`, generated with `go-wayland-scanner`); `pruefen` reports if the compositor does not offer it.
 - Frame format of the input stream (`internal/wire`): 2 bytes length, 1 byte kind, big-endian, at most 64 bytes; NaN,
@@ -194,8 +198,14 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   back. The visitor's entry edge comes from the receiver's own arrangement (`visit.Accept`, `sideOf`), not from the frame.
   Decision `docs/entscheidungen/2026-12-09-ueber-eck.md`; ledger row `anordnung-eck`.
 - Foreign text (mDNS and Tailscale names, refusal reasons, remote errors, file names, transcripts, notifications) goes through
-  `ui.Clean` (control, C1 and bidi characters out); `desktop.NotifyArgs` ends options with `--`. There is no remote
-  request that types text; only a visit types on another machine.
+  `ui.Clean` (control and C1 characters and Unicode format characters out, except ZWJ/ZWNJ; U+2028/2029 become spaces);
+  `desktop.NotifyArgs` escapes `<`, `>`, `&` in the body (notification servers read body markup, the summary is plain
+  text) and ends options with `--`; the tray's `notify` uses it too. There is no remote request that types text; only a
+  visit types on another machine. Every transcript, remote or local (the own backend may transcribe the recording of a
+  mic neighbor), goes through `typedText` in `finishDictation` before it is typed. `ydotool` (KDE/GNOME) gets only ASCII
+  (`cmdTyper.asciiOnly`, `ErrNotTypable`; its key table reads bytes from 0x80 as signed); such a transcript goes into
+  the clipboard with a note instead, and `DictationResult.Clipboard` makes the command, page and tray say so (ledger row
+  `tippen-ascii`).
 - Limits (O356): `channel.MaxPendingPerHost` (8 connections before the header per sender: IPv4 address, IPv6 /64, or the
   full address of a paired machine, so a stranger only locks out itself and its /64; a paired machine whose address
   changed counts as a stranger until a ping from the new address gets through, `handlePing` learns it) and `MaxPending` (512 for all strangers
@@ -220,6 +230,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   keeps both equal except for comment lines, so change them together. Sway and
   Hyprland without uwsm do not start `graphical-session.target` – `einrichten` and `pruefen` say so.
 - Clipboard entries of the type `x-kde-passwordManagerHint` (password managers) are never read by the adapter (`desktop.IsSecret`).
+  Types and data come from separate `wl-paste`/`xclip` calls, so `readChecked` asks for the types again after the data and
+  drops the copy if they are secret now or differ (`ErrSecret`, `ErrChanged`); the watcher reports the new content anyway.
 - Transcription: `transcribeLocal` takes `transcribeRun` (one transcription at a time, own dictation included);
   `handleTranscribe` first takes a place via `takeTranscribeSlot` (1 running + `TranscribeQueue` = 2 waiting, at most one
   place per neighbor in `transcribeBy`, so one neighbor cannot fill the queue with silent requests) without waiting and
@@ -236,6 +248,9 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   transcribe, there is no setting for it (decision `docs/entscheidungen/2026-12-20-grenzen-diktat-und-dateien.md`;
   ledger row `transkription-grenze`).
 - Recordings end by themselves after `dictation.MaxRecording` (`limitRecording`); `stop` may be called any number of times afterwards.
+  The recorder gets SIGTERM when seamwalk dies (`Pdeathsig`, ledger row `rekorder-endet`); outside systemd nothing else
+  would close the microphone. Pdeathsig follows the thread that started the process, so never start it from a goroutine
+  that holds `runtime.LockOSThread`.
 - The channel certificate carries the neutral name „seamwalk“; for existing identities the old name stays in the
   certificate until `cert.pem` and `key.pem` are generated anew.
 - „Who has the mouse“ carries a counter (`activeSeq`, meta `aktiv`, in the ping as `aktiv_zaehler`): the higher one wins, so
@@ -247,7 +262,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   An edge key (`druecken`, `loslassen`, `wechseln`) acts only on this machine; a visit ends a held key (`edge.Release` in `onVisit`).
   With equal counters the larger name wins (`learnActive`).
 - At start, the existing clipboard is only noted (`clip.Sync.Baseline`), not sent.
-- The X11 clipboard poller reads the whole content every 700 ms; a comparison of the TARGETS alone would miss changed text
+- The X11 clipboard poller reads the whole content (up to `zwischenablage_max_bytes`; a copy above it counts as one change)
+  every 700 ms; a comparison of the TARGETS alone would miss changed text
   of the same type (open, noticeable only with large images).
 - `Run` pings at once (`pingLoop`) and closes `firstPing` after that first round; the node tests' `start()` waits for it,
   otherwise a late first round runs beside the test's own `PingAll` calls (race on `drift`, `TestNewerSideWinsAfterDrift`).

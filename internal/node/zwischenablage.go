@@ -1,5 +1,6 @@
 // Zwischenablage teilen. Eine empfangene Zwischenablage wirkt nur, wenn der Absender nach dem Lesen der Nutzdaten
-// noch gekoppelt ist (stillPaired).
+// noch gekoppelt ist (stillPaired), und nur in einem Typ, den auch der Absender wählen würde (desktop.Transferable:
+// Text und Bilder, keine Dateilisten). Gelesen wird die eigene höchstens bis zwischenablage_max_bytes.
 
 package node
 
@@ -15,12 +16,18 @@ import (
 	"github.com/datlippi/seamwalk/internal/clip"
 	"github.com/datlippi/seamwalk/internal/desktop"
 	"github.com/datlippi/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // ---- Zwischenablage ----
 
 func (n *Node) onLocalClipboard(ctx context.Context) {
-	it, err := n.desk.Clipboard.Read(ctx)
+	it, err := n.desk.Clipboard.Read(ctx, n.cfg.ClipMaxBytes)
+	if errors.Is(err, desktop.ErrTooBig) {
+		n.log.Printf("Zwischenablage: %v", err)
+		n.desk.Notify("seamwalk", err.Error())
+		return
+	}
 	if err != nil {
 		return
 	}
@@ -74,6 +81,9 @@ func (n *Node) handleClip(ctx context.Context, r *channel.Request) channel.Respo
 	it := desktop.Item{Mime: r.Meta["typ"], Data: data}
 	if it.Mime == "" {
 		return channel.Response{Err: errors.New("Typ fehlt")}
+	}
+	if !desktop.Transferable(it.Mime) {
+		return channel.Response{Err: fmt.Errorf("Typ %q wird nicht angenommen (nur Text und Bilder)", ui.Clean(it.Mime))}
 	}
 	if !n.stillPaired(r) { // entkoppelt, während die Nutzdaten kamen
 		return channel.Response{Err: errNotPaired}

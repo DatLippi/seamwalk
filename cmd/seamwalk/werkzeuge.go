@@ -536,6 +536,14 @@ func netWord(n string) string {
 	return n
 }
 
+// dictatedWord sagt, wohin ein Diktat ging: getippt, oder in die Zwischenablage, weil das Werkzeug es nicht tippen konnte.
+func dictatedWord(r node.DictationResult) string {
+	if r.Clipboard {
+		return "in die Zwischenablage gelegt"
+	}
+	return "eingefügt"
+}
+
 // micWord nennt die Mikrofon-Einstellung in Worten statt mit ihrem Schlüssel (ziel, platz).
 func micWord(m string) string {
 	switch m {

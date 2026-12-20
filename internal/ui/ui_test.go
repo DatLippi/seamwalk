@@ -55,6 +55,12 @@ func TestCleanStripsControls(t *testing.T) {
 		"kaputt\xff":             "kaputt�",
 		"\x07klingel\x7f":        "klingel",
 		"a\u202ab\u2066c\u200fd": "abcd",
+		// Unsichtbare Formatzeichen (Nullbreiten, weiches Trennzeichen, Byte-Order-Mark, Tag-Zeichen) fallen weg, die
+		// Unicode-Zeilen- und Absatztrenner werden zu Leerzeichen; die Verbinder für Emoji und Schriften bleiben.
+		"rech\u200bner\u2060-a\ufeff": "rechner-a",
+		"teil\u00adung\U000E0041":     "teilung",
+		"zeile\u2028absatz\u2029ende": "zeile absatz ende",
+		"👩\u200d💻 und \u200c":         "👩\u200d💻 und \u200c",
 	}
 	for in, want := range cases {
 		if got := Clean(in); got != want {

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:ce0d79df24e1 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -22,7 +22,7 @@ El programa en sí (comandos, mensajes, interfaz) está en alemán.
 
 - **El ratón cruza el borde, el teclado lo sigue.** seamwalk lo hace por sí mismo, sin programa adicional: una franja estrecha en el borde de la pantalla capta el puntero, y el flujo viaja por el mismo canal protegido que todo lo demás (Wayland: Hyprland y Sway; otros escritorios wlroots no están probados). Tu distribución de teclado viaja contigo: la otra máquina escribe exactamente como tu propio teclado, aunque tenga otra distribución (AltGr, Z/Y, Shift+2). El freno de emergencia devuelve el ratón de inmediato: pausa o Esc tres veces en menos de un segundo (ambos configurables).
 - **Disposición:** `seamwalk anordnen laptop rechts` – la otra máquina toma el lado opuesto por sí misma. También funciona en esquina: `seamwalk anordnen laptop links --drueben unten` (aquí a la izquierda, allá el borde inferior), si ambas tienen la versión 0.3.0 o posterior.
-- **Portapapeles:** Ctrl+C aquí, Ctrl+V allí; texto e imágenes (un formato por copia: texto si se ofrece, si no la imagen – una celda de tabla llega como texto), hasta 20 MB, sin eco.
+- **Portapapeles:** Ctrl+C aquí, Ctrl+V allí; texto e imágenes (un formato por copia: texto si se ofrece, si no la imagen – una celda de tabla llega como texto), hasta 20 MB, sin eco. Las listas de archivos (archivos copiados) no se envían ni se aceptan.
   Los archivos copiados en el gestor de archivos no viajan – para eso está `seamwalk senden`.
 - **Archivos:** `seamwalk senden urlaub.jpg` aterriza en `~/Downloads/seamwalk/` de la máquina donde está el ratón – o donde estaba hace un momento, en la que visitó por última vez; con `--an NOMBRE` indicas el destino tú mismo.
 - **Dictado:** pulsa la tecla, habla, pulsa la tecla otra vez – se transcribe en la máquina con la GPU (whisper.cpp) y se inserta donde está el ratón. Si esa máquina falla, transcribe la propia.
@@ -186,7 +186,7 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 - Un vecino que se presenta como máquina del puesto no gana nada con ello: no abre ninguna transición bloqueada ni obtiene el micrófono; `seamwalk pruefen` avisa cuando más de una máquina dice ser la del puesto.
 - Emparejado significa confianza plena: un vecino emparejado puede escribir y hacer clic en tu máquina (para ello abre un flujo en el borde donde está). Empareja solo máquinas en las que confíes hasta ese punto.
 - El ratón solo va a vecinos que respondieron al último ping y que pueden recibirlo; hacia una máquina apagada el borde permanece cerrado. Una visita termina tras 2 s sin señales de vida; si la línea se cuelga con la cola llena, termina de inmediato, y las teclas mantenidas se sueltan.
-- Portapapeles: las copias que su programa marca como secretas (`x-kde-passwordManagerHint`: KeePassXC, KDE) se quedan en local. Los programas sin esa marca (`pass -c`, `wl-copy`, la mayoría de herramientas de línea de comandos) son texto corriente para seamwalk: una contraseña copiada así llega a todas las máquinas y queda en su historial del portapapeles. Si no lo quieres, pon `zwischenablage` en `false`.
+- Portapapeles: las copias que su programa marca como secretas (`x-kde-passwordManagerHint`: KeePassXC, KDE) se quedan en local, también cuando la marca aparece mientras seamwalk lee la copia. Los programas sin esa marca (`pass -c`, `wl-copy`, la mayoría de herramientas de línea de comandos) son texto corriente para seamwalk: una contraseña copiada así llega a todas las máquinas y queda en su historial del portapapeles. Si no lo quieres, pon `zwischenablage` en `false`.
 
 ## Límites
 
@@ -198,7 +198,7 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 - La repetición de teclas la hace la máquina receptora, a su propio ritmo. Si la red se atasca más que el retardo de repetición (normalmente 0,6 s) mientras se mantiene una tecla, el carácter se repite allí hasta que llega la liberación.
 - Como máximo cuatro vecinos por máquina, uno por borde; para un quinto, primero desemparejar uno.
 - Arrastrar a través del borde no existe bajo Wayland – para archivos, `seamwalk senden`.
-- KDE y GNOME: allí el dictado escribe con `ydotool type`, que envía los caracteres como códigos de tecla de EE. UU. – en una distribución alemana, y y z pueden estar intercambiadas y faltar las ü, ä, ö. Bajo Hyprland, Sway y X11 escriben `wtype` o `xdotool`, respectivamente.
+- KDE y GNOME: allí el dictado escribe con `ydotool type`, que envía los caracteres como códigos de tecla de EE. UU. – en una distribución alemana, y y z pueden estar intercambiadas. `ydotool` no puede escribir caracteres fuera de ASCII (ü, ä, ö): ese texto no se escribe, sino que va al portapapeles, y una notificación indica pegarlo con Ctrl+V. Bajo Hyprland, Sway y X11 escriben `wtype` o `xdotool`, respectivamente.
 - GNOME: el portapapeles compartido necesita el protocolo de Wayland data-control, que GNOME no ofrece; `seamwalk pruefen` lo prueba y lo informa. KDE y GNOME no están probados en máquinas reales.
 - Interfaz: la página se ha comprobado en Chrome y Chromium sin cabeza con secuencias de clics (emparejar, arrastrar por la ruta de arrastre del navegador, archivos de hasta 1,5 GiB, ajustes, dictado) contra dos servicios reales; `seamwalk gui` abre una ventana de aplicación. Firefox no está comprobado. El icono del área del sistema se registra en la barra de Omarchy y esta lo consulta; la imagen y el clic en el menú en una barra real aún no se han visto. GNOME muestra estos iconos solo con una extensión. Sin un navegador Chromium, el navegador predeterminado abre la página como una pestaña normal.
 - Falta un paquete para el AUR: `PKGBUILD` compila desde el repositorio descargado.

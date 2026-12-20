@@ -229,10 +229,10 @@ func (n *Node) Run(ctx context.Context, ln net.Listener) error {
 		go func() {
 			// Was schon vor dem Start in der Zwischenablage liegt, wird nicht geschickt, auch wenn der Desktop es beim
 			// Start einmal als „neu“ meldet.
-			if it, err := n.desk.Clipboard.Read(ctx); err == nil {
+			if it, err := n.desk.Clipboard.Read(ctx, n.cfg.ClipMaxBytes); err == nil {
 				n.clip.Baseline(it)
 			}
-			err := n.desk.Clipboard.Watch(ctx, func() { n.onLocalClipboard(ctx) })
+			err := n.desk.Clipboard.Watch(ctx, n.cfg.ClipMaxBytes, func() { n.onLocalClipboard(ctx) })
 			if err != nil && ctx.Err() == nil {
 				n.log.Printf("Zwischenablage beobachten: %v", err)
 			}
