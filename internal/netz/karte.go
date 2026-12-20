@@ -371,15 +371,22 @@ func LayoutHinted(self string, es []Entry, hints map[string]Pos) Map {
 		put(shape(rest), want)
 	}
 	m := Map{Nodes: []Node{}, Edges: []Edge{}}
-	reached := map[string]bool{}
+	// Erreichbar: Was seine Nachbarn über ihn melden, zählt vor seinem eigenen Eintrag. Der lebt nach dem Ausschalten
+	// noch bis Expiry weiter, die Nachbarn merken es nach zwei Pings (Richter Runde 2, F1).
+	reached, reported := map[string]bool{}, map[string]bool{}
 	for _, e := range es {
 		for _, l := range e.Links {
 			reached[l.Peer] = reached[l.Peer] || l.Online
+			reported[l.Peer] = true
 		}
 	}
 	for _, n := range g.names {
 		_, known := g.entries[n]
-		m.Nodes = append(m.Nodes, Node{Name: n, Pos: pos[n], Known: known, Seat: g.entries[n].Seat, Off: off[n], Online: known || reached[n]})
+		online := known
+		if reported[n] && n != self {
+			online = reached[n]
+		}
+		m.Nodes = append(m.Nodes, Node{Name: n, Pos: pos[n], Known: known, Seat: g.entries[n].Seat, Off: off[n], Online: online || n == self})
 	}
 	for _, e := range g.sortedEdges() {
 		ed := *e

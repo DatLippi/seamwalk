@@ -296,3 +296,21 @@ func TestOriginBrakeCountsPerStation(t *testing.T) {
 	}
 	_ = b
 }
+
+// Ist das andere Ende eines entfernten Übergangs aus, trägt der erreichbare Rechner den Auftrag ein, und die Karte
+// sagt es als Hinweis statt als Erfolg (Richter Runde 2, F1).
+func TestOrderToOffMachineSaysSo(t *testing.T) {
+	a, b, c := chain(t, nil)
+	c.stop()
+	time.Sleep(200 * time.Millisecond)
+	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}, []string{"rechner-c"})
+	if err != nil || len(res.Failed) != 0 {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	if len(res.Notes) != 1 || !strings.Contains(res.Notes[0], "Auf rechner-b eingetragen") || !strings.Contains(res.Notes[0], "rechner-c ist gerade nicht erreichbar") {
+		t.Fatalf("kein Hinweis auf den ausgeschalteten Rechner: %+v", res)
+	}
+	if p, _ := b.n.store.Get("rechner-c"); p.Side != trust.Bottom {
+		t.Fatalf("b hat den Auftrag nicht eingetragen: %+v", p)
+	}
+}

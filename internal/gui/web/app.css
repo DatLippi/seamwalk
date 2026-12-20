@@ -484,7 +484,17 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .net.compact .mnode { padding: 7px 6px; }
 .net.compact .mnode .name { gap: 4px; }
 .net.compact .mnode .name { font-size: .76rem; }
-.net.compact .mnode .nm { white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.mnode .nm.split { display: flex; min-width: 0; }
+.mnode .nm.split .pre { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mnode .nm.split .suf { flex: none; }
+/* Rollt die Karte seitlich, blendet der Rand aus, an dem noch Rechner kommen, und ein Knopf am Rand nennt sie */
+.net-wrap { position: relative; }
+.net-more { position: absolute; top: 50%; transform: translateY(-50%); display: none; align-items: center; min-height: 32px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; z-index: 3; }
+.net-more.show { display: flex; }
+.net-more.left { left: -4px; } .net-more.right { right: -4px; }
+.net-scroll.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.net-scroll.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.net-scroll.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 /* Abseits steht auf der Karte: gepunktete Linie und die Namen der abseits gekoppelten Rechner */
 .mnode .apart { display: flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--dim); min-width: 0; white-space: nowrap; }
 .mnode .apart > span { overflow: hidden; text-overflow: ellipsis; }
@@ -518,7 +528,7 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 }
 @media (prefers-reduced-motion: reduce) { .mseam.fresh > i, .mnode.joined { animation: none; } }
 /* Schmal: abseits nur als Symbol auf der Karte */
-.net.compact .mnode .apart { display: flex; } .net.compact .mnode .apart > span { display: none; }
+.net.compact .mnode .apart { display: flex; gap: 3px; font-size: 12px; } .net.compact .mnode .apart svg { width: 13px; height: 13px; }
 /* Neuer Übergang: ein Ring läuft von der Fuge nach außen, zweimal */
 .mseam.fresh::after {
   content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;

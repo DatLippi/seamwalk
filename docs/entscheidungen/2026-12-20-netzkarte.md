@@ -37,6 +37,9 @@ gekoppelten Rechnern um.
   ganze Netz auf das Bild dieser Karte um, auch Übergänge, die niemand angefasst hatte (Richter Runde 1, F1).
 - Abseits gilt in beide Richtungen: Der Eingabekanal weist Besuche von einem abseits stehenden Nachbarn ab. Ein
   Nachbar mit seamwalk 0.4.0 oder älter kennt „abseits“ nicht und hält seine Kante offen (F2).
+- Erreichbar ist ein entfernter Rechner, wenn ihn ein Nachbar zuletzt erreicht hat; meldet ihn jeder Nachbar als aus,
+  ist er aus, auch wenn sein eigener Eintrag noch lebt (bis 2 min). Ist bei einem Auftrag das andere Ende aus, trägt
+  das erreichbare Ende ihn ein und die Karte sagt es gelb statt grün (Richter Runde 2, F1).
 - Oberfläche: Ziehen mit Maus, Finger oder Pfeiltasten, Vorschau beim Ziehen, sofortiges Aufleuchten des neuen
   Übergangs, „Rückgängig“, Anker gegen Springen. Nur das dunkle Design (Lippi, 2026-12-20).
 

@@ -599,3 +599,32 @@ func TestPropFocusChangesOnlyWhatTheMoveTouches(t *testing.T) {
 		}
 	}
 }
+
+// Ein entfernter Rechner, den sein einziger Nachbar als aus meldet, ist auf der Karte aus, auch wenn sein eigener
+// Eintrag noch nicht verfallen ist; meldet ihn einer als erreichbar, ist er es. Dieser Rechner selbst ist immer da.
+func TestLayoutTakesNeighboursWordOnOnline(t *testing.T) {
+	off := Link{Peer: "rechner-c", Side: trust.Right}
+	es := []Entry{
+		{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Right, false)}},
+		{Origin: "rechner-b", Stand: 1, Links: []Link{{Peer: "rechner-a", Side: trust.Left}, off}},
+		{Origin: "rechner-c", Stand: 1, Links: []Link{link("rechner-b", trust.Left, false)}},
+	}
+	online := func(m Map) map[string]bool {
+		out := map[string]bool{}
+		for _, n := range m.Nodes {
+			out[n.Name] = n.Online
+		}
+		return out
+	}
+	got := online(Layout("rechner-a", es))
+	if got["rechner-c"] {
+		t.Fatalf("rechner-c gilt als erreichbar, obwohl rechner-b ihn als aus meldet: %v", got)
+	}
+	if !got["rechner-a"] || !got["rechner-b"] {
+		t.Fatalf("a oder b aus: %v", got)
+	}
+	es[1].Links[1].Online = true
+	if got := online(Layout("rechner-a", es)); !got["rechner-c"] {
+		t.Fatalf("rechner-c aus, obwohl rechner-b ihn erreicht: %v", got)
+	}
+}

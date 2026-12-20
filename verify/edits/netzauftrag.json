@@ -52,5 +52,11 @@
   "find": "if p, ok := n.store.Get(from.Name); ok && p.Away {",
   "replace": "if p, ok := n.store.Get(from.Name); ok && p.Away && false {",
   "why": "abseits lässt eingehende Besuche herein"
+ },
+ {
+  "file": "internal/node/netzkarte.go",
+  "find": "\tif err == nil && trust.ValidName(hdr.Meta[\"nicht_erreicht\"])",
+  "replace": "\tif false && err == nil && trust.ValidName(hdr.Meta[\"nicht_erreicht\"])",
+  "why": "Auftrag an ausgeschalteten Rechner meldet Erfolg"
  }
 ]

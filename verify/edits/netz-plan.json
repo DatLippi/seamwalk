@@ -76,5 +76,11 @@
   "find": "\tif len(moved) == 0 {\n\t\treturn ops\n\t}",
   "replace": "\tif len(moved) == 0 {\n\t\treturn nil\n\t}",
   "why": "So übernehmen stellt nichts mehr um"
+ },
+ {
+  "file": "internal/netz/karte.go",
+  "find": "\t\tif reported[n] && n != self {",
+  "replace": "\t\tif false && reported[n] && n != self {",
+  "why": "eigener Eintrag zählt vor dem Wort der Nachbarn (ausgeschalteter Rechner bleibt grün)"
  }
 ]

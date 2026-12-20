@@ -220,7 +220,8 @@ func (n *Node) runOp(ctx context.Context, op netz.Op) error {
 		return n.arrangeLink(ctx, s.B, s.Side, s.There, s.Away, true)
 	}
 	err := n.sendOrder(ctx, op, orderTTL, "", n.cfg.Name)
-	if err == nil || sideTakenText(err) || strings.Contains(err.Error(), "abgeschaltet") {
+	var nr *NotReached
+	if err == nil || errors.As(err, &nr) || sideTakenText(err) || strings.Contains(err.Error(), "abgeschaltet") {
 		return err
 	}
 	if err2 := n.sendOrder(ctx, op.Swap(), orderTTL, "", n.cfg.Name); err2 == nil {
@@ -247,7 +248,11 @@ func (n *Node) sendOrder(ctx context.Context, op netz.Op, ttl int, exclude, orig
 	}
 	cctx, cancel := context.WithTimeout(ctx, orderTimeout)
 	defer cancel()
-	_, _, err := n.client.Call(cctx, p, "netzauftrag", meta, nil, 0, 1<<10)
+	hdr, _, err := n.client.Call(cctx, p, "netzauftrag", meta, nil, 0, 1<<10)
+	if err == nil && trust.ValidName(hdr.Meta["nicht_erreicht"]) && trust.ValidName(hdr.Meta["eingetragen"]) {
+		// Ausgeführt, aber das andere Ende war aus: Es übernimmt es beim nächsten Ping (wie bei seamwalk anordnen).
+		return &NotReached{Peer: hdr.Meta["nicht_erreicht"], Why: ui.Clean(hdr.Meta["grund"]), At: hdr.Meta["eingetragen"]}
+	}
 	var re *channel.RemoteError
 	if errors.As(err, &re) {
 		return errors.New(ui.Clean(re.Msg)) // die Meldung des Rechners, der abgelehnt hat, ohne Kette davor
@@ -342,7 +347,12 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 		if ttl <= 1 {
 			return channel.Response{Err: fmt.Errorf("Auftrag für %s: zu viele Stationen", target)}
 		}
-		if err := n.sendOrder(ctx, netz.Op{A: target, B: with, Side: side, There: there, Away: away}, ttl-1, r.From.Name, origin); err != nil {
+		err := n.sendOrder(ctx, netz.Op{A: target, B: with, Side: side, There: there, Away: away}, ttl-1, r.From.Name, origin)
+		var nr *NotReached
+		if errors.As(err, &nr) {
+			return notReachedAnswer(nr)
+		}
+		if err != nil {
 			return channel.Response{Err: err}
 		}
 		return channel.Response{}
@@ -366,5 +376,14 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 		return channel.Response{Err: err}
 	}
 	n.log.Printf("über die Karte umgestellt (Auftrag von %s über %s): %s", origin, r.From.Name, opText(netz.Op{A: n.cfg.Name, B: with, Side: side, There: there, Away: away}))
+	if nr != nil {
+		nr.At = n.cfg.Name
+		return notReachedAnswer(nr)
+	}
 	return channel.Response{}
+}
+
+// notReachedAnswer meldet dem Auftraggeber: hier eingetragen, das andere Ende war aus.
+func notReachedAnswer(nr *NotReached) channel.Response {
+	return channel.Response{Meta: map[string]string{"nicht_erreicht": nr.Peer, "grund": nr.Why, "eingetragen": nr.At}}
 }

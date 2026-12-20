@@ -106,10 +106,14 @@ func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.S
 }
 
 // NotReached heißt: hier eingetragen, der Nachbar war aber nicht da. Er übernimmt die Anordnung beim nächsten Ping.
-type NotReached struct{ Peer, Why string }
+type NotReached struct{ Peer, Why, At string } // At: wer es eingetragen hat, wenn nicht dieser Rechner (Auftrag über die Karte)
 
 func (e *NotReached) Error() string {
-	return "Hier eingetragen. " + e.Peer + " ist gerade nicht erreichbar (" + e.Why + ") und übernimmt es, sobald er wieder da ist."
+	where := "Hier eingetragen. "
+	if e.At != "" {
+		where = "Auf " + e.At + " eingetragen. "
+	}
+	return where + e.Peer + " ist gerade nicht erreichbar (" + e.Why + ") und übernimmt es, sobald er wieder da ist."
 }
 
 // handleFarewell: Ein gekoppelter Nachbar hat uns vergessen und sagt es. Wir vergessen ihn auch, statt auf Dauer
