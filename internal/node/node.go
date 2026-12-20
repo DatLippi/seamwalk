@@ -84,6 +84,7 @@ type Node struct {
 	brakes    *brakes       // Ratenbegrenzung je Nachbar und gedrosselte Protokollzeilen (bremse.go)
 	net       *netz.View    // das ganze Netz: Einträge, die andere Rechner im Ping melden (netzkarte.go)
 	netStand  int64         // letzter Stand des eigenen Eintrags (Unix-Millisekunden, steigt immer)
+	netKick   chan struct{} // eine sichtbare Änderung im Netz: pingLoop pingt gleich (höchstens alle netKickEvery)
 
 	client *channel.Client
 	server *channel.Server
@@ -185,7 +186,8 @@ func New(o Options) (*Node, error) {
 		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1), transcribeBy: map[string]bool{},
 		incoming:  map[*incomingFile]bool{},
 		pingEvery: PingEvery, brakes: newBrakes(),
-		net: netz.NewView(o.Cfg.Name),
+		net:     netz.NewView(o.Cfg.Name),
+		netKick: make(chan struct{}, 1),
 	}
 	if o.Cfg.Seat {
 		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping
@@ -297,7 +299,26 @@ func (n *Node) pingLoop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		case <-n.netKick:
+			// Das Netz hat sich sichtbar geändert: gleich weitersagen, damit eine Umstellung in Sekunden auf allen
+			// Rechnern ankommt statt nach PingEvery je Station. Die Pause fasst mehrere Meldungen zusammen.
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(netKickEvery):
+			}
 		}
+	}
+}
+
+// netKickEvery ist der kürzeste Abstand zweier Ping-Runden, die eine Änderung im Netz anstößt.
+const netKickEvery = 700 * time.Millisecond
+
+// kickNet stößt eine Ping-Runde an, ohne zu warten.
+func (n *Node) kickNet() {
+	select {
+	case n.netKick <- struct{}{}:
+	default:
 	}
 }
 

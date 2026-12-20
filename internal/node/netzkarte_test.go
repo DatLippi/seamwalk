@@ -191,3 +191,22 @@ func TestAwayDriftIsAdoptedWhenNewer(t *testing.T) {
 		t.Fatal("b hat das neuere „abseits“ nicht übernommen")
 	}
 }
+
+func TestNetChangeSpreadsWithoutWaitingForTick(t *testing.T) {
+	a, b, c := chain(t, nil)
+	_ = b
+	// a stellt b nach unten (Befehl auf a); c hört davon über b, ohne auf den 15-s-Takt zu warten.
+	if err := a.n.Arrange(context.Background(), "rechner-b", trust.Bottom, ""); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		for _, e := range c.n.net.Entries() {
+			if e.Origin == "rechner-a" && len(e.Links) == 1 && e.Links[0].Side == trust.Bottom {
+				return
+			}
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("c kennt die neue Lage von a nicht: %+v", c.n.net.Entries())
+}

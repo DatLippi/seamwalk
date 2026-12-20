@@ -135,7 +135,7 @@ function human(msg) {
 }
 
 function toast(msg, kind = 'good', ms = 4500, key) {
-  msg = kind === 'good' ? msg : human(msg);
+  msg = kind === 'good' || (msg && msg.nodeType) ? msg : human(msg);
   const box = $('#toasts');
   if (key) box.querySelectorAll('[data-key="' + key + '"]').forEach((o) => o.remove());
   const t = h('div', { class: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status', 'data-key': key || null }, msg);
@@ -359,68 +359,6 @@ function renderOverview() {
     page.replaceChildren(head('Übersicht'), h('div', { class: 'stage' }, h('div', { class: 'skeleton', style: 'width:40%;height:22px' })));
     return;
   }
-  const bySide = {};
-  for (const n of s.nachbarn || []) bySide[n.seite] = n;
-  const me = s.aktiv === s.rechner || !s.dienst;
-  const meNode = h('div', { class: 'node me' + (s.dienst && s.aktiv === s.rechner ? ' active' : '') },
-    h('div', { class: 'name' }, h('span', { class: 'dot ' + (s.dienst ? 'good' : 'bad') }), h('span', { class: 'nm', title: s.rechner || null }, s.rechner || '–')),
-    h('div', { class: 'meta' }, h('span', {}, 'dieser Rechner'), s.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
-    h('div', { class: 'meta' }, s.dienst ? [s.desktop || 'Desktop ?', ' · ', s.netz === 'tailscale' ? 'Tailscale' : 'Heimnetz'] : 'Dienst aus'),
-    s.dienst && s.aktiv === s.rechner ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
-
-  const slot = (side) => {
-    const n = bySide[side];
-    const wrap = h('div', { class: 'slot slot-' + side });
-    if (!n) {
-      const b = h('button', { class: 'slot-empty', type: 'button', title: 'Rechner koppeln, der ' + side + ' steht', onclick: () => { location.hash = '#/koppeln?seite=' + side; } },
-        icon('plus'), h('span', { class: 'lbl' }, 'Rechner koppeln'), h('span', { class: 'small' }, 'frei: ' + side));
-      b.addEventListener('dragover', (e) => { e.preventDefault(); b.classList.add('over'); });
-      b.addEventListener('dragleave', () => b.classList.remove('over'));
-      b.addEventListener('drop', async (e) => {
-        e.preventDefault();
-        b.classList.remove('over');
-        const name = e.dataTransfer.getData('text/plain');
-        endDrag();
-        if (name) await moveTo(name, side);
-      });
-      wrap.append(b);
-      return wrap;
-    }
-    const active = s.dienst && s.aktiv === n.name;
-    const card = h('div', { class: 'node' + (active ? ' active' : '') + (!n.erreichbar ? ' offline' : ''), draggable: 'true', 'aria-label': n.name + ', steht ' + side },
-      h('div', { class: 'name' }, h('span', { class: 'dot ' + (n.erreichbar ? 'good' : 'bad') }, ''), h('span', { class: 'nm', title: n.name }, n.name),
-        h('button', { class: 'btn ghost small more', type: 'button', title: 'Mehr', 'aria-label': 'Aktionen für ' + n.name, onclick: () => neighbourMenu(n) }, icon('mehr'))),
-      h('div', { class: 'meta' }, h('span', { class: 'pill side-tag' }, SIDE_ARROW[side] + ' ' + side), h('span', {}, n.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'erreichbar') : (s.dienst ? 'nicht erreichbar' : 'unbekannt')), n.platz ? h('span', { class: 'pill accent' }, 'Platz') : null),
-      !n.erreichbar && s.dienst && n.grund ? h('div', { class: 'why' }, human(n.grund.replace(/ – neu koppeln$/, '.')),
-        /neu koppeln/.test(n.grund) ? h('a', { class: 'btn small', href: '#/koppeln' }, 'Neu koppeln') : null) : null,
-      n.drueben ? h('div', { class: 'corner-note' }, icon('eck'), cornerPhrase(n)) : null,
-      // Sieht der Nachbar die Anordnung anders und gleicht es sich nicht selbst ab: sagen, und den Weg über ••• nennen.
-      n.abgleich ? h('div', { class: 'drift-note' }, driftText(n.abgleich)) : null,
-      n.kante && n.kante !== 'nahtlos' ? h('div', { class: 'meta' }, h('span', { class: 'pill' + (n.kante === 'gesperrt' ? ' bad' : '') }, icon('schloss'), n.kante === 'gesperrt' ? 'gesperrt' : 'mit Taste')) : null,
-      h('div', { class: 'meta mono addr', title: n.adresse && n.port ? n.adresse + ':' + n.port : null }, n.adresse || ''),
-      active ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null);
-    card.addEventListener('dragstart', (e) => {
-      dragging = true;
-      e.dataTransfer.setData('text/plain', n.name);
-      e.dataTransfer.effectAllowed = 'move';
-      card.classList.add('dragging');
-      $('.stage').classList.add('dragging-on');
-    });
-    card.addEventListener('dragend', endDrag);
-    card.addEventListener('dragover', (e) => e.preventDefault());
-    card.addEventListener('drop', (e) => {
-      e.preventDefault();
-      const dropped = e.dataTransfer.getData('text/plain');
-      endDrag();
-      if (dropped && dropped !== n.name) toast('Dort steht schon ' + n.name + ' – an einer Kante steht nur ein Rechner.', 'warn');
-    });
-    const mode = n.kante || s.kante || 'nahtlos'; // eigener Modus des Übergangs oder der aller Kanten
-    const shut = mode !== 'nahtlos' && !(s.dienst && n.offen); // offen: Taste, oder Rückweg des laufenden Besuchs
-    wrap.append(card, h('i', { class: 'seam' + (active ? ' on' : '') + (shut ? ' shut' : '') + (n.drueben ? ' corner' : ''), title: 'Übergang zu ' + n.name + ': ' + transitionWord(n) },
-      shut ? h('b', { class: 'seam-lock' }, icon('schloss')) : n.drueben ? h('b', { class: 'seam-lock seam-corner', 'aria-hidden': 'true' }, icon('eck')) : null));
-    return wrap;
-  };
-
   // Noch nichts gekoppelt: statt leerer Plätze ein klarer erster Schritt.
   const first = !(s.nachbarn || []).length ? h('div', { class: 'stage first-run' },
     h('h2', {}, 'Zweiten Rechner koppeln'),
@@ -432,13 +370,7 @@ function renderOverview() {
     h('div', { class: 'row', style: 'margin-top:14px' },
       h('a', { class: 'btn primary', href: '#/koppeln?zeigen=1' }, icon('koppeln'), 'Hier den Code zeigen'),
       h('a', { class: 'btn', href: '#/koppeln' }, 'Code vom anderen eintragen'))) : null;
-  const stage = first || h('div', { class: 'stage' },
-    h('div', { class: 'map' }, slot('oben'), slot('links'), h('div', { class: 'slot slot-me' }, meNode), slot('rechts'), slot('unten')),
-    h('p', { class: 'brake-line small' + (s.notbremse_an ? '' : ' warn') }, h('strong', {}, 'Notbremse: '), (s.notbremse || '–').replace(/^Notbremse beim Weitergeben: /, ''),
-      h('span', { class: 'dim' }, ' · Zwischenablage ↑ ' + (s.zwischenablage_gesendet || 0) + ' ↓ ' + (s.zwischenablage_empfangen || 0))),
-    h('div', { class: 'stage-foot' },
-      h('span', { class: 'legend' }, (s.nachbarn || []).length ? (matchMedia('(pointer: coarse), (max-width: 720px)').matches ? 'Über ••• auf eine andere Seite stellen.' : 'Karten auf freie Plätze ziehen oder über ••• umstellen.') : 'Noch kein Rechner gekoppelt – auf einen freien Platz klicken.'),
-      action('Neu messen', measure, 'btn ghost small', 'neu')));
+  const stage = first || mapStage(s);
 
   // Verlauf zeigt die letzten FEED_SHORT Einträge, auf Wunsch alle; so schiebt er nichts aus dem Blick.
   const shown = feedAll ? feed : feed.slice(0, FEED_SHORT);
@@ -454,18 +386,337 @@ function renderOverview() {
   page.replaceChildren(
     head('Übersicht', s.dienst ? (s.aktiv === s.rechner ? 'Die Maus ist auf diesem Rechner.' : 'Die Maus ist auf ' + s.aktiv + '.') : null), // ohne Dienst sagt es das Banner
     h('div', { class: 'stage-wrap' }, stage, controls(s, !!first), first ? null : feedCard));
+  if (!first) drawMap();
   if (fkey) { // Fokus bleibt beim Neuzeichnen, wo er war (Tastatur)
     const again = [...page.querySelectorAll('button, a, [tabindex]')].find((x) => (x.getAttribute('aria-label') || x.textContent.trim()) === fkey);
     if (again) again.focus({ preventScroll: true });
   }
 }
 
-function endDrag() {
-  dragging = false;
-  const st = $('.stage');
-  if (st) st.classList.remove('dragging-on');
-  document.querySelectorAll('.node.dragging').forEach((n) => n.classList.remove('dragging'));
-  if (pendingRender) { pendingRender = false; if (currentPage === 'uebersicht') renderOverview(); }
+// ----- Netzkarte -----
+// Die Karte zeigt das ganze Netz, das die Dienste einander im Ping melden (state.karte, gelegt von netz.Layout). Sie ist
+// die Einstellung: Gekoppelte Rechner, die sich berühren, haben dort ihren Übergang; gekoppelte, die sich nicht
+// berühren, stehen abseits (Übergang zu). Ziehen (Maus, Finger) oder Pfeiltasten verschieben einen Rechner; die Seite
+// schickt die neue Lage aller Rechner (POST karte), der Dienst rechnet die Übergänge aus und stellt sie im ganzen Netz.
+const MAP_MIN_W = 118, MAP_MAX_W = 184, MAP_RATIO = 0.64, MAP_GAP = 34;
+let mapGeo = null;      // Maße der gezeichneten Karte
+let mapPending = null;  // { name, x, y } während eine neue Lage unterwegs ist
+let lastLayout = null;  // Lage vor dem letzten Umstellen (für „Rückgängig“)
+
+const mapNodes = (s) => ((s.karte && s.karte.rechner) || []);
+const mapEdges = (s) => ((s.karte && s.karte.uebergaenge) || []);
+const pairKeyOf = (a, b) => (a < b ? a + '\u0000' + b : b + '\u0000' + a);
+const STEP = { links: [-1, 0], rechts: [1, 0], oben: [0, -1], unten: [0, 1] };
+function sideBetween(p, q) {
+  for (const [side, [dx, dy]] of Object.entries(STEP)) if (p.x + dx === q.x && p.y + dy === q.y) return side;
+  return null;
+}
+function positions(s) {
+  const out = {};
+  for (const n of mapNodes(s)) out[n.name] = { x: n.lage.x, y: n.lage.y };
+  if (mapPending && out[mapPending.name]) {
+    const other = Object.keys(out).find((k) => k !== mapPending.name && out[k].x === mapPending.x && out[k].y === mapPending.y);
+    if (other) out[other] = out[mapPending.name];
+    out[mapPending.name] = { x: mapPending.x, y: mapPending.y };
+  }
+  return out;
+}
+
+// Wie der Übergang zwischen zwei Rechnern gerade steht, in einem Wort und einer Klasse.
+function seamState(s, e) {
+  if (e.widerspruch) return { cls: 'clash', word: 'passt nicht zur Karte' };
+  if (!e.erreichbar) return { cls: 'off', word: 'nicht erreichbar' };
+  const other = e.a === s.rechner ? e.b : e.b === s.rechner ? e.a : null;
+  const n = other && (s.nachbarn || []).find((x) => x.name === other);
+  if (n && s.dienst) {
+    const mode = n.kante || s.kante || 'nahtlos';
+    if (mode !== 'nahtlos' && !n.offen) return { cls: 'shut', word: transitionWord(n) };
+  }
+  return { cls: 'on', word: 'offen' };
+}
+
+function mapStage(s) {
+  const nodes = mapNodes(s);
+  const edges = mapEdges(s);
+  const messy = edges.some((e) => e.widerspruch || e.abweichung) || nodes.some((n) => n.versetzt);
+  const remote = nodes.filter((n) => n.name !== s.rechner && !(s.nachbarn || []).some((x) => x.name === n.name)).length;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  return h('div', { class: 'stage net-stage' },
+    h('div', { class: 'net-head' },
+      h('div', {},
+        h('h2', {}, 'Netz'),
+        h('p', { class: 'dim small' }, nodes.length + ' Rechner' + (remote ? ' · ' + remote + ' davon über andere verbunden' : '') + (s.anordnung_sperren ? ' · Umstellen von anderen Rechnern aus ist hier gesperrt' : ''))),
+      h('div', { class: 'row' },
+        messy ? action('So übernehmen', () => applyLayout(positions(s), 'Karte übernommen'), 'btn small primary', 'ok') : null,
+        action('Neu messen', measure, 'btn ghost small', 'neu'))),
+    messy ? h('p', { class: 'net-warn small' }, icon('hinweis'), 'Die Einstellung passt nicht überall zu dieser Karte (rot gestrichelt oder versetzt). „So übernehmen“ stellt alles so, wie es hier zu sehen ist – oder zieh die Rechner zurecht.') : null,
+    h('div', { class: 'net-scroll' }, h('div', { class: 'net', id: 'net', role: 'application', 'aria-label': 'Netzkarte: Rechner mit der Maus ziehen oder auswählen und mit den Pfeiltasten verschieben' })),
+    h('div', { class: 'net-foot' },
+      h('p', { class: 'net-hint small', id: 'net-hint', 'aria-live': 'polite' }, coarse ? 'Rechner mit dem Finger auf ein anderes Feld ziehen. Berühren = Übergang, Abstand = abseits.' : 'Rechner auf ein anderes Feld ziehen oder auswählen und mit den Pfeiltasten schieben. Berühren = Übergang, Abstand = abseits.'),
+      h('div', { class: 'net-legend small' },
+        h('span', {}, h('i', { class: 'lg on' }), 'Übergang'),
+        h('span', {}, h('i', { class: 'lg shut' }), 'zu / mit Taste'),
+        h('span', {}, h('i', { class: 'lg away' }), 'abseits'),
+        h('span', {}, h('i', { class: 'lg none' }), 'nicht gekoppelt'))),
+    h('p', { class: 'brake-line small' + (s.notbremse_an ? '' : ' warn') }, h('strong', {}, 'Notbremse: '), (s.notbremse || '–').replace(/^Notbremse beim Weitergeben: /, ''),
+      h('span', { class: 'dim' }, ' · Zwischenablage ↑ ' + (s.zwischenablage_gesendet || 0) + ' ↓ ' + (s.zwischenablage_empfangen || 0))));
+}
+
+// drawMap zeichnet die Karte in #net, passend zur Breite des Kastens.
+function drawMap() {
+  const box = $('#net');
+  const s = state;
+  if (!box || !s) return;
+  const pos = positions(s);
+  const names = Object.keys(pos);
+  if (!names.length) { box.replaceChildren(); return; }
+  const xs = names.map((n) => pos[n].x), ys = names.map((n) => pos[n].y);
+  const minX = Math.min(...xs) - 1, minY = Math.min(...ys) - 1, cols = Math.max(...xs) - minX + 2, rows = Math.max(...ys) - minY + 2;
+  const avail = Math.max(260, box.parentElement.clientWidth - 4);
+  const g = MAP_GAP;
+  const w = Math.max(MAP_MIN_W, Math.min(MAP_MAX_W, Math.floor((avail - g) / cols - g)));
+  const ch = Math.round(w * MAP_RATIO);
+  mapGeo = { minX, minY, cols, rows, w, h: ch, g };
+  const px = (x) => (x - minX) * (w + g) + g, py = (y) => (y - minY) * (ch + g) + g;
+  box.style.width = (cols * (w + g) + g) + 'px';
+  box.style.height = (rows * (ch + g) + g) + 'px';
+  box.style.setProperty('--cw', w + 'px');
+  box.style.setProperty('--ch', ch + 'px');
+  const byName = Object.fromEntries(mapNodes(s).map((n) => [n.name, n]));
+  const kids = [];
+  // Freie Felder: Ziele beim Ziehen (sonst kaum sichtbar).
+  const taken = new Set(names.map((n) => pos[n].x + ',' + pos[n].y));
+  for (let y = minY; y < minY + rows; y++) for (let x = minX; x < minX + cols; x++) {
+    if (!taken.has(x + ',' + y)) kids.push(h('div', { class: 'cell', 'data-x': x, 'data-y': y, style: 'left:' + px(x) + 'px;top:' + py(y) + 'px' }));
+  }
+  // Abseits: gestrichelte Linie von Mitte zu Mitte (gekoppelt, Übergang zu).
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('class', 'net-lines');
+  svg.setAttribute('width', box.style.width);
+  svg.setAttribute('height', box.style.height);
+  for (const e of mapEdges(s)) {
+    const p = pos[e.a], q = pos[e.b];
+    if (!p || !q) continue;
+    const touch = sideBetween(p, q);
+    if (e.abseits || !touch) {
+      const l = document.createElementNS(svgNS, 'line');
+      l.setAttribute('x1', px(p.x) + w / 2); l.setAttribute('y1', py(p.y) + ch / 2);
+      l.setAttribute('x2', px(q.x) + w / 2); l.setAttribute('y2', py(q.y) + ch / 2);
+      l.setAttribute('class', e.abseits ? 'away' : 'clash');
+      svg.append(l);
+      continue;
+    }
+    kids.push(seamEl(s, e, p, q, touch, px, py, w, ch, g));
+  }
+  kids.unshift(svg);
+  for (const name of names) kids.push(nodeCard(s, byName[name] || { name }, pos[name], px, py));
+  box.replaceChildren(...kids);
+}
+
+function seamEl(s, e, p, q, side, px, py, w, ch, g) {
+  const st = seamState(s, e);
+  const horiz = side === 'links' || side === 'rechts';
+  const a = side === 'links' || side === 'oben' ? q : p; // linkes bzw. oberes Feld
+  const style = horiz ? 'left:' + (px(a.x) + w) + 'px;top:' + py(a.y) + 'px;width:' + g + 'px;height:' + ch + 'px'
+    : 'left:' + px(a.x) + 'px;top:' + (py(a.y) + ch) + 'px;width:' + w + 'px;height:' + g + 'px';
+  const geoA = sideBetween(p, q); // so sieht es die Karte von a aus
+  const corner = e.seite_a !== geoA || e.seite_b !== OPPOSITE[geoA];
+  const active = s.dienst && (s.aktiv === e.a || s.aktiv === e.b) && st.cls === 'on';
+  const title = 'Übergang ' + e.a + ' ↔ ' + e.b + ': ' + st.word + (corner ? ' · über Eck (' + e.a + ' ' + e.seite_a + ' hinaus, bei ' + e.b + ' ' + e.seite_b + ' hinein)' : '') + (e.abweichung ? ' · die beiden sehen es noch verschieden' : '');
+  return h('div', { class: 'mseam ' + (horiz ? 'h ' : 'v ') + st.cls + (active ? ' live' : '') + (e.abweichung ? ' drift' : ''), style, title },
+    h('i'), st.cls === 'shut' ? h('b', { class: 'seam-lock' }, icon('schloss')) : corner ? h('b', { class: 'seam-lock seam-corner' }, icon('eck')) : null);
+}
+
+function nodeCard(s, n, p, px, py) {
+  const me = n.name === s.rechner;
+  const nb = (s.nachbarn || []).find((x) => x.name === n.name);
+  const online = me ? s.dienst : nb ? nb.erreichbar : n.erreichbar;
+  const hasMouse = s.dienst && s.aktiv === n.name;
+  const pending = mapPending && mapPending.name === n.name;
+  const links = mapEdges(s).filter((e) => e.a === n.name || e.b === n.name).map((e) => (e.a === n.name ? e.b : e.a));
+  let sub;
+  if (me) sub = 'dieser Rechner';
+  else if (nb) sub = nb.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'gekoppelt') : (s.dienst ? 'nicht erreichbar' : 'gekoppelt');
+  else sub = n.bekannt ? 'über ' + (links.filter((l) => l !== s.rechner).slice(0, 2).join(', ') || 'das Netz') : 'meldet sich nicht';
+  const card = h('div', {
+    class: 'mnode' + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.versetzt ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
+    style: 'left:' + px(p.x) + 'px;top:' + py(p.y) + 'px', tabindex: '0', role: 'button', 'data-name': n.name,
+    'aria-label': n.name + (me ? ', dieser Rechner' : '') + ', Feld ' + (p.x - mapGeo.minX) + ' ' + (p.y - mapGeo.minY) + '. Pfeiltasten verschieben, Eingabe öffnet Aktionen',
+  },
+  h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), h('span', { class: 'nm', title: n.name }, n.name)),
+  h('div', { class: 'meta' }, h('span', {}, sub), (me ? s.platz : n.platz) ? h('span', { class: 'pill accent' }, 'Platz') : null),
+  hasMouse ? h('div', { class: 'holder' }, icon('maus'), 'Maus') : null,
+  n.versetzt ? h('div', { class: 'why small' }, 'Feld doppelt belegt – daneben gelegt') : null,
+  nb && !nb.erreichbar && s.dienst && nb.grund ? h('div', { class: 'why small', title: human(nb.grund) }, human(nb.grund.replace(/ – neu koppeln$/, ''))) : null);
+  wireDrag(card, n.name);
+  card.addEventListener('keydown', (ev) => {
+    const dir = { ArrowLeft: 'links', ArrowRight: 'rechts', ArrowUp: 'oben', ArrowDown: 'unten' }[ev.key];
+    if (dir) {
+      ev.preventDefault();
+      const cur = positions(state)[n.name];
+      moveOnMap(n.name, cur.x + STEP[dir][0], cur.y + STEP[dir][1]);
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      nodeMenu(n.name);
+    }
+  });
+  return card;
+}
+
+// Ziehen mit Zeiger (Maus, Finger, Stift): erst ab ein paar Pixeln, sonst ist es ein Klick (Aktionen).
+function wireDrag(card, name) {
+  card.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0 || mapPending) return;
+    const box = $('#net');
+    const start = { x: ev.clientX, y: ev.clientY };
+    const origin = positions(state)[name];
+    let moved = false, target = null;
+    card.setPointerCapture(ev.pointerId);
+    const cellAt = (cx, cy) => {
+      const r = box.getBoundingClientRect();
+      const { w, h: ch, g, minX, minY, cols, rows } = mapGeo;
+      const gx = Math.floor((cx - r.left - g / 2) / (w + g)), gy = Math.floor((cy - r.top - g / 2) / (ch + g));
+      if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) return null;
+      return { x: gx + minX, y: gy + minY };
+    };
+    const onMove = (e) => {
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      if (!moved) { moved = true; dragging = true; card.classList.add('dragging'); box.classList.add('dragging-on'); }
+      card.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      const c = cellAt(e.clientX, e.clientY);
+      if (!target || !c || c.x !== target.x || c.y !== target.y) { target = c; preview(name, origin, target); }
+    };
+    const finish = (e, cancel) => {
+      card.removeEventListener('pointermove', onMove);
+      card.removeEventListener('pointerup', onUp);
+      card.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('keydown', onKey);
+      if (!moved) { if (!cancel) nodeMenu(name); return; }
+      dragging = false;
+      box.classList.remove('dragging-on');
+      card.classList.remove('dragging');
+      card.style.transform = '';
+      preview(name, origin, null);
+      if (!cancel && target && (target.x !== origin.x || target.y !== origin.y)) moveOnMap(name, target.x, target.y);
+      else if (pendingRender) { pendingRender = false; renderOverview(); }
+    };
+    const onUp = (e) => finish(e, false);
+    const onCancel = (e) => finish(e, true);
+    const onKey = (e) => { if (e.key === 'Escape') { card.releasePointerCapture(ev.pointerId); finish(e, true); } };
+    card.addEventListener('pointermove', onMove);
+    card.addEventListener('pointerup', onUp);
+    card.addEventListener('pointercancel', onCancel);
+    window.addEventListener('keydown', onKey);
+  });
+}
+
+// preview zeigt beim Ziehen, was am Zielfeld passiert: Übergänge zu gekoppelten Nachbarfeldern, „nicht gekoppelt“ zu
+// anderen, und welche bisherigen Übergänge abseits gehen.
+function preview(name, origin, target) {
+  const box = $('#net');
+  const hint = $('#net-hint');
+  if (!box) return;
+  box.querySelectorAll('.pv, .cell.over, .mnode.swap').forEach((el) => (el.classList.contains('pv') ? el.remove() : el.classList.remove('over', 'swap')));
+  box.querySelectorAll('.mseam.leaving, .mseam.dim').forEach((el) => el.classList.remove('leaving', 'dim'));
+  if (!target) { if (hint) hint.textContent = hint.dataset.base || hint.textContent; return; }
+  if (hint && !hint.dataset.base) hint.dataset.base = hint.textContent;
+  const pos = positions(state);
+  const swapWith = Object.keys(pos).find((k) => k !== name && pos[k].x === target.x && pos[k].y === target.y);
+  const next = { ...pos, [name]: target };
+  if (swapWith) next[swapWith] = origin;
+  const paired = new Set(mapEdges(state).map((e) => pairKeyOf(e.a, e.b)));
+  const { w, h: ch, g, minX, minY } = mapGeo;
+  const px = (x) => (x - minX) * (w + g) + g, py = (y) => (y - minY) * (ch + g) + g;
+  const cell = box.querySelector('.cell[data-x="' + target.x + '"][data-y="' + target.y + '"]');
+  if (cell) cell.classList.add('over');
+  if (swapWith) { const sc = box.querySelector('.mnode[data-name="' + CSS.escape(swapWith) + '"]'); if (sc) sc.classList.add('swap'); }
+  const gain = [], none = [];
+  for (const k of Object.keys(next)) {
+    if (k === name) continue;
+    const side = sideBetween(target, next[k]);
+    if (!side) continue;
+    const ok = paired.has(pairKeyOf(name, k));
+    (ok ? gain : none).push(k + ' (' + side + ')');
+    const horiz = side === 'links' || side === 'rechts';
+    const a = side === 'links' || side === 'oben' ? next[k] : target;
+    const style = horiz ? 'left:' + (px(a.x) + w) + 'px;top:' + py(a.y) + 'px;width:' + g + 'px;height:' + ch + 'px'
+      : 'left:' + px(a.x) + 'px;top:' + (py(a.y) + ch) + 'px;width:' + w + 'px;height:' + g + 'px';
+    box.append(h('div', { class: 'mseam pv ' + (horiz ? 'h ' : 'v ') + (ok ? 'on' : 'none'), style }, h('i'), ok ? null : h('b', { class: 'pv-tag' }, 'nicht gekoppelt')));
+  }
+  // Bisherige Übergänge des gezogenen Rechners, die das Ziel nicht mehr berührt, gehen abseits.
+  const leave = mapEdges(state).filter((e) => (e.a === name || e.b === name) && !e.abseits)
+    .map((e) => (e.a === name ? e.b : e.a)).filter((k) => !sideBetween(target, next[k]));
+  box.querySelectorAll('.mseam:not(.pv)').forEach((el) => el.classList.add('dim'));
+  if (hint) {
+    const parts = [];
+    if (gain.length) parts.push('Übergang zu ' + gain.join(', '));
+    if (none.length) parts.push('kein Übergang zu ' + none.join(', ') + ' – nicht gekoppelt');
+    if (leave.length) parts.push(leave.join(', ') + ' abseits');
+    if (swapWith) parts.push('tauscht mit ' + swapWith);
+    hint.textContent = 'Loslassen: ' + (parts.join(' · ') || 'kein Übergang, alles abseits');
+  }
+}
+
+// moveOnMap legt name auf das Feld (x, y); liegt dort einer, tauschen beide.
+function moveOnMap(name, x, y) {
+  if (mapPending) return;
+  const pos = positions(state);
+  const from = pos[name];
+  if (!from || (from.x === x && from.y === y)) return;
+  const next = { ...pos };
+  const other = Object.keys(pos).find((k) => k !== name && pos[k].x === x && pos[k].y === y);
+  if (other) next[other] = from;
+  next[name] = { x, y };
+  mapPending = { name, x, y };
+  drawMap();
+  applyLayout(next, null, pos).finally(() => {
+    mapPending = null;
+    if (currentPage === 'uebersicht') renderOverview();
+    const again = document.querySelector('.mnode[data-name="' + CSS.escape(name) + '"]');
+    if (again && document.activeElement === document.body) again.focus({ preventScroll: true });
+  });
+}
+
+// applyLayout schickt eine Lage aller Rechner an den Dienst. prev: Lage davor (für „Rückgängig“).
+async function applyLayout(next, okText, prev) {
+  try {
+    const r = await api('POST', 'karte', { lage: next });
+    if (r.zustand) state = r.zustand;
+    const res = r.ergebnis || {};
+    const done = res.erledigt || [], fail = res.fehler || [], notes = res.hinweise || [];
+    if (fail.length) toast(fail.join(' · '), 'bad', 9000, 'karte');
+    else if (notes.length) toast(notes.join(' · '), 'warn', 8000, 'karte');
+    else if (done.length) {
+      const text = okText || (done.length === 1 ? human(done[0]) + '.' : done.length + ' Übergänge umgestellt.');
+      const undo = prev ? h('button', { class: 'toast-act', type: 'button', onclick: (e) => { e.target.closest('.toast').remove(); applyLayout(prev, 'Zurückgestellt.'); } }, 'Rückgängig') : null;
+      toast(h('span', { class: 'toast-body' }, text, undo), 'good', 7000, 'karte');
+      addFeed(text);
+    } else toast('Nichts zu ändern – die Übergänge passen schon zur Karte.', 'good', 3500, 'karte');
+    lastLayout = prev || null;
+  } catch (e) {
+    toast(e.message, 'bad', 8000, 'karte');
+  }
+}
+
+// nodeMenu: Aktionen für einen Rechner der Karte.
+function nodeMenu(name) {
+  const s = state;
+  const nb = (s.nachbarn || []).find((x) => x.name === name);
+  if (nb) { neighbourMenu(nb); return; }
+  const links = mapEdges(s).filter((e) => e.a === name || e.b === name).map((e) => (e.a === name ? e.b : e.a));
+  if (name === s.rechner) {
+    sheet(name + ' (dieser Rechner)', [
+      { label: 'Weiteren Rechner koppeln', icon: 'koppeln', run: () => { location.hash = '#/koppeln?zeigen=1'; } },
+      { label: 'Einstellungen', icon: 'einstellungen', run: () => { location.hash = '#/einstellungen'; } },
+    ], links.length ? 'Gekoppelt mit ' + links.join(', ') + '. Zieh diesen Rechner auf ein anderes Feld, um die Übergänge zu ändern.' : 'Noch mit niemandem gekoppelt.');
+    return;
+  }
+  sheet(name, [
+    { label: 'Mit ' + s.rechner + ' koppeln', icon: 'koppeln', run: () => { location.hash = '#/koppeln?zeigen=1'; } },
+  ], (links.length ? name + ' ist gekoppelt mit ' + links.join(', ') + '. Liegt er neben einem davon, geht die Maus dort hinüber. ' : '')
+    + 'Mit ' + s.rechner + ' ist er nicht direkt gekoppelt; daneben legen allein öffnet keinen Übergang.');
 }
 
 // Über Eck in Worten: wo die Maus hier hinausgeht und wo sie drüben ankommt.
@@ -1077,7 +1328,7 @@ if (!SESSION) {
     h('p', { class: 'dim' }, 'Die Oberfläche öffnet man mit „seamwalk gui“ oder über das Symbol in der Leiste.')));
 } else {
   window.addEventListener('hashchange', guardedRoute);
-  window.addEventListener('dragend', () => { if (dragging) endDrag(); });
+  window.addEventListener('resize', () => { if (currentPage === 'uebersicht' && !dragging) drawMap(); });
   $('#conn').replaceChildren(h('span', { class: 'dot' }), 'verbinde …');
   api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
   const measureNow = () => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); };

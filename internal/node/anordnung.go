@@ -101,6 +101,7 @@ func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.S
 	delete(n.drift, name) // beide sehen es jetzt gleich: der Hinweis gilt nicht mehr
 	n.mu.Unlock()
 	n.publish()
+	n.kickNet()
 	return nil
 }
 
@@ -129,6 +130,7 @@ func (n *Node) handleFarewell(_ context.Context, r *channel.Request) channel.Res
 	n.forget(p, "hat die Kopplung beendet")
 	n.refreshEdges()
 	n.publish()
+	n.kickNet() // die neue Anordnung gleich dem übrigen Netz melden
 	return channel.Response{}
 }
 
@@ -165,5 +167,6 @@ func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Resp
 	}
 	n.refreshEdges()
 	n.publish()
+	n.kickNet() // die neue Anordnung gleich dem übrigen Netz melden
 	return channel.Response{}
 }

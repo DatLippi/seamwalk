@@ -30,7 +30,7 @@ const (
 	orderTimeout = 8 * time.Second  // Frist für einen Auftrag samt Weiterleitung
 	orderBurst   = 24               // so viele Aufträge nimmt ein Rechner je Absender in orderWindow an
 	orderWindow  = 10 * time.Second //
-	planRounds   = 3                // so oft versucht ApplyLayout Aufträge, deren Kante noch belegt war
+	planRounds   = 8                // so oft versucht ApplyLayout Aufträge, deren Kante noch belegt war
 )
 
 // ownEntryLocked baut den eigenen Eintrag (n.mu gehalten). bump zählt den Stand weiter, wie es ein Bericht braucht.
@@ -77,6 +77,7 @@ func (n *Node) learnNet(from, report string) {
 	}
 	if changed {
 		n.publish()
+		n.kickNet()
 	}
 }
 
@@ -94,15 +95,18 @@ type LayoutResult struct {
 }
 
 // ApplyLayout stellt die Übergänge so, dass die Karte mit der Lage pos die Einstellung ist. pos nennt jeden Rechner der
-// Karte. Aufträge, deren Kante noch belegt ist (ein anderer Auftrag macht sie erst frei), versucht es in bis zu
-// planRounds Runden noch einmal.
+// Karte. Aufträge, deren Kante noch belegt ist (ein anderer Auftrag macht sie erst frei), versucht es in weiteren Runden
+// noch einmal. Blockieren sie sich gegenseitig (zwei Nachbarn tauschen die Seiten), stellt es einen davon kurz auf eine
+// freie Kante abseits (Zwischenschritt) und macht dann weiter.
 func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (LayoutResult, error) {
 	res := LayoutResult{Done: []string{}}
-	ops, err := netz.Plan(n.NetEntries(), pos)
+	sim := n.NetEntries() // was dieser Rechner vom Netz weiß, nach jedem erledigten Auftrag nachgeführt
+	ops, err := netz.Plan(sim, pos)
 	if err != nil {
 		return res, err
 	}
 	pending := ops
+	stashed := map[[2]string]bool{}
 	for round := 1; round <= planRounds && len(pending) > 0; round++ {
 		var again []netz.Op
 		var last []string
@@ -112,19 +116,45 @@ func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (Layout
 			switch {
 			case err == nil:
 				res.Done = append(res.Done, opText(op))
+				sim = netz.Apply(sim, []netz.Op{op})
 			case errors.As(err, &nr):
 				res.Done = append(res.Done, opText(op))
 				res.Notes = append(res.Notes, err.Error())
-			case strings.Contains(err.Error(), "steht schon") && round < planRounds:
+				sim = netz.Apply(sim, []netz.Op{op})
+			case sideTakenText(err) && round < planRounds:
 				again = append(again, op)
 				last = append(last, err.Error())
 			default:
 				res.Failed = append(res.Failed, ui.Clean(err.Error()))
 			}
 		}
-		if len(again) == len(pending) { // kein Fortschritt: die Kanten machen sich gegenseitig nicht frei
-			res.Failed = append(res.Failed, last...)
-			break
+		if len(again) > 0 && len(again) == len(pending) {
+			// Kein Fortschritt: Die Aufträge halten sich gegenseitig die Kanten besetzt. Einen davon auf freie Kanten
+			// abseits stellen; danach ist seine alte Kante frei.
+			unblocked := false
+			for _, op := range again {
+				k := [2]string{op.A, op.B}
+				if stashed[k] {
+					continue
+				}
+				fa, okA := freeSide(sim, op.A, op.Side)
+				fb, okB := freeSide(sim, op.B, op.There)
+				if !okA || !okB {
+					continue
+				}
+				tmp := netz.Op{A: op.A, B: op.B, Side: fa, There: fb, Away: true}
+				if err := n.runOp(ctx, tmp); err != nil {
+					continue
+				}
+				stashed[k] = true
+				sim = netz.Apply(sim, []netz.Op{tmp})
+				unblocked = true
+				break
+			}
+			if !unblocked {
+				res.Failed = append(res.Failed, last...)
+				break
+			}
 		}
 		pending = again
 	}
@@ -135,6 +165,35 @@ func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (Layout
 		n.publish()
 	}
 	return res, nil
+}
+
+// freeSide sucht beim Rechner m eine Kante, an der laut sim kein Übergang steht und die nicht want ist (die braucht
+// der eigentliche Auftrag gleich).
+func freeSide(sim []netz.Entry, m string, want trust.Side) (trust.Side, bool) {
+	for _, e := range sim {
+		if e.Origin != m {
+			continue
+		}
+		used := map[trust.Side]bool{want: true}
+		for _, l := range e.Links {
+			used[l.Side] = true
+		}
+		for _, s := range []trust.Side{trust.Left, trust.Right, trust.Top, trust.Bottom} {
+			if !used[s] {
+				return s, true
+			}
+		}
+		return "", false
+	}
+	// Ohne Eintrag (älteres seamwalk, aus): keine Kante raten.
+	return "", false
+}
+
+// sideTakenText erkennt an der Meldung, dass eine Kante noch belegt war (hier: trust.SideTakenError, beim Nachbarn:
+// die Ablehnung aus handleArrange „bei X steht Y schon SEITE“). Über das Netz kommt nur der Text an.
+func sideTakenText(err error) bool {
+	s := err.Error()
+	return strings.Contains(s, "steht schon") || (strings.Contains(s, " steht ") && strings.Contains(s, " schon "))
 }
 
 // opText sagt einen Auftrag in Worten.
@@ -155,7 +214,7 @@ func (n *Node) runOp(ctx context.Context, op netz.Op) error {
 		return n.arrangeLink(ctx, s.B, s.Side, s.There, s.Away, true)
 	}
 	err := n.sendOrder(ctx, op, orderTTL, "")
-	if err == nil || strings.Contains(err.Error(), "steht schon") || strings.Contains(err.Error(), "abgeschaltet") {
+	if err == nil || sideTakenText(err) || strings.Contains(err.Error(), "abgeschaltet") {
 		return err
 	}
 	if err2 := n.sendOrder(ctx, op.Swap(), orderTTL, ""); err2 == nil {
