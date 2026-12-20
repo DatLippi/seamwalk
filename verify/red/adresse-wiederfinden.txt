@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^TestFakeMdnsEntriesDoNotHideRealAddress$' ./internal/node/
+# defect: internal/node/node.go:397 edit: erster Fund gilt ohne Prüfung
+# exit: 1
+# digest: 12feb2cc3eea5ed1
+FAIL  adresse-wiederfinden. a planted defect made the check fail at internal/node/node.go:397: edit: erster Fund gilt ohne Prüfung (exit 1)
+--- FAIL: TestFakeMdnsEntriesDoNotHideRealAddress (0.03s)
+    bremse_test.go:297: gespeichert: 127.0.0.2, erwartet die echte Adresse 127.0.0.1
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	0.046s
+FAIL

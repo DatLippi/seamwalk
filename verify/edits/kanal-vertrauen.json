@@ -160,5 +160,11 @@
   "find": "\tif err == io.EOF && p.left > 0 {\n\t\terr = io.ErrUnexpectedEOF\n\t}",
   "replace": "",
   "why": "abgerissene Nutzdaten gelten als vollständig"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tSessionTicketsDisabled: true,\n\t}\n}\n\n// clientConfig",
+  "replace": "\t}\n}\n\n// clientConfig",
+  "why": "Server gibt Sitzungs-Tickets aus: Wiederaufnahme ohne neue Prüfung des Fingerabdrucks"
  }
 ]

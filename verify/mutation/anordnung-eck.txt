@@ -1,11 +1,11 @@
-$ go test -count=1 -race -run '^Test(CornerCrossingAndBack|CornerNeedsPeerSupport|ArrangeFromPeerRefusesTakenSide|NewerCornerWinsAfterDrift|SideMismatch|SideDriftNoticedByPing|NewerSideWinsAfterDrift|EqualCounterTiesAreSettled|ActiveCounterIgnoresHugeValues|RefusedDriftIsReportedBack|ArrangeClearsDrift)$' ./internal/node/
+$ go test -count=1 -race -run '^Test(CornerCrossingAndBack|CornerNeedsPeerSupport|ArrangeFromPeerRefusesTakenSide|NewerCornerWinsAfterDrift|SideMismatch|SideDriftNoticedByPing|NewerSideWinsAfterDrift|EqualCounterTiesAreSettled|ActiveCounterNeverRunsOut|RefusedDriftIsReportedBack|ArrangeClearsDrift)$' ./internal/node/
 mutate anordnung-eck
 files internal/node/anordnung.go, internal/node/ping.go
-planted 11 edits from the list you wrote.
-killed    11. The check failed on a planted defect.
+planted 12 edits from the list you wrote.
+killed    12. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     11 of 11 caught of the defects that ran, 100%.
+score     12 of 12 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -18,9 +18,10 @@ every defect
   killed    internal/node/anordnung.go:140  edit: Nachbar schiebt einen anderen von der Kante. exit 1
   killed    internal/node/anordnung.go:64  edit: Kante über Eck wird dem Nachbarn nicht gesagt. exit 1
   killed    internal/node/anordnung.go:117  edit: belegte Seite gilt als frei. exit 1
-  killed    internal/node/ping.go:215  edit: Abgleich schiebt auf eine belegte Seite. exit 1
-  killed    internal/node/ping.go:217  edit: die ältere Anordnung gewinnt. exit 1
-  killed    internal/node/ping.go:79  edit: riesiger Zähler wird angenommen. exit 1
-  killed    internal/node/ping.go:211  edit: Kante über Eck wird beim Abgleich übergangen. exit 1
-  killed    internal/node/ping.go:228  edit: Ablehnung des Nachbarn wird überhört. exit 1
+  killed    internal/node/ping.go:260  edit: Abgleich schiebt auf eine belegte Seite. exit 1
+  killed    internal/node/ping.go:262  edit: die ältere Anordnung gewinnt. exit 1
+  killed    internal/node/ping.go:256  edit: Kante über Eck wird beim Abgleich übergangen. exit 1
+  killed    internal/node/ping.go:273  edit: Ablehnung des Nachbarn wird überhört. exit 1
   killed    internal/node/anordnung.go:80  edit: Hinweis bleibt nach dem Abgleich stehen. exit 1
+  killed    internal/node/ping.go:80  edit: alter Zähler mit Grenze: ein Nachbar treibt ihn ans Ende, kein Wechsel gewinnt mehr. exit 1
+  killed    internal/node/ping.go:81  edit: ein Wert mehr als den halben Zählerraum voraus gilt als neuer. exit 1

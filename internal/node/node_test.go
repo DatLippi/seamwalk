@@ -1254,19 +1254,51 @@ func TestPeerEdgeOnlyThatTransition(t *testing.T) {
 	}
 }
 
-// Ein Nachbar kann den Zähler „wer hat die Maus“ nicht an den Rand treiben: Zu große Werte gelten nicht.
-func TestActiveCounterIgnoresHugeValues(t *testing.T) {
-	a := start(t, "rechner-a", false, nil, nil)
-	before := a.n.activeSeq
-	a.n.learnActive("rechner-x", "18446744073709551615")
-	a.n.raiseSeq("18446744073709551615")
-	a.n.learnActive("rechner-x", strconv.FormatUint(maxSeq, 10))
-	if a.n.activeSeq != before || a.n.Status().Active == "rechner-x" {
-		t.Fatalf("Zähler %d, aktiv %q", a.n.activeSeq, a.n.Status().Active)
-	}
-	a.n.learnActive("rechner-x", strconv.FormatUint(maxSeq-1, 10))
-	if a.n.Status().Active != "rechner-x" {
-		t.Fatal("größter gültiger Zähler nicht angenommen")
+// Ein Nachbar kann den Zähler „wer hat die Maus“ nicht an einen Rand treiben, hinter dem kein Wechsel mehr gewinnt:
+// Nach jedem gemeldeten Wert, auch dem früheren Grenzwert 2^62−1 und Sprüngen bis knapp an den halben Zählerraum,
+// gewinnt der nächste echte Wechsel wieder bei allen. Ein Wert mehr als den halben Raum voraus gilt als älter.
+func TestActiveCounterNeverRunsOut(t *testing.T) {
+	for _, seat := range []bool{true, false} {
+		t.Run(fmt.Sprintf("platz=%v", seat), func(t *testing.T) {
+			a := start(t, "rechner-a", seat, nil, nil)
+			b := start(t, "rechner-b", false, nil, nil)
+			c := start(t, "rechner-c", false, nil, nil)
+			link(a, b, trust.Left)
+			link(a, c, trust.Right)
+			seqOf := func(x *testNode) uint64 {
+				x.n.mu.Lock()
+				defer x.n.mu.Unlock()
+				return x.n.activeSeq
+			}
+			for round := 0; round < 5; round++ {
+				poison := uint64(1<<62 - 1) // der größte Wert, den die alte Grenze noch annahm
+				if round > 0 {
+					poison = seqOf(a) + seqAhead - 2 // so weit voraus, dass auch der Wert +1 des Platz-Rechners noch „neuer“ ist
+				}
+				meta := b.n.pingMeta("rechner-a")
+				meta["aktiv"], meta["aktiv_zaehler"] = "rechner-b", strconv.FormatUint(poison, 10)
+				if _, err := call(t, b, "rechner-a", "ping", meta, nil, 0); err != nil {
+					t.Fatal(err)
+				}
+				c.n.PingAll(context.Background()) // c lernt den Stand von a
+				c.n.setActive("rechner-c")        // ein echter Wechsel auf c
+				a.n.PingAll(context.Background())
+				want := "rechner-c"
+				if seat {
+					want = "rechner-a" // der Platz-Rechner ohne Besuch hält die Maus, sein Zähler zieht darüber
+					c.n.PingAll(context.Background())
+				}
+				if ga, gc := a.n.Status().Active, c.n.Status().Active; ga != want || gc != want {
+					t.Fatalf("Runde %d nach Zähler %d: a sieht %q, c sieht %q, erwartet %q (Zähler a=%d c=%d)", round, poison, ga, gc, want, seqOf(a), seqOf(c))
+				}
+			}
+			before, active := seqOf(a), a.n.Status().Active
+			a.n.learnActive("rechner-b", strconv.FormatUint(before+seqAhead, 10)) // mehr als den halben Raum voraus
+			a.n.raiseSeq(strconv.FormatUint(before+seqAhead+1, 10))
+			if seqOf(a) != before || a.n.Status().Active != active {
+				t.Fatalf("Wert weit voraus angenommen: Zähler %d (vorher %d), aktiv %q", seqOf(a), before, a.n.Status().Active)
+			}
+		})
 	}
 }
 

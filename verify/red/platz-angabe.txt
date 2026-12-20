@@ -2,12 +2,12 @@
 # command: go test -count=1 -race -run '^Test(SeatClaimByPingKeepsLockedTransitionShut|SeatClaimByPingDoesNotTakeMicrophone|MicOnSeatOnlyWhileSeatControlsThisMachine|MicOnSeatIgnoresVisitorWithoutSeatClaim|LockedReturnPathOpenOnlyDuringVisitFromThatPeer|SeatConflictNamesEveryClaimant)$' ./internal/node/
 # defect: internal/node/diktat.go:36 edit: Platz-Angabe aus dem Ping holt das Mikrofon (S01)
 # exit: 1
-# digest: 45ae13acca0dd7ff
+# digest: 6254d3b1a77902c9
 FAIL  platz-angabe. a planted defect made the check fail at internal/node/diktat.go:36: edit: Platz-Angabe aus dem Ping holt das Mikrofon (S01) (exit 1)
---- FAIL: TestSeatClaimByPingDoesNotTakeMicrophone (0.15s)
+--- FAIL: TestSeatClaimByPingDoesNotTakeMicrophone (0.03s)
     platz_test.go:60: Aufnahme startet bei "rechner-b" (<nil>), erwartet hier
---- FAIL: TestMicOnSeatOnlyWhileSeatControlsThisMachine (0.11s)
+--- FAIL: TestMicOnSeatOnlyWhileSeatControlsThisMachine (0.02s)
     platz_test.go:86: ohne Besuch Mikrofon bei "rechner-a", erwartet hier
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	0.949s
+FAIL	github.com/datlippi/seamwalk/internal/node	0.194s
 FAIL

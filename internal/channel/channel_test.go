@@ -779,3 +779,44 @@ func TestUntilHangupEndsAtOnceOnTruncatedBody(t *testing.T) {
 		t.Fatal("Handler lief nicht")
 	}
 }
+
+// Ein entkoppelter Rechner kommt auch mit einem Sitzungs-Ticket aus einer früheren Verbindung nicht durch den
+// Handschlag: Der Server gibt keine Tickets aus, jeder Handschlag prüft den Fingerabdruck neu (und meldet Rejected).
+func TestUnpairedPeerCannotResumeSession(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA := trust.Memory()
+	port, calls, rejected := startServer(t, a, storeA)
+	storeA.Add(peer("rechner-b", b, 0))
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.Cert}, InsecureSkipVerify: true,
+		ClientSessionCache: tls.NewLRUClientSessionCache(4)}
+	addr := "127.0.0.1:" + strconv.Itoa(port)
+	first, err := tls.Dial("tcp", addr, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeHeader(first, Header{Kind: "echo"})
+	if _, err := readHeader(bufio.NewReader(first)); err != nil { // nach der Antwort läge ein Ticket im Cache
+		t.Fatal(err)
+	}
+	first.Close()
+	storeA.Remove("rechner-b")
+	second, err := tls.Dial("tcp", addr, cfg)
+	if err == nil {
+		defer second.Close()
+		if second.ConnectionState().DidResume {
+			t.Fatal("Sitzung eines entkoppelten Rechners wieder aufgenommen")
+		}
+		writeHeader(second, Header{Kind: "echo"})
+		second.SetReadDeadline(time.Now().Add(5 * time.Second))
+		if _, err := readHeader(bufio.NewReader(second)); err == nil {
+			t.Fatal("entkoppelter Rechner bekam eine Antwort")
+		}
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for rejected.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if rejected.Load() != 1 || calls.Load() != 1 {
+		t.Fatalf("abgewiesene Handschläge %d (erwartet 1), Handler-Aufrufe %d (erwartet 1)", rejected.Load(), calls.Load())
+	}
+}

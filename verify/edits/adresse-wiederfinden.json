@@ -1,0 +1,20 @@
+[
+  {
+    "file": "internal/node/node.go",
+    "find": "\tgo func() { wg.Wait(); close(hits) }()",
+    "replace": "\twg.Wait()\n\tclose(hits)\n\tfor range hits {\n\t}\n\treturn cands[0], strconv.Itoa(p.Port), true",
+    "why": "erster Fund gilt ohne Prüfung"
+  },
+  {
+    "file": "internal/node/node.go",
+    "find": "n.client.CallAt(pctx, p, a, \"ping\"",
+    "replace": "n.client.CallAt(pctx, p, p.Addr, \"ping\"",
+    "why": "Probe geht an die alte Adresse statt an den Fund"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "\treturn c.call(ctx, p, addr, kind, meta, body, length, maxResp)",
+    "replace": "\treturn c.call(ctx, p, p.Addr, kind, meta, body, length, maxResp)",
+    "why": "CallAt wählt die gespeicherte Adresse"
+  }
+]

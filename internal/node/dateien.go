@@ -3,6 +3,7 @@
 // Bis zum letzten Byte liegt sie unter einem Teilnamen (PartPrefix, 0600, mit flock gehalten) und bekommt erst dann
 // ihren freien endgültigen Namen; Reste abgebrochener Läufe räumt RemoveStaleParts beim Start weg. Den Zielordner legt
 // EnsureDownloadDir mit 0700 an.
+// Die Meldung „Datei von …“ fasst noteFile je Nachbar zusammen (bremse.go).
 
 package node
 
@@ -183,9 +184,7 @@ func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Respo
 		return channel.Response{Err: errors.New("Pfad außerhalb des Zielordners")}
 	}
 	n.log.Printf("Datei von %s: %s (%s)", r.From.Name, path, map[bool]string{true: "1 Byte", false: fmt.Sprintf("%d Bytes", written)}[written == 1])
-	if n.desk != nil {
-		n.desk.Notify("Datei von "+r.From.Name, filepath.Base(path))
-	}
+	n.noteFile(r.From.Name, filepath.Base(path)) // je Nachbar zusammengefasst, damit eine Flut kleiner Dateien nicht flutet
 	return channel.Response{Meta: map[string]string{"pfad": path}}
 }
 

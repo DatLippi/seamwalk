@@ -47,22 +47,8 @@ func (n *Node) dropRecording(who string) {
 
 // Reload liest die Vertrauensliste neu (nach `seamwalk koppeln`) und setzt die Kanten neu.
 func (n *Node) Reload() error {
-	before := n.store.List()
-	if err := n.store.Reload(); err != nil {
+	if _, err := n.syncStore(); err != nil {
 		return err
-	}
-	// Wer seit dem letzten Lesen verschwunden ist – auch über ein Neulesen bei einer eigenen Änderung (TakeGone) –,
-	// verliert alles, was er noch offen hat.
-	gone := n.store.TakeGone()
-	for _, p := range before {
-		if cur, ok := n.store.Get(p.Name); !ok || cur.Fingerprint != p.Fingerprint {
-			gone = append(gone, p)
-		}
-	}
-	for _, p := range gone {
-		if cur, ok := n.store.Get(p.Name); !ok || cur.Fingerprint != p.Fingerprint {
-			n.forget(p, "entkoppelt")
-		}
 	}
 	if msg := SideConflict(n.store.List()); msg != "" {
 		n.log.Print(msg)
@@ -76,6 +62,31 @@ func (n *Node) Reload() error {
 		n.PingAll(ctx)
 	}()
 	return nil
+}
+
+// syncStore liest die Vertrauensliste von der Platte neu und beendet alles, was ein dabei verschwundener Nachbar noch
+// offen hat (forget). Liefert, wie viele verschwunden sind. Reload und jeder Takt von pingLoop rufen es auf.
+func (n *Node) syncStore() (int, error) {
+	before := n.store.List()
+	if err := n.store.Reload(); err != nil {
+		return 0, err
+	}
+	// Wer seit dem letzten Lesen verschwunden ist – auch über ein Neulesen bei einer eigenen Änderung (TakeGone) –,
+	// verliert alles, was er noch offen hat.
+	gone := n.store.TakeGone()
+	for _, p := range before {
+		if cur, ok := n.store.Get(p.Name); !ok || cur.Fingerprint != p.Fingerprint {
+			gone = append(gone, p)
+		}
+	}
+	forgotten := map[string]bool{}
+	for _, p := range gone {
+		if cur, ok := n.store.Get(p.Name); (!ok || cur.Fingerprint != p.Fingerprint) && !forgotten[p.Fingerprint] {
+			forgotten[p.Fingerprint] = true
+			n.forget(p, "entkoppelt")
+		}
+	}
+	return len(forgotten), nil
 }
 
 // Neighbours liefert die Nachbarn sortiert nach Seite für die Karte.
@@ -136,6 +147,9 @@ func (n *Node) handleLock(ctx context.Context, r *channel.Request) channel.Respo
 	}
 	if n.desk == nil || n.desk.Lock == nil {
 		return channel.Response{Err: errors.New("hier gibt es keinen Sperr-Befehl")}
+	}
+	if !n.brakes.allow("sperren", r.From.Name, LockEvery) { // eine Flut von „sperren“ startet den Sperr-Befehl nicht jedes Mal
+		return channel.Response{Err: fmt.Errorf("gerade erst auf Wunsch von %s gesperrt – höchstens einmal in %v", r.From.Name, LockEvery)}
 	}
 	n.log.Printf("gesperrt auf Wunsch von %s", r.From.Name)
 	if err := n.desk.Lock(ctx); err != nil {

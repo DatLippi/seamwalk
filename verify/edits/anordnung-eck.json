@@ -43,12 +43,6 @@
   },
   {
     "file": "internal/node/ping.go",
-    "find": "\treturn seq, err == nil && seq < maxSeq",
-    "replace": "\treturn seq, err == nil",
-    "why": "riesiger Zähler wird angenommen"
-  },
-  {
-    "file": "internal/node/ping.go",
     "find": "\t\tif t, err := trust.ParseSide(theirThere); err == nil {\n\t\t\tmine = t",
     "replace": "\t\tif t, err := trust.ParseSide(theirThere); err == nil {\n\t\t\t_ = t",
     "why": "Kante über Eck wird beim Abgleich übergangen"
@@ -64,5 +58,17 @@
     "find": "\tdelete(n.drift, name) // beide sehen es jetzt gleich",
     "replace": "\t_ = name // beide sehen es jetzt gleich",
     "why": "Hinweis bleibt nach dem Abgleich stehen"
+  },
+  {
+    "file": "internal/node/ping.go",
+    "find": "\td := a - b // läuft absichtlich über\n\treturn d != 0 && d < seqAhead",
+    "replace": "\treturn a > b && a < 1<<62",
+    "why": "alter Zähler mit Grenze: ein Nachbar treibt ihn ans Ende, kein Wechsel gewinnt mehr"
+  },
+  {
+    "file": "internal/node/ping.go",
+    "find": "\treturn d != 0 && d < seqAhead",
+    "replace": "\treturn d != 0",
+    "why": "ein Wert mehr als den halben Zählerraum voraus gilt als neuer"
   }
 ]
