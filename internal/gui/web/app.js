@@ -625,7 +625,10 @@ function nodeCard(s, n, p, px, py) {
   let sub;
   if (me) sub = 'dieser Rechner';
   else if (nb) sub = nb.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'gekoppelt') : (s.dienst ? 'nicht erreichbar' : 'gekoppelt');
-  else sub = n.bekannt ? 'über ' + (links.filter((l) => l !== s.rechner).slice(0, 2).join(', ') || 'das Netz') : 'meldet sich nicht';
+  else {
+    const via = links.filter((l) => l !== s.rechner);
+    sub = !n.bekannt ? 'meldet sich nicht' : via.length ? 'über ' + via[0] + (via.length > 1 ? ' +' + (via.length - 1) : '') : 'über das Netz';
+  }
   const jAge = Math.min(...Object.entries(freshSeen).filter(([k]) => k.split('\u0000').includes(n.name)).map(([, t]) => Date.now() - t));
   const joined = jAge < FRESH_MS;
   const card = h('div', {
@@ -634,7 +637,7 @@ function nodeCard(s, n, p, px, py) {
     'aria-label': n.name + (me ? ', dieser Rechner' : '') + ', Spalte ' + (p.x - mapGeo.minX) + ', Zeile ' + (p.y - mapGeo.minY) + '. Pfeiltasten verschieben, Eingabe öffnet Aktionen',
   },
   h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), h('span', { class: 'nm', title: n.name }, n.name), h('span', { class: 'dev' }, icon('bildschirm'))),
-  h('div', { class: 'meta' }, h('span', { title: sub }, sub)),
+  h('div', { class: 'meta' }, h('span', { title: !me && !nb && links.length ? 'erreichbar über ' + links.filter((l) => l !== s.rechner).join(', ') : sub }, sub)),
   (me ? s.platz : n.platz) || hasMouse ? h('div', { class: 'foot' }, hasMouse ? h('span', { class: 'holder' }, icon('maus'), 'Maus') : null, (me ? s.platz : n.platz) ? h('span', { class: 'pill accent' }, 'Platz') : null) : null,
   apart.length ? h('div', { class: 'apart' + (apart.some((x) => x.clash) ? ' clash' : ''), title: apart.map((x) => x.clash
     ? n.name + ' – ' + x.name + ': Übergang offen, liegen aber nicht nebeneinander. „So übernehmen“ oder daneben legen.'
