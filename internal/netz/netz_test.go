@@ -1,0 +1,335 @@
+package netz
+
+import (
+	"encoding/json"
+	"fmt"
+	"math/rand"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/datlippi/seamwalk/internal/trust"
+)
+
+func report(t *testing.T, es ...Entry) string {
+	t.Helper()
+	b, err := json.Marshal(es)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestMergeKeepsNewerStandAndIgnoresSelfAndInvalid(t *testing.T) {
+	v := NewView("rechner-a")
+	b1 := Entry{Origin: "rechner-b", Stand: 10, Links: []Link{{Peer: "rechner-a", Side: trust.Left}}}
+	if ch, err := v.Merge(report(t, b1)); err != nil || !ch {
+		t.Fatalf("erster Bericht: changed=%v err=%v", ch, err)
+	}
+	older := Entry{Origin: "rechner-b", Stand: 5, Links: []Link{{Peer: "rechner-c", Side: trust.Right}}}
+	if ch, _ := v.Merge(report(t, older)); ch {
+		t.Fatal("älterer Stand darf nichts ändern")
+	}
+	if got := v.Entries()[0].Links[0].Peer; got != "rechner-a" {
+		t.Fatalf("älterer Stand hat überschrieben: %s", got)
+	}
+	self := Entry{Origin: "rechner-a", Stand: 99}
+	bad := Entry{Origin: "rechner-x", Stand: 1, Links: []Link{{Peer: "rechner-y", Side: trust.Left}, {Peer: "rechner-z", Side: trust.Left}}}
+	weird := Entry{Origin: "../böse", Stand: 1}
+	v.Merge(report(t, self, bad, weird))
+	if n := len(v.Entries()); n != 1 {
+		t.Fatalf("eigener, doppelt belegter oder ungültiger Eintrag übernommen: %d Einträge", n)
+	}
+	same := b1
+	same.Stand = 11
+	if ch, _ := v.Merge(report(t, same)); ch {
+		t.Fatal("nur neuerer Stand ohne andere Übergänge ist keine sichtbare Änderung")
+	}
+}
+
+func TestMergeRefusesOversizedOrGarbage(t *testing.T) {
+	v := NewView("rechner-a")
+	if _, err := v.Merge(strings.Repeat("x", MaxReport+1)); err == nil {
+		t.Fatal("zu großer Bericht angenommen")
+	}
+	if _, err := v.Merge("{nicht json"); err == nil {
+		t.Fatal("unlesbarer Bericht angenommen")
+	}
+}
+
+func TestEntriesExpireAndLoopsDoNotRefresh(t *testing.T) {
+	now := time.Unix(1000, 0)
+	v := NewView("rechner-a")
+	v.SetClock(func() time.Time { return now })
+	c := Entry{Origin: "rechner-c", Stand: 7}
+	v.Merge(report(t, c))
+	// Derselbe Stand kommt im Kreis zurück (b hat ihn von uns): er hält den Eintrag nicht am Leben.
+	for i := 0; i < 10; i++ {
+		now = now.Add(Expiry / 5)
+		v.Merge(report(t, c))
+		v.Expire()
+	}
+	if len(v.Entries()) != 0 {
+		t.Fatal("ein nur weitergereichter Eintrag ist nicht verfallen")
+	}
+	// Ein lebender Rechner meldet immer neuere Stände und bleibt.
+	for i := 0; i < 10; i++ {
+		now = now.Add(Expiry / 5)
+		c.Stand++
+		v.Merge(report(t, c))
+		v.Expire()
+	}
+	if len(v.Entries()) != 1 {
+		t.Fatal("ein lebender Rechner ist verfallen")
+	}
+}
+
+func TestMergeCapsEntries(t *testing.T) {
+	v := NewView("rechner-a")
+	var es []Entry
+	for i := 0; i < MaxEntries+10; i++ {
+		es = append(es, Entry{Origin: fmt.Sprintf("r-%03d", i), Stand: 1})
+	}
+	v.Merge(report(t, es[:MaxEntries]...))
+	v.Merge(report(t, es[MaxEntries:]...))
+	if n := len(v.Entries()); n != MaxEntries {
+		t.Fatalf("Sicht hält %d Einträge, Grenze %d", n, MaxEntries)
+	}
+}
+
+func TestReportPutsOwnFirstSkipsReceiverAndFits(t *testing.T) {
+	v := NewView("rechner-a")
+	v.Merge(report(t, Entry{Origin: "rechner-b", Stand: 1}, Entry{Origin: "rechner-c", Stand: 1}))
+	own := Entry{Origin: "rechner-a", Stand: 5}
+	var es []Entry
+	if err := json.Unmarshal([]byte(v.Report(own, "rechner-b")), &es); err != nil {
+		t.Fatal(err)
+	}
+	if len(es) != 2 || es[0].Origin != "rechner-a" || es[1].Origin != "rechner-c" {
+		t.Fatalf("Bericht: %+v", es)
+	}
+}
+
+// ---- Karte ----
+
+func link(peer string, side trust.Side, away bool) Link {
+	return Link{Peer: peer, Side: side, Away: away, Online: true}
+}
+
+func posOf(m Map) map[string]Pos {
+	out := map[string]Pos{}
+	for _, n := range m.Nodes {
+		out[n.Name] = n.Pos
+	}
+	return out
+}
+
+func TestLayoutChainShowsMachineBehindNeighbour(t *testing.T) {
+	es := []Entry{
+		{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Right, false)}},
+		{Origin: "rechner-b", Stand: 1, Links: []Link{link("rechner-a", trust.Left, false), link("rechner-c", trust.Bottom, false)}},
+		{Origin: "rechner-c", Stand: 1, Links: []Link{link("rechner-b", trust.Top, false)}},
+	}
+	p := posOf(Layout("rechner-a", es))
+	if p["rechner-a"] != (Pos{0, 0}) || p["rechner-b"] != (Pos{1, 0}) || p["rechner-c"] != (Pos{1, 1}) {
+		t.Fatalf("Lage: %+v", p)
+	}
+	if err := Fits(es, p); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLayoutFlagsRingThatDoesNotFit(t *testing.T) {
+	// a rechts b, b rechts c, c rechts a: ein Ring, der auf keine Karte passt.
+	es := []Entry{
+		{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Right, false), link("rechner-c", trust.Left, false)}},
+		{Origin: "rechner-b", Stand: 1, Links: []Link{link("rechner-a", trust.Left, false), link("rechner-c", trust.Right, false)}},
+		{Origin: "rechner-c", Stand: 1, Links: []Link{link("rechner-b", trust.Left, false), link("rechner-a", trust.Right, false)}},
+	}
+	m := Layout("rechner-a", es)
+	seen := map[Pos]bool{}
+	for _, n := range m.Nodes {
+		if seen[n.Pos] {
+			t.Fatalf("zwei Rechner auf %v", n.Pos)
+		}
+		seen[n.Pos] = true
+	}
+	clash := false
+	for _, e := range m.Edges {
+		clash = clash || e.Clash
+	}
+	if !clash {
+		t.Fatal("Ring ohne Widerspruch gemeldet")
+	}
+}
+
+func TestLayoutPlacesUnknownAndUnconnected(t *testing.T) {
+	es := []Entry{
+		{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Top, true)}}, // b abseits, ohne eigenen Eintrag
+		{Origin: "rechner-z", Stand: 1}, // gehört, aber mit niemandem verbunden
+	}
+	m := Layout("rechner-a", es)
+	p := posOf(m)
+	if len(p) != 3 {
+		t.Fatalf("Rechner fehlen: %+v", p)
+	}
+	for _, n := range m.Nodes {
+		if n.Name == "rechner-b" && n.Known {
+			t.Fatal("b hat keinen Eintrag, gilt aber als bekannt")
+		}
+	}
+}
+
+func TestPlanMoveNextToOtherMachine(t *testing.T) {
+	// a–b nebeneinander, c unter b. Ziehe c rechts neben a … geht nicht (b liegt dort). Ziehe c unter a.
+	es := []Entry{
+		{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Right, false), link("rechner-c", trust.Bottom, true)}},
+		{Origin: "rechner-b", Stand: 1, Links: []Link{link("rechner-a", trust.Left, false), link("rechner-c", trust.Bottom, false)}},
+		{Origin: "rechner-c", Stand: 1, Links: []Link{link("rechner-b", trust.Top, false), link("rechner-a", trust.Left, true)}},
+	}
+	pos := map[string]Pos{"rechner-a": {0, 0}, "rechner-b": {1, 0}, "rechner-c": {0, 1}}
+	ops, err := Plan(es, pos)
+	if err != nil {
+		t.Fatal(err)
+	}
+	after := Apply(es, ops)
+	if err := Fits(after, pos); err != nil {
+		t.Fatalf("nach dem Plan: %v (Aufträge %+v)", err, ops)
+	}
+	if !ops[0].Away {
+		t.Fatalf("schließende Aufträge zuerst: %+v", ops)
+	}
+	if again, _ := Plan(after, pos); len(again) != 0 {
+		t.Fatalf("zweiter Plan ist nicht leer: %+v", again)
+	}
+}
+
+func TestPlanRefusesBadPositions(t *testing.T) {
+	es := []Entry{{Origin: "rechner-a", Stand: 1, Links: []Link{link("rechner-b", trust.Right, false)}}}
+	for name, pos := range map[string]map[string]Pos{
+		"unbekannt": {"rechner-a": {0, 0}, "rechner-b": {1, 0}, "rechner-x": {2, 0}},
+		"fehlt":     {"rechner-a": {0, 0}},
+		"doppelt":   {"rechner-a": {0, 0}, "rechner-b": {0, 0}},
+		"zu weit":   {"rechner-a": {0, 0}, "rechner-b": {MaxCoord + 1, 0}},
+	} {
+		if _, err := Plan(es, pos); err == nil {
+			t.Errorf("%s: Lage angenommen", name)
+		}
+	}
+}
+
+func TestPlanKeepsCornerWhenUntouched(t *testing.T) {
+	// a rechts hinaus, bei b unten hinein; b liegt auf der Karte rechts von a.
+	es := []Entry{
+		{Origin: "rechner-a", Stand: 1, Links: []Link{{Peer: "rechner-b", Side: trust.Right, There: trust.Bottom, Online: true}}},
+		{Origin: "rechner-b", Stand: 1, Links: []Link{{Peer: "rechner-a", Side: trust.Bottom, There: trust.Right, Online: true}}},
+	}
+	pos := posOf(Layout("rechner-a", es))
+	ops, err := Plan(es, pos)
+	if err != nil || len(ops) != 0 {
+		t.Fatalf("über Eck ohne Änderung: ops=%+v err=%v", ops, err)
+	}
+	if err := Fits(es, pos); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestPropPlanMakesMapTheSetting: Für zufällige Netze (bis 6 Rechner, zufällige Kopplungen und Seiten, auch
+// widersprüchliche Enden, Rechner ohne eigenen Eintrag) und zufällige Lagen passt nach Ausführen des Plans jede
+// Einstellung zur Karte, je Rechner steht an jeder Kante höchstens einer, kein Auftrag betrifft ungekoppelte Rechner,
+// und ein zweiter Plan ist leer.
+func TestPropPlanMakesMapTheSetting(t *testing.T) {
+	rng := rand.New(rand.NewSource(42))
+	for round := 0; round < 3000; round++ {
+		es, paired := randomNet(rng)
+		pos := randomPos(rng, es)
+		ops, err := Plan(es, pos)
+		if err != nil {
+			t.Fatalf("Runde %d: %v\n%+v\n%+v", round, err, es, pos)
+		}
+		for _, o := range ops {
+			if !paired[pairKey(o.A, o.B)] {
+				t.Fatalf("Runde %d: Auftrag für ungekoppelte %s–%s", round, o.A, o.B)
+			}
+		}
+		after := Apply(es, ops)
+		if err := Fits(after, pos); err != nil {
+			t.Fatalf("Runde %d: %v\nvorher %+v\nLage %+v\nAufträge %+v", round, err, es, pos, ops)
+		}
+		if again, err := Plan(after, pos); err != nil || len(again) != 0 {
+			t.Fatalf("Runde %d: zweiter Plan %+v err %v", round, again, err)
+		}
+	}
+}
+
+func randomNet(rng *rand.Rand) ([]Entry, map[[2]string]bool) {
+	n := 2 + rng.Intn(5)
+	names := make([]string, n)
+	for i := range names {
+		names[i] = fmt.Sprintf("rechner-%c", 'a'+i)
+	}
+	links := map[string][]Link{}
+	paired := map[[2]string]bool{}
+	freeSide := func(m string) (trust.Side, bool) {
+		var fs []trust.Side
+		for _, s := range sideOrder {
+			taken := false
+			for _, l := range links[m] {
+				taken = taken || l.Side == s
+			}
+			if !taken {
+				fs = append(fs, s)
+			}
+		}
+		if len(fs) == 0 {
+			return "", false
+		}
+		return fs[rng.Intn(len(fs))], true
+	}
+	for i := 0; i < n; i++ {
+		for j := i + 1; j < n; j++ {
+			if rng.Intn(2) == 0 {
+				continue
+			}
+			sa, okA := freeSide(names[i])
+			sb, okB := freeSide(names[j])
+			if !okA || !okB {
+				continue
+			}
+			away := rng.Intn(3) == 0
+			links[names[i]] = append(links[names[i]], Link{Peer: names[j], Side: sa, There: trust.ThereFor(sa, sb), Away: away})
+			// Das andere Ende meldet meist dasselbe, manchmal etwas anderes (Abweichung, noch nicht abgeglichen).
+			bSide, bThere, bAway := sb, sa, away
+			if rng.Intn(6) == 0 {
+				bAway = !bAway
+			}
+			links[names[j]] = append(links[names[j]], Link{Peer: names[i], Side: bSide, There: trust.ThereFor(bSide, bThere), Away: bAway})
+			paired[pairKey(names[i], names[j])] = true
+		}
+	}
+	var es []Entry
+	for i, m := range names {
+		if i > 0 && rng.Intn(8) == 0 {
+			continue // kein eigener Eintrag (älteres seamwalk, aus)
+		}
+		es = append(es, Entry{Origin: m, Stand: 1, Links: links[m]})
+	}
+	return es, paired
+}
+
+func randomPos(rng *rand.Rand, es []Entry) map[string]Pos {
+	g := build(es)
+	pos := map[string]Pos{}
+	taken := map[Pos]bool{}
+	for _, n := range g.names {
+		for {
+			p := Pos{rng.Intn(4), rng.Intn(3)}
+			if !taken[p] {
+				taken[p] = true
+				pos[n] = p
+				break
+			}
+		}
+	}
+	return pos
+}
