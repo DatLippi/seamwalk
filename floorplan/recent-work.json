@@ -1,9 +1,8 @@
-{"tasks":[{"title":"Offene Punkte abarbeiten","request":"O355, O356, O385, O418, O422, O423, O424","summary":"Über Eck anordnen, Oberfläche ohne Cookie, Härtung nach der Sicherheitsprüfung, Ersetzen beim Koppeln, Feinschliff der Karte, große Dateien geteilt.","items":[
-{"ref":"internal/node/anordnung.go","change":"new","note":"Neu abgeteilt; kann jetzt Nachbarn über Eck anordnen (O418)."},
-{"ref":"internal/gui/gui.go","change":"changed","note":"Einmal-Ticket und Sitzungskopf statt Cookie, damit kein anderer Server auf dem Rechner den Zugang bekommt (O355)."},
-{"ref":"internal/channel/channel.go","change":"changed","note":"Begrenzt offene Verbindungen und säubert Fehlertexte des Nachbarn (O356)."},
-{"ref":"internal/node/dateien.go","change":"new","note":"Neu abgeteilt; lehnt zu große Dateien und volle Platten ab (O356)."},
-{"ref":"internal/ui/ui.go","change":"changed","note":"Säubert fremde Texte vor der Anzeige (O356)."},
-{"ref":"internal/trust/store.go","change":"changed","note":"Merkt sich die Kante drüben für über Eck (O418)."},
-{"ref":"cmd/seamwalk/gui_koppeln.go","change":"new","note":"Neu abgeteilt; Koppeln aus der Oberfläche kann einen Rechner ersetzen (O422)."},
-{"ref":"internal/node/ping.go","change":"new","note":"Neu abgeteilt; Abgleich schiebt nie auf eine belegte Seite."}]}]}
+{"tasks":[{"title":"Fremde Tastaturbelegung absichern","request":"Audit 2026-12-20: S04, S05, S24, S25","summary":"Die Belegung eines Besuchers kommt nur einmal je Besuch an, lädt keine Dateien nach und geht erst nach einer Probeübersetzung an den Desktop; ein Belegungswechsel lässt nichts mehr offen.","items":[
+{"ref":"internal/input/wayland/keymapcheck.go","change":"new","note":"Probeübersetzung mit xkbcli samt Frist, bevor der Desktop eine fremde Belegung bekommt (S04, S05)."},
+{"ref":"internal/input/wayland/backend.go","change":"changed","note":"Gibt fremde Belegungen nur geprüft weiter, schickt gleiche nicht noch einmal und hat nur noch eine Tastatur je Verbindung (S05, S24, S25)."},
+{"ref":"internal/wire/keymap.go","change":"changed","note":"Weist Belegungen ab, die Dateien nachladen (include und Verwandte) (S04)."},
+{"ref":"internal/visit/visit.go","change":"changed","note":"Eine Belegung je Besuch, nur direkt nach dem Eintritt (S05, S25)."},
+{"ref":"internal/input/wayland/kopflos_test.go","change":"new","note":"Prüft alles gegen einen unsichtbaren Sway."},
+{"ref":"internal/input/wayland/keymapcheck_test.go","change":"new","note":"Prüft die Probeübersetzung mit einem Ersatz für xkbcli."}
+]}]}

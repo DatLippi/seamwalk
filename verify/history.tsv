@@ -783,3 +783,21 @@ ts	id	event	commit	hash	note	result
 2026-12-20T00:36:25Z	fern-tippen	mutate	585a646	920cc13ccd829a55	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3
 2026-12-20T00:36:27Z	system-ende-zu-ende	mutate	585a646	69d8a23dbb9d58a4	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
 2026-12-20T00:37:09Z	fremde-texte	mutate	da3e8c5	6b26ef5746c974ae	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/fremde-texte.txt	killed 6 of 6
+2026-12-20T09:00:14Z	belegung-reist	amend	5206eeb	65cff5676ef331cc	was {"property":"Eine Belegung wird nur angenommen, wenn sie vollständig ankommt (Länge stimmt, entpackt höchstens 1 MiB), mit xkb_keymap beginnt und kein Nullbyte enthält; Stücke gehen unverändert hin und zurück","covers":"internal/wire/keymap.go","command":"go test -count=1 -race -run '^TestKeymap' ./internal/wire/","level":"sampled"} evidence: Audit 2026-12-20 S04: Belegungen mit include/augment/override/replace/alternate werden abgewiesen	unchecked
+2026-12-20T09:00:14Z	belegung-einmal	add	5206eeb	d8f23e45b23cca42	Je Besuch erreicht höchstens eine fremde Belegung das Backend, und nur wenn sie vor jedem anderen Rahmen nach dem Eintritt vollständig ankommt; nach einer verworfenen, nach einer eingespielten und nach dem ersten anderen Rahmen bleiben Belegungsrahmen ohne Wirkung	unchecked
+2026-12-20T09:00:15Z	belegung-geprueft	add	5206eeb	a728ef00c65912f1	Eine fremde Belegung gilt nur als geprüft, wenn sie wire.CheckKeymap besteht und xkbcli compile-keymap sie ohne Include-Pfade des Systems, mit leerer Umgebung und innerhalb der Frist übersetzt; fehlt xkbcli, schlägt xkbcli fehl oder hängt es, ist sie abgewiesen; eine Belegung mit include erreicht xkbcli nicht	unchecked
+2026-12-20T09:00:25Z	belegung-reist	mutate	5206eeb	65cff5676ef331cc	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/belegung-reist.txt	killed 10 of 10
+2026-12-20T09:00:29Z	belegung-einmal	mutate	5206eeb	d8f23e45b23cca42	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/belegung-einmal.txt	killed 4 of 4
+2026-12-20T09:00:38Z	belegung-geprueft	mutate	5206eeb	a728ef00c65912f1	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/belegung-geprueft.txt	killed 8 of 8
+2026-12-20T09:00:53Z	belegung-reist	run	5206eeb	65cff5676ef331cc	exit 0, 1.4 s	holds
+2026-12-20T09:00:54Z	belegung-einmal	run	5206eeb	d8f23e45b23cca42	exit 0, 1.4 s	holds
+2026-12-20T09:00:56Z	belegung-geprueft	run	5206eeb	a728ef00c65912f1	exit 0, 0.5 s	holds
+2026-12-20T09:01:03Z	besuch-besitzer	run	5206eeb	d8f23e45b23cca42	exit 0, 2.4 s	holds
+2026-12-20T09:01:05Z	system-ende-zu-ende	run	5206eeb	623ad32144b74bc9	exit 0, 1 s	holds
+2026-12-20T09:01:12Z	besuch-besitzer	sync	5206eeb	d8f23e45b23cca42	visit.go: nur receiver.kmShut (eine Belegung je Besuch, nur direkt nach dem Eintritt) dazu; Besitz der Maus, Notbremse und Rückweg unverändert, Belegungsfenster prüft belegung-einmal	holds
+2026-12-20T09:01:12Z	system-ende-zu-ende	sync	5206eeb	623ad32144b74bc9	visit.go: nur receiver.kmShut für Belegungsrahmen; der Ende-zu-Ende-Ablauf (Kopplung, Kanal, Besuch) ist unberührt	holds
+2026-12-20T09:01:13Z	besuch-besitzer	run	5206eeb	d8f23e45b23cca42	exit 0, 1.9 s	holds
+2026-12-20T09:01:15Z	system-ende-zu-ende	run	5206eeb	623ad32144b74bc9	exit 0, 1.2 s	holds
+2026-12-20T09:01:25Z	waived-internal-input-wayland-kopflos-test-go	waive	5206eeb		Testdateien sind selbst die Prüfungen: keymapcheck_test.go über die Mutationen von belegung-geprueft, kopflos_test.go über den Kopflos-Lauf tests/kopflos.sh fremde_belegung (unsichtbarer Sway)	waived
+2026-12-20T09:01:25Z	waived-internal-input-wayland-keymapcheck-test-go	waive	5206eeb		Testdateien sind selbst die Prüfungen: keymapcheck_test.go über die Mutationen von belegung-geprueft, kopflos_test.go über den Kopflos-Lauf tests/kopflos.sh fremde_belegung (unsichtbarer Sway)	waived
+2026-12-20T09:02:08Z	besuch-besitzer	mutate	5206eeb	d8f23e45b23cca42	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/besuch-besitzer.txt	killed 14 of 14

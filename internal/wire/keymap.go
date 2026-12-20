@@ -19,7 +19,7 @@ const (
 
 // KeymapFrames packt eine Belegung und teilt sie in Rahmen: TKeymap-Stücke, zum Schluss TKeymapEnd.
 func KeymapFrames(km []byte) ([]Frame, error) {
-	if err := checkKeymap(km); err != nil {
+	if err := CheckKeymap(km); err != nil {
 		return nil, err
 	}
 	var b bytes.Buffer
@@ -71,7 +71,7 @@ func (a *KeymapAssembler) Add(f Frame) (km []byte, done bool, err error) {
 		if err != nil {
 			return nil, true, fmt.Errorf("wire: Belegung nicht lesbar: %w", err)
 		}
-		if err := checkKeymap(km); err != nil {
+		if err := CheckKeymap(km); err != nil {
 			return nil, true, err
 		}
 		return km, true, nil
@@ -79,8 +79,9 @@ func (a *KeymapAssembler) Add(f Frame) (km []byte, done bool, err error) {
 	return nil, false, fmt.Errorf("wire: Art %d ist kein Belegungsrahmen", f.Type)
 }
 
-// checkKeymap lässt nur etwas durch, das wie eine XKB-Belegung aussieht: Anfang „xkb_keymap“, kein Nullbyte, nicht zu groß.
-func checkKeymap(km []byte) error {
+// CheckKeymap lässt nur etwas durch, das wie eine fertig übersetzte XKB-Belegung aussieht: Anfang „xkb_keymap“, kein
+// Nullbyte, nicht zu groß und keine Anweisung, die Dateien nachlädt (siehe fileKeywords).
+func CheckKeymap(km []byte) error {
 	switch {
 	case len(km) == 0 || len(km) > MaxKeymap:
 		return fmt.Errorf("wire: Belegung mit %d Bytes", len(km))
@@ -88,6 +89,46 @@ func checkKeymap(km []byte) error {
 		return errors.New("wire: das ist keine XKB-Belegung")
 	case bytes.IndexByte(km, 0) >= 0:
 		return errors.New("wire: Belegung enthält ein Nullbyte")
+	case hasFileKeyword(km):
+		return errors.New("wire: Belegung lädt Dateien nach (include)")
 	}
 	return nil
 }
+
+// fileKeywords leiten in XKB eine Include-Anweisung ein (etwa „include "pc+us"“, „override "/pfad"“): libxkbcommon
+// öffnet dann Dateien, auch über absolute Pfade, und der Compositor übersetzt in seiner Hauptschleife. Eine Belegung,
+// wie sie ein Compositor ausgibt (xkb_keymap_get_as_string), ist fertig übersetzt und enthält keines dieser Wörter.
+// Gesucht wird im ganzen Text, auch in Zeichenketten und Kommentaren, ohne Groß- und Kleinschreibung (wie libxkbcommon).
+var fileKeywords = [][]byte{[]byte("include"), []byte("augment"), []byte("override"), []byte("replace"), []byte("alternate")}
+
+// hasFileKeyword sagt, ob eines der fileKeywords als eigenes Wort vorkommt. Davor darf kein Buchstabe und kein „_“
+// stehen, dahinter kein Buchstabe, keine Ziffer und kein „_“: So bleiben Tastennamen wie „includes“ erlaubt.
+func hasFileKeyword(km []byte) bool {
+	low := make([]byte, len(km))
+	for i, c := range km {
+		if 'A' <= c && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		low[i] = c
+	}
+	for _, kw := range fileKeywords {
+		for i := 0; i < len(low); {
+			j := bytes.Index(low[i:], kw)
+			if j < 0 {
+				break
+			}
+			j += i
+			end := j + len(kw)
+			before := j == 0 || !(isLetter(low[j-1]) || low[j-1] == '_')
+			after := end == len(low) || !(isLetter(low[end]) || isDigit(low[end]) || low[end] == '_')
+			if before && after {
+				return true
+			}
+			i = j + 1
+		}
+	}
+	return false
+}
+
+func isLetter(c byte) bool { return 'a' <= c && c <= 'z' }
+func isDigit(c byte) bool  { return '0' <= c && c <= '9' }

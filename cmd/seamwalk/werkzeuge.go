@@ -285,6 +285,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 			if ok, _ := wayland.HasShortcutsInhibit(); !ok {
 				warn("Tastenkürzel des Desktops (z. B. SUPER+…) lassen sich beim Weitergeben nicht unterdrücken: Dieser Compositor bietet %s nicht an", wayland.ShortcutsInhibit)
 			}
+			if !wayland.CanCheckKeymap() {
+				warn("xkbcli (libxkbcommon) fehlt: Besucher tippen hier mit der eigenen Belegung, nicht mit ihrer – fremde Belegungen werden nur nach einer Probeübersetzung übernommen")
+			}
 		}
 	} else {
 		warn("Maus weitergeben: keine Wayland-Sitzung – dieser Rechner nimmt an Zwischenablage, Dateien und Diktat teil, die Maus kann er weder weitergeben noch empfangen (X11, KDE und GNOME folgen)")

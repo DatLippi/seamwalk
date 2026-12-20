@@ -10,5 +10,53 @@
   "find": "\tcase !bytes.HasPrefix(bytes.TrimLeft(km, \" \\t\\r\\n\"), []byte(\"xkb_keymap\")):",
   "replace": "\tcase false:",
   "why": "Belegung ohne XKB-Kopf wird angenommen"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\tcase hasFileKeyword(km):",
+  "replace": "\tcase false:",
+  "why": "Belegung mit include wird angenommen"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\tif 'A' <= c && c <= 'Z' {",
+  "replace": "\t\tif false {",
+  "why": "INCLUDE in Großbuchstaben kommt durch"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\tbefore := j == 0 || !(isLetter(low[j-1]) || low[j-1] == '_')",
+  "replace": "\t\t\tbefore := j == 0",
+  "why": "include nach Leerzeichen oder Klammer kommt durch"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\tafter := end == len(low) || !(isLetter(low[end]) || isDigit(low[end]) || low[end] == '_')",
+  "replace": "\t\t\tafter := end == len(low)",
+  "why": "include mit folgender Zeichenkette kommt durch"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\tbefore := j == 0 || !(isLetter(low[j-1]) || low[j-1] == '_')",
+  "replace": "\t\t\tbefore := true",
+  "why": "Tastennamen wie _include werden abgewiesen"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\tafter := end == len(low) || !(isLetter(low[end]) || isDigit(low[end]) || low[end] == '_')",
+  "replace": "\t\t\tafter := true",
+  "why": "Tastennamen wie includes werden abgewiesen"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": ", []byte(\"alternate\")}",
+  "replace": "}",
+  "why": "alternate lädt Dateien nach und kommt durch"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\ti = j + 1",
+  "replace": "\t\t\tbreak",
+  "why": "nur das erste Vorkommen wird geprüft"
  }
 ]

@@ -19,6 +19,7 @@ optdepends=(
   'libnotify: Benachrichtigungen'
   'chromium: eigenes Fenster für die Oberfläche (seamwalk gui); Chrome, Brave oder jeder Browser geht auch'
   'whisper.cpp: Diktat transkribieren'
+  'libxkbcommon: xkbcli prüft die Tastaturbelegung eines Besuchers, bevor der Compositor sie bekommt'
 )
 source=()
 

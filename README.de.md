@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:fab90954aa17 -->
+<!-- translated-from: README.md sha256:686f916c8f85 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -62,7 +62,7 @@ bleiben unberührt; jeder Schritt zeigt seine Zeit.
 
 Voraussetzungen: Linux mit Wayland (Hyprland, Sway, KDE; GNOME siehe Grenzen) oder X11, Go ≥ 1.27.5 zum Bauen. Die Maus
 weitergeben und empfangen kann seamwalk heute unter Wayland mit wlroots-Protokollen (Hyprland, Sway). Je nach Desktop: `wl-clipboard` und `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` und
-`xdotool` (X11), unter KDE/GNOME dazu ein laufender `ydotoold`; `pipewire` für die Aufnahme, `avahi` zum Finden im Heimnetz, `whisper.cpp` fürs Diktat.
+`xdotool` (X11), unter KDE/GNOME dazu ein laufender `ydotoold`; `pipewire` für die Aufnahme, `avahi` zum Finden im Heimnetz, `whisper.cpp` fürs Diktat, `xkbcli` (libxkbcommon), um die Belegung eines besuchenden Rechners zu übernehmen.
 
 Arch: `makepkg -si` im Repo baut und installiert das Paket samt der systemd-User-Unit `seamwalk.service`.
 
@@ -260,7 +260,10 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   wieder da, die Notbremse geht jederzeit.
 - Tastaturbelegung: Der sendende Rechner schickt seine Belegung zu Beginn des Besuchs mit; der Empfänger nutzt sie für
   diesen Besuch und kehrt danach zur eigenen zurück. Ein Rechner mit seamwalk v0.1.0 versteht das nicht; dort gilt wie
-  bisher seine eigene Belegung.
+  bisher seine eigene Belegung. Der Empfänger übernimmt je Besuch eine Belegung, nur gleich zu Beginn und erst, wenn
+  `xkbcli` (libxkbcommon) sie probeweise übersetzt hat; eine Belegung, die nicht übersetzt oder Dateien nachlädt
+  (`include`), lehnt er ab, und der Besuch tippt mit seiner eigenen. Ohne `xkbcli` bleibt es immer bei der eigenen
+  Belegung; `seamwalk pruefen` sagt das.
 - Die Tastenwiederholung macht der empfangende Rechner, in seinem eigenen Tempo. Stockt das Netz länger als die
   Verzögerung bis zur Wiederholung (meist 0,6 s), während eine Taste gehalten wird, wiederholt sich das Zeichen drüben,
   bis das Loslassen ankommt.

@@ -44,7 +44,9 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `rahmen-gueltig` and `belegung-reist` (mutations in `verify/edits/`; after changes to `visit`/`wire`, renew them with
   `100x verify mutate <id> --edits verify/edits/<id>.json`).
 - `tests/kopflos.sh [szenario …]` runs the real Wayland backend and `visit.Controller` between two headless Sways
-  (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore, eck; `ROH=1` prints each log).
+  (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore, eck, fremde_belegung;
+  `ROH=1` prints each log). `fremde_belegung` runs `SEAMWALK_KOPFLOS=1 go test -run '^TestKopflos' ./internal/input/wayland/`,
+  whose tests start their own headless Sway under `KOPFLOS_RUN` (broken keymap, include on a FIFO, descriptor count).
   `./pruefen.sh` runs it when both are installed and otherwise prints that it skipped it (CI has no sway, so CI does
   not cover the Wayland backend). Each run uses its own folder under `$XDG_RUNTIME_DIR` (`swk.XXXXXX`, passed to the
   helper as `KOPFLOS_RUN`) and stops only the PIDs it started. It never touches the real desktop.
@@ -88,6 +90,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - go-wayland (2023) is not thread-safe and writes strings with the wrong length. That is why all Wayland runs through
   `internal/input/wayland/wl` (`Session.Mu`, own `Loop`, `PutString` workaround). Handlers run while the lock is held and
   may fill the channel `Events()` only without waiting (buffer 4096; on overflow `Dropped()` counts).
+- go-wayland hands over only the first file descriptor of each socket read and gives it to the message whose header was
+  read; further ones that arrived with it stay open, and an fd event that is not first in the compositor's batch gets -1. So the backend keeps exactly one `wl_keyboard` per connection (`b.kb`, also
+  used for the initial keymap in `Open`): a second one received every keymap change alongside and leaked one
+  descriptor plus the compositor's keymap file each time (`TestKopflosKeymapSwitchDoesNotLeakFds`).
 - The live test `SEAMWALK_LIVE=1 go test ./internal/input/wayland/` moves the real pointer; without the variable it
   does not run.
 - Edge strip at least 8 px: the pointer reaches only width−3. Entry just behind the edge (1.5 %), otherwise the strip
@@ -117,6 +123,17 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `foreign`; lock order `kmMu` before `mu`): every new visit starts on the own keymap (reset in `Accept`), a replaced
   visit can no longer apply its keymap, and the reset after the last visit happens under the same lock as the idle
   check (`TestReplacingVisitWithoutKeymapRestoresOwn`, three machines).
+- Foreign keymaps: the compositor compiles a virtual keyboard's keymap synchronously in its main loop and drops the
+  whole Wayland connection on a compile error (wlroots: „no memory“), and libxkbcommon follows `include` paths, also
+  absolute ones (a FIFO there froze Sway). So the receiver takes one keymap per visit, only before the first other
+  frame after entry (`receiver.kmShut`, `TestOnlyOneKeymapPerVisitRightAfterEnter`); `wire.CheckKeymap` refuses
+  include, augment, override, replace and alternate as whole words anywhere in the text (case-insensitive; compiled
+  keymaps never contain them, keysyms like `includes` stay allowed); and `Backend.UseKeymap` passes a foreign keymap
+  to the compositor only after `xkbcli compile-keymap` compiled it (`keymapcheck.go`: no include path, empty
+  environment, 2 s deadline, outside `Session.Mu`). Without `xkbcli` no foreign keymap is taken (cgo is off, so there
+  is no libxkbcommon in the process); `pruefen` warns. A keymap equal to the own one or the one already on the virtual
+  keyboard is not sent again, the last vetted one is not checked again. A refused keymap only logs; the visit types
+  with the own keymap.
 - Per-transition edge mode: `trust.Peer.Edge` (`kante` in `peers.json`, empty = like all) overrides `config.kante`
   for the way from here to that neighbor; `gesperrt` exists only there (`config.ValidPeerEdge`). `edge.Mode.Allowed`
   applies it after the seat rule, so the way back to the seat machine stays open even if locked. `kante wechseln` in

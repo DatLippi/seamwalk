@@ -117,6 +117,7 @@ type Backend interface {
 type Keymapper interface {
 	// Keymap ist die eigene Belegung als XKB-Text; nil, wenn unbekannt.
 	Keymap() []byte
-	// UseKeymap spielt ab jetzt mit km ein; nil stellt die eigene Belegung wieder her.
+	// UseKeymap spielt ab jetzt mit km ein; nil stellt die eigene Belegung wieder her. Bei einem Fehler (etwa eine
+	// fremde Belegung, die die Prüfung nicht besteht) gilt weiter die bisherige.
 	UseKeymap(km []byte) error
 }

@@ -2,6 +2,7 @@ package wire
 
 import (
 	"bytes"
+	"compress/gzip"
 	"strings"
 	"testing"
 
@@ -126,4 +127,80 @@ func TestKeymapFramesOnTheWire(t *testing.T) {
 	if _, err := Encode(Frame{Type: TKeymap, Data: make([]byte, MaxFrame)}); err == nil {
 		t.Error("zu großes Stück geschrieben")
 	}
+}
+
+// Eine Belegung, die Dateien nachlädt (include, augment, override, replace, alternate mit Zeichenkette), kommt nicht
+// durch: libxkbcommon folgt auch absoluten Pfaden, und der Compositor übersetzt in seiner Hauptschleife.
+func TestKeymapWithFileReferenceIsRejected(t *testing.T) {
+	head := "xkb_keymap {\n\txkb_keycodes { <AC01> = 38; };\n\txkb_symbols {\n"
+	for name, body := range map[string]string{
+		"include":             `include "pc+us"`,
+		"Pfad":                `include "/run/user/1000/f"`,
+		"GROSS":               `INCLUDE "/tmp/f"`,
+		"gemischt":            `InClUdE "/tmp/f"`,
+		"augment":             `augment "/tmp/f"`,
+		"override":            `override "/tmp/f"`,
+		"replace":             `replace "/tmp/f"`,
+		"alternate":           `alternate "/tmp/f"`,
+		"ohne Leerzeichen":    `key <AC01> {[a]};include"/tmp/f"`,
+		"nach Ziffer":         `x = 1include "/tmp/f"`,
+		"am Ende":             `key <AC01> {[a]}; include`,
+		"Zeilenumbruch":       "include\n\"%H/f\"",
+		"Tabulator davor":     "\tinclude \"/tmp/f\"",
+		"in Zeichenkette":     `key <AC01> { [ a ] }; name = "include";`,
+		"hinter Kommentar":    "// x\ninclude \"/tmp/f\"",
+		"Merge-Modus Taste":   `replace key <AC01> { [ b ] };`,
+		"nach Klammer":        `{include "/tmp/f"}`,
+		"nach Anführung":      `"x"include "/tmp/f"`,
+		"nach Nicht-ASCII":    "\xc3\xa9include \"/tmp/f\"",
+		"nach Raute":          "#\ninclude \"/tmp/f\"",
+		"am Anfang der Zeile": "include \"/tmp/f\"\n",
+		"nach Tastenname":     "key <AC01> { [ includes ] }; include \"/tmp/f\"",
+	} {
+		km := []byte(head + body + "\n\t};\n};\n")
+		if _, err := KeymapFrames(km); err == nil {
+			t.Errorf("%s: angenommen", name)
+		}
+	}
+	// Auf der Empfängerseite gilt dieselbe Prüfung: Rahmen von Hand gebaut, an KeymapFrames vorbei.
+	if _, err := sendAll(t, handFrames(t, []byte(head+`include "/tmp/f"`+"\n\t};\n};\n"))); err == nil {
+		t.Error("Empfänger nimmt eine Belegung mit include an")
+	}
+}
+
+// Tastennamen, die eines der Wörter nur enthalten, bleiben erlaubt (etwa die Zeichen includedin und includes).
+func TestKeymapWithKeywordInsideNameIsAccepted(t *testing.T) {
+	km := []byte("xkb_keymap {\n\txkb_symbols \"x\" { key <AC01> { [ includedin, includes, Replaced, override_x, _include ] }; };\n};\n")
+	got, err := sendAll(t, mustFrames(t, km))
+	if err != nil || !bytes.Equal(got, km) {
+		t.Fatalf("Belegung mit Tastennamen abgewiesen: %v", err)
+	}
+}
+
+func mustFrames(t *testing.T, km []byte) []Frame {
+	t.Helper()
+	fs, err := KeymapFrames(km)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fs
+}
+
+// handFrames packt km ohne die Prüfung von KeymapFrames, wie es ein fremder Sender könnte.
+func handFrames(t *testing.T, km []byte) []Frame {
+	t.Helper()
+	var b bytes.Buffer
+	zw := gzip.NewWriter(&b)
+	zw.Write(km)
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	packed := b.Bytes()
+	var fs []Frame
+	for len(packed) > 0 {
+		n := min(len(packed), MaxFrame-1)
+		fs = append(fs, Frame{Type: TKeymap, Data: packed[:n]})
+		packed = packed[n:]
+	}
+	return append(fs, Frame{Type: TKeymapEnd, Event: input.Event{Code: uint32(b.Len())}})
 }

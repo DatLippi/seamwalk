@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:fab90954aa17 -->
+<!-- translated-from: README.md sha256:686f916c8f85 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -45,7 +45,7 @@ Inicia dois nós seamwalk neste dispositivo, pareia-os com um código e percorre
 
 ## Instalação
 
-Requisitos: Linux com Wayland (Hyprland, Sway, KDE; GNOME ver „Limites“) ou X11, Go ≥ 1.27.5 para compilar. Sob Wayland, o seamwalk consegue passar e receber o mouse hoje com os protocolos wlroots (Hyprland, Sway). Conforme o desktop: `wl-clipboard` e `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` e `xdotool` (X11); no KDE/GNOME também um `ydotoold` em execução; `pipewire` para a gravação, `avahi` para encontrar máquinas na rede doméstica, `whisper.cpp` para o ditado.
+Requisitos: Linux com Wayland (Hyprland, Sway, KDE; GNOME ver „Limites“) ou X11, Go ≥ 1.27.5 para compilar. Sob Wayland, o seamwalk consegue passar e receber o mouse hoje com os protocolos wlroots (Hyprland, Sway). Conforme o desktop: `wl-clipboard` e `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` e `xdotool` (X11); no KDE/GNOME também um `ydotoold` em execução; `pipewire` para a gravação, `avahi` para encontrar máquinas na rede doméstica, `whisper.cpp` para o ditado, `xkbcli` (libxkbcommon) para adotar o layout de teclado de uma máquina visitante.
 
 Arch: `makepkg -si` no repositório compila e instala o pacote, incluindo a unidade de usuário do systemd `seamwalk.service`.
 
@@ -190,7 +190,7 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 - Vários monitores: cada borda fica no monitor mais externo do seu lado (posição via xdg-output); a entrada acontece na borda desse monitor. Quando um monitor é desconectado ou conectado, as faixas acompanham. Testado em desktops Sway invisíveis com monitores deslocados e escala, ainda não numa configuração real de vários monitores. Se o compositor não oferecer xdg-output, o `seamwalk pruefen` avisa.
 - A faixa da borda tem 8 pixels de largura e é invisível: nas bordas com vizinho, não se chega a barras de rolagem, cantos quentes nem à borda mais externa de uma barra. Onde você precisa de algo ali, bloqueie a borda (`kante halten` ou `umschalten`), bloqueie só essa transição (`kante gesperrt --nachbar NAME`) ou deixe esse lado sem vizinho.
 - Tela de bloqueio: se a máquina que envia bloquear durante uma visita, a visita termina e o mouse volta para casa. Se a que recebe bloquear, o seu teclado digita no campo de senha dela; o caminho de volta pela borda reaparece depois de desbloquear, e o freio de emergência funciona a qualquer momento.
-- Layout de teclado: a máquina que envia manda o seu layout no início da visita; a receptora o usa durante essa visita e depois volta ao próprio. Uma máquina com seamwalk v0.1.0 não entende isso; lá continua valendo o layout dela, como antes.
+- Layout de teclado: a máquina que envia manda o seu layout no início da visita; a receptora o usa durante essa visita e depois volta ao próprio. Uma máquina com seamwalk v0.1.0 não entende isso; lá continua valendo o layout dela, como antes. A receptora aceita um layout por visita, só logo no início e só depois que o `xkbcli` (libxkbcommon) o compilou como teste; um layout que não compila ou que carrega arquivos (`include`) é recusado, e a visita digita com o layout da própria receptora. Sem `xkbcli`, a receptora fica sempre com o dela; `seamwalk pruefen` avisa.
 - A repetição de teclas acontece na máquina receptora, no ritmo dela. Se a rede travar por mais tempo que o atraso de repetição (normalmente 0,6 s) enquanto uma tecla estiver pressionada, o caractere se repete lá até chegar a soltura.
 - No máximo quatro vizinhos por máquina, um por borda; para um quinto, primeiro desemparelhe um.
 - Arrastar através da borda não existe no Wayland – para arquivos, use `seamwalk senden`.

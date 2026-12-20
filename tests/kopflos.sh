@@ -2,7 +2,8 @@
 # Kopfloser Prüflauf für das Wayland-Backend: zwei unsichtbare Sways (swa sendet, swb empfängt) mit den echten Paketen
 # visit und input/wayland. Fasst Maus und Tastatur des Rechners nicht an. Braucht sway und xkbcli (libxkbcommon).
 # Prüft: Belegung reist mit (AltGr, Shift, Z/Y), Tastenwiederholung, Esc nach Klick und Scrollen, mehrmals hin und
-# zurück, Sperrbildschirm auf beiden Seiten, mehrere Monitore samt Ab- und Anstecken.
+# zurück, Sperrbildschirm auf beiden Seiten, mehrere Monitore samt Ab- und Anstecken, fremde Belegungen (kaputt, include
+# auf eine FIFO, Wechsel ohne Deskriptor-Leck; Go-Tests TestKopflos* in internal/input/wayland mit eigenem Sway).
 # Aufruf: tests/kopflos.sh [szenario …]   (ohne Angabe alle; ROH=1 zeigt das Protokoll jedes Laufs)
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -116,6 +117,16 @@ szenario_eck() {
     'grep -q "Zeiger zu b (links" <<<"$OUT" && grep -q "an der Kante unten" <<<"$OUT"'
 }
 
-ALLE="belegung halten esc hin_und_her sperre monitore eck"
+szenario_fremde_belegung() {
+  stop
+  local out
+  out=$(KOPFLOS_RUN="$RUN" SEAMWALK_KOPFLOS=1 timeout 180 go test -count=1 -v -run '^TestKopflos' ./internal/input/wayland/ 2>&1)
+  [ -z "${ROH:-}" ] || { echo "=== fremde Belegung"; echo "$out"; } >&2
+  grep -E '^\s+kopflos_test' <<<"$out" | sed 's/^/    /'
+  erwarte "fremde Belegung: kaputte und include auf FIFO abgewiesen, Compositor und Verbindung bleiben, kein Deskriptor-Leck" \
+    'grep -q "^ok" <<<"$out" && ! grep -q -- "--- SKIP" <<<"$out"'
+}
+
+ALLE="belegung halten esc hin_und_her sperre monitore eck fremde_belegung"
 for s in ${@:-$ALLE}; do "szenario_${s//-/_}"; done
 [ $FEHLER = 0 ] && echo "kopflos: alles grün" || { echo "kopflos: Fehler"; exit 1; }
