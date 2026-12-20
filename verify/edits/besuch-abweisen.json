@@ -1,0 +1,44 @@
+[
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif until, ok := c.refused[from]; ok && time.Now().Before(until) {",
+  "replace": "\tif until, ok := c.refused[from]; false && ok && time.Now().Before(until) {",
+  "why": "Accept nimmt einen abgewiesenen Nachbarn an"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif !refuse || r == nil || r.peer != peer {\n\t\treturn false\n\t}",
+  "replace": "\tif true {\n\t\treturn false\n\t}",
+  "why": "Abweisen beendet den laufenden Besuch nicht"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif until, ok := c.refused[peer]; ok && time.Now().Before(until) {\n\t\treturn until\n\t}",
+  "replace": "",
+  "why": "RefusedUntil meldet keine Abweisung"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t} else {\n\t\tdelete(c.refused, peer)\n\t}",
+  "replace": "\t}",
+  "why": "Aufheben hebt die Abweisung nicht auf"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\ttakes := n.vis != nil && n.vis.RefusedUntil(to).IsZero()",
+  "replace": "\ttakes := n.vis != nil",
+  "why": "der abgewiesene Nachbar erfährt es nicht und lässt seine Kante offen"
+ },
+ {
+  "file": "internal/node/kanten.go",
+  "find": "\tn.vis.Refuse(name, until)\n",
+  "replace": "",
+  "why": "RefuseVisits weist nicht ab"
+ },
+ {
+  "file": "internal/node/kanten.go",
+  "find": "\tgo n.tellInput(p)\n",
+  "replace": "",
+  "why": "der Nachbar wird nicht sofort angepingt"
+ }
+]

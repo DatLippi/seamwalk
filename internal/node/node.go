@@ -287,30 +287,37 @@ func (n *Node) PingAll(ctx context.Context) map[string]time.Duration {
 		wg.Add(1)
 		go func(p trust.Peer) {
 			defer wg.Done()
-			start := time.Now()
-			cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-			hdr, _, err := n.client.Call(cctx, p, "ping", n.pingMeta(), nil, 0, 1<<10)
-			cancel()
-			if err == nil {
-				n.learnSeat(p.Name, hdr.Meta["platz"])
-				n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
-				n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"])
-				n.setCanCorner(p.Name, hdr.Meta["ueber_eck"] == "ja")
-				n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
-				n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")
-			}
+			d, err := n.pingPeer(ctx, p)
 			mu.Lock()
 			if err == nil {
-				res[p.Name] = time.Since(start)
+				res[p.Name] = d
 			}
 			mu.Unlock()
-			n.setReachable(p.Name, err)
-			n.noteMiss(ctx, p, err != nil)
 		}(p)
 	}
 	wg.Wait()
 	n.resetActiveIfLost()
 	return res
+}
+
+// pingPeer pingt einen Nachbarn, übernimmt seine Angaben und merkt sich, ob er erreichbar ist. Liefert die Antwortzeit.
+func (n *Node) pingPeer(ctx context.Context, p trust.Peer) (time.Duration, error) {
+	start := time.Now()
+	cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	hdr, _, err := n.client.Call(cctx, p, "ping", n.pingMeta(p.Name), nil, 0, 1<<10)
+	cancel()
+	d := time.Since(start)
+	if err == nil {
+		n.learnSeat(p.Name, hdr.Meta["platz"])
+		n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
+		n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"])
+		n.setCanCorner(p.Name, hdr.Meta["ueber_eck"] == "ja")
+		n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
+		n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")
+	}
+	n.setReachable(p.Name, err)
+	n.noteMiss(ctx, p, err != nil)
+	return d, err
 }
 
 // noteMiss zählt verpasste Pings. Nach drei in Folge (und dann alle drei) sucht der Dienst den Nachbarn im Netz

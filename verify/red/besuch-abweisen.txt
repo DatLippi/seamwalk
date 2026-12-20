@@ -1,0 +1,12 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(RefusedNeighbourCannotEnterAgain|RefusedNeighbourClosesItsEdge)$' ./internal/visit/ ./internal/node/
+# defect: internal/visit/visit.go:474 edit: Accept nimmt einen abgewiesenen Nachbarn an
+# exit: 1
+# digest: 1b47c4851a12328c
+FAIL  besuch-abweisen. a planted defect made the check fail at internal/visit/visit.go:474: edit: Accept nimmt einen abgewiesenen Nachbarn an (exit 1)
+--- FAIL: TestRefusedNeighbourCannotEnterAgain (2.12s)
+    besuch_ende_test.go:167: Zeitüberschreitung: B weist ab, A gibt den Zeiger frei
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/visit	2.138s
+ok  	github.com/datlippi/seamwalk/internal/node	1.121s
+FAIL

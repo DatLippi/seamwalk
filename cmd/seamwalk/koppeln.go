@@ -106,11 +106,7 @@ func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) err
 		}
 		return err
 	}
-	side := trust.Left
-	if s, err := trust.ParseSide(res.Peer.Side); err == nil {
-		side = s.Opposite()
-	}
-	return finishPairing(e, node.PeerFromPairing(res.Peer, res.RemoteAddr, side), replace)
+	return finishPairing(e, node.PeerFromPairing(res.Peer, res.RemoteAddr, waitingSide(e, res.Peer)), replace)
 }
 
 func pairJoin(ctx context.Context, e *env, self pairing.Hello, target, sideFlag, code string, replace bool) error {
@@ -288,6 +284,15 @@ func sideTaken(ps []trust.Peer, side trust.Side, name string) string {
 	return ""
 }
 
+// waitingSide ist die Seite, an die die wartende Seite den Beitretenden stellt: gegenüber der Seite, die er für sich
+// gewählt hat; nennt er keine (ältere Version), die erste freie ab links.
+func waitingSide(e *env, h pairing.Hello) trust.Side {
+	if s, err := trust.ParseSide(h.Side); err == nil {
+		return s.Opposite()
+	}
+	return freeSide(e.store.List(), trust.Left)
+}
+
 // storePeer trägt den Nachbarn in die Vertrauensliste ein (bei replace ersetzt es einen gleichnamigen, früher
 // gekoppelten).
 func storePeer(e *env, p trust.Peer, replace bool) error {
@@ -304,6 +309,10 @@ func storePeer(e *env, p trust.Peer, replace bool) error {
 	if err := e.store.Add(p); err != nil {
 		if errors.Is(err, trust.ErrNameTaken) {
 			return fmt.Errorf("%v – auf einem der beiden Rechner `name` in %s ändern (oder den alten mit `seamwalk entkoppeln %s` vergessen) und neu koppeln", err, "config.json", p.Name)
+		}
+		var taken *trust.SideTakenError
+		if errors.As(err, &taken) { // in der Zwischenzeit hat ein anderer die Seite bekommen (zweite Kopplung, anordnen)
+			return fmt.Errorf("nicht gespeichert: %v – auf %s mit `seamwalk entkoppeln %s` aufräumen und mit einer freien --seite neu koppeln", err, p.Name, e.cfg.Name)
 		}
 		return err
 	}
@@ -324,9 +333,6 @@ func finishPairing(e *env, p trust.Peer, replace bool) error {
 		ui.Warn(os.Stdout, "Dienst hat %s nicht übernommen (%v) – er holt es beim nächsten Neuladen nach", p.Name, shortErr(err))
 	} else {
 		ui.Info(os.Stdout, "Dienst starten: systemctl --user enable --now seamwalk")
-	}
-	if other := sideTaken(e.store.List(), p.Side, p.Name); other != "" {
-		ui.Warn(os.Stdout, "%s steht schon %s – "+sideClashMark+"; ändern mit: seamwalk anordnen %s %s", other, p.Side, p.Name, freeSide(e.store.List(), ""))
 	}
 	fmt.Println()
 	fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbours(e.store.List(), nil)))

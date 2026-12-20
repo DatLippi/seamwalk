@@ -6,6 +6,9 @@
 // Dienst, Befehle und Oberfläche sind eigene Prozesse mit je einem Store auf derselben Datei. Jede Änderung liest
 // darum die Datei unter einer Dateisperre (flock auf peers.json.sperre) neu, ändert genau einen Eintrag und schreibt
 // zurück. Ein Prozess mit altem Stand kann so keinen Rechner zurückbringen, den ein anderer entfernt hat.
+//
+// An einer Kante steht höchstens ein Nachbar: Add, Update und SetSide prüfen die Belegung unter derselben Dateisperre,
+// unter der sie schreiben, und eine unbekannte Seite in peers.json lässt das Laden scheitern.
 package trust
 
 import (
@@ -141,6 +144,11 @@ func (s *Store) readFile() (map[string]Peer, error) {
 		if !identity.ValidFingerprint(p.Fingerprint) {
 			return nil, fmt.Errorf("%s: Fingerabdruck von %q ist ungültig", s.path, p.Name)
 		}
+		if p.Side != "" {
+			if _, err := ParseSide(string(p.Side)); err != nil {
+				return nil, fmt.Errorf("%s: Seite von %q: %w", s.path, p.Name, err)
+			}
+		}
 		if p.SideThere != "" {
 			if _, err := ParseSide(string(p.SideThere)); err != nil {
 				return nil, fmt.Errorf("%s: Seite drüben von %q: %w", s.path, p.Name, err)
@@ -249,6 +257,15 @@ func (s *Store) Add(p Peer) error {
 		if q, ok := m[p.Name]; ok && q.Fingerprint != p.Fingerprint {
 			return fmt.Errorf("%w: %q ist schon ein anderer gekoppelter Rechner", ErrNameTaken, p.Name)
 		}
+		others := map[string]Peer{} // derselbe Rechner (gleicher Fingerabdruck, auch unter altem Namen) zählt nicht
+		for n, q := range m {
+			if q.Fingerprint != p.Fingerprint {
+				others[n] = q
+			}
+		}
+		if err := sideFree(others, p.Name, p.Side); err != nil {
+			return err
+		}
 		for n, q := range m {
 			if q.Fingerprint == p.Fingerprint && n != p.Name {
 				delete(m, n) // derselbe Rechner unter neuem Namen
@@ -265,18 +282,61 @@ func (s *Store) Add(p Peer) error {
 	})
 }
 
-// Update ändert einen vorhandenen Eintrag. Ist er inzwischen aus der Datei verschwunden, bleibt er weg.
+// Update ändert einen vorhandenen Eintrag. Ist er inzwischen aus der Datei verschwunden, bleibt er weg. Stellt f ihn
+// an eine Kante, an der schon ein anderer steht, bleibt alles, wie es ist (*SideTakenError).
 func (s *Store) Update(name string, f func(*Peer)) error {
 	return s.mutate(func(m map[string]Peer) error {
 		p, ok := m[name]
 		if !ok {
 			return fmt.Errorf("%q ist nicht gekoppelt", name)
 		}
+		before := p.Side
 		f(&p)
 		p.Name = name
+		if p.Side != before {
+			if err := sideFree(m, name, p.Side); err != nil {
+				return err
+			}
+		}
 		m[name] = p
 		return nil
 	})
+}
+
+// sideFree prüft, ob an side außer name niemand steht (leer heißt: keine Kante).
+func sideFree(m map[string]Peer, name string, side Side) error {
+	if side == "" {
+		return nil
+	}
+	if _, err := ParseSide(string(side)); err != nil {
+		return err
+	}
+	for n, q := range m {
+		if n != name && q.Side == side {
+			return &SideTakenError{Side: side, Holder: n}
+		}
+	}
+	return nil
+}
+
+// SideTakenError heißt: An dieser Kante steht schon ein anderer Nachbar.
+type SideTakenError struct {
+	Side   Side
+	Holder string
+}
+
+func (e *SideTakenError) Error() string {
+	return fmt.Sprintf("%s steht schon %s – an einer Kante steht nur ein Rechner", e.Holder, e.Side)
+}
+
+// SetSide stellt name an side (there: Kante drüben, leer = Gegenseite; at: Zeitpunkt der Einstellung). Steht dort schon
+// ein anderer Nachbar, bleibt alles, wie es ist (*SideTakenError). Prüfen und Schreiben laufen in Update unter einer
+// Sperre, so landen zwei gleichzeitige Anordnungen nie an derselben Kante.
+func (s *Store) SetSide(name string, side, there Side, at int64) error {
+	if _, err := ParseSide(string(side)); err != nil {
+		return err
+	}
+	return s.Update(name, func(p *Peer) { p.Side, p.SideThere, p.SideSet = side, ThereFor(side, there), at })
 }
 
 // Remove entfernt einen Rechner.

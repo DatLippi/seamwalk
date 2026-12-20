@@ -45,6 +45,7 @@ func init() {
 		{"diktat", "umschalten", "Aufnahme starten bzw. beenden und Text hier einfügen", cmdDictation},
 		{"kante", "MODUS|TASTE [--nachbar NAME]", "nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln · ein Übergang: auch gesperrt", cmdEdge},
 		{"sperren", "", "die gekoppelten Rechner mitsperren (für hypridle: lock_cmd)", cmdLock},
+		{"abweisen", "[NAME] [--minuten N]", "Besuch beenden und den Nachbarn eine Weile nicht hereinlassen (ohne NAME: wer gerade steuert)", cmdRefuse},
 		{"gui", "[--kein-fenster] [--bleiben]", "grafische Oberfläche: Anordnung, Koppeln, Dateien, Einstellungen, Prüfung", cmdGUI},
 		{"tray", "", "Symbol im Systemabschnitt der Leiste: Maus-Stand, Menü, Klick öffnet die Oberfläche", cmdTray},
 		{"dienst", "", "den Dienst im Vordergrund starten (sonst per systemd)", cmdDaemon},

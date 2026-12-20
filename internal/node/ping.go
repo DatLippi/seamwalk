@@ -30,7 +30,7 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 		n.setCanKeymap(r.From.Name, r.Meta["belegung"] == "ja")
 		n.setCanCorner(r.From.Name, r.Meta["ueber_eck"] == "ja")
 	}
-	meta := n.pingMeta()
+	meta := n.pingMeta(r.From.Name)
 	meta["name"] = n.cfg.Name
 	n.mu.Lock()
 	if strings.Contains(n.drift[r.From.Name], "nicht übernommen") {
@@ -46,17 +46,20 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 	return channel.Response{Meta: meta}
 }
 
-func (n *Node) pingMeta() map[string]string {
+// pingMeta sind die Angaben im Ping an to und in der Antwort an to. Einem abgewiesenen Nachbarn sagt „eingabe=nein“, dass
+// er seine Kante hierher schließen soll.
+func (n *Node) pingMeta(to string) map[string]string {
 	n.mu.Lock()
 	active, seq := n.active, n.activeSeq
 	n.mu.Unlock()
+	takes := n.vis != nil && n.vis.RefusedUntil(to).IsZero() // nimmt dieser Rechner die Maus von to an?
 	m := map[string]string{
 		"aktiv":         active,
 		"aktiv_zaehler": strconv.FormatUint(seq, 10),
 		"platz":         strconv.FormatBool(n.cfg.Seat),
 		"port":          strconv.Itoa(n.cfg.Port),
-		"eingabe":       map[bool]string{true: "ja", false: "nein"}[n.vis != nil], // kann dieser Rechner die Maus empfangen?
-		"ueber_eck":     "ja",                                                     // kennt Übergänge über Eck (seite_bei_dir, anordnen drueben)
+		"eingabe":       map[bool]string{true: "ja", false: "nein"}[takes],
+		"ueber_eck":     "ja", // kennt Übergänge über Eck (seite_bei_dir, anordnen drueben)
 	}
 	if n.keymaps && n.vis != nil {
 		m["belegung"] = "ja" // nimmt die Tastaturbelegung des Senders an (wire.TKeymap)
@@ -215,7 +218,7 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 		if other := n.sideHolder(mine, p.Name); other != "" && at > p.SideSet {
 			msg += fmt.Sprintf(" (nicht übernommen: hier steht %s schon %s)", other, mine)
 		} else if at > p.SideSet {
-			if err := n.store.Update(p.Name, func(x *trust.Peer) { x.Side, x.SideThere, x.SideSet = mine, trust.ThereFor(mine, their), at }); err == nil {
+			if err := n.store.SetSide(p.Name, mine, their, at); err == nil {
 				q, _ := n.store.Get(p.Name)
 				n.refreshEdges()
 				n.publish()

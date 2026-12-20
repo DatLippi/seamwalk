@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -168,7 +169,7 @@ func arrangePeer(e *env, name string, side, there trust.Side) (note string, err 
 	if trust.ThereFor(side, there) != "" {
 		return "", errors.New("über Eck geht nur bei laufendem Dienst: er fragt den Nachbarn, ob er es kennt – erst `seamwalk dienst` starten; nichts geändert")
 	}
-	if err := e.store.Update(name, func(p *trust.Peer) { p.Side, p.SideThere, p.SideSet = side, "", time.Now().UnixMilli() }); err != nil {
+	if err := e.store.SetSide(name, side, "", time.Now().UnixMilli()); err != nil {
 		return "", err
 	}
 	return "Hier gespeichert. Der Dienst läuft nicht; sobald er läuft, übernimmt " + name + " die Anordnung beim nächsten Ping.", nil
@@ -498,6 +499,43 @@ func cmdLock(ctx context.Context, args []string) error {
 		ui.Warn(os.Stdout, "nicht gesperrt (aus, nicht erreichbar oder dort abgeschaltet): %s", strings.Join(r["fehlgeschlagen"], ", "))
 		return errQuiet
 	}
+	return nil
+}
+
+// maxRefuseMinutes ist die längste Abweisung; länger hilft nur entkoppeln oder `kante gesperrt` auf dem Nachbarn.
+const maxRefuseMinutes = 24 * 60
+
+// cmdRefuse ist die Notbremse auf der Empfängerseite: Der Besuch von NAME endet sofort, und der Dienst nimmt bis zum
+// Ablauf keinen neuen an. Die Abweisung lebt nur im Dienst und endet mit seinem Neustart.
+func cmdRefuse(ctx context.Context, args []string) error {
+	fs := newFlags("abweisen", "[NAME] [--minuten N]\n  Beendet den Besuch von NAME (ohne NAME: von dem Nachbarn, der diesen Rechner gerade steuert)\n  und lässt ihn so lange nicht wieder herein. --minuten 0 hebt die Abweisung auf.")
+	minutes := fs.Int("minuten", 5, "so lange abweisen (0 hebt es auf)")
+	pos, err := parse(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) > 1 {
+		return errors.New("Aufruf: seamwalk abweisen [NAME] [--minuten N]")
+	}
+	if *minutes < 0 || *minutes > maxRefuseMinutes {
+		return fmt.Errorf("--minuten %d: erlaubt sind 0 bis %d", *minutes, maxRefuseMinutes)
+	}
+	name := ""
+	if len(pos) == 1 {
+		name = pos[0]
+	}
+	if !daemonRunning() {
+		return errNoDaemon
+	}
+	var r map[string]string
+	if err := callDaemon(ctl.Request{Cmd: "abweisen", Args: []string{name, strconv.Itoa(*minutes)}}, 5*time.Second, &r); err != nil {
+		return err
+	}
+	if until, err := time.Parse(time.RFC3339, r["bis"]); err == nil {
+		ui.OK(os.Stdout, "%s abgewiesen bis %s · aufheben: seamwalk abweisen %s --minuten 0", r["name"], until.Local().Format("15:04"), r["name"])
+		return nil
+	}
+	ui.OK(os.Stdout, "%s darf wieder herein", r["name"])
 	return nil
 }
 

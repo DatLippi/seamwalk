@@ -109,7 +109,16 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Failure paths of a visit: an edge opens only toward a neighbor that answered the last ping and reports `eingabe=ja` in
   the ping (`sideOpen`, `online`, `canInput`); a dial error sets it to offline. `visit.dialTimeout` 1.5 s,
   `pingEvery` 0.5 s, `deadAfter` 2 s; `forward` never blocks (a full queue on a key ends the visit). If `vis.Run`
-  ends, the service ends with an error and systemd restarts it.
+  ends, the service ends with an error and systemd restarts it. On the receiver the Run loop never waits for the
+  sender either: `sendReturn` writes the return frame in a goroutine, and every write to the sender goes through
+  `writeReceiver` with a `writeWait` deadline (`TestReturnDoesNotWaitForSenderThatStopsReading`). `inject` holds
+  `r.kmu` across `Backend.Inject` and drops events once `endReceive` set `r.ended`, so no injected key stays down
+  (`TestNoKeyStuckWhenVisitEndsDuringInject`).
+- Receiver's emergency brake: `seamwalk abweisen [NAME] [--minuten N]` (ctl `abweisen`, `node.RefuseVisits`,
+  `visit.Controller.Refuse`) ends the visit of NAME at once and makes `Accept` refuse it until then; `pingMeta(to)`
+  tells the refused neighbor `eingabe=nein`, so it closes its edge (pinged at once and again when the time is up).
+  The return strip alone refuses nothing: the receiver cannot tell the visitor's motion from its own mouse. In memory
+  only; a restart lifts it. Decision `docs/entscheidungen/2026-12-21-besuch-abweisen.md`.
 - Emergency brake: the configured key (`notbremse_taste`, default Pause) and three Esc within 1 s (`notbremse_esc`, default on; `visit.forward`, text in `BrakeText`);
   `pruefen` and `einrichten` name it. A seat machine without a visit holds the mouse against any foreign claim
   (`learnActive`).
@@ -176,6 +185,11 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - A neighbor's address and port are learned by the service from its ping (sender IP, `port`); in tests this is always 127.0.0.1.
 - The waiting side also checks the side during pairing (`pairCheck`): if the opposite side of the proposal is already taken
   there, it refuses and names the matching `--seite`. The hello of the joining machine carries `seite` for this.
+- One neighbor per edge, enforced in `trust.Store`: `Add`, `Update` (when the side changes) and `SetSide` check under
+  the file lock and return `*trust.SideTakenError`; loading refuses an unknown `seite` (empty = no edge). Code that
+  moves a neighbor uses `SetSide`, never a check followed by a separate write. A peers.json of an older version may
+  still hold two on one edge: `sidePeers` takes the first by name for both target (`neighbourSides`) and release
+  (`sideOpen`), and `SideConflict` names the other in `pruefen` and the log.
 - `seamwalk anordnen` refuses an occupied side (as `koppeln` does); on a ping each neighbor reports with `seite_von_dir` and
   `seite_zeit` where it sees the requester and since when. If that differs, the newer setting applies: the machine with the
   older one takes it over at the ping (`noteSideDrift`); if the time is missing, `nachbarn`, `pruefen` and the log warn.

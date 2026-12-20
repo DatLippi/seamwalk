@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:2ee00389b7c3 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -21,12 +21,12 @@ O programa em si (comandos, mensagens, interface) está em alemão.
 ```
 
 - **O mouse atravessa a borda, o teclado acompanha.** O seamwalk faz isso sozinho, sem programa extra: uma faixa estreita na borda da tela captura o ponteiro, e o fluxo passa pelo mesmo canal protegido de tudo o mais (Wayland: Hyprland e Sway; outros desktops wlroots não foram testados). O seu layout de teclado vai junto: a outra máquina digita exatamente como o seu próprio teclado, mesmo que o layout dela seja outro (AltGr, Z/Y, Shift+2). O freio de emergência devolve o mouse na hora: pausa ou Esc três vezes em menos de um segundo (ambos configuráveis).
-- **Disposição:** `seamwalk anordnen laptop rechts` – a outra máquina assume o lado oposto sozinha. Em canto também funciona: `seamwalk anordnen laptop links --drueben unten` (aqui à esquerda, lá a borda de baixo), se as duas tiverem a versão 0.3.0 ou mais nova.
+- **Disposição:** `seamwalk anordnen laptop rechts` – a outra máquina assume o lado oposto sozinha. Em canto também funciona: `seamwalk anordnen laptop links --drueben unten` (aqui à esquerda, lá a borda de baixo), se as duas tiverem a versão 0.3.0 ou mais nova. Uma máquina por borda: o pareamento e o `anordnen` recusam um lado ocupado, e o `seamwalk pruefen` aponta dois vizinhos na mesma borda que sobraram de uma versão antiga.
 - **Área de transferência:** Ctrl+C aqui, Ctrl+V ali; texto e imagens (um formato por cópia: texto, se for oferecido, senão a imagem – uma célula de tabela chega como texto), até 20 MB, sem eco.
   Arquivos copiados no gerenciador de arquivos não viajam – para eles existe `seamwalk senden`.
 - **Arquivos:** `seamwalk senden urlaub.jpg` vai para `~/Downloads/seamwalk/` da máquina onde está o mouse – ou onde ele estava há pouco, na última que ele visitou; com `--an NOME` você mesmo indica o destino.
 - **Ditado:** pressione a tecla, fale, pressione a tecla de novo – transcrito na máquina com a GPU (whisper.cpp) e inserido onde está o mouse. Se essa máquina falhar, transcreve a sua própria.
-- **Modo da borda:** contínuo, ou bloqueado e aberto só com uma tecla de liberação (manter ou alternar). Uma transição específica pode ter seu próprio modo, inclusive totalmente bloqueada: por exemplo, o notebook de baixo continua contínuo e o da esquerda só é alcançado com a tecla, ou não é alcançado. Uma transição bloqueada vale só para o caminho daqui: um vizinho ainda pode vir para cá, e o caminho de volta para a máquina que está controlando esta continua aberto enquanto isso.
+- **Modo da borda:** contínuo, ou bloqueado e aberto só com uma tecla de liberação (manter ou alternar). Uma transição específica pode ter seu próprio modo, inclusive totalmente bloqueada: por exemplo, o notebook de baixo continua contínuo e o da esquerda só é alcançado com a tecla, ou não é alcançado. Uma transição bloqueada vale só para o caminho daqui: um vizinho ainda pode vir para cá, e o caminho de volta para a máquina que está controlando esta continua aberto enquanto isso. Para recusar um vizinho, `seamwalk abweisen` na máquina controlada encerra a visita na hora e não deixa esse vizinho entrar por um tempo (5 minutos, se `--minuten` não disser outra coisa); ligado a uma tecla, é o freio de emergência do lado que recebe.
 - **Interface:** `seamwalk gui` abre uma janela com um mapa (arraste as máquinas para organizá-las), pareamento com código, envio de arquivos, configurações e verificações; `seamwalk tray` coloca um ícone na barra.
 - **Exibição de estado:** `seamwalk status`, um módulo do Waybar, notificações.
 - **Bloqueio compartilhado:** se você bloquear a máquina de trabalho, as outras também são bloqueadas (`seamwalk sperren`, p. ex. a partir do hypridle).
@@ -115,6 +115,7 @@ O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do bin
 | `kante druecken\|loslassen\|wechseln` | tecla de liberação |
 | `kante nahtlos\|halten\|umschalten\|gesperrt\|standard --nachbar NAME` | modo próprio só para o caminho daqui até NAME (`standard`: de novo como todas as bordas); fica salvo em `peers.json` |
 | `sperren` | bloquear também as máquinas pareadas (para o `lock_cmd` do hypridle) |
+| `abweisen [NAME] [--minuten N]` | encerrar a visita de NAME (sem NAME: do vizinho que está controlando esta máquina) e não deixá-lo entrar por N minutos (padrão 5, `0` cancela); o vizinho fecha a sua borda para cá; vale até o serviço reiniciar |
 | `gui [--kein-fenster] [--bleiben]` | interface gráfica (janela); `--kein-fenster` apenas mostra o endereço |
 | `tray` | ícone na área do sistema: estado do mouse, menu (ditado, bloqueio, iniciar o serviço), clique abre a interface |
 | `einrichten [--dienst]` | sugestão de firewall, unidades do systemd (serviço e ícone), atalhos de teclado |

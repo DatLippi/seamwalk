@@ -930,3 +930,36 @@ ts	id	event	commit	hash	note	result
 2026-12-20T10:18:25Z	fern-tippen	mutate	ba84473	656006d7992e14de	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3
 2026-12-20T10:18:31Z	datei-ablage	run	ba84473	a840ec90255761bc	exit 0, 0.7 s	holds
 2026-12-20T10:18:32Z	fern-tippen	run	ba84473	656006d7992e14de	exit 0, 0.6 s	holds
+2026-12-20T11:18:15Z	besuch-besitzer	amend	1527a58	742e43310103720a	was {"property":"Pro Besuch hat genau ein Rechner die Maus: Beim Hinübergehen wird der Zeiger drüben gesetzt und hier freigegeben; Notbremse-Taste, verlorenes Abfangen und Verbindungsfehler geben sie sofort zurück; eine geschlossene Kante und ein Besucher an der falschen Kante schicken nichts; jeder Besuch tippt mit der Belegung seines Senders oder der eigenen, nie mit der eines früheren Besuchs, und ohne Besuch gilt die eigene","covers":"internal/visit/visit.go","command":"go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|VisitorEntersAtOwnArrangedEdge|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn)$' ./internal/visit/","level":"sampled"} evidence: Audit 2026-12-20 S15/S23: Tasten nach Besuchsende und Rückweg ohne Warten auf die Leitung gehören zur Zusage	unchecked
+2026-12-20T11:18:24Z	besuch-abweisen	add	1527a58	ca36bbd29e1490f3	Ein am Empfänger abgewiesener Nachbar kommt bis zum Ablauf nicht herein: Abweisen beendet seinen laufenden Besuch, Accept weist jeden neuen ab, der Ping sagt ihm eingabe=nein und er schließt seine Kante; Aufheben lässt ihn wieder herein	unchecked
+2026-12-20T11:18:24Z	seite-einmal	add	1527a58	20b9266668eb4978	An einer Kante steht höchstens ein Nachbar: Add, Update und SetSide prüfen die Belegung unter der Dateisperre gegen die Datei, eine unbekannte Seite in peers.json lädt nicht; stehen aus einer alten peers.json zwei an einer Kante, geht der Besuch zu dem, dessen Freigabe geprüft wird, und SideConflict nennt den anderen	unchecked
+2026-12-20T11:18:58Z	seite-einmal	mutate	1527a58	20b9266668eb4978	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/seite-einmal.txt	killed 9 of 9
+2026-12-20T11:19:30Z	besuch-abweisen	mutate	1527a58	ca36bbd29e1490f3	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/besuch-abweisen.txt	killed 7 of 7
+2026-12-20T11:23:21Z	besuch-besitzer	mutate	1527a58	742e43310103720a	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/besuch-besitzer.txt	killed 18 of 18
+2026-12-20T11:23:28Z	besuch-besitzer	run	1527a58	742e43310103720a	exit 0, 3 s	holds
+2026-12-20T11:23:31Z	seite-einmal	run	1527a58	20b9266668eb4978	exit 0, 2.8 s	holds
+2026-12-20T11:23:34Z	besuch-abweisen	run	1527a58	ca36bbd29e1490f3	exit 0, 2 s	holds
+2026-12-20T11:24:36Z	kanal-vertrauen	run	1527a58	538c228381efca4d	exit 0, 3.6 s	holds
+2026-12-20T11:24:40Z	system-ende-zu-ende	run	1527a58	0732ba250f6d372d	exit 0, 0.8 s	holds
+2026-12-20T11:24:41Z	vertrauensliste-namen	run	1527a58	036e2b0d86d1f604	exit 0, 0.3 s	holds
+2026-12-20T11:24:41Z	anordnung-eck	run	1527a58	a7c675611277897a	exit 0, 1.9 s	holds
+2026-12-20T11:24:43Z	fern-tippen	run	1527a58	539c90b17e18bfb3	exit 0, 0.3 s	holds
+2026-12-20T11:24:43Z	lauschen-tailnet	run	1527a58	eb0491105b56639f	exit 0, 0.4 s	holds
+2026-12-20T11:24:44Z	ping-nackt	run	1527a58	3759ab4a772f48e0	exit 0, 0.4 s	holds
+2026-12-20T11:24:44Z	platz-angabe	run	1527a58	44853c59f371285a	exit 0, 2.2 s	holds
+2026-12-20T11:24:47Z	belegung-einmal	run	1527a58	742e43310103720a	exit 0, 1.4 s	holds
+2026-12-20T11:24:48Z	transkription-grenze	run	1527a58	1bedc2e40d9300a4	exit 0, 2.5 s	holds
+2026-12-20T11:24:51Z	gui-schluessel	run	1527a58	c708b09068ac32d3	exit 0, 0.5 s	holds
+2026-12-20T11:24:52Z	seite-einmal	run	1527a58	25ac146c94222f11	exit 0, 1.7 s	holds
+2026-12-20T11:25:01Z	seite-einmal	sync	1527a58	25ac146c94222f11	store.go: nur der Kopfkommentar nennt jetzt auch Update	holds
+2026-12-20T11:25:12Z	kanal-vertrauen	sync	1527a58	538c228381efca4d	store.go: Add und Update prüfen jetzt die Kante (sideFree, SetSide); Vertrauen nach Fingerabdruck, Sperre und Neulesen unverändert	holds
+2026-12-20T11:25:13Z	system-ende-zu-ende	sync	1527a58	0732ba250f6d372d	kanten.go sidePeers/SideConflict/RefuseVisits, node.go pingPeer aus PingAll ausgelagert, visit.go Refuse, inject unter kmu, sendReturn nebenher; der Ende-zu-Ende-Ablauf bleibt gleich	holds
+2026-12-20T11:25:13Z	vertrauensliste-namen	sync	1527a58	036e2b0d86d1f604	store.go: Seitenprüfung in Add/Update/SetSide und beim Laden neu; Namensregeln und Umbenennen unverändert	holds
+2026-12-20T11:25:13Z	anordnung-eck	sync	1527a58	a7c675611277897a	anordnung.go/ping.go: Arrange, handleArrange und noteSideDrift setzen die Seite über SetSide (Prüfung unter der Sperre), Meldungen gleich; pingMeta je Nachbar	holds
+2026-12-20T11:25:13Z	fern-tippen	sync	1527a58	539c90b17e18bfb3	node.go: nur pingPeer aus PingAll ausgelagert; Diktat und Ferntranskript unberührt	holds
+2026-12-20T11:25:13Z	lauschen-tailnet	sync	1527a58	eb0491105b56639f	koppeln.go: waitingSide, Meldung bei SideTakenError, toter Hinweis nach dem Speichern entfernt; listenHost unberührt	holds
+2026-12-20T11:25:13Z	ping-nackt	sync	1527a58	3759ab4a772f48e0	ping.go: pingMeta(to) sagt einem abgewiesenen Nachbarn eingabe=nein; was handlePing aus einem Ping lernt, ist unverändert	holds
+2026-12-20T11:25:13Z	platz-angabe	sync	1527a58	44853c59f371285a	kanten.go: sideOpen prüft über sidePeers denselben Nachbarn wie das Ziel; die Platz-Angabe öffnet weiter nichts	holds
+2026-12-20T11:25:14Z	belegung-einmal	sync	1527a58	742e43310103720a	visit.go: inject unter kmu mit ended, Refuse, writeReceiver mit Frist, sendReturn nebenher; die Belegungslogik (kmShut, takeKeymap) unverändert	holds
+2026-12-20T11:25:14Z	transkription-grenze	sync	1527a58	1bedc2e40d9300a4	node.go: nur pingPeer aus PingAll ausgelagert; Transkriptionsgrenzen unberührt	holds
+2026-12-20T11:25:14Z	gui-schluessel	sync	1527a58	c708b09068ac32d3	main.go: nur die Befehlszeile abweisen dazu; gui.go hat sich seit 5206eeb durch S03 (Nonce-Beleg) geändert, auf origin/main nicht nachgezogen, Zusage passt dazu	holds

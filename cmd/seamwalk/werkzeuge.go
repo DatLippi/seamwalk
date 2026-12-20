@@ -261,6 +261,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 	if msg := node.SeatConflict(e.cfg.Name, e.cfg.Seat, e.store.List()); msg != "" {
 		warn("%s", msg)
 	}
+	if msg := node.SideConflict(e.store.List()); msg != "" {
+		warn("%s", msg)
+	}
 
 	// Eingabe: Abfangen und Einspielen
 	if e.cfg.Desktop == "fake" {
