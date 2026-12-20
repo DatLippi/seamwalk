@@ -32,6 +32,10 @@ jobs:
       - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false # Befunde lassen den Job scheitern, statt nur im Security-Tab zu landen
+          # Feste Version statt „latest“: Die Action lädt sie nur mit den Prüfsummen aus ihrem gepinnten Stand
+          # (support/locks/zizmor-<version>.txt, pip --require-hashes). Ein Update der Action durch Dependabot
+          # wechselt so nicht unbemerkt die Prüfregeln; neue Version hier von Hand nachziehen.
+          version: 1.33.1
 
   scorecard:
     # Scorecard bewertet nur öffentliche Repos; im privaten Repo würde der Job scheitern.

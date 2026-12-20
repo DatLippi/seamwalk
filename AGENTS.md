@@ -36,7 +36,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 
 ## Checks
 
-- `./pruefen.sh` (`gofmt`, `go vet ./...`, `go test ./...`, build, `seamwalk vorfuehren`).
+- `./pruefen.sh` (`gofmt`, `go vet ./...`, `go test ./...`, the workflow script tests `scripts/test_*.py`, build,
+  `seamwalk vorfuehren`).
 - Unit tests run against simulations (fake desktop, `input.Fake`, fake dictation). The Wayland backend runs in
   `tests/kopflos.sh` on headless Sways and through the live test (`SEAMWALK_LIVE=1`), which grabs the real mouse and keyboard. A service with `desktop: fake` takes
   `input.Fake`.
@@ -207,11 +208,16 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `datei-platz`), counters below `maxSeq`. `Serve` treats EMFILE/ENFILE from Accept as passing (`acceptCanWait`, backoff
   up to 1 s) instead of ending the service. `listenHost` returns an error instead of falling back to all interfaces. The
   control socket is refused unless the folder is 0700 and the socket 0600, and answers only the own user (`SO_PEERCRED`).
-  The units set `UMask=0077`.
+  The units set `UMask=0077`; the service unit also sets `NoNewPrivileges`, `LockPersonality`, `RestrictRealtime`,
+  `RestrictSUIDSGID` and `SystemCallArchitectures=native` (no namespace options: in user mode they need unprivileged
+  user namespaces). The tray unit stays at `UMask` because the browser and file manager it starts inherit every
+  restriction (snaps fail under `NoNewPrivileges`). Helpers the service runs must not need setuid. Decision
+  `docs/entscheidungen/2026-12-21-lieferkette-und-unit-haertung.md`, ledger row `units-gehaertet`.
 - `seamwalk entkoppeln` sends the neighbor „abmelden“ (`handleFarewell`), so that it forgets us too; the joining machine
   tries the remaining sides itself if the person chose none and the side is taken (`sideClashMark`).
 - `senden` without `--an`: active neighbor, otherwise the only one, otherwise the last one visited (`lastVisited`).
-- The user unit comes from `Unit()` and lives in `contrib/systemd/`; Sway and
+- The user units come from `Unit()`/`TrayUnit()` and live in `contrib/systemd/` too; `TestSystemdUnitsMatchContrib`
+  keeps both equal except for comment lines, so change them together. Sway and
   Hyprland without uwsm do not start `graphical-session.target` – `einrichten` and `pruefen` say so.
 - Clipboard entries of the type `x-kde-passwordManagerHint` (password managers) are never read by the adapter (`desktop.IsSecret`).
 - Transcription: `transcribeLocal` takes `transcribeRun` (one transcription at a time, own dictation included);
@@ -296,5 +302,11 @@ stay German.
 `.github/workflows/readme-uebersetzen.yml` runs when `README.md` changes on the main branch: if a
 translation (`README.de.md`, in public repos also `README.es.md`, `README.pt-BR.md`) is stale, it opens an issue for
 the Copilot coding agent, which translates, stamps and opens a pull request; review it before merging.
+`scripts/copilot_auftrag.py` builds the issue (findings and commit range only, never README text; rules in
+`custom_instructions`) and finds an open one only if the workflow or someone with write access opened it.
+`nur-uebersetzungen.yml` (`pull_request_target`, runs the base branch's script, never PR code) fails a Copilot pull
+request that touches anything but `README.<lang>.md`, including the old path of a rename; it blocks merging only once
+`nur-uebersetzungen` is a required check in the ruleset `main-pruefungen`. zizmor runs pinned (`version:` in
+`sicherheit.yml`); bump it by hand. Ledger row `copilot-auftrag`.
 `scripts/readme_sprachen.py` is a copy from `dev/ablage`; update both files with
 `dev/readme-vorlage/scripts/readme-einbauen <repo> --nur-uebersetzen`.

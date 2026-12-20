@@ -938,3 +938,19 @@ ts	id	event	commit	hash	note	result
 2026-12-20T11:00:47Z	gui-schluessel	run	1527a58	947d620421f3e181	exit 0, 0.8 s	holds
 2026-12-20T11:00:53Z	gui-schluessel	sync	1527a58	947d620421f3e181	gelesen: runGUI nimmt den HTTP-Server jetzt aus gui.Server.HTTPServer (Zeitgrenzen für Kopf und Leerlauf, Audit S42); Schlüssel, Nonce, Beleg, Serverbeweis und das Aufräumen von gui.json unverändert	holds
 2026-12-20T11:00:53Z	gui-schluessel	run	1527a58	947d620421f3e181	exit 0, 0.4 s	holds
+2026-12-20T11:05:07Z	units-gehaertet	add	1527a58	eff0175ea41e0590	Die Units aus contrib/systemd und Unit()/TrayUnit() sind bis auf Kommentarzeilen gleich; der Dienst setzt UMask=0077, NoNewPrivileges, LockPersonality, RestrictRealtime, RestrictSUIDSGID und SystemCallArchitectures=native, das Symbol nur UMask=0077, weil Browser und Dateimanager, die es startet, jede weitere Einschränkung erben	unchecked
+2026-12-20T11:05:08Z	copilot-auftrag	add	1527a58	1996c8ee7e8b3f64	Der Auftrag an den Copilot-Agenten enthält keinen Text aus README.md, nur Befund und geprüfte Commit-Hashes, die Regeln stehen in custom_instructions; nur ein offenes Issue mit genau dem Titel, angelegt vom Workflow oder von OWNER, MEMBER oder COLLABORATOR, hält die Automatik an; ein PR von Copilot (Konto oder Zweig copilot/ im Repo) besteht nur-uebersetzungen nur, wenn alle Pfade samt Herkunft von Umbenennungen README.<sprache>.md im Wurzelordner sind, und der Check läuft aus dem Zielzweig; zizmor läuft in fester Version	unchecked
+2026-12-20T11:05:41Z	units-gehaertet	mutate	1527a58	eff0175ea41e0590	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/units-gehaertet.txt	killed 7 of 7
+2026-12-20T11:05:43Z	copilot-auftrag	mutate	1527a58	1996c8ee7e8b3f64	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/copilot-auftrag.txt	killed 18 of 18
+2026-12-20T11:05:55Z	units-gehaertet	run	1527a58	eff0175ea41e0590	exit 0, 0.5 s	holds
+2026-12-20T11:05:55Z	copilot-auftrag	run	1527a58	1996c8ee7e8b3f64	exit 0, 0.1 s	holds
+2026-12-20T11:06:08Z	gui-schluessel	run	1527a58	76126c697dd78397	exit 0, 0.5 s	holds
+2026-12-20T11:06:14Z	gui-schluessel	run	1527a58	76126c697dd78397	exit 0, 0.5 s	holds
+2026-12-20T11:06:14Z	gui-schluessel	sync	1527a58	76126c697dd78397	Seit dem letzten Abgleich nur die Versionszeile in main.go (release 0.3.3, x-release-please-version) geändert; fetchTicket, signalContext und removeIfUnchanged unverändert	holds
+2026-12-20T11:06:15Z	gui-schluessel	run	1527a58	76126c697dd78397	exit 0, 0.5 s	holds
+2026-12-20T11:06:20Z	waived-cmd-seamwalk-systemd-test-go	waive	1527a58		Testdatei; sie ist selbst die Prüfung der Zeile units-gehaertet	waived
+2026-12-20T11:06:21Z	waived-scripts-test-copilot-auftrag-py	waive	1527a58		Testdatei; sie ist selbst die Prüfung der Zeile copilot-auftrag	waived
+2026-12-20T12:55:47Z	units-gehaertet	mutate	6ca4655	c6c6af0599a851be	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/units-gehaertet.txt	killed 7 of 7
+2026-12-20T12:55:48Z	units-gehaertet	run	6ca4655	c6c6af0599a851be	exit 0, 3.1 s	holds
+2026-12-20T12:55:55Z	units-gehaertet	sync	6ca4655	c6c6af0599a851be	Nur Kopfkommentar von Unit() korrigiert (Verweis auf docs/entscheidungen/2026-12-21-lieferkette-und-unit-haertung.md); Units unverändert	holds
+2026-12-20T12:55:55Z	units-gehaertet	run	6ca4655	c6c6af0599a851be	exit 0, 0.8 s	holds

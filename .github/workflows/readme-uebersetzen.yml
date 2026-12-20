@@ -3,6 +3,9 @@
 # öffentlichen Repos auch README.es.md und README.pt-BR.md) älter als README.md, legt der Workflow ein Issue an und
 # weist es dem Copilot Coding Agent (copilot-swe-agent) zu. Copilot übersetzt die geänderten Stellen, stempelt mit
 # scripts/readme_sprachen.py und öffnet selbst einen Pull Request. Abgerechnet wird über das Copilot-Abo des Kontos.
+# Auftrag und Abgleich mit offenen Issues baut scripts/copilot_auftrag.py: Der Auftrag nennt nur den Commit-Bereich
+# (kein README-Text), die Regeln stehen in custom_instructions; nur-uebersetzungen.yml lehnt einen PR von Copilot ab,
+# der mehr als README.<sprache>.md ändert.
 # Zuweisen darf nur ein Nutzer-Token: Secret COPILOT_ZUWEISEN_TOKEN (fein granulares Token mit Issues, Contents,
 # Pull requests, Actions: lesen und schreiben); ohne das Secret wird das eingebaute Token versucht.
 name: README-Übersetzungen
@@ -59,57 +62,18 @@ jobs:
           GH_TOKEN: ${{ secrets.COPILOT_ZUWEISEN_TOKEN || github.token }}
           REPO: ${{ github.repository }}
           ZWEIG: ${{ github.ref_name }}
+          KOPF: ${{ github.sha }}
           BASIS: ${{ steps.pruefen.outputs.basis }}
           FLAG: ${{ steps.pruefen.outputs.flag }}
         run: |
-          titel="README-Übersetzungen nachziehen"
-          offen="$(gh issue list -R "$REPO" --state open --search "\"$titel\" in:title" --json number --jq '.[0].number')"
+          # Nur ein eigener offener Auftrag zählt (vom Workflow oder von jemandem mit Schreibrecht angelegt).
+          offen="$(gh api "repos/$REPO/issues?state=open&per_page=100" --paginate --jq '.[]' \
+            | python3 scripts/copilot_auftrag.py offen)"
           if [ -n "$offen" ]; then
             echo "Auftrag #$offen ist noch offen; kein zweiter."
             exit 0
           fi
-          if [ -n "$BASIS" ]; then git diff "$BASIS" HEAD -- README.md > readme.diff; else : > readme.diff; fi
-          python3 - > auftrag.json <<'PY'
-          import json, os
-          befund = open("befund.txt", encoding="utf-8").read().strip()
-          basis, flag = os.environ["BASIS"], os.environ["FLAG"]
-          roh = open("readme.diff", encoding="utf-8").read()
-          if not basis:
-              diff = "(no earlier translation: translate README.md in full)"
-          elif len(roh) > 20000:
-              diff = f"(large change, see `git diff {basis} HEAD -- README.md`)"
-          else:
-              diff = "\n```diff\n" + roh.strip() + "\n```"
-          body = f"""README.md (English) changed; its translations are out of date.
-
-          Findings of `python3 scripts/readme_sprachen.py pruefen . {flag}`:
-
-          ```
-          {befund}
-          ```
-
-          What changed in README.md since the last translation: {diff}
-
-          Task: bring every translation named in the findings up to date with README.md.
-          - Files: README.de.md (German); README.es.md (Spanish) and README.pt-BR.md (Brazilian Portuguese) only if
-            they are named above. Create a missing one as a full translation.
-          - Translate only what changed; keep all other text of each translation word for word.
-          - Keep unchanged: code blocks, commands, paths, file names, URLs, identifiers, Markdown structure, and
-            everything between `<!-- readme-ai:…:start -->` and `<!-- readme-ai:…:end -->`.
-          - Keep the headings and line prefixes the existing translation uses (German e.g. "Stand", "Start:", "Offen:").
-          - German with correct umlauts and ß, plain and direct, no marketing tone.
-          - Do not change README.md or any other file.
-          - Finally run `python3 scripts/readme_sprachen.py stempeln .` and then
-            `python3 scripts/readme_sprachen.py pruefen . {flag}` until it prints "ok".
-          - Commit message trailer: `Doku-geprueft: ja`.
-          """
-          print(json.dumps({
-              "title": "README-Übersetzungen nachziehen",
-              "body": body,
-              "assignees": ["copilot-swe-agent[bot]"],
-              "agent_assignment": {"target_repo": os.environ["REPO"], "base_branch": os.environ["ZWEIG"],
-                                   "custom_instructions": "", "custom_agent": "", "model": os.environ.get("MODELL", "")},
-          }))
-          PY
+          # Der Auftrag nennt nur den Commit-Bereich, nicht den Text der README.
+          python3 scripts/copilot_auftrag.py auftrag > auftrag.json
           gh api -X POST "repos/$REPO/issues" --input auftrag.json \
             --jq '"Auftrag #\(.number) angelegt, zugewiesen: \([.assignees[].login] | join(", "))"'

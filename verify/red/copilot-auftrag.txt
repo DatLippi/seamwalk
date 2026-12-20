@@ -1,0 +1,32 @@
+# made by 100x verify mutate
+# command: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_*.py'
+# defect: scripts/copilot_auftrag.py:65 edit: Issue eines Fremden legt die Automatik still
+# exit: 1
+# digest: 48b75dc3828e68bb
+FAIL  copilot-auftrag. a planted defect made the check fail at scripts/copilot_auftrag.py:65: edit: Issue eines Fremden legt die Automatik still (exit 1)
+..F....F........
+======================================================================
+FAIL: test_issue_with_same_title_by_stranger_does_not_block (test_copilot_auftrag.OpenTaskIgnoresForeignIssues.test_issue_with_same_title_by_stranger_does_not_block)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<project>/scripts/test_copilot_auftrag.py", line 34, in test_issue_with_same_title_by_stranger_does_not_block
+    self.assertIsNone(ca.open_task(text))
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: 3 is not None
+
+======================================================================
+FAIL: test_open_command_prints_number_of_own_task (test_copilot_auftrag.PathsCommandExitCode.test_open_command_prints_number_of_own_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<project>/scripts/test_copilot_auftrag.py", line 110, in test_open_command_prints_number_of_own_task
+    self.assertEqual(out.getvalue().strip(), "5")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '4' != '5'
+- 4
++ 5
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.005s
+
+FAILED (failures=2)

@@ -1,0 +1,33 @@
+$ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_*.py'
+mutate copilot-auftrag
+files scripts/copilot_auftrag.py, .github/workflows/nur-uebersetzungen.yml, .github/workflows/sicherheit.yml, .github/workflows/readme-uebersetzen.yml
+planted 18 edits from the list you wrote.
+killed    18. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     18 of 18 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    scripts/copilot_auftrag.py:65  edit: Issue eines Fremden legt die Automatik still. exit 1
+  killed    scripts/copilot_auftrag.py:62  edit: Pull Request zählt als Auftrag. exit 1
+  killed    scripts/copilot_auftrag.py:62  edit: ähnlicher Titel zählt als Auftrag. exit 1
+  killed    scripts/copilot_auftrag.py:115  edit: Pfad mit README.xx.md im Namen gilt als Übersetzung. exit 1
+  killed    scripts/copilot_auftrag.py:110  edit: Zweig copilot/ zählt nicht als Copilot. exit 1
+  killed    scripts/copilot_auftrag.py:108  edit: Konto Copilot wird nicht erkannt. exit 1
+  killed    scripts/copilot_auftrag.py:110  edit: Fork-Zweig copilot/ gilt als Copilot. exit 1
+  killed    scripts/copilot_auftrag.py:72  edit: KOPF ungeprüft im Auftrag. exit 1
+  killed    scripts/copilot_auftrag.py:74  edit: BASIS ungeprüft im Auftrag. exit 1
+  killed    scripts/copilot_auftrag.py:101  edit: Regeln fehlen im Auftrag. exit 1
+  killed    scripts/copilot_auftrag.py:143  edit: Check scheitert nicht. exit 1
+  killed    scripts/copilot_auftrag.py:126  edit: offener Auftrag wird nicht gemeldet. exit 1
+  killed    scripts/copilot_auftrag.py:81  edit: ohne Basis fehlt die Vollübersetzung. exit 1
+  killed    .github/workflows/nur-uebersetzungen.yml:11  edit: Check kommt aus dem PR und lässt sich dort abschalten. exit 1
+  killed    .github/workflows/nur-uebersetzungen.yml:38  edit: Umbenennung von Code in eine Übersetzung fällt durch. exit 1
+  killed    .github/workflows/sicherheit.yml:38  edit: zizmor wieder latest. exit 1
+  killed    .github/workflows/readme-uebersetzen.yml:71  edit: Abgleich ohne Autorfilter. exit 1
+  killed    .github/workflows/readme-uebersetzen.yml:77  edit: README-Diff wandert wieder in den Auftrag. exit 1
