@@ -153,7 +153,7 @@ func FirewallHints(cfg config.Config, has func(string) bool) []string {
 // Unit ist die systemd-User-Unit des Dienstes. Gleich mit contrib/systemd/seamwalk.service (ohne Kommentarzeilen,
 // TestSystemdUnitsMatchContrib). Die Härtung wirkt im Benutzermodus per seccomp und NoNewPrivileges; Optionen mit
 // eigenem Namensraum (PrivateTmp, ProtectHostname, ProtectSystem) fehlen bewusst, sie brauchen dort unprivilegierte
-// User-Namespaces (docs/entscheidungen/2026-12-21-systemd-haertung.md).
+// User-Namespaces (docs/entscheidungen/2026-12-21-lieferkette-und-unit-haertung.md).
 func Unit(exe string) string {
 	return `[Unit]
 Description=seamwalk – Maus, Tastatur, Zwischenablage, Dateien und Diktat teilen

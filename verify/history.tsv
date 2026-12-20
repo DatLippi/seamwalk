@@ -942,3 +942,7 @@ ts	id	event	commit	hash	note	result
 2026-12-20T11:06:15Z	gui-schluessel	run	1527a58	76126c697dd78397	exit 0, 0.5 s	holds
 2026-12-20T11:06:20Z	waived-cmd-seamwalk-systemd-test-go	waive	1527a58		Testdatei; sie ist selbst die Prüfung der Zeile units-gehaertet	waived
 2026-12-20T11:06:21Z	waived-scripts-test-copilot-auftrag-py	waive	1527a58		Testdatei; sie ist selbst die Prüfung der Zeile copilot-auftrag	waived
+2026-12-20T12:55:47Z	units-gehaertet	mutate	6ca4655	c6c6af0599a851be	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/units-gehaertet.txt	killed 7 of 7
+2026-12-20T12:55:48Z	units-gehaertet	run	6ca4655	c6c6af0599a851be	exit 0, 3.1 s	holds
+2026-12-20T12:55:55Z	units-gehaertet	sync	6ca4655	c6c6af0599a851be	Nur Kopfkommentar von Unit() korrigiert (Verweis auf docs/entscheidungen/2026-12-21-lieferkette-und-unit-haertung.md); Units unverändert	holds
+2026-12-20T12:55:55Z	units-gehaertet	run	6ca4655	c6c6af0599a851be	exit 0, 0.8 s	holds
