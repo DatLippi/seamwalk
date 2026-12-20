@@ -1,0 +1,3 @@
+# Falsche Funde von gitleaks, je mit Grund.
+# Testkonstante guiTestToken (Hex-Muster, kein Secret) im Branch-Commit des Audits 2026-12-20; seitdem zur Laufzeit gebaut.
+625fe717299f81f3b0f3f7dadb3185f4b12cea87:cmd/seamwalk/gui_zugang_test.go:generic-api-key:25
