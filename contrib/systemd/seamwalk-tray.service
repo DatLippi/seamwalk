@@ -9,6 +9,7 @@ Restart=on-failure
 RestartSec=3
 # Neue Dateien (Empfangenes, Aufnahmen, Sockets) gehören nur diesem Konto.
 UMask=0077
+# Bewusst ohne weitere Härtung: Das Symbol startet Browser und Dateimanager, die jede Einschränkung erben würden.
 
 [Install]
 WantedBy=graphical-session.target

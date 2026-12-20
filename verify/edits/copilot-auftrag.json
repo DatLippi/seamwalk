@@ -1,0 +1,110 @@
+[
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "        if author == WORKFLOW_BOT or issue.get(\"author_association\") in TRUSTED_ASSOCIATIONS:",
+    "replace": "        if True:",
+    "why": "Issue eines Fremden legt die Automatik still"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "        if issue.get(\"title\") != TITLE or \"pull_request\" in issue:",
+    "replace": "        if issue.get(\"title\") != TITLE:",
+    "why": "Pull Request zählt als Auftrag"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "        if issue.get(\"title\") != TITLE or \"pull_request\" in issue:",
+    "replace": "        if TITLE not in issue.get(\"title\", \"\") or \"pull_request\" in issue:",
+    "why": "ähnlicher Titel zählt als Auftrag"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "    return [p for p in (x.strip() for x in paths) if p and not TRANSLATION_RE.fullmatch(p)]",
+    "replace": "    return [p for p in (x.strip() for x in paths) if p and not TRANSLATION_RE.search(p)]",
+    "why": "Pfad mit README.xx.md im Namen gilt als Übersetzung"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "    return head_repo == base_repo and head_ref.startswith(COPILOT_BRANCH_PREFIX)",
+    "replace": "    return False",
+    "why": "Zweig copilot/ zählt nicht als Copilot"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "    if login.lower() in COPILOT_LOGINS:",
+    "replace": "    if login in COPILOT_LOGINS:",
+    "why": "Konto Copilot wird nicht erkannt"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "    return head_repo == base_repo and head_ref.startswith(COPILOT_BRANCH_PREFIX)",
+    "replace": "    return head_ref.startswith(COPILOT_BRANCH_PREFIX)",
+    "why": "Fork-Zweig copilot/ gilt als Copilot"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "    if not COMMIT_RE.fullmatch(head):",
+    "replace": "    if False:",
+    "why": "KOPF ungeprüft im Auftrag"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "    if base and not COMMIT_RE.fullmatch(base):",
+    "replace": "    if False:",
+    "why": "BASIS ungeprüft im Auftrag"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "\"custom_instructions\": RULES,",
+    "replace": "\"custom_instructions\": \"\",",
+    "why": "Regeln fehlen im Auftrag"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "        return 1\n    print(\"PR von Copilot ändert nur Übersetzungen.\")",
+    "replace": "        return 0\n    print(\"PR von Copilot ändert nur Übersetzungen.\")",
+    "why": "Check scheitert nicht"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "            print(number)",
+    "replace": "            pass",
+    "why": "offener Auftrag wird nicht gemeldet"
+  },
+  {
+    "file": "scripts/copilot_auftrag.py",
+    "find": "        changed = \"There is no earlier translation: translate README.md in full.\"",
+    "replace": "        changed = \"\"",
+    "why": "ohne Basis fehlt die Vollübersetzung"
+  },
+  {
+    "file": ".github/workflows/nur-uebersetzungen.yml",
+    "find": "  pull_request_target:",
+    "replace": "  pull_request:",
+    "why": "Check kommt aus dem PR und lässt sich dort abschalten"
+  },
+  {
+    "file": ".github/workflows/nur-uebersetzungen.yml",
+    "find": "--jq '.[] | .filename, (.previous_filename // empty)'",
+    "replace": "--jq '.[] | .filename'",
+    "why": "Umbenennung von Code in eine Übersetzung fällt durch"
+  },
+  {
+    "file": ".github/workflows/sicherheit.yml",
+    "find": "          version: 1.33.1\n",
+    "replace": "",
+    "why": "zizmor wieder latest"
+  },
+  {
+    "file": ".github/workflows/readme-uebersetzen.yml",
+    "find": "python3 scripts/copilot_auftrag.py offen",
+    "replace": "cat",
+    "why": "Abgleich ohne Autorfilter"
+  },
+  {
+    "file": ".github/workflows/readme-uebersetzen.yml",
+    "find": "          python3 scripts/copilot_auftrag.py auftrag > auftrag.json",
+    "replace": "          git diff \"$BASIS\" HEAD -- README.md > readme.diff\n          python3 scripts/copilot_auftrag.py auftrag > auftrag.json",
+    "why": "README-Diff wandert wieder in den Auftrag"
+  }
+]
