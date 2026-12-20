@@ -140,7 +140,9 @@ Startseite im eigenen Laufzeitordner, die nur du lesen kannst, so stehen weder S
 Browsers. Die Seite tauscht das Ticket gegen einen Sitzungsschlüssel, den sie in ihrem Tab behält und bei jeder Anfrage als
 Kopf mitschickt (kein Cookie, ein anderer Server auf 127.0.0.1 sieht ihn also nie). Dazu kommen der richtige
 Host-Kopf und bei Änderungen der Kopf `X-Seamwalk`; fremde Webseiten im selben Browser kommen so nicht heran. Ein zweiter
-Aufruf von `seamwalk gui` öffnet nur ein weiteres Fenster am laufenden Server; er endet von selbst, wenn das Fenster zu
+Aufruf von `seamwalk gui` öffnet nur ein weiteres Fenster am laufenden Server, und erst nachdem dieser bewiesen hat, dass er
+den Zugangsschlüssel kennt (der Schlüssel selbst verlässt den Befehl nie); fehlt der Beweis, etwa weil ein abgestürzter
+Lauf seine Adresse hinterlassen hat, startet ein neuer Server. Der Server endet von selbst, wenn das Fenster zu
 ist (`--bleiben` hält ihn, `--kein-fenster` nennt nur die Adresse). `seamwalk einrichten --dienst` schreibt neben der
 Dienst-Unit auch `seamwalk-tray.service`, den Starter `~/.local/share/applications/seamwalk.desktop` und das Symbol
 (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); das Paket bringt beides unter `/usr/share` mit. Das Symbol im

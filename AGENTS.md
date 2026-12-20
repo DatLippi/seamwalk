@@ -64,10 +64,17 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 
 - Interface: the guard (`Server.guard`) depends on three things at once: the session header (`X-Seamwalk-Sitzung`; for
   `/api/ereignisse` also `?s=`), the Host header, and for changes `X-Seamwalk` and Origin. There is no cookie (cookies are not
-  bound to a port, another server on 127.0.0.1 would get it): `seamwalk gui` fetches a one-time ticket with the permanent key
-  (POST `/api/ticket`, header `X-Seamwalk-Schluessel`), the browser opens `?t=TICKET`, the guard trades it once for a session
-  and redirects to `/#s=SESSION`; the page keeps that in `sessionStorage`. Tickets live 2 minutes, at most 16 tickets and 16
-  sessions; `TestPropGuardNeverLetsUnauthorisedThrough` and the line `gui-zugang` in the ledger secure that.
+  bound to a port, another server on 127.0.0.1 would get it): `seamwalk gui` fetches a one-time ticket (POST `/api/ticket`)
+  without ever sending the permanent key from `gui.json`: it sends a fresh nonce (`X-Seamwalk-Nonce`) and
+  `gui.TicketProof` = HMAC(key, nonce) (`X-Seamwalk-Beleg`), and uses the ticket only if the answer carries
+  `gui.ServerProof` over the same nonce (other label, so a mirrored proof never counts). A stale `gui.json` (crash, SIGKILL)
+  can point at a port another account has bound since; that program gets nothing usable and `seamwalk gui` starts its own
+  server instead. `main` cancels its context on SIGHUP too (`signalContext`), so closing the terminal cleans up `gui.json`;
+  a server removes `gui.json` on exit only while it still holds its own content (`removeIfUnchanged`). The browser opens
+  `?t=TICKET`, the guard trades it once for a session and redirects to `/#s=SESSION`; the page keeps that in
+  `sessionStorage`. Tickets live 2 minutes, at most 16 tickets and 16 sessions; `TestPropGuardNeverLetsUnauthorisedThrough`,
+  `TestTicketNeedsProofAndServerProvesKey` and the ledger lines `gui-zugang` (server) and `gui-schluessel` (command)
+  secure that.
   New routes belong in `Handler()` and in the list of routes of that test. The page sets displayed content only via
   `textContent` (helper `h`), never via `innerHTML` with data; the only exception is the fixed icons in `ICONS`.
 - Pairing card: the server keeps the end of a pairing attempt for `pairShown` (2 min), but the page shows it only in the tab

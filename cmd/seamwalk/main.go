@@ -54,8 +54,14 @@ func init() {
 	}
 }
 
+// signalContext endet bei Strg+C, SIGTERM und SIGHUP (Terminal geschlossen). Jeder Befehl räumt dann über seine
+// defer-Aufrufe auf; ohne SIGHUP bliebe z. B. gui.json einer Oberfläche aus einem geschlossenen Terminal liegen.
+func signalContext() (context.Context, context.CancelFunc) {
+	return signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+}
+
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signalContext()
 	defer stop()
 	args := os.Args[1:]
 	if len(args) == 0 {

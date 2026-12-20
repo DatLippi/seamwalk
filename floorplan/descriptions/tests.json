@@ -100,9 +100,13 @@
       "name": "Tests zu Oberfläche und Symbol",
       "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht, dass Einstellungswörter zur Oberfläche passen und Kopplungsfehler keine Terminal-Befehle nennen, und dass der Grund für „nicht erreichbar“ bei der Seite ankommt. Das Ende eines Kopplungsversuchs verfällt nach kurzer Zeit. Gesendete Namen ohne Steuerzeichen."
     },
+    "cmd/seamwalk/gui_zugang_test.go": {
+      "name": "Tests zum Zugang einer laufenden Oberfläche",
+      "description": "Prüft, dass `seamwalk gui` den Zugangsschlüssel nie an einen fremden Server schickt und dessen Ticket ohne Beweis verwirft, dass die eigene Oberfläche sich beweist, dass ein geschlossenes Terminal gui.json aufräumt und eine ältere Oberfläche die Datei einer neueren stehen lässt."
+    },
     "internal/gui/gui_test.go": {
       "name": "Tests zum Zugangsschutz",
-      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang; eine gescheiterte Suche ist kein Serverfehler."
+      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dass ein Ticket nur gegen einen Beleg über eine frische Nonce kommt und die Antwort den Server beweist, dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang; eine gescheiterte Suche ist kein Serverfehler."
     },
     "internal/tray/tray_test.go": {
       "name": "Tests zum Symbol",

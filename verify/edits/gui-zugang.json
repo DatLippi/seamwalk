@@ -37,12 +37,6 @@
  },
  {
   "file": "internal/gui/gui.go",
-  "find": "\treturn t != \"\" && subtle.ConstantTimeCompare([]byte(t), []byte(s.token)) == 1",
-  "replace": "\treturn t != \"\"",
-  "why": "jeder nicht leere Dauer-Schlüssel bekommt ein Ticket"
- },
- {
-  "file": "internal/gui/gui.go",
   "find": "\t\t\tdelete(s.tickets, k)\n\t\t\treturn time.Now().Before(until)",
   "replace": "\t\t\treturn time.Now().Before(until)",
   "why": "ein Ticket gilt mehrmals"
@@ -64,5 +58,41 @@
   "find": "\tif v == \"\" {\n\t\treturn false\n\t}\n\ts.authMu.Lock()",
   "replace": "\tif v == \"\" {\n\t\treturn true\n\t}\n\ts.authMu.Lock()",
   "why": "leere Sitzung gilt"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\treturn validNonce(nonce) && got != \"\" && hmac.Equal([]byte(got), []byte(TicketProof(s.token, nonce)))",
+  "replace": "\treturn got != \"\"",
+  "why": "jeder nicht leere Beleg bekommt ein Ticket"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\treturn validNonce(nonce) && got != \"\" && hmac.Equal(",
+  "replace": "\treturn got != \"\" && hmac.Equal(",
+  "why": "Nonce wird nicht geprüft (kurz, kein Hex)"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\tif !s.proofOK(nonce, r.Header.Get(ProofHeader)) {",
+  "replace": "\tif !s.proofOK(nonce, r.Header.Get(ProofHeader)) && r.Header.Get(\"X-Seamwalk-Schluessel\") != s.token {",
+  "why": "der Dauer-Schlüssel im Kopf gilt weiter"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\"beweis\": ServerProof(s.token, nonce)",
+  "replace": "\"beweis\": \"\"",
+  "why": "Antwort ohne Serverbeweis"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "func ServerProof(token, nonce string) string { return proof(serverLabel, token, nonce) }",
+  "replace": "func ServerProof(token, nonce string) string { return proof(ticketLabel, token, nonce) }",
+  "why": "Serverbeweis gleich dem Beleg: ein fremder Server spiegelt den Beleg zurück"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\tm.Write([]byte(label + nonce))",
+  "replace": "\tm.Write([]byte(nonce))",
+  "why": "Etikett fehlt: Beleg und Serverbeweis gleichen sich"
  }
 ]
