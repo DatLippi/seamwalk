@@ -782,3 +782,4 @@ ts	id	event	commit	hash	note	result
 2026-12-20T00:36:23Z	ping-nackt	mutate	585a646	b9f87b7b49682ba8	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/ping-nackt.txt	killed 2 of 2
 2026-12-20T00:36:25Z	fern-tippen	mutate	585a646	920cc13ccd829a55	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3
 2026-12-20T00:36:27Z	system-ende-zu-ende	mutate	585a646	69d8a23dbb9d58a4	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
+2026-12-20T00:37:09Z	fremde-texte	mutate	da3e8c5	6b26ef5746c974ae	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/fremde-texte.txt	killed 6 of 6
