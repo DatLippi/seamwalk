@@ -43,8 +43,11 @@ Stand: 2026-12-20 · Anlass: Audit 2026-12-20, Befunde S02, S06 und S09 (`intern
 
 ## Grenzen
 
-- Eine Adresse eines gekoppelten Rechners, die sich geändert hat (DHCP, wechselnde IPv6-Adressen), zählt bis zum
-  nächsten Ping wie ein Fremder.
+- Eine Adresse eines gekoppelten Rechners, die sich geändert hat (DHCP, wechselnde IPv6-Datenschutzadressen), zählt
+  wie ein Fremder, bis ein Ping von ihr ankommt (`handlePing` lernt die Adresse). Dieser Ping braucht selbst einen
+  Platz vor dem Kopf. Hält ein Fremder an derselben IPv4-Adresse oder im selben IPv6-/64 dauernd 8 stumme
+  Verbindungen offen, bleibt der Rechner mit der neuen Adresse ausgesperrt, bis der Fremde aufhört. Vor der Korrektur
+  brauchte das 64 Adressen, jetzt reicht eine im selben /64. Rechner mit unveränderter Adresse betrifft das nicht.
 - Ein gekoppelter Rechner kann weiter bis zu 16 Verbindungen mit einem Byte je 30 s halten. Gekoppelt heißt volles
   Vertrauen (README, Abschnitt „Security“); die Grenze verhindert, dass daraus ein Ende des Dienstes wird.
 

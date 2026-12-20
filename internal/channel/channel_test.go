@@ -636,7 +636,16 @@ func TestServeKeepsAcceptingAfterTooManyFiles(t *testing.T) {
 func TestPairedAddressKeepsPlaceAgainstManyStrangers(t *testing.T) {
 	a, b := newID(t, "a"), newID(t, "b")
 	storeA := trust.Memory()
-	port, _, _ := startServer(t, a, storeA)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(a, storeA)
+	srv.Handle("echo", func(ctx context.Context, r *Request) Response { return Response{} })
+	ctx, stop := context.WithCancel(context.Background())
+	t.Cleanup(stop)
+	go srv.Serve(ctx, ln)
+	port := ln.Addr().(*net.TCPAddr).Port
 	storeA.Add(peer("rechner-b", b, 0)) // gekoppelt, Adresse 127.0.0.1
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	var idle []net.Conn
@@ -655,14 +664,30 @@ func TestPairedAddressKeepsPlaceAgainstManyStrangers(t *testing.T) {
 			idle = append(idle, c)
 		}
 	}
-	time.Sleep(200 * time.Millisecond) // der Server hat alle angenommen
+	if got := waitPendingTotal(srv, MaxPending, 3*time.Second); got != MaxPending {
+		t.Fatalf("Server hat %d von %d stummen Verbindungen angenommen", got, MaxPending)
+	}
 	storeB := trust.Memory()
 	storeB.Add(peer("rechner-a", a, port))
 	pa, _ := storeB.Get("rechner-a")
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	callCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if _, _, err := NewClient(b, storeB).Call(ctx, pa, "echo", nil, strings.NewReader("x"), 1, 1<<10); err != nil {
+	if _, _, err := NewClient(b, storeB).Call(callCtx, pa, "echo", nil, strings.NewReader("x"), 1, 1<<10); err != nil {
 		t.Fatalf("%d stumme Verbindungen von vielen Adressen sperren den gekoppelten Rechner aus: %v", len(idle), err)
+	}
+}
+
+// waitPendingTotal wartet bis zu wait, bis want fremde Verbindungen vor dem Kopf stehen, und liefert den letzten Stand.
+func waitPendingTotal(s *Server, want int, wait time.Duration) int {
+	deadline := time.Now().Add(wait)
+	for {
+		s.pendMu.Lock()
+		got := s.pendingTotal
+		s.pendMu.Unlock()
+		if got >= want || time.Now().After(deadline) {
+			return got
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 

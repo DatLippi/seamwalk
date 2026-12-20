@@ -1278,8 +1278,21 @@ func TestFileRequestCutOffByUnpair(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 	unpairOn(t, a, "rechner-b")
 	got := finishHeld(c, []byte("c"))
-	if entries, _ := os.ReadDir(a.cfg.DownloadDir()); len(entries) > 0 {
-		t.Fatalf("entkoppelter Rechner legt %s ab (Antwort %s)", entries[0].Name(), got)
+	// Der Client sieht EOF, sobald DropPeer schließt; die Teildatei entfernt der Handler erst danach.
+	if left := entriesAfter(a.cfg.DownloadDir(), 2*time.Second); len(left) > 0 {
+		t.Fatalf("entkoppelter Rechner legt %s ab (Antwort %s)", left[0].Name(), got)
+	}
+}
+
+// entriesAfter wartet bis zu wait, bis dir leer ist, und liefert, was dann noch darin liegt.
+func entriesAfter(dir string, wait time.Duration) []os.DirEntry {
+	deadline := time.Now().Add(wait)
+	for {
+		entries, _ := os.ReadDir(dir)
+		if len(entries) == 0 || time.Now().After(deadline) {
+			return entries
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
 

@@ -164,7 +164,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `ui.Clean` (control, C1 and bidi characters out); `desktop.NotifyArgs` ends options with `--`. There is no remote
   request that types text; only a visit types on another machine.
 - Limits (O356): `channel.MaxPendingPerHost` (8 connections before the header per sender: IPv4 address, IPv6 /64, or the
-  full address of a paired machine, so a stranger only locks out itself) and `MaxPending` (512 for all strangers
+  full address of a paired machine, so a stranger only locks out itself and its /64; a paired machine whose address
+  changed counts as a stranger until a ping from the new address gets through, `handlePing` learns it) and `MaxPending` (512 for all strangers
   together; addresses of paired machines from `trust.Peer.Addr` do not count toward it, `pairedAddr`), after the
   header `MaxLivePerPeer` (16 connections per fingerprint: before the header, requests and streams together; the next
   one gets the error „zu viele offene Verbindungen …“) and `BodyIdle` (30 s progress deadline for every read of the

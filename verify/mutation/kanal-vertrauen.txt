@@ -19,7 +19,7 @@ every defect
   killed    internal/trust/store.go:288  edit: Entkoppeln löscht nicht. exit 1
   killed    internal/channel/channel.go:180  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
   killed    internal/channel/channel.go:372  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
-  killed    internal/channel/channel.go:221  edit: Entkoppeln lässt laufende Ströme offen. timed out after 120 s
+  killed    internal/channel/channel.go:221  edit: Entkoppeln lässt laufende Ströme offen. timed out after 21 s
   killed    internal/trust/store.go:196  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
   killed    internal/channel/channel.go:319  edit: eine gemeinsame kleine Grenze: ein Fremder sperrt alle Gekoppelten aus. exit 1
   killed    internal/channel/channel.go:319  edit: keine Grenze je Adresse. exit 1

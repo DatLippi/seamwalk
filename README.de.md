@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:758dd30a57c5 -->
+<!-- translated-from: README.md sha256:6338424bda8c -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -233,7 +233,10 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   laufende Übertragungen, ein laufender Besuch und eine Aufnahme für diesen Rechner enden gleich, und eine schon
   vollständige Zwischenablage oder Datei wird nicht mehr übernommen.
 - Jeder gekoppelte Rechner hält höchstens 16 Verbindungen zugleich offen, und eine Übertragung, die 30 s nicht
-  vorankommt, endet. Ein Fremder mit vielen Adressen (IPv6 je /64 gezählt) sperrt gekoppelte Rechner nicht aus.
+  vorankommt, endet. Ein Fremder mit vielen Adressen (IPv6 je /64 gezählt) sperrt gekoppelte Rechner an
+  ihrer bekannten Adresse nicht aus; ein gekoppelter Rechner, dessen Adresse sich gerade geändert hat, zählt wie ein
+  Fremder, bis sein erster Ping durchkommt, und ein Fremder im selben IPv6-/64 kann ihn so lange fernhalten, wie er
+  weitermacht.
 - Dateinamen verlieren jeden Pfad; nichts landet außerhalb des Zielordners. Unvollständige Dateien werden gelöscht.
 - Ein Rechner darf nur sich selbst als „aktiv“ melden.
 - Mit dem Mikrofon aufnehmen dürfen Nachbarn standardmäßig nur am Platz-Rechner (`diktat.mikro_verleihen`); Aufnahmen

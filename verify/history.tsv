@@ -798,3 +798,5 @@ ts	id	event	commit	hash	note	result
 2026-12-20T08:59:38Z	system-ende-zu-ende	run	5206eeb	d383138dea7169d6	exit 0, 0.6 s	holds
 2026-12-20T08:59:39Z	anordnung-eck	run	5206eeb	b0156126ade5eba9	exit 0, 1.7 s	holds
 2026-12-20T08:59:41Z	ping-nackt	run	5206eeb	42bbb3ca891137ba	exit 0, 0.3 s	holds
+2026-12-20T09:27:28Z	kanal-vertrauen	mutate	c6c3f99	b30852a1e6a318d0	killed 27 (1 by a timeout), survived 0, invalid 0. 27 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 27 of 27
+2026-12-20T09:27:33Z	kanal-vertrauen	run	c6c3f99	b30852a1e6a318d0	exit 0, 5 s	holds

@@ -30,7 +30,7 @@
     },
     "internal/node/ping.go": {
       "name": "Ping",
-      "description": "Fragt die Nachbarn regelmäßig ab, lernt Adressen, gleicht Anordnung und „wer hat die Maus“ ab."
+      "description": "Fragt die Nachbarn regelmäßig ab, lernt Adressen, gleicht Anordnung und „wer hat die Maus“ ab; dazu die Prüfung, ob ein Absender noch gekoppelt ist, bevor Zwischenablage oder Datei wirken."
     },
     "internal/node/status.go": {
       "name": "Status",

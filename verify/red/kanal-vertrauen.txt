@@ -2,10 +2,10 @@
 # command: go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|PendingTotalIsLimited|RemoteErrorIsCleaned|DropPeerClosesRequestWaitingForBody|BodyCutShortIsAnError|AnsweredRequestSurvivesDropPeer|StalledBodyEndsAfterIdle|UnreadResponseEndsAfterIdle|RequestsPerPeerAreLimited|ServeKeepsAcceptingAfterTooManyFiles|PairedAddressKeepsPlaceAgainstManyStrangers|IPv6StrangersCountPerPrefix)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/ && go test -count=1 -run '^Test(ClipboardRequestCutOffByUnpair|FileRequestCutOffByUnpair|EffectsNeedPeerStillPaired)$' ./internal/node/
 # defect: internal/channel/channel.go:156 edit: Server prüft Fingerabdruck nicht
 # exit: 1
-# digest: 33c4735dde17fd38
+# digest: 5862ff2ee96c14aa
 FAIL  kanal-vertrauen. a planted defect made the check fail at internal/channel/channel.go:156: edit: Server prüft Fingerabdruck nicht (exit 1)
 --- FAIL: TestStrangerRejected (2.01s)
     channel_test.go:105: abgewiesen: 0
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/channel	3.892s
+FAIL	github.com/datlippi/seamwalk/internal/channel	3.943s
 FAIL
