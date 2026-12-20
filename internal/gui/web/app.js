@@ -624,6 +624,15 @@ function refreshTakenSides() {
   document.querySelectorAll('[data-side-btn]').forEach((b) => { b.disabled = takenSides.has(b.dataset.sideBtn); });
 }
 
+// ownWait merkt sich im Tab (sessionStorage), dass dieser Tab gerade einen Code zeigt; nur er bekommt das Ergebnis zu sehen.
+function ownWait(set) {
+  try {
+    if (set === true) sessionStorage.setItem('seamwalk-wartet', '1');
+    else if (set === false) sessionStorage.removeItem('seamwalk-wartet');
+    return sessionStorage.getItem('seamwalk-wartet') === '1';
+  } catch { return set === true; } // Seitenspeicher gesperrt: das Ergebnis zeigt nur die laufende Abfrage
+}
+
 function renderPair() {
   const page = $('#page');
   let joinSide = routeQuery.get('seite') && SIDES.includes(routeQuery.get('seite')) ? routeQuery.get('seite') : '';
@@ -633,19 +642,27 @@ function renderPair() {
   // -- Code zeigen --
   let timer = null;
   let placed = false;
+  let resultShown = false; // die Karte zeigt gerade „Gekoppelt mit …“
   const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
   onLeave(stopTimer);
   async function drawWait(v) {
     if (!v) {
       try {
         v = await api('GET', 'koppeln/warten');
+        // Das Ende eines Versuchs (gekoppelt, abgelaufen, Fehler, abgebrochen) sieht nur der Tab, der den Code gezeigt
+        // hat. Neu geladen, ein zweites Fenster oder ein Versuch aus dem Terminal: wieder bei „Code zeigen“ beginnen.
+        if (v.zustand && v.zustand !== 'wartet' && !ownWait()) v = await api('DELETE', 'koppeln/warten');
       } catch (e) { // Oberfläche beendet: sagen, statt eine leere Karte zu zeigen
         stopTimer();
         pw.replaceChildren(h('h2', {}, 'Code zeigen'), h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message)));
         return;
       }
     }
-    const kids = [h('h2', {}, 'Code zeigen'), h('p', { class: 'dim' }, 'Dieser Rechner wartet, ein anderer tritt mit dem Code bei.')];
+    resultShown = false;
+    if (v.zustand === 'wartet') ownWait(true);
+    else if (v.zustand) ownWait(false); // das Ende ist gezeigt: nach Neuladen beginnt die Karte von vorn
+    const kids = [h('h2', {}, 'Code zeigen')];
+    if (!v.zustand || v.zustand === 'wartet') kids.push(h('p', { class: 'dim' }, 'Dieser Rechner wartet, ein anderer tritt mit dem Code bei.'));
     if (v.zustand === 'wartet') {
       const digits = v.code.split('').map((d) => h('div', { class: 'digit' }, d));
       const bar = h('i');
@@ -694,7 +711,9 @@ function renderPair() {
         if (free && (!n || n.seite !== joinSide)) moveTo(v.rechner, joinSide);
       }
       kids.push(h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/' }, 'Zur Übersicht'), action('Weiteren Rechner koppeln', async () => { await api('DELETE', 'koppeln/warten'); drawWait(); })));
-      onLeave(() => { api('DELETE', 'koppeln/warten').catch(() => {}); }); // der Erfolg gilt nur, solange man ihn sieht
+      resultShown = true;
+      // Der Erfolg gilt nur, solange man ihn sieht; ein danach gestarteter neuer Code bleibt beim Verlassen stehen.
+      onLeave(() => { if (resultShown) api('DELETE', 'koppeln/warten').catch(() => {}); });
     } else {
       stopTimer();
       if (v.zustand === 'fehler') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, human(v.fehler))));

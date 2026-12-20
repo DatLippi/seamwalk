@@ -68,6 +68,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   sessions; `TestPropGuardNeverLetsUnauthorisedThrough` and the line `gui-zugang` in the ledger secure that.
   New routes belong in `Handler()` and in the list of routes of that test. The page sets displayed content only via
   `textContent` (helper `h`), never via `innerHTML` with data; the only exception is the fixed icons in `ICONS`.
+- Pairing card: the server keeps the end of a pairing attempt for `pairShown` (2 min), but the page shows it only in the tab
+  that showed the code (`ownWait`, `sessionStorage` key `seamwalk-wartet`); a reload, a second window or an attempt from the
+  terminal clears it with DELETE and starts at „Code zeigen“. Leaving the page clears only a success that is still shown
+  (`resultShown`), never a newer waiting code.
 - The interface check runs `seamwalk pruefen` as a subprocess and reads its lines (`parseCheck`); if the character in front
   of a line changes (✓ ✗ ! ·), update `parseCheck` and its test along with it.
 - The interface saves settings only into config.json; the service reads them at start. The machine name is locked
