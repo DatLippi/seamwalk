@@ -64,9 +64,11 @@ func (n *Node) pingMeta() map[string]string {
 	return m
 }
 
-// Der Zähler für „wer ist aktiv“ hat kein Ende: Er läuft über, und „neuer“ heißt höchstens seqAhead voraus
+// Der Zähler für „wer ist aktiv“ hat kein Ende: Er läuft über, und „neuer“ heißt weniger als seqAhead voraus
 // (Seriennummern-Arithmetik wie RFC 1982). Ein Nachbar kann ihn darum nicht an eine Grenze treiben, hinter der kein
-// Wechsel mehr gewinnt; ein Wert weiter voraus gilt als älter.
+// Wechsel mehr gewinnt; ein Wert weiter voraus gilt als älter. Genau seqAhead auseinander, wo RFC 1982 offen lässt,
+// gewinnt der größere Wert: So ist von zwei verschiedenen Zählern immer genau einer neuer, und kein Paar bleibt
+// stehen, in dem jeder den anderen für älter hält.
 const seqAhead = 1 << 63
 
 // parseSeq liest einen gemeldeten Zähler.
@@ -78,7 +80,7 @@ func parseSeq(s string) (uint64, bool) {
 // newerSeq sagt, ob der Zähler a neuer ist als b.
 func newerSeq(a, b uint64) bool {
 	d := a - b // läuft absichtlich über
-	return d != 0 && d < seqAhead
+	return d != 0 && (d < seqAhead || (d == seqAhead && a > b))
 }
 
 // raiseSeq hebt den Zähler auf den Wert des Absenders, wenn der neuer ist, damit der nächste Wechsel höher zählt als

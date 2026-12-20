@@ -43,7 +43,12 @@ func TestUnpairReportsServiceThatDidNotReload(t *testing.T) {
 				t.Setenv("XDG_RUNTIME_DIR", "")
 				os.Unsetenv("XDG_RUNTIME_DIR")
 			case "neuladen kommt nicht an":
-				t.Setenv("SEAMWALK_HOME", dir)
+				short, err := os.MkdirTemp("", "swk") // Unix-Socket-Pfade haben höchstens 108 Bytes
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { os.RemoveAll(short) })
+				t.Setenv("SEAMWALK_HOME", short)
 				run, _ := config.RuntimeDir()
 				if err := os.MkdirAll(run, 0o700); err != nil {
 					t.Fatal(err)
