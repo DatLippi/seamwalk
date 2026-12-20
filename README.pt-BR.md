@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:c9571bc179a8 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -80,7 +80,7 @@ seamwalk koppeln 192.0.2.10        # oder den Namen, wenn mDNS ihn findet (seamw
   Code von 192.0.2.10: 481207
 ```
 
-Depois disso, ambas se conhecem de forma permanente e ambas mostram o mapa. Nada é salvo até que os dois lados concordem; se um recusar, nenhum guarda nada, e o código continua válido. Uma máquina com o mesmo nome que a sua é recusada (então altere `name` no config.json), e também uma máquina nova sob um nome que já está pareado. Se for a mesma máquina, apenas reinstalada, use `seamwalk koppeln --ersetzen` no lado com a entrada antiga. O código vale por dois minutos, uma única vez, e fica bloqueado após três entradas erradas. Se o endereço de um vizinho mudar (novo IP do roteador, outra porta), o serviço o aprende do próximo ping desse vizinho. Se as duas máquinas receberam endereços novos, o serviço procura o vizinho pelo nome na rede (mDNS ou Tailscale) após três pings perdidos. Se já houver uma máquina no lado escolhido, o lado que já tem um vizinho ali recusa o pareamento e indica o `--seite` correspondente (só pode haver uma máquina em cada borda); o código continua válido.
+Depois disso, ambas se conhecem de forma permanente e ambas mostram o mapa. Nada é salvo até que os dois lados concordem; se um recusar, nenhum guarda nada, e o código continua válido. Uma máquina com o mesmo nome que a sua é recusada (então altere `name` no config.json), e também uma máquina nova sob um nome que já está pareado. Se for a mesma máquina, apenas reinstalada, use `seamwalk koppeln --ersetzen` no lado com a entrada antiga. O código vale por dois minutos, uma única vez, e fica bloqueado após três entradas erradas. Se o endereço de um vizinho mudar (novo IP do roteador, outra porta), o serviço o aprende do próximo ping desse vizinho. Se as duas máquinas receberam endereços novos, o serviço procura o vizinho pelo nome na rede (mDNS ou Tailscale) após três pings perdidos e só guarda um endereço que responde com a impressão digital do certificado salva. Se já houver uma máquina no lado escolhido, o lado que já tem um vizinho ali recusa o pareamento e indica o `--seite` correspondente (só pode haver uma máquina em cada borda); o código continua válido.
 
 `seamwalk pruefen` verifica tudo: protocolos Wayland para o mouse, ferramentas do desktop, ditado, serviço e cada vizinho com o seu tempo de resposta.
 
@@ -106,7 +106,7 @@ O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do bin
 | `koppeln [ADRESSE] [--seite S] [--ersetzen]` | sem endereço: mostrar um código e aguardar · com endereço: parear ali · `--ersetzen`: substituir a entrada antiga com o mesmo nome |
 | `nachbarn` | máquinas pareadas, alcançáveis, tempo de resposta |
 | `anordnen [NAME SEITE] [--drueben SEITE]` | mostrar o mapa · alterar um lado; `--drueben` define a borda de lá para uma passagem em canto (precisa do serviço nos dois lados) (o lado oposto se ajusta sozinho; um lado ocupado é recusado; se o outro estava desligado, ele assume a configuração mais nova sozinho no próximo ping) |
-| `entkoppeln NAME` | esquecer uma máquina; o vizinho é avisado e também nos esquece |
+| `entkoppeln NAME` | esquecer uma máquina; o vizinho é avisado e também nos esquece. Se o serviço em execução não receber o aviso, o comando falha e o serviço se atualiza em até 15 s |
 | `finden` | procurar máquinas seamwalk na rede |
 | `status [--folgen] [--json\|--waybar]` | quem tem o mouse, borda, microfone, ditado · `--folgen --json` imprime uma linha JSON por alteração |
 | `senden DATEI… [--an NAME]` | arquivos para onde está o mouse, ou para onde ele esteve por último |
@@ -178,6 +178,7 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 - Pareamento com CPace (PAKE): quem não conhece o código recebe uma chave diferente; quem escuta não consegue adivinhar o código depois. A máquina que entra prova a chave primeiro; só então responde a que estava esperando.
 - Depois disso, apenas TLS 1.3 com verificação mútua das impressões digitais dos certificados. Uma máquina não pareada falha no handshake e não recebe nenhum byte de dados de aplicação; `seamwalk entkoppeln` bloqueia imediatamente: conexões em espera, transferências ainda chegando, uma visita em andamento e uma gravação para essa máquina terminam na hora, e uma área de transferência ou um arquivo que já estava completo não é mais aplicado.
 - Cada máquina pareada pode manter no máximo 16 conexões ao mesmo tempo, e uma transferência que não avança por 30 s termina. Um estranho com muitos endereços (IPv6 contado por /64) não consegue bloquear as máquinas pareadas no endereço conhecido delas; uma máquina pareada cujo endereço acabou de mudar conta como estranha até que seu primeiro ping chegue, então um estranho no mesmo /64 de IPv6 pode mantê-la fora enquanto continuar insistindo.
+- Uma máquina pareada também não consegue inundar esta: ela dispara no máximo um bloqueio a cada 3 s, dados alterados nos pings dela são salvos no máximo a cada 10 s, muitos arquivos seguidos trazem um aviso e um resumo, e handshakes recusados aparecem no registro no máximo uma vez por minuto por remetente. Ela não consegue levar o contador de „quem está com o mouse“ a um fim. Os tickets de sessão estão desativados, então cada conexão verifica a impressão digital de novo.
 - Nomes de arquivo perdem qualquer caminho; nada vai parar fora da pasta de destino. Arquivos incompletos são apagados.
 - Uma máquina que recebe arquivos reserva espaço para todas as transferências em andamento, assim 1 GiB fica livre mesmo quando vários arquivos chegam ao mesmo tempo; um vizinho envia no máximo quatro arquivos ao mesmo tempo.
 - Uma máquina só pode se declarar „ativa“ por conta própria.

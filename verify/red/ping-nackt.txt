@@ -1,11 +1,11 @@
 # made by 100x verify mutate
 # command: go test -count=1 -run '^TestBarePingKeepsCapabilities$' ./internal/node/
-# defect: internal/node/ping.go:25 edit: nackter Ping löscht die Fähigkeiten
+# defect: internal/node/ping.go:26 edit: nackter Ping löscht die Fähigkeiten
 # exit: 1
-# digest: a8c5c092d2db40af
-FAIL  ping-nackt. a planted defect made the check fail at internal/node/ping.go:25: edit: nackter Ping löscht die Fähigkeiten (exit 1)
---- FAIL: TestBarePingKeepsCapabilities (0.06s)
-    node_test.go:1400: nackter Ping hat Fähigkeiten geändert: vorher eingabe=true belegung=true eck=true, nachher eingabe=false belegung=false eck=false
+# digest: 400ffba08afff35d
+FAIL  ping-nackt. a planted defect made the check fail at internal/node/ping.go:26: edit: nackter Ping löscht die Fähigkeiten (exit 1)
+--- FAIL: TestBarePingKeepsCapabilities (0.01s)
+    node_test.go:1452: nackter Ping hat Fähigkeiten geändert: vorher eingabe=true belegung=true eck=true, nachher eingabe=false belegung=false eck=false
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	0.077s
+FAIL	github.com/datlippi/seamwalk/internal/node	0.016s
 FAIL

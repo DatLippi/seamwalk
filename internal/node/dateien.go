@@ -1,5 +1,6 @@
 // Dateien empfangen und senden. Ankommende Dateien werden unter einer Sperre gegen den freien Platz vorgemerkt;
 // eine empfangene Datei bleibt nur liegen, wenn der Absender nach dem letzten Byte noch gekoppelt ist (stillPaired).
+// Die Meldung „Datei von …“ fasst noteFile je Nachbar zusammen (bremse.go).
 
 package node
 
@@ -118,9 +119,7 @@ func (n *Node) handleFile(ctx context.Context, r *channel.Request) channel.Respo
 		return channel.Response{Err: errors.New("Pfad außerhalb des Zielordners")}
 	}
 	n.log.Printf("Datei von %s: %s (%s)", r.From.Name, path, map[bool]string{true: "1 Byte", false: fmt.Sprintf("%d Bytes", written)}[written == 1])
-	if n.desk != nil {
-		n.desk.Notify("Datei von "+r.From.Name, filepath.Base(path))
-	}
+	n.noteFile(r.From.Name, filepath.Base(path)) // je Nachbar zusammengefasst, damit eine Flut kleiner Dateien nicht flutet
 	return channel.Response{Meta: map[string]string{"pfad": path}}
 }
 

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:c9571bc179a8 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -110,7 +110,7 @@ installiert, auf der Seite mit dem alten Eintrag `seamwalk koppeln --ersetzen` n
 nur einmal, und nach drei falschen Eingaben ist er gesperrt. Ändert sich die Adresse eines Nachbarn (neue IP vom
 Router, anderer Port), lernt der Dienst sie aus dessen nächstem Ping. Haben beide
 Rechner neue Adressen bekommen, sucht der Dienst nach drei verpassten Pings den Nachbarn unter seinem Namen im Netz
-(mDNS bzw. Tailscale) neu. Steht schon ein Rechner auf der gewählten Seite, lehnt die Seite, die schon einen Nachbarn dort
+(mDNS bzw. Tailscale) neu und übernimmt nur eine Adresse, die mit dem gespeicherten Fingerabdruck antwortet. Steht schon ein Rechner auf der gewählten Seite, lehnt die Seite, die schon einen Nachbarn dort
 hat, die Kopplung ab und nennt das passende `--seite` (an einer Kante steht nur ein Rechner); der Code gilt
 dann weiter.
 
@@ -155,7 +155,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `koppeln [ADRESSE] [--seite S] [--ersetzen]` | ohne Adresse: Code zeigen und warten · mit Adresse: dort koppeln · `--ersetzen`: gleichnamigen alten Eintrag ersetzen |
 | `nachbarn` | gekoppelte Rechner, erreichbar, Antwortzeit |
 | `anordnen [NAME SEITE] [--drueben SEITE]` | Karte zeigen · Seite ändern; `--drueben` setzt die Kante drüben für einen Übergang über Eck (braucht den Dienst auf beiden Seiten) (die Gegenseite stellt sich drüben selbst ein; eine belegte Seite wird abgelehnt; war der andere aus, übernimmt er die neuere Einstellung beim nächsten Ping von selbst) |
-| `entkoppeln NAME` | Rechner vergessen; der Nachbar bekommt Bescheid und vergisst uns ebenfalls |
+| `entkoppeln NAME` | Rechner vergessen; der Nachbar bekommt Bescheid und vergisst uns ebenfalls. Erreicht der Befehl den laufenden Dienst nicht, meldet er einen Fehler, und der Dienst zieht binnen 15 s nach |
 | `finden` | seamwalk-Rechner im Netz suchen |
 | `status [--folgen] [--json\|--waybar]` | wer hat die Maus, Kante, Mikro, Diktat · `--folgen --json` gibt je Änderung eine JSON-Zeile |
 | `senden DATEI… [--an NAME]` | Dateien dorthin, wo die Maus ist bzw. zuletzt war |
@@ -240,6 +240,11 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   ihrer bekannten Adresse nicht aus; ein gekoppelter Rechner, dessen Adresse sich gerade geändert hat, zählt wie ein
   Fremder, bis sein erster Ping durchkommt, und ein Fremder im selben IPv6-/64 kann ihn so lange fernhalten, wie er
   weitermacht.
+- Fluten kann ein gekoppelter Rechner auch nicht: Er löst höchstens alle 3 s ein Sperren aus, geänderte Angaben in
+  seinen Pings werden höchstens alle 10 s gespeichert, viele Dateien kurz hintereinander bringen eine Meldung und eine
+  Zusammenfassung, und abgewiesene Handschläge stehen je Absender höchstens einmal pro Minute im Protokoll. Den Zähler
+  „wer hat die Maus“ kann er nicht an ein Ende treiben. Sitzungs-Tickets sind aus, jede Verbindung prüft den
+  Fingerabdruck neu.
 - Dateinamen verlieren jeden Pfad; nichts landet außerhalb des Zielordners. Unvollständige Dateien werden gelöscht.
 - Ein Rechner, der Dateien empfängt, hält Platz für alle laufenden Übertragungen frei, so bleibt 1 GiB frei, auch wenn mehrere Dateien gleichzeitig ankommen; ein Nachbar schickt höchstens vier Dateien zugleich.
 - Ein Rechner darf nur sich selbst als „aktiv“ melden.

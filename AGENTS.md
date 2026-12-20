@@ -16,7 +16,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Everything desktop-dependent (pasting, clipboard, pointer, audio, notification) sits behind an adapter in
   `internal/desktop`, detected at start. New desktop = new adapter, no special case in the core.
 - Connections only between paired machines: TLS 1.3 with mutual checking of the fingerprints
-  (`internal/channel`); pairing by a 6-digit code with CPace (`internal/pairing`).
+  (`internal/channel`; session tickets off on both sides, because a resumed session skips `VerifyPeerCertificate`); pairing by a 6-digit code with CPace (`internal/pairing`).
 - Standard building blocks are open source; Superwhisper only as an optional add-on adapter.
 - No data from Lippi's machines (hostnames, IPs, tailnet names) in code, tests or docs. Examples are called
   `rechner-a`, `rechner-b`, addresses come from 192.0.2.0/24.
@@ -174,6 +174,9 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   (`eingabe`, `belegung`, `ueber_eck`) only from a ping that carries `eingabe` (every service sends it); a bare ping
   only marks the sender online (`TestBarePingKeepsCapabilities`, ledger row `ping-nackt`).
 - A neighbor's address and port are learned by the service from its ping (sender IP, `port`); in tests this is always 127.0.0.1.
+  After three missed pings `noteMiss` asks mDNS/Tailscale and probes every find under the name at once
+  (`probeFound`, `Client.CallAt`, at most `maxProbes`); only an address that answers with the stored fingerprint is stored,
+  so fake entries ahead of the real one do not keep it away (ledger row `adresse-wiederfinden`).
 - The waiting side also checks the side during pairing (`pairCheck`): if the opposite side of the proposal is already taken
   there, it refuses and names the matching `--seite`. The hello of the joining machine carries `seite` for this.
 - `seamwalk anordnen` refuses an occupied side (as `koppeln` does); on a ping each neighbor reports with `seite_von_dir` and
@@ -200,11 +203,18 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   payload and every 64 KiB of the answer, `payload`, `writeWithin`), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
   via `reserveDisk` (under `diskMu` it checks `fitsOnDisk` against free space minus what running transfers still write,
   counted by `countingWriter`, and allows at most `MaxFilesPerPeer` = 4 files per neighbor at once; ledger row
-  `datei-platz`), counters below `maxSeq`. `Serve` treats EMFILE/ENFILE from Accept as passing (`acceptCanWait`, backoff
+  `datei-platz`). Per-neighbor brakes in `internal/node/bremse.go` (ledger row `ratenbremse`): `sperren` at most once per
+  `LockEvery` (3 s, later ones get an error), endpoint and seat from incoming pings stored in one write at most once per
+  `PingLearnEvery` (10 s, `learnFromPing`; the next ping brings a skipped change), file notifications combined per
+  `FileNoteEvery` (`noteFile`/`flushFileNotes`), and „abgewiesen“ log lines at most once a minute per sender (IPv6 per
+  /64) with the count skipped, at most `rejectLogHosts` senders remembered. `Serve` treats EMFILE/ENFILE from Accept as passing (`acceptCanWait`, backoff
   up to 1 s) instead of ending the service. `listenHost` returns an error instead of falling back to all interfaces. The
   control socket is refused unless the folder is 0700 and the socket 0600, and answers only the own user (`SO_PEERCRED`).
   The units set `UMask=0077`.
-- `seamwalk entkoppeln` sends the neighbor „abmelden“ (`handleFarewell`), so that it forgets us too; the joining machine
+- `seamwalk entkoppeln` sends the neighbor „abmelden“ (`handleFarewell`), so that it forgets us too. If it cannot confirm
+  that a running service reloaded (no `XDG_RUNTIME_DIR`, or `neuladen` gets no answer), it returns `*staleService` (exit
+  code ≠ 0, the GUI shows it); the neighbor is forgotten anyway, and `pingLoop` rereads `peers.json` every `PingEvery`
+  (15 s, `syncStore`, which also forgets peers from `TakeGone`). Ledger row `entkoppeln-dienst`. The joining machine
   tries the remaining sides itself if the person chose none and the side is taken (`sideClashMark`).
 - `senden` without `--an`: active neighbor, otherwise the only one, otherwise the last one visited (`lastVisited`).
 - The user unit comes from `Unit()` and lives in `contrib/systemd/`; Sway and
@@ -228,8 +238,11 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Recordings end by themselves after `dictation.MaxRecording` (`limitRecording`); `stop` may be called any number of times afterwards.
 - The channel certificate carries the neutral name „seamwalk“; for existing identities the old name stays in the
   certificate until `cert.pem` and `key.pem` are generated anew.
-- „Who has the mouse“ carries a counter (`activeSeq`, meta `aktiv`, in the ping as `aktiv_zaehler`): the higher one wins, so
-  a machine that is not directly paired with the target also learns who has the mouse. The seat machine starts with counter 1.
+- „Who has the mouse“ carries a counter (`activeSeq`, meta `aktiv`, in the ping as `aktiv_zaehler`): the newer one wins, so
+  a machine that is not directly paired with the target also learns who has the mouse. „Newer“ is serial-number
+  arithmetic (`newerSeq`, RFC 1982: at most `seqAhead` = 2^63 ahead, wrapping): there is no ceiling a neighbor could push
+  it to (audit S30, `TestActiveCounterNeverRunsOut`). Never compare counters with `<`/`>`. The active name is not limited
+  to the trust list, because a machine learns about machines it is not paired with (b in b–a–c). The seat machine starts with counter 1.
 - If the active neighbor fails (two missed pings) or is unpaired, „active“ goes back to the seat machine
   (`resetActiveIfLost`, `dropActive`, also when unpairing and in `Reload`); a machine we are not paired with
   stays unjudged. `Target` (send without `--an`) skips machines that missed two pings (`looksOff`).
@@ -265,7 +278,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   status field needs the same step there, or the page never sees it.
 - The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
   `peers.json.sperre` before writing, so a stale copy never restores a removed peer.
-- `platz` in a ping or in the pairing hello is the neighbor's own claim: `learnSeat` stores it in `trust.Peer.Seat` for
+- `platz` in a ping or in the pairing hello is the neighbor's own claim: `learnSeat` (answers to own pings) and `learnFromPing` (incoming pings) store it in `trust.Peer.Seat` for
   display only. It opens no edge and does not pick the microphone; `diktat.mikro = platz` records on a neighbor only if it
   claims the seat and is visiting this machine right now (`micNode`, `visPrev.ReceivingFrom`), otherwise here. Several
   seat claims (this machine included) are reported by `node.SeatConflict` in `pruefen` and in the log; property row

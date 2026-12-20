@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^TestServiceNoticesUnpairWithoutReload$' ./internal/node/ && go test -count=1 -run '^TestUnpairReportsServiceThatDidNotReload$' ./cmd/seamwalk/
+# defect: internal/node/node.go:273 edit: Dienst liest die Vertrauensliste im Takt nicht neu
+# exit: 1
+# digest: 9f9639fed41c38b9
+FAIL  entkoppeln-dienst. a planted defect made the check fail at internal/node/node.go:273: edit: Dienst liest die Vertrauensliste im Takt nicht neu (exit 1)
+--- FAIL: TestServiceNoticesUnpairWithoutReload (3.04s)
+    bremse_test.go:251: Zeitüberschreitung: Dienst vergisst rechner-b
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	3.055s
+FAIL

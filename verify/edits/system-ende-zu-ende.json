@@ -13,8 +13,8 @@
  },
  {
   "file": "internal/node/dateien.go",
-  "find": "\twritten, err := io.Copy(f, r.Body)",
-  "replace": "\twritten, err := io.CopyN(f, r.Body, r.Length-1)\n\twritten++",
+  "find": "\twritten, err := io.Copy(countingWriter{f, &in.written}, r.Body)",
+  "replace": "\twritten, err := io.CopyN(countingWriter{f, &in.written}, r.Body, r.Length-1)\n\twritten++",
   "why": "Datei um ein Byte gekürzt, Länge geschönt"
  }
 ]

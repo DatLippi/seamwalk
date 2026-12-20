@@ -191,7 +191,8 @@ func cmdUnpair(ctx context.Context, args []string) error {
 		return fmt.Errorf("%q ist nicht gekoppelt", pos[0])
 	}
 	told, err := unpairPeer(ctx, e, p)
-	if err != nil {
+	var stale *staleService
+	if err != nil && !errors.As(err, &stale) {
 		return err
 	}
 	if told {
@@ -199,12 +200,40 @@ func cmdUnpair(ctx context.Context, args []string) error {
 	} else {
 		ui.Warn(os.Stdout, "%s war nicht zu erreichen – dort noch: seamwalk entkoppeln %s", p.Name, e.cfg.Name)
 	}
+	if stale != nil {
+		return stale
+	}
 	ui.OK(os.Stdout, "%s vergessen – seamwalk lässt ihn nicht mehr herein", p.Name)
 	return nil
 }
 
+// staleService heißt: Der Nachbar ist aus peers.json entfernt, aber ob der laufende Dienst die neue Liste schon hat,
+// steht nicht fest. Der Dienst liest sie spätestens im nächsten Takt (node.PingEvery) selbst neu.
+type staleService struct {
+	peer string
+	why  error
+}
+
+func (e *staleService) Error() string {
+	return fmt.Sprintf("%s ist hier vergessen, aber der Dienst hat die neue Liste nicht übernommen (%v); er liest sie spätestens in %v selbst neu – sofort: systemctl --user restart seamwalk",
+		e.peer, e.why, node.PingEvery)
+}
+
+// reloadDaemon sagt einem laufenden Dienst, dass er die Vertrauensliste neu liest. Läuft keiner, gibt es nichts zu tun;
+// ist nicht zu prüfen, ob einer läuft, oder antwortet er nicht, ist das ein Fehler.
+func reloadDaemon() error {
+	if _, err := config.ControlSocket(); err != nil {
+		return fmt.Errorf("ob der Dienst läuft, ist nicht zu prüfen: %w", err)
+	}
+	if !daemonRunning() {
+		return nil
+	}
+	return callDaemon(ctl.Request{Cmd: "neuladen"}, 5*time.Second, nil)
+}
+
 // unpairPeer vergisst den Nachbarn p und sagt es ihm, damit er uns auch vergisst (sonst bleibt er halb gekoppelt);
-// told sagt, ob er es erfahren hat. Läuft der Dienst, übernimmt er die neue Liste.
+// told sagt, ob er es erfahren hat. Läuft der Dienst, übernimmt er die neue Liste; kam das nicht an, ist err ein
+// *staleService (der Nachbar ist trotzdem vergessen).
 func unpairPeer(ctx context.Context, e *env, p trust.Peer) (told bool, err error) {
 	fctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	_, _, ferr := channel.NewClient(e.id, e.store).Call(fctx, p, "abmelden", nil, nil, 0, 1<<10)
@@ -212,8 +241,8 @@ func unpairPeer(ctx context.Context, e *env, p trust.Peer) (told bool, err error
 	if err := e.store.Remove(p.Name); err != nil {
 		return false, err
 	}
-	if daemonRunning() {
-		callDaemon(ctl.Request{Cmd: "neuladen"}, 5*time.Second, nil)
+	if err := reloadDaemon(); err != nil {
+		return ferr == nil, &staleService{peer: p.Name, why: err}
 	}
 	return ferr == nil, nil
 }

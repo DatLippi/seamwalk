@@ -5,7 +5,8 @@
 // genau Länge Bytes Nutzdaten; die Antwort hat dieselbe Form. Wer lange rechnet, nimmt den Kontext aus
 // Request.UntilHangup: er endet, wenn der Anfragende die Verbindung schließt, nicht an einer Lesefrist. Eine
 // Gegenstelle, deren Fingerabdruck nicht in der Vertrauensliste steht, scheitert schon im TLS-Handschlag und bekommt
-// kein einziges Anwendungs-Byte.
+// kein einziges Anwendungs-Byte. Sitzungs-Tickets sind auf beiden Seiten aus: Bei einer Wiederaufnahme prüfte Go das
+// Zertifikat nicht noch einmal, ein entkoppelter Rechner käme so durch den Handschlag.
 //
 // Die Vertrauensliste wird zweimal gefragt: nach dem Handschlag und noch einmal, wenn der Kopf angekommen ist. Bis
 // zum Kopf gilt eine Frist, danach eine Fortschrittsfrist (BodyIdle) für jedes Lesen der Nutzdaten und jedes Stück
@@ -216,6 +217,19 @@ func (s *Server) tlsConfig() *tls.Config {
 		Certificates:          []tls.Certificate{s.id.Cert},
 		ClientAuth:            tls.RequireAnyClientCert,
 		VerifyPeerCertificate: verifyAgainst(s.store, ""),
+		// Keine Wiederaufnahme: Jeder Handschlag prüft den Fingerabdruck gegen die Vertrauensliste von heute.
+		SessionTicketsDisabled: true,
+	}
+}
+
+// clientConfig ist die TLS-Einstellung für eine Verbindung zu einem Nachbarn mit Fingerabdruck want.
+func (c *Client) clientConfig(want string) *tls.Config {
+	return &tls.Config{
+		MinVersion:             tls.VersionTLS13,
+		Certificates:           []tls.Certificate{c.id.Cert},
+		InsecureSkipVerify:     true, // geprüft wird der Fingerabdruck, nicht eine Zertifizierungsstelle
+		VerifyPeerCertificate:  verifyAgainst(c.store, want),
+		SessionTicketsDisabled: true, // jeder Handschlag prüft den Fingerabdruck neu
 	}
 }
 
@@ -530,16 +544,24 @@ func (c *Client) Call(ctx context.Context, peer trust.Peer, kind string, meta ma
 	if !ok || p.Fingerprint != peer.Fingerprint {
 		return Header{}, nil, fmt.Errorf("%w: %s", ErrUnknownPeer, peer.Name)
 	}
-	addr := net.JoinHostPort(p.Addr, strconv.Itoa(p.Port))
-	cfg := &tls.Config{
-		MinVersion:            tls.VersionTLS13,
-		Certificates:          []tls.Certificate{c.id.Cert},
-		InsecureSkipVerify:    true, // geprüft wird der Fingerabdruck, nicht eine Zertifizierungsstelle
-		VerifyPeerCertificate: verifyAgainst(c.store, p.Fingerprint),
+	return c.call(ctx, p, p.Addr, kind, meta, body, length, maxResp)
+}
+
+// CallAt ist Call, aber an die Adresse addr statt an die gespeicherte (Port und Fingerabdruck wie gespeichert). So
+// prüft der Dienst einen Fund im Netz, bevor er ihn speichert: Nur der echte Rechner kommt durch den Handschlag.
+func (c *Client) CallAt(ctx context.Context, peer trust.Peer, addr, kind string, meta map[string]string, body io.Reader, length int64, maxResp int64) (Header, []byte, error) {
+	p, ok := c.store.Get(peer.Name)
+	if !ok || p.Fingerprint != peer.Fingerprint {
+		return Header{}, nil, fmt.Errorf("%w: %s", ErrUnknownPeer, peer.Name)
 	}
+	return c.call(ctx, p, addr, kind, meta, body, length, maxResp)
+}
+
+func (c *Client) call(ctx context.Context, p trust.Peer, host, kind string, meta map[string]string, body io.Reader, length int64, maxResp int64) (Header, []byte, error) {
+	addr := net.JoinHostPort(host, strconv.Itoa(p.Port))
 	dctx, cancel := context.WithTimeout(ctx, DialTimeout)
 	defer cancel()
-	d := tls.Dialer{Config: cfg}
+	d := tls.Dialer{Config: c.clientConfig(p.Fingerprint)}
 	nc, err := d.DialContext(dctx, "tcp", addr)
 	if err != nil {
 		return Header{}, nil, fmt.Errorf("%s (%s) nicht erreichbar: %s", p.Name, addr, dialReason(err))
@@ -583,15 +605,9 @@ func (c *Client) Stream(ctx context.Context, peer trust.Peer, kind string, meta 
 		return nil, fmt.Errorf("%w: %s", ErrUnknownPeer, peer.Name)
 	}
 	addr := net.JoinHostPort(p.Addr, strconv.Itoa(p.Port))
-	cfg := &tls.Config{
-		MinVersion:            tls.VersionTLS13,
-		Certificates:          []tls.Certificate{c.id.Cert},
-		InsecureSkipVerify:    true,
-		VerifyPeerCertificate: verifyAgainst(c.store, p.Fingerprint),
-	}
 	dctx, cancel := context.WithTimeout(ctx, DialTimeout)
 	defer cancel()
-	nc, err := (&tls.Dialer{Config: cfg}).DialContext(dctx, "tcp", addr)
+	nc, err := (&tls.Dialer{Config: c.clientConfig(p.Fingerprint)}).DialContext(dctx, "tcp", addr)
 	if err != nil {
 		return nil, fmt.Errorf("%s (%s) nicht erreichbar: %s", p.Name, addr, dialReason(err))
 	}
