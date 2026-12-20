@@ -9,7 +9,24 @@ BIN="$PWD/seamwalk"
 go build -o "$BIN" ./cmd/seamwalk
 T=${ZWEI_DIR:-$(mktemp -d)}; mkdir -p "$T"
 trap 'rc=$?; kill $(jobs -p) 2>/dev/null || true; [ $rc -ne 0 ] && [ -n "${DEBUG_ZWEI:-}" ] && tail -n 20 "$T"/*.txt; rm -rf "$T"' EXIT
-free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])'; }
+# Freie Ports unterhalb des Bereichs für ausgehende Verbindungen (ip_local_port_range): Ein Port daraus kann bis zum
+# Start des Dienstes als Quellport eines Koppel- oder Ping-Aufrufs belegt sein (bind: address already in use).
+free_port() { python3 - <<'PY'
+import random, socket
+lo = int(open("/proc/sys/net/ipv4/ip_local_port_range").read().split()[0])
+while True:
+    p = random.randrange(20000, min(lo, 32768))
+    s = socket.socket()
+    try:
+        s.bind(("127.0.0.1", p))
+    except OSError:
+        continue
+    finally:
+        s.close()
+    print(p)
+    break
+PY
+}
 mk() { # name port pairport seat server
   mkdir -p "$T/$1"
   cat > "$T/$1/config.json" <<J
