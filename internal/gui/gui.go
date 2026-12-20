@@ -42,6 +42,7 @@ import (
 	"time"
 
 	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/netz"
 )
 
 //go:embed web
@@ -113,6 +114,7 @@ type Neighbour struct {
 	There  string `json:"drueben,omitempty"`  // über Eck: Kante, an der dieser Rechner drüben steht; leer = gegenüber
 	Drift  string `json:"abgleich,omitempty"` // sieht die Anordnung anders (Text aus seamwalk nachbarn)
 	Why    string `json:"grund,omitempty"`    // warum er nicht erreichbar ist (vom Dienst)
+	Away   bool   `json:"abseits,omitempty"`  // auf der Karte nicht benachbart: Übergang zu, Kopplung bleibt
 }
 
 // State ist, was die Seite von „jetzt“ wissen muss.
@@ -136,6 +138,16 @@ type State struct {
 	BrakeOn    bool        `json:"notbremse_an"`      // ist eine Notbremse eingestellt
 	Problem    string      `json:"problem,omitempty"` // etwa kaputte config.json
 	Now        int64       `json:"jetzt"`             // Unix-Sekunden, für die Anzeige „vor … Sekunden“
+	// Map ist die Karte des ganzen Netzes (netz.Layout): alle Rechner, die die Pings melden, mit Lage und Übergängen.
+	Map           *netz.Map `json:"karte,omitempty"`
+	ArrangeLocked bool      `json:"anordnung_sperren,omitempty"` // andere dürfen die Übergänge hier nicht über die Karte umstellen
+}
+
+// LayoutResult ist das Ergebnis einer neuen Lage auf der Karte (POST /api/karte).
+type LayoutResult struct {
+	Done   []string `json:"erledigt"`
+	Notes  []string `json:"hinweise,omitempty"`
+	Failed []string `json:"fehler,omitempty"`
 }
 
 // Found ist ein im Netz gefundener Rechner.
@@ -222,6 +234,8 @@ type Backend interface {
 	SetEdge(ctx context.Context, what string) error
 	// SetPeerEdge gibt dem Übergang zu name einen eigenen Modus (nahtlos, halten, umschalten, gesperrt, standard).
 	SetPeerEdge(ctx context.Context, name, what string) error
+	// ApplyLayout stellt die Übergänge im ganzen Netz so, dass die Karte mit dieser Lage die Einstellung ist.
+	ApplyLayout(ctx context.Context, pos map[string]netz.Pos) (LayoutResult, error)
 	Settings() (config.Config, error)
 	SaveSettings(c config.Config) error
 	Service(ctx context.Context, action string) error
@@ -374,6 +388,7 @@ func (s *Server) Handler() http.Handler {
 	api("GET", "ereignisse", s.events)
 	api("GET", "pingen", s.ping)
 	api("POST", "anordnen", s.arrange)
+	api("POST", "karte", s.applyLayout)
 	api("POST", "entkoppeln", s.unpair)
 	api("GET", "finden", s.find)
 	api("POST", "koppeln/warten", s.pairWaitStart)
@@ -603,6 +618,28 @@ func (s *Server) arrange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]any{"zustand": s.be.State(ctx), "hinweis": hint})
+}
+
+// applyLayout nimmt die neue Lage aller Rechner der Karte ({"lage": {"name": {"x":…, "y":…}}}).
+func (s *Server) applyLayout(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Pos map[string]netz.Pos `json:"lage"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	if len(in.Pos) == 0 || len(in.Pos) > netz.MaxEntries+netz.MaxEntries*netz.MaxLinks {
+		fail(w, http.StatusBadRequest, errors.New("ungültige Lage"))
+		return
+	}
+	ctx, cancel := ctxTimeout(r, 60*time.Second)
+	defer cancel()
+	res, err := s.be.ApplyLayout(ctx, in.Pos)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	writeJSON(w, map[string]any{"zustand": s.be.State(ctx), "ergebnis": res})
 }
 
 func (s *Server) unpair(w http.ResponseWriter, r *http.Request) {

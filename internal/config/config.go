@@ -109,6 +109,9 @@ type Config struct {
 	// ReleaseEsc: dreimal Esc binnen einer Sekunde beendet den Besuch wie die Notbremse-Taste (für Tastaturen ohne
 	// Pause). Wer Esc oft mehrfach hintereinander drückt, schaltet es ab.
 	ReleaseEsc bool `json:"notbremse_esc"`
+	// ArrangeLocked: Andere Rechner im Netz dürfen die Übergänge dieses Rechners nicht über die Karte umstellen.
+	// Ein direkter Nachbar kann seinen eigenen Übergang hierher trotzdem setzen (wie bisher mit seamwalk anordnen).
+	ArrangeLocked bool `json:"anordnung_sperren,omitempty"`
 }
 
 // Default liefert die Standard-Einstellungen für einen Rechner namens name.

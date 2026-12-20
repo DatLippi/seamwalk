@@ -1,0 +1,193 @@
+package node
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/datlippi/seamwalk/internal/channel"
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/trust"
+)
+
+// chain baut a – b – c in einer Reihe (b rechts von a, c rechts von b) und lässt alle zweimal pingen, damit jeder das
+// ganze Netz kennt.
+func chain(t *testing.T, mutB func(*config.Config)) (a, b, c *testNode) {
+	t.Helper()
+	a = start(t, "rechner-a", true, nil, nil)
+	b = start(t, "rechner-b", false, nil, mutB)
+	c = start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Right)
+	link(b, c, trust.Right)
+	gossip(a, b, c)
+	return a, b, c
+}
+
+func gossip(ns ...*testNode) {
+	for i := 0; i < 2; i++ {
+		for _, n := range ns {
+			n.n.PingAll(context.Background())
+		}
+	}
+}
+
+func posOf(m netz.Map) map[string]netz.Pos {
+	out := map[string]netz.Pos{}
+	for _, n := range m.Nodes {
+		out[n.Name] = n.Pos
+	}
+	return out
+}
+
+func TestNetSeesMachineBehindNeighbour(t *testing.T) {
+	a, _, _ := chain(t, nil)
+	p := posOf(netz.Layout("rechner-a", a.n.NetEntries()))
+	if p["rechner-c"] != (netz.Pos{X: 2, Y: 0}) {
+		t.Fatalf("a sieht c nicht hinter b: %+v", p)
+	}
+	st := a.n.Status()
+	if len(st.Net) != 3 || st.Net[0].Origin != "rechner-a" {
+		t.Fatalf("Status trägt das Netz nicht: %+v", st.Net)
+	}
+}
+
+func TestMoveOtherMachineOverMap(t *testing.T) {
+	a, b, c := chain(t, nil)
+	// a stellt c unter b: ein Übergang, an dem a nicht beteiligt ist; der Auftrag geht über b.
+	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}})
+	if err != nil || len(res.Failed) != 0 || len(res.Done) != 1 {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	if p, _ := b.n.store.Get("rechner-c"); p.Side != trust.Bottom || p.Away {
+		t.Fatalf("b sieht c: %+v", p)
+	}
+	if p, _ := c.n.store.Get("rechner-b"); p.Side != trust.Top || p.Away {
+		t.Fatalf("c sieht b: %+v", p)
+	}
+	gossip(a, b, c)
+	if err := netz.Fits(a.n.NetEntries(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}); err != nil {
+		t.Fatalf("a sieht danach nicht die neue Lage: %v", err)
+	}
+}
+
+func TestMoveAwayParksTransition(t *testing.T) {
+	a, b, c := chain(t, nil)
+	up(b, c)
+	if !b.n.sideOpen(input.Right) {
+		t.Fatal("vorher: Übergang b → c sollte offen sein")
+	}
+	// c zwei Felder weiter rechts: berührt b nicht mehr, die Kopplung bleibt, der Übergang ist zu.
+	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 3}})
+	if err != nil || len(res.Failed) != 0 {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	pb, _ := b.n.store.Get("rechner-c")
+	pc, _ := c.n.store.Get("rechner-b")
+	if !pb.Away || !pc.Away {
+		t.Fatalf("nicht abseits: b=%+v c=%+v", pb, pc)
+	}
+	if b.n.sideOpen(input.Right) || c.n.sideOpen(input.Left) {
+		t.Fatal("abseits, aber der Übergang ist offen")
+	}
+	// Zurückziehen öffnet ihn wieder.
+	if res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 2}}); err != nil || len(res.Failed) != 0 {
+		t.Fatalf("zurück: res=%+v err=%v", res, err)
+	}
+	if p, _ := b.n.store.Get("rechner-c"); p.Away {
+		t.Fatal("zurückgezogen, aber noch abseits")
+	}
+}
+
+func TestArrangeLockedRefusesOrders(t *testing.T) {
+	a, b, c := chain(t, func(c *config.Config) { c.ArrangeLocked = true })
+	// Ob der Auftrag an b selbst geht oder über c (das andere Ende, das b dann „anordnen“ schickt): b lehnt ab, und c
+	// nimmt seine Änderung zurück.
+	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Failed) != 1 || !strings.Contains(res.Failed[0], "abgeschaltet") {
+		t.Fatalf("nicht abgelehnt: %+v", res)
+	}
+	if p, _ := b.n.store.Get("rechner-c"); p.Side != trust.Right {
+		t.Fatalf("b trotz Sperre umgestellt: %+v", p)
+	}
+	if p, _ := c.n.store.Get("rechner-b"); p.Side != trust.Left {
+		t.Fatalf("c hat seine Änderung nicht zurückgenommen: %+v", p)
+	}
+	// Ein direkter Befehl auf c (seamwalk anordnen) bleibt erlaubt.
+	if err := c.n.Arrange(context.Background(), "rechner-b", trust.Top, ""); err != nil {
+		t.Fatalf("direktes Anordnen trotz Sperre abgelehnt: %v", err)
+	}
+}
+
+func TestOrderNeedsPairedPartnerAndValidInput(t *testing.T) {
+	a, b, _ := chain(t, nil)
+	pb, _ := a.n.store.Get("rechner-b")
+	cl := channel.NewClient(a.id, a.n.store)
+	call := func(meta map[string]string) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_, _, err := cl.Call(ctx, pb, "netzauftrag", meta, nil, 0, 1<<10)
+		return err
+	}
+	base := func() map[string]string {
+		return map[string]string{"ziel": "rechner-b", "mit": "rechner-x", "seite": "oben", "drueben": "unten", "ttl": "3"}
+	}
+	if err := call(base()); err == nil || !strings.Contains(err.Error(), "nicht gekoppelt") {
+		t.Fatalf("Auftrag mit ungekoppeltem Partner: %v", err)
+	}
+	for k, v := range map[string]string{"ttl": "99", "seite": "quer", "ziel": "../x", "mit": "rechner-b"} {
+		m := base()
+		m["mit"] = "rechner-c"
+		m[k] = v
+		if err := call(m); err == nil {
+			t.Errorf("%s=%s angenommen", k, v)
+		}
+	}
+	// Ein Auftrag für einen Rechner, den b nicht erreicht, endet mit einer Meldung statt im Kreis.
+	m := base()
+	m["ziel"], m["mit"] = "rechner-z", "rechner-c"
+	if err := call(m); err == nil || !strings.Contains(err.Error(), "nicht erreichbar") {
+		t.Fatalf("Auftrag ohne Weg: %v", err)
+	}
+	_ = b
+}
+
+func TestOrderBrakePerSender(t *testing.T) {
+	br := newBrakes()
+	now := time.Unix(100, 0)
+	br.now = func() time.Time { return now }
+	for i := 0; i < orderBurst; i++ {
+		if !br.allowN("netzauftrag", "rechner-a", orderBurst, orderWindow) {
+			t.Fatalf("Auftrag %d gebremst", i)
+		}
+	}
+	if br.allowN("netzauftrag", "rechner-a", orderBurst, orderWindow) {
+		t.Fatal("Auftrag über der Grenze angenommen")
+	}
+	if !br.allowN("netzauftrag", "rechner-b", orderBurst, orderWindow) {
+		t.Fatal("anderer Absender gebremst")
+	}
+	now = now.Add(orderWindow)
+	if !br.allowN("netzauftrag", "rechner-a", orderBurst, orderWindow) {
+		t.Fatal("nach dem Fenster weiter gebremst")
+	}
+}
+
+func TestAwayDriftIsAdoptedWhenNewer(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Right)
+	up(a, b)
+	// b war aus, als a den Übergang abseits stellte: a trägt es ein, b übernimmt es beim nächsten Ping.
+	now := time.Now().UnixMilli()
+	a.n.store.SetLink("rechner-b", trust.Right, "", now, true)
+	b.n.PingAll(context.Background())
+	if p, _ := b.n.store.Get("rechner-a"); !p.Away {
+		t.Fatal("b hat das neuere „abseits“ nicht übernommen")
+	}
+}

@@ -83,6 +83,8 @@ type Node struct {
 	Known bool   `json:"bekannt"` // er hat selbst einen Eintrag gemeldet (sonst nur als Nachbar genannt)
 	Seat  bool   `json:"platz,omitempty"`
 	Off   bool   `json:"versetzt,omitempty"` // sein Feld war belegt; er liegt daneben
+	// Online: er meldet gerade selbst (Einträge verfallen nach Expiry), oder ein Nachbar hat ihn zuletzt erreicht.
+	Online bool `json:"erreichbar"`
 }
 
 // Map ist die Karte des Netzes.
@@ -297,10 +299,16 @@ func Layout(self string, es []Entry) Map {
 		place(rest, Pos{maxX + 2, 0}, false)
 		bfs(rest)
 	}
-	var m Map
+	m := Map{Nodes: []Node{}, Edges: []Edge{}}
+	reached := map[string]bool{}
+	for _, e := range es {
+		for _, l := range e.Links {
+			reached[l.Peer] = reached[l.Peer] || l.Online
+		}
+	}
 	for _, n := range g.names {
 		_, known := g.entries[n]
-		m.Nodes = append(m.Nodes, Node{Name: n, Pos: pos[n], Known: known, Seat: g.entries[n].Seat, Off: off[n]})
+		m.Nodes = append(m.Nodes, Node{Name: n, Pos: pos[n], Known: known, Seat: g.entries[n].Seat, Off: off[n], Online: known || reached[n]})
 	}
 	for _, e := range g.sortedEdges() {
 		ed := *e

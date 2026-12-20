@@ -18,6 +18,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/discovery"
 	"github.com/datlippi/seamwalk/internal/input"
 	"github.com/datlippi/seamwalk/internal/input/wayland"
+	"github.com/datlippi/seamwalk/internal/netz"
 	"github.com/datlippi/seamwalk/internal/node"
 	"github.com/datlippi/seamwalk/internal/trust"
 )
@@ -163,6 +164,16 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				}
 			}
 			return n.Arrange(ctx, arg(0), side, there)
+		case "karte": // neue Lage aller Rechner der Karte als JSON {"name": {"x":…, "y":…}}
+			var pos map[string]netz.Pos
+			if err := json.Unmarshal([]byte(arg(0)), &pos); err != nil {
+				return fmt.Errorf("ungültige Lage: %w", err)
+			}
+			res, err := n.ApplyLayout(ctx, pos)
+			if err != nil {
+				return err
+			}
+			return emit(res)
 		case "abweisen": // seamwalk abweisen [NAME] [--minuten N]
 			minutes, err := strconv.Atoi(arg(1))
 			if err != nil || minutes < 0 {

@@ -29,6 +29,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/edge"
 	"github.com/datlippi/seamwalk/internal/identity"
 	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/netz"
 	"github.com/datlippi/seamwalk/internal/trust"
 	"github.com/datlippi/seamwalk/internal/visit"
 )
@@ -81,6 +82,8 @@ type Node struct {
 	maxRecord time.Duration // Aufnahmegrenze, 0 = dictation.MaxRecording (Tests setzen weniger)
 	pingEvery time.Duration // Takt von pingLoop (PingEvery; Tests setzen ihn vor Run kürzer)
 	brakes    *brakes       // Ratenbegrenzung je Nachbar und gedrosselte Protokollzeilen (bremse.go)
+	net       *netz.View    // das ganze Netz: Einträge, die andere Rechner im Ping melden (netzkarte.go)
+	netStand  int64         // letzter Stand des eigenen Eintrags (Unix-Millisekunden, steigt immer)
 
 	client *channel.Client
 	server *channel.Server
@@ -182,6 +185,7 @@ func New(o Options) (*Node, error) {
 		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1), transcribeBy: map[string]bool{},
 		incoming:  map[*incomingFile]bool{},
 		pingEvery: PingEvery, brakes: newBrakes(),
+		net: netz.NewView(o.Cfg.Name),
 	}
 	if o.Cfg.Seat {
 		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping
@@ -213,6 +217,7 @@ func New(o Options) (*Node, error) {
 	n.server.Handle("anordnen", n.handleArrange)
 	n.server.Handle("sperren", n.handleLock)
 	n.server.Handle("abmelden", n.handleFarewell)
+	n.server.Handle("netzauftrag", n.handleOrder)
 	return n, nil
 }
 
@@ -280,6 +285,9 @@ func (n *Node) pingLoop(ctx context.Context) {
 			n.publish()
 		}
 		n.PingAll(ctx)
+		if n.net.Expire() {
+			n.publish()
+		}
 		n.refreshEdges()
 		if first {
 			close(n.firstPing)
@@ -325,7 +333,8 @@ func (n *Node) pingPeer(ctx context.Context, p trust.Peer) (time.Duration, error
 	if err == nil {
 		n.learnSeat(p.Name, hdr.Meta["platz"])
 		n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
-		n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"])
+		n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"], hdr.Meta["abseits_bei_dir"] == "ja")
+		n.learnNet(p.Name, hdr.Meta["netz"])
 		n.setCanCorner(p.Name, hdr.Meta["ueber_eck"] == "ja")
 		n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
 		n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")
