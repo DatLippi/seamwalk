@@ -230,7 +230,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - `seamwalk anordnen` refuses an occupied side (as `koppeln` does); on a ping each neighbor reports with `seite_von_dir` and
   `seite_zeit` where it sees the requester and since when. If that differs, the newer setting applies: the machine with the
   older one takes it over at the ping (`noteSideDrift`); if the time is missing, `nachbarn`, `pruefen` and the log warn.
-  `noteSideDrift` and `handleArrange` never move a neighbor onto a side another one holds (`sideHolder`); if the neighbor
+  `noteSideDrift` and `handleArrange` never move a neighbor onto a side another one holds (`trust.Store.SetSide` refuses it under the file lock); if the neighbor
   refuses (`*channel.RemoteError`), `Arrange` takes the local change back. If the newer setting cannot be taken over
   (side taken here), `SideMismatch` names the command for the other machine, the ping answer carries
   `seite_abgelehnt=ja`, and the machine that set it keeps a hint (`drift`, status field `abgleich`, shown on the map

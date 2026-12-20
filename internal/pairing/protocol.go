@@ -227,7 +227,8 @@ func (e *noGuess) Unwrap() error { return e.err }
 // und der Besitz seines Schlüssels bewiesen sind, und kann ablehnen. Gespeichert wird erst, wenn beide Seiten
 // einverstanden sind: Der Beitretende prüft seinerseits das Hello dieses Rechners und bestätigt; erst dann ist der
 // Code verbraucht. Eine Ablehnung verbraucht weder den Code noch einen Fehlversuch, zählt aber gegen MaxRejections.
-// Endet ctx, endet auch ein laufender Versuch, und keine Seite speichert. Kehrt ServeCheck zurück, läuft kein
+// Endet ctx, endet auch ein laufender Versuch; vor der Bestätigung des Beitretenden speichert keine Seite (bricht er
+// erst nach dem Absenden seiner Bestätigung ab, kann dieser Rechner schon gespeichert haben). Kehrt ServeCheck zurück, läuft kein
 // Versuch mehr und onAttempt wird nicht mehr gerufen.
 func ServeCheck(parent context.Context, ln net.Listener, s *Session, self Hello, check func(Hello) error, onAttempt func(remote string, err error)) (*Result, error) {
 	ctx, cancel := context.WithCancel(parent)
@@ -396,7 +397,9 @@ func serveOne(ctx context.Context, conn net.Conn, msgA []byte, s *Session, self 
 		return nil, &noGuess{fmt.Errorf("ungültige Nachricht: %w", err)}
 	}
 	if err := writeFrame(conn, msgB); err != nil {
-		return nil, err
+		// Die Antwort kam nicht an (etwa RST gleich nach der ersten Nachricht): Ohne sie kann der andere den Code
+		// nicht prüfen, er hat also nicht geraten.
+		return nil, &noGuess{fmt.Errorf("Kopplung abgebrochen: %w", err)}
 	}
 	sealedB, err := readFrame(conn)
 	if err != nil {

@@ -18,6 +18,6 @@ every defect
   killed    internal/node/kanten.go:88  edit: Platz-Angabe öffnet den Streifen eines gesperrten Übergangs (S01). exit 1
   killed    internal/node/status.go:75  edit: Status meldet den Übergang zu einem angeblichen Platz-Rechner als offen. exit 1
   killed    internal/node/status.go:75  edit: Status kennt den Rückweg des laufenden Besuchs nicht. exit 1
-  killed    internal/node/ping.go:328  edit: zwei Platz-Rechner gelten nicht als Widerspruch. exit 1
-  killed    internal/node/ping.go:328  edit: ein einzelner Platz-Rechner gilt als Widerspruch. exit 1
-  killed    internal/node/ping.go:320  edit: dieser Rechner zählt beim Widerspruch nicht mit. exit 1
+  killed    internal/node/ping.go:332  edit: zwei Platz-Rechner gelten nicht als Widerspruch. exit 1
+  killed    internal/node/ping.go:332  edit: ein einzelner Platz-Rechner gilt als Widerspruch. exit 1
+  killed    internal/node/ping.go:324  edit: dieser Rechner zählt beim Widerspruch nicht mit. exit 1

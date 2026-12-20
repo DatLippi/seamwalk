@@ -24,5 +24,5 @@ every defect
   killed    internal/desktop/desktop.go:105  edit: & bleibt unmaskiert. exit 1
   killed    internal/desktop/desktop.go:102  edit: fremder Text kann Option werden. exit 1
   killed    cmd/seamwalk/tray.go:35  edit: Tray umgeht NotifyArgs (Befund S35). exit 1
-  killed    internal/pairing/protocol.go:541  edit: Ablehnungsgrund des wartenden Rechners kommt ungesäubert beim Beitretenden an. exit 1
-  killed    internal/pairing/protocol.go:454  edit: Ablehnungsgrund des Beitretenden kommt ungesäubert beim wartenden Rechner an. exit 1
+  killed    internal/pairing/protocol.go:544  edit: Ablehnungsgrund des wartenden Rechners kommt ungesäubert beim Beitretenden an. exit 1
+  killed    internal/pairing/protocol.go:457  edit: Ablehnungsgrund des Beitretenden kommt ungesäubert beim wartenden Rechner an. exit 1

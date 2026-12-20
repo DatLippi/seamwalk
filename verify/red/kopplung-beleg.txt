@@ -1,18 +1,18 @@
 # made by 100x verify mutate
 # command: go test -count=1 -run '^Test(HelloWithForeignFingerprintIsRefused|WaitingSideMustProveItsKey|PeerWithoutProofGetsClearMessage|ProofIsBoundToAttemptAndRole|RightCodePairs)$' ./internal/pairing/
-# defect: internal/pairing/protocol.go:424 edit: wartender Rechner prüft den Nachweis des Beitretenden nicht
+# defect: internal/pairing/protocol.go:427 edit: wartender Rechner prüft den Nachweis des Beitretenden nicht
 # exit: 1
-# digest: ab9e7be5dc360aed
-FAIL  kopplung-beleg. a planted defect made the check fail at internal/pairing/protocol.go:424: edit: wartender Rechner prüft den Nachweis des Beitretenden nicht (exit 1)
+# digest: dbd55eb67230d174
+FAIL  kopplung-beleg. a planted defect made the check fail at internal/pairing/protocol.go:427: edit: wartender Rechner prüft den Nachweis des Beitretenden nicht (exit 1)
 --- FAIL: TestHelloWithForeignFingerprintIsRefused (0.01s)
+    --- FAIL: TestHelloWithForeignFingerprintIsRefused/fremder_Fingerabdruck (0.00s)
+        beleg_test.go:36: Beitretender: <nil>
     --- FAIL: TestHelloWithForeignFingerprintIsRefused/ungültiger_Port (0.00s)
         beleg_test.go:36: Beitretender: <nil>
     --- FAIL: TestHelloWithForeignFingerprintIsRefused/ohne_Fingerabdruck-Form (0.00s)
         beleg_test.go:36: Beitretender: <nil>
-    --- FAIL: TestHelloWithForeignFingerprintIsRefused/fremder_Fingerabdruck (0.00s)
-        beleg_test.go:36: Beitretender: <nil>
 --- FAIL: TestPeerWithoutProofGetsClearMessage (0.00s)
     beleg_test.go:86: älterer Beitretender: <nil>
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/pairing	0.018s
+FAIL	github.com/datlippi/seamwalk/internal/pairing	0.017s
 FAIL

@@ -13,12 +13,12 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/pairing/protocol.go:414  edit: falscher Schlüssel wird nicht erkannt. exit 1
-  killed    internal/pairing/protocol.go:337  edit: Probe wird als Versuch gemeldet. exit 1
-  killed    internal/pairing/protocol.go:337  edit: Probe zählt als Fehlversuch. exit 1
-  killed    internal/pairing/protocol.go:387  edit: Begin-Fehler ignoriert. exit 1
-  killed    internal/pairing/protocol.go:426  edit: Ablehnung des wartenden Rechners wird übergangen. exit 1
-  killed    internal/pairing/protocol.go:452  edit: wartender Rechner speichert, obwohl der Beitretende ablehnt. exit 1
-  killed    internal/pairing/protocol.go:560  edit: Beitretender prüft den wartenden Rechner nicht. exit 1
-  killed    internal/pairing/protocol.go:429  edit: Ablehnung kostet einen Fehlversuch. exit 1
+  killed    internal/pairing/protocol.go:417  edit: falscher Schlüssel wird nicht erkannt. exit 1
+  killed    internal/pairing/protocol.go:338  edit: Probe wird als Versuch gemeldet. exit 1
+  killed    internal/pairing/protocol.go:338  edit: Probe zählt als Fehlversuch. exit 1
+  killed    internal/pairing/protocol.go:388  edit: Begin-Fehler ignoriert. exit 1
+  killed    internal/pairing/protocol.go:429  edit: Ablehnung des wartenden Rechners wird übergangen. exit 1
+  killed    internal/pairing/protocol.go:455  edit: wartender Rechner speichert, obwohl der Beitretende ablehnt. exit 1
+  killed    internal/pairing/protocol.go:563  edit: Beitretender prüft den wartenden Rechner nicht. exit 1
+  killed    internal/pairing/protocol.go:432  edit: Ablehnung kostet einen Fehlversuch. exit 1
   killed    internal/pairing/session.go:140  edit: benutzter Code koppelt erneut. exit 1

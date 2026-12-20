@@ -1253,3 +1253,48 @@ ts	id	event	commit	hash	note	result
 2026-12-20T13:37:41Z	zwischenablage-lesen	mutate	bcd6a24	b5aacad3d144f6b1	killed 10 (1 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/zwischenablage-lesen.txt	killed 10 of 10
 2026-12-20T13:38:13Z	platz-angabe	mutate	bcd6a24	b71fe54936a5eefd	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/platz-angabe.txt	killed 8 of 8
 2026-12-20T13:38:16Z	system-ende-zu-ende	mutate	bcd6a24	09b962d11e614731	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
+2026-12-20T13:51:18Z	kopplung-fremde	amend	12fb2e3	4277747f24303806	was {"property":"Ohne den Code sperrt oder blockiert niemand eine Kopplung: Müll und stumme Verbindungen kosten keinen Fehlversuch und halten einen Beitretenden von einer anderen Adresse nicht auf (je Absender höchstens 8 offene Verbindungen), sie erscheinen höchstens einmal je Absender in der Liste der Versuche; Abbrechen beendet auch einen laufenden Versuch, und keine Seite koppelt; Ablehnungen sperren nach 6","covers":"internal/pairing/protocol.go","command":"go test -count=1 -run '^Test(CancelEndsRunningAttempt|CancelEndsStalledAttempt|NoConsentAfterCancel|GarbageFramesDoNotLock|SilentStrangersDoNotBlockJoin|StrangerConnectionsAreCappedPerSender|AttemptReportsStayBounded|RejectionsLockAfterLimit)$' ./internal/pairing/","level":"sampled"} evidence: Review: Abbruch per RST vor der Antwort wurde je Verbindung gemeldet (S28); jetzt noGuess, Test TestResetAfterFirstMessageStaysBounded	unchecked
+2026-12-20T13:51:18Z	kopplung-fremde	run	12fb2e3	4277747f24303806	exit 0, 0.5 s	holds
+2026-12-20T13:51:30Z	kopplung-fremde	mutate	12fb2e3	4277747f24303806	killed 10 (2 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/kopplung-fremde.txt	killed 10 of 10
+2026-12-20T13:51:38Z	kopplung-protokoll	run	12fb2e3	00124cbaf7b91c48	exit 0, 0.3 s	holds
+2026-12-20T13:51:38Z	kopplung-protokoll	sync	12fb2e3	00124cbaf7b91c48	Review-Nachbesserung: S28-Abbruch vor der Antwort als noGuess, Kommentar zum Speichern präzisiert, noteSideDrift meldet SideTakenError, Liste der Versuche in der Oberfläche begrenzt; gelesen, Prüfung grün	holds
+2026-12-20T13:51:39Z	system-ende-zu-ende	run	12fb2e3	483eea173fce6111	exit 0, 0.8 s	holds
+2026-12-20T13:51:40Z	system-ende-zu-ende	sync	12fb2e3	483eea173fce6111	Review-Nachbesserung: S28-Abbruch vor der Antwort als noGuess, Kommentar zum Speichern präzisiert, noteSideDrift meldet SideTakenError, Liste der Versuche in der Oberfläche begrenzt; gelesen, Prüfung grün	holds
+2026-12-20T13:51:40Z	anordnung-eck	run	12fb2e3	e0bbe87e4c227418	exit 0, 2.1 s	holds
+2026-12-20T13:51:42Z	anordnung-eck	sync	12fb2e3	e0bbe87e4c227418	Review-Nachbesserung: S28-Abbruch vor der Antwort als noGuess, Kommentar zum Speichern präzisiert, noteSideDrift meldet SideTakenError, Liste der Versuche in der Oberfläche begrenzt; gelesen, Prüfung grün	holds
+2026-12-20T13:51:42Z	fremde-texte	run	12fb2e3	db2388134f9e7fb2	exit 0, 0.8 s	holds
+2026-12-20T13:51:43Z	fremde-texte	sync	12fb2e3	db2388134f9e7fb2	Review-Nachbesserung: S28-Abbruch vor der Antwort als noGuess, Kommentar zum Speichern präzisiert, noteSideDrift meldet SideTakenError, Liste der Versuche in der Oberfläche begrenzt; gelesen, Prüfung grün	holds
+2026-12-20T13:51:43Z	ping-nackt	run	12fb2e3	9bd8d6713f562efe	exit 0, 0.7 s	holds
+2026-12-20T13:51:44Z	ping-nackt	sync	12fb2e3	9bd8d6713f562efe	Review-Nachbesserung: S28-Abbruch vor der Antwort als noGuess, Kommentar zum Speichern präzisiert, noteSideDrift meldet SideTakenError, Liste der Versuche in der Oberfläche begrenzt; gelesen, Prüfung grün	holds
+2026-12-20T13:51:44Z	platz-angabe	run	12fb2e3	c0bb184fd5f0a487	exit 0, 1.6 s	holds
+2026-12-20T13:51:46Z	platz-angabe	sync	12fb2e3	c0bb184fd5f0a487	Review-Nachbesserung: S28-Abbruch vor der Antwort als noGuess, Kommentar zum Speichern präzisiert, noteSideDrift meldet SideTakenError, Liste der Versuche in der Oberfläche begrenzt; gelesen, Prüfung grün	holds
+2026-12-20T13:51:46Z	besuch-abweisen	run	12fb2e3	1c1f3fcac2ed2231	exit 0, 1.5 s	holds
+2026-12-20T13:51:48Z	besuch-abweisen	sync	12fb2e3	1c1f3fcac2ed2231	Review-Nachbesserung: S28-Abbruch vor der Antwort als noGuess, Kommentar zum Speichern präzisiert, noteSideDrift meldet SideTakenError, Liste der Versuche in der Oberfläche begrenzt; gelesen, Prüfung grün	holds
+2026-12-20T13:51:48Z	kopplung-beleg	run	12fb2e3	4277747f24303806	exit 0, 0.3 s	holds
+2026-12-20T13:51:48Z	kopplung-beleg	sync	12fb2e3	4277747f24303806	Review-Nachbesserung: S28-Abbruch vor der Antwort als noGuess, Kommentar zum Speichern präzisiert, noteSideDrift meldet SideTakenError, Liste der Versuche in der Oberfläche begrenzt; gelesen, Prüfung grün	holds
+2026-12-20T13:51:48Z	ratenbremse	run	12fb2e3	3cfba2b23bdc7894	exit 0, 2.3 s	holds
+2026-12-20T13:51:51Z	ratenbremse	sync	12fb2e3	3cfba2b23bdc7894	Review-Nachbesserung: S28-Abbruch vor der Antwort als noGuess, Kommentar zum Speichern präzisiert, noteSideDrift meldet SideTakenError, Liste der Versuche in der Oberfläche begrenzt; gelesen, Prüfung grün	holds
+2026-12-20T13:51:53Z	kopplung-protokoll	mutate	12fb2e3	00124cbaf7b91c48	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/kopplung-protokoll.txt	killed 9 of 9
+2026-12-20T13:51:56Z	system-ende-zu-ende	mutate	12fb2e3	483eea173fce6111	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
+2026-12-20T13:52:10Z	anordnung-eck	mutate	12fb2e3	e0bbe87e4c227418	killed 10, survived 2, invalid 0. 12 planted. Report in verify/mutation/anordnung-eck.txt	killed 10 of 12
+2026-12-20T13:52:21Z	fremde-texte	mutate	12fb2e3	db2388134f9e7fb2	killed 13, survived 0, invalid 0. 13 planted. Report in verify/mutation/fremde-texte.txt	killed 13 of 13
+2026-12-20T13:52:23Z	ping-nackt	mutate	12fb2e3	9bd8d6713f562efe	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/ping-nackt.txt	killed 2 of 2
+2026-12-20T13:52:32Z	platz-angabe	mutate	12fb2e3	c0bb184fd5f0a487	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/platz-angabe.txt	killed 8 of 8
+2026-12-20T13:52:44Z	besuch-abweisen	mutate	12fb2e3	1c1f3fcac2ed2231	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/besuch-abweisen.txt	killed 7 of 7
+2026-12-20T13:52:46Z	kopplung-beleg	mutate	12fb2e3	4277747f24303806	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/kopplung-beleg.txt	killed 9 of 9
+2026-12-20T13:52:57Z	ratenbremse	mutate	12fb2e3	3cfba2b23bdc7894	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/ratenbremse.txt	killed 8 of 8
+2026-12-20T13:53:40Z	anordnung-eck	run	12fb2e3	cf2c746693b8eb84	exit 0, 2.1 s	holds
+2026-12-20T13:53:42Z	anordnung-eck	sync	12fb2e3	cf2c746693b8eb84	Doppelte Vorprüfung sideHolder entfernt: noteSideDrift verlässt sich auf SetSide unter der Dateisperre und meldet SideTakenError; gelesen, Prüfung grün	holds
+2026-12-20T13:53:42Z	ping-nackt	run	12fb2e3	92a4b46da5222ccb	exit 0, 0.7 s	holds
+2026-12-20T13:53:43Z	ping-nackt	sync	12fb2e3	92a4b46da5222ccb	Doppelte Vorprüfung sideHolder entfernt: noteSideDrift verlässt sich auf SetSide unter der Dateisperre und meldet SideTakenError; gelesen, Prüfung grün	holds
+2026-12-20T13:53:45Z	ping-nackt	mutate	12fb2e3	92a4b46da5222ccb	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/ping-nackt.txt	killed 2 of 2
+2026-12-20T13:53:45Z	platz-angabe	run	12fb2e3	14168a82c06aa091	exit 0, 1.6 s	holds
+2026-12-20T13:53:47Z	platz-angabe	sync	12fb2e3	14168a82c06aa091	Doppelte Vorprüfung sideHolder entfernt: noteSideDrift verlässt sich auf SetSide unter der Dateisperre und meldet SideTakenError; gelesen, Prüfung grün	holds
+2026-12-20T13:53:57Z	platz-angabe	mutate	12fb2e3	14168a82c06aa091	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/platz-angabe.txt	killed 8 of 8
+2026-12-20T13:53:57Z	besuch-abweisen	run	12fb2e3	60213781a01de73a	exit 0, 1.5 s	holds
+2026-12-20T13:53:58Z	besuch-abweisen	sync	12fb2e3	60213781a01de73a	Doppelte Vorprüfung sideHolder entfernt: noteSideDrift verlässt sich auf SetSide unter der Dateisperre und meldet SideTakenError; gelesen, Prüfung grün	holds
+2026-12-20T13:54:11Z	besuch-abweisen	mutate	12fb2e3	60213781a01de73a	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/besuch-abweisen.txt	killed 7 of 7
+2026-12-20T13:54:11Z	ratenbremse	run	12fb2e3	7f598d2366540200	exit 0, 2.2 s	holds
+2026-12-20T13:54:13Z	ratenbremse	sync	12fb2e3	7f598d2366540200	Doppelte Vorprüfung sideHolder entfernt: noteSideDrift verlässt sich auf SetSide unter der Dateisperre und meldet SideTakenError; gelesen, Prüfung grün	holds
+2026-12-20T13:54:23Z	ratenbremse	mutate	12fb2e3	7f598d2366540200	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/ratenbremse.txt	killed 8 of 8
+2026-12-20T13:54:46Z	anordnung-eck	mutate	12fb2e3	cf2c746693b8eb84	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/anordnung-eck.txt	killed 11 of 11

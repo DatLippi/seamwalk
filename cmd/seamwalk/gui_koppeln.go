@@ -21,6 +21,9 @@ import (
 
 // ---- Koppeln ----
 
+// maxAttemptLines begrenzt die Liste der Versuche auf der Kopplungskarte; ältere Zeilen fallen heraus.
+const maxAttemptLines = 20
+
 func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairView, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -85,7 +88,12 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 			} else {
 				msg = fmt.Sprintf("Versuch von %s: %s (%d/%d)", hostOnly(remote), msg, sess.Failures(), pairing.MaxFailures)
 			}
-			run.set(func(v *gui.PairView) { v.Attempts = append(v.Attempts, msg) })
+			run.set(func(v *gui.PairView) {
+				v.Attempts = append(v.Attempts, msg)
+				if len(v.Attempts) > maxAttemptLines {
+					v.Attempts = v.Attempts[len(v.Attempts)-maxAttemptLines:] // nur die letzten zeigen
+				}
+			})
 		})
 		if err != nil {
 			run.set(func(v *gui.PairView) {

@@ -115,16 +115,6 @@ func (n *Node) handleFarewell(_ context.Context, r *channel.Request) channel.Res
 	return channel.Response{}
 }
 
-// sideHolder nennt den Nachbarn außer except, der hier an side steht ("" = frei).
-func (n *Node) sideHolder(side trust.Side, except string) string {
-	for _, q := range n.store.List() {
-		if q.Name != except && q.Side == side {
-			return q.Name
-		}
-	}
-	return ""
-}
-
 func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Response {
 	side, err := trust.ParseSide(r.Meta["seite"])
 	if err != nil {

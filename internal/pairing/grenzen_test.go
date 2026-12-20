@@ -166,6 +166,35 @@ func TestAttemptReportsStayBounded(t *testing.T) {
 	}
 }
 
+// S28: Wer eine gültige erste Nachricht schickt und sofort mit RST schließt, bevor die Antwort geschrieben ist, hat
+// keinen Code geraten. Solche Verbindungen kosten keinen Fehlversuch und füllen die Liste der Versuche nicht.
+func TestResetAfterFirstMessageStaysBounded(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := NewSessionWithCode("481207", nil)
+	var mu sync.Mutex
+	reports := 0
+	sv := serveWith(t, ctx, s, nil, func(string, error) { mu.Lock(); reports++; mu.Unlock() })
+	const flood = 200
+	for i := 0; i < flood && s.State() == Waiting; i++ {
+		msgA, _, err := cpace.Start("000000", contextInfo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := dialFrom(t, "127.0.0.2", sv.addr)
+		writeFrame(c, msgA)
+		c.(*net.TCPConn).SetLinger(0) // Schließen schickt RST
+		c.Close()
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	// Gemeldet werden höchstens maxNoiseReports stille Verbindungen und die echten Fehlversuche (wer nach der Antwort
+	// abbricht, hat geraten und verbraucht einen).
+	if limit := maxNoiseReports + MaxFailures; reports > limit {
+		t.Fatalf("%d Meldungen für %d Verbindungen eines Absenders (Grenze %d, Fehlversuche %d)", reports, flood, limit, s.Failures())
+	}
+}
+
 // S39: Ablehnungen kosten keinen Fehlversuch, sind aber begrenzt: Wer den Code kennt, fragt Namen und Seiten der
 // Nachbarn nicht beliebig oft ab.
 func TestRejectionsLockAfterLimit(t *testing.T) {

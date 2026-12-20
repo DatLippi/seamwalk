@@ -24,21 +24,9 @@
   "why": "Kante über Eck wird dem Nachbarn nicht gesagt"
  },
  {
-  "file": "internal/node/anordnung.go",
-  "find": "\t\tif q.Name != except && q.Side == side {",
-  "replace": "\t\tif q.Name != except && q.Side == side && false {",
-  "why": "belegte Seite gilt als frei"
- },
- {
   "file": "internal/node/ping.go",
-  "find": "\t\tif other := n.sideHolder(mine, p.Name); other != \"\" && at > p.SideSet {",
-  "replace": "\t\tif other := n.sideHolder(mine, p.Name); false && other != \"\" && at > p.SideSet {",
-  "why": "Abgleich schiebt auf eine belegte Seite"
- },
- {
-  "file": "internal/node/ping.go",
-  "find": "\t\t} else if at > p.SideSet {",
-  "replace": "\t\t} else if at < p.SideSet {",
+  "find": "\t\tif at > p.SideSet {\n\t\t\t// SetSide prüft",
+  "replace": "\t\tif at < p.SideSet {\n\t\t\t// SetSide prüft",
   "why": "die ältere Anordnung gewinnt"
  },
  {
@@ -70,5 +58,11 @@
   "find": "\treturn d != 0 && d < seqAhead",
   "replace": "\treturn d != 0",
   "why": "ein Wert mehr als den halben Zählerraum voraus gilt als neuer"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\t\t\tcase errors.As(err, &taken):\n\t\t\t\tmsg += fmt.Sprintf(\" (nicht übernommen",
+  "replace": "\t\t\tcase false && errors.As(err, &taken):\n\t\t\t\tmsg += fmt.Sprintf(\" (nicht übernommen",
+  "why": "Abgleich auf eine belegte Seite wird still verworfen statt gemeldet"
  }
 ]

@@ -261,10 +261,12 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 			mine = t
 		}
 		at, _ := strconv.ParseInt(theirTime, 10, 64)
-		if other := n.sideHolder(mine, p.Name); other != "" && at > p.SideSet {
-			msg += fmt.Sprintf(" (nicht übernommen: hier steht %s schon %s)", other, mine)
-		} else if at > p.SideSet {
-			if err := n.store.SetSide(p.Name, mine, their, at); err == nil {
+		if at > p.SideSet {
+			// SetSide prüft unter der Dateisperre, dass hier kein anderer an dieser Seite steht.
+			err := n.store.SetSide(p.Name, mine, their, at)
+			var taken *trust.SideTakenError
+			switch {
+			case err == nil:
 				q, _ := n.store.Get(p.Name)
 				n.refreshEdges()
 				n.publish()
@@ -273,6 +275,8 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 					n.desk.Notify("Anordnung übernommen", wherePhrase(p.Name, n.cfg.Name, q.Side))
 				}
 				msg = ""
+			case errors.As(err, &taken):
+				msg += fmt.Sprintf(" (nicht übernommen: hier steht %s schon %s)", taken.Holder, mine)
 			}
 		} else if at != 0 && at < p.SideSet && refused != "ja" {
 			msg = "" // der Nachbar zieht beim nächsten Ping nach
