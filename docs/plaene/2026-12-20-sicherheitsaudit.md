@@ -1,4 +1,4 @@
-# Sicherheitsaudit des ganzen Projekts
+Status: in Arbeit – Phasen 0–4 fertig (2026-12-20, 50 Befunde: 9 mittel, 23 niedrig, 18 Hinweis, keiner hoch); Phase 5 wartet auf Lippis Freigabe
 
 Status: offen – Plan steht, wartet auf Lippis Freigabe für den Lauf mit parallelen Agenten
 
