@@ -1,65 +1,19 @@
 {
   "tasks": [
     {
-      "title": "Niedrige Befunde des Sicherheitsaudits",
-      "request": "die niedrigen Befunde S10–S50 des Sicherheitsaudits vom 2026-12-20 beheben",
-      "summary": "In sieben Gruppen behoben und zusammengeführt; Tests, Ledger und Mutationen grün, Pull Request steht aus.",
+      "title": "Karte des ganzen Netzes",
+      "request": "Die Übersicht so überarbeiten, dass man von allen Geräten alle Geräte sieht und sie frei verschieben kann, um die Übergänge einzustellen.",
+      "summary": "Jeder Rechner teilt im Ping, welche Übergänge er hat; die Übersicht zeigt daraus das ganze Netz als Karte zum Ziehen. Eine gezogene Karte wird zu Umstell-Aufträgen, auch für entfernte, miteinander gekoppelte Rechner. Das helle Design wurde entfernt.",
       "items": [
-        {
-          "ref": "internal/node/bremse.go",
-          "change": "new",
-          "note": "Bremsen je Nachbar gegen Fluten (S31, S43)"
-        },
-        {
-          "ref": "internal/pairing/protocol.go",
-          "change": "changed",
-          "note": "Besitznachweis im Hello, stumme Verbindungen kosten nichts (S12, S20, S21)"
-        },
-        {
-          "ref": "internal/pairing/session.go",
-          "change": "changed",
-          "note": "Sperre nach sechs Ablehnungen (S27)"
-        },
-        {
-          "ref": "internal/trust/store.go",
-          "change": "changed",
-          "note": "eine Kante, ein Nachbar; ungültige Seite lädt nicht (S10, S19)"
-        },
-        {
-          "ref": "internal/visit/visit.go",
-          "change": "changed",
-          "note": "Abweisen am Empfänger, keine hängenden Tasten (S15, S16, S23)"
-        },
-        {
-          "ref": "internal/desktop/adapters.go",
-          "change": "changed",
-          "note": "Zwischenablage mit Grenze, keine Dateilisten, Markup maskiert (S13, S14, S17, S18, S35)"
-        },
-        {
-          "ref": "internal/node/dateien.go",
-          "change": "changed",
-          "note": "Teilname bis zum letzten Byte, private Rechte (S36–S38)"
-        },
-        {
-          "ref": "internal/node/ping.go",
-          "change": "changed",
-          "note": "Zähler im Kreis, Ping-Änderungen gebremst (S30, S31)"
-        },
-        {
-          "ref": "internal/channel/channel.go",
-          "change": "changed",
-          "note": "Sitzungs-Tickets aus, Funde im Netz prüfen (S29, S33)"
-        },
-        {
-          "ref": "internal/gui/gui.go",
-          "change": "changed",
-          "note": "Schutzköpfe und Leerlaufgrenze (S41, S42)"
-        },
-        {
-          "ref": "cmd/seamwalk/befehle.go",
-          "change": "changed",
-          "note": "abweisen; entkoppeln meldet einen nicht bestätigten Dienst (S16, S22)"
-        }
+        {"ref": "internal/netz/netz.go", "change": "new", "note": "Sammelt die Meldungen aller Rechner, damit jede Übersicht das ganze Netz zeigen kann, mit Grenzen gegen falsche Meldungen."},
+        {"ref": "internal/netz/karte.go", "change": "new", "note": "Legt das Netz aufs Raster und macht aus einer gezogenen Karte die Umstellungen: berühren heißt Übergang, sonst abseits."},
+        {"ref": "internal/node/netzkarte.go", "change": "new", "note": "Setzt die Karte im Dienst um und reicht Aufträge für entfernte Rechner über gekoppelte weiter."},
+        {"ref": "cmd/seamwalk/gui_zustand.go", "change": "changed", "note": "Gibt der Seite das ganze Netz und nimmt die gezogene Karte entgegen."},
+        {"ref": "cmd/seamwalk/gui_karte.go", "change": "new", "note": "Merkt sich, wo man Rechner abgelegt hat, damit lose Teile dort bleiben."},
+        {"ref": "internal/gui/web/app.js", "change": "changed", "note": "Die neue Übersicht: frei ziehbare Karte, sofortiges Aufleuchten neuer Übergänge, Rückgängig, Karte springt nicht."},
+        {"ref": "internal/gui/web/app.css", "change": "changed", "note": "Aussehen der Karte; nur noch das dunkle Design."},
+        {"ref": "internal/trust/store.go", "change": "changed", "note": "Speichert, ob ein gekoppelter Nachbar abseits steht (Übergang zu)."},
+        {"ref": "tests/netz-dienste.sh", "change": "new", "note": "Prüft die Karte mit fünf echten Diensten."}
       ]
     }
   ]

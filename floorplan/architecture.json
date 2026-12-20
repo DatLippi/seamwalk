@@ -126,12 +126,13 @@
       "id": "funktionen",
       "label": "Funktionen",
       "kind": "library",
-      "summary": "Die eigentlichen Fähigkeiten: Kantenmodus, Zwischenablage, Diktat und das Finden anderer Rechner.",
+      "summary": "Die eigentlichen Fähigkeiten: Kantenmodus, Zwischenablage, Diktat, das Finden anderer Rechner und die Karte des ganzen Netzes.",
       "paths": [
         "internal/edge",
         "internal/clip",
         "internal/dictation",
-        "internal/discovery"
+        "internal/discovery",
+        "internal/netz"
       ],
       "exclude": [
         "**/*_test.go"
@@ -175,6 +176,16 @@
       "summary": "Sucht andere seamwalk-Rechner im Heimnetz (mDNS) oder im Tailnet.",
       "paths": [
         "internal/discovery"
+      ]
+    },
+    {
+      "id": "funktionen.netz",
+      "parent": "funktionen",
+      "label": "Netzkarte",
+      "kind": "feature",
+      "summary": "Sammelt, was jeder Rechner über seine Übergänge meldet, legt das ganze Netz auf ein Raster und macht aus einer gezogenen Karte die Umstell-Aufträge.",
+      "paths": [
+        "internal/netz"
       ]
     },
     {

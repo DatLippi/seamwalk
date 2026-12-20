@@ -37,7 +37,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 ## Checks
 
 - `./pruefen.sh` (`gofmt`, `go vet ./...`, `go test ./...`, the workflow script tests `scripts/test_*.py`, build,
-  `seamwalk vorfuehren`).
+  `seamwalk vorfuehren`, `tests/zwei-dienste.sh`, `tests/netz-dienste.sh`).
 - Unit tests run against simulations (fake desktop, `input.Fake`, fake dictation). The Wayland backend runs in
   `tests/kopflos.sh` on headless Sways and through the live test (`SEAMWALK_LIVE=1`), which grabs the real mouse and keyboard. A service with `desktop: fake` takes
   `input.Fake`.
@@ -352,6 +352,34 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   lends); recordings go to `~/.cache/seamwalk/aufnahme` (0700, cleared at start), one recorder per neighbor (`recMu`).
 - `seamwalk gui` passes the browser only the path of a start page (`fenster.html`, 0600, in `config.RuntimeDir()`); the
   key must never appear in a browser's argv (`/proc/<pid>/cmdline` is readable by every account).
+
+- Whole-network map (decision `docs/entscheidungen/2026-12-20-netzkarte.md`, ledger rows `netz-plan`, `netz-sicht`,
+  `netzauftrag`): every service puts its own entry (`netz.Entry`: its links with side, side over there, `abseits`,
+  online) and the entries it heard into the ping (meta `netz`, at most 16 KiB, 32 machines). `netz.View.MergeFrom` takes
+  them unsigned, so: about a directly paired machine only that machine's own entry counts (`SetDirect`, always, even
+  against a higher `Stand` someone brought earlier); a `Stand` more than `MaxAhead` (10 min) ahead of the own clock is
+  dropped; one neighbor brings at most `MaxPerVia` (8) other machines in; a full view drops a remote entry for a direct
+  one; entries expire after 2 min without a newer `Stand`, and tombstones keep a copy passed around in a loop from
+  coming back. A change wakes the ping loop (`kickNet`, at most every 700 ms), so others hear it within seconds.
+- The map is the setting: `netz.Plan` turns a layout into orders (`netz.Op`): paired machines that touch get the side
+  of the map, paired ones that do not touch are `abseits` (`trust.Peer.Away`, `edge.Allowed` keeps them closed except
+  the way back of a running visit), unpaired ones never get an order. Closing orders run first. `Node.ApplyLayout`
+  runs them in rounds and, when two orders block each other (a swap), parks one on free sides `abseits` first. An
+  order for two other machines goes as `netzauftrag` (meta `ziel`, `mit`, `seite`, `drueben`, `abseits`, `ttl` ≤ 6,
+  `von` = origin) over paired online machines (`nextHop`, BFS over the view) to one end, which runs `arrangeLink` like
+  `seamwalk anordnen`; it never pairs. Brakes: 24 orders per 10 s per sender and per origin (`allowN`). A machine with
+  `anordnung_sperren` (GUI: „Umstellen über andere Karten“ off) refuses orders and `karte=ja` arranges; its own map and
+  `seamwalk anordnen` still work. `noteSideDrift` also adopts a newer `abseits` when the sides are equal.
+- Map in the GUI: POST `/api/karte {lage: {name: {x,y}}}` → `{zustand, ergebnis{erledigt, umgestellt, hinweise,
+  fehler}}` (ctl `karte`, 55 s). The page shows `umgestellt` at once (`mapApplied`) and keeps the dragged layout
+  (`mapHold`) until the state shows it, at most 10 s, because remote machines report only with the next ping; without
+  that the card jumped back for about two seconds. Before each redraw it measures a card that did not move and shifts
+  the new map so that card stays put (`noteAnchor`/`holdAnchor`); card size stays for the session (`mapSize`). The
+  dragged positions are saved relative to this machine in `karte.json` (0600, at most 64), so loose and `abseits` parts
+  stay where they were dropped (`netz.LayoutHinted`). Only the dark design exists; there is no light theme.
+- `tests/netz-dienste.sh` starts five real services from a prepared `peers.json` (square a b / d c, e `abseits` at c):
+  whole view seen from a, a drag via order, a swap of b and d (blocked orders resolved by the intermediate step), the
+  change reaching e, and 400 for an unknown machine. `NETZ_BLEIBEN=1` keeps them running for a browser.
 
 ## Where things go in the project
 
