@@ -258,6 +258,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 	}
 	ui.OK(os.Stdout, "Rechner %s, Netz %s, Kante %s%s", ui.Bold(e.cfg.Name), netWord(e.cfg.Net), e.cfg.Edge, map[bool]string{true: ", Platz-Rechner"}[e.cfg.Seat])
 	ui.OK(os.Stdout, "Zertifikat %s", ui.Dim(e.id.Fingerprint[:23]+"…"))
+	if msg := node.SeatConflict(e.cfg.Name, e.cfg.Seat, e.store.List()); msg != "" {
+		warn("%s", msg)
+	}
 
 	// Eingabe: Abfangen und Einspielen
 	if e.cfg.Desktop == "fake" {
@@ -284,6 +287,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 			}
 			if ok, _ := wayland.HasShortcutsInhibit(); !ok {
 				warn("Tastenkürzel des Desktops (z. B. SUPER+…) lassen sich beim Weitergeben nicht unterdrücken: Dieser Compositor bietet %s nicht an", wayland.ShortcutsInhibit)
+			}
+			if !wayland.CanCheckKeymap() {
+				warn("xkbcli (libxkbcommon) fehlt: Besucher tippen hier mit der eigenen Belegung, nicht mit ihrer – fremde Belegungen werden nur nach einer Probeübersetzung übernommen")
 			}
 		}
 	} else {

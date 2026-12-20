@@ -5,12 +5,14 @@
 // aus und verlangt exklusiven Tastaturfokus für denselben Streifen.
 //
 // Einspielen: zwlr_virtual_pointer für Bewegung, Tasten und Scrollen, zwp_virtual_keyboard für Tasten und Modifier.
-// Die Keymap für die virtuelle Tastatur stammt vom eigenen Seat, damit rohe evdev-Codes richtig gedeutet werden.
+// Die Keymap für die virtuelle Tastatur stammt vom eigenen Seat, damit rohe evdev-Codes richtig gedeutet werden. Die
+// Belegung eines Senders bekommt sie nur, wenn sie die Prüfung in keymapcheck.go besteht.
 //
 // Alle Aufrufe und Handler laufen unter wl.Session.Mu (siehe dort).
 package wayland
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -97,7 +99,9 @@ type Backend struct {
 	retried bool                                     // dieses Abfangen hat die Sperre nach Fristablauf schon einmal neu angefordert
 	ownKm   []byte                                   // eigene Belegung (XKB-Text ohne Nullbyte), für Keymap und UseKeymap(nil)
 	kmFmt   uint32
-	foreign bool // die virtuelle Tastatur spielt gerade mit der Belegung eines Senders ein
+	foreign bool   // die virtuelle Tastatur spielt gerade mit der Belegung eines Senders ein
+	sentKm  []byte // die Belegung, die die virtuelle Tastatur gerade hat; dieselbe geht nicht noch einmal hin
+	vetted  []byte // die zuletzt geprüfte fremde Belegung (checkForeignKeymap); dieselbe wird nicht noch einmal geprüft
 
 	t0      time.Time
 	dropped atomic.Int64
@@ -169,13 +173,19 @@ func Open() (*Backend, error) {
 	if b.vp, err = vpm.CreateVirtualPointer(b.seat); err != nil {
 		return nil, err
 	}
-	// Keymap des eigenen Seats für die virtuelle Tastatur übernehmen.
-	rk, err := b.seat.GetKeyboard()
-	if err != nil {
+	// Keymap des eigenen Seats für die virtuelle Tastatur übernehmen. Dafür dient dieselbe wl_keyboard wie fürs
+	// Abfangen (installHandlers setzt danach ihren eigentlichen Keymap-Handler): Eine zweite bekäme jeden
+	// Belegungswechsel mit, und go-wayland reicht je Lesevorgang nur einen Deskriptor weiter – der zweite bliebe offen.
+	if b.kb, err = b.seat.GetKeyboard(); err != nil {
 		return nil, err
 	}
 	kmFd, kmSize, kmFmt := -1, uint32(0), uint32(0)
-	rk.SetKeymapHandler(func(e client.KeyboardKeymapEvent) { kmFd, kmSize, kmFmt = e.Fd, e.Size, e.Format })
+	b.kb.SetKeymapHandler(func(e client.KeyboardKeymapEvent) {
+		if kmFd >= 0 {
+			unix.Close(kmFd)
+		}
+		kmFd, kmSize, kmFmt = e.Fd, e.Size, e.Format
+	})
 	if err := s.Roundtrip(); err != nil {
 		return nil, err
 	}
@@ -186,17 +196,17 @@ func Open() (*Backend, error) {
 		return nil, errors.New("Wayland: der Seat liefert keine Tastaturbelegung")
 	}
 	b.ownKm, b.kmFmt = readKeymap(kmFd, kmSize), kmFmt
+	b.sentKm = b.ownKm
 	if b.vk, err = vkm.CreateVirtualKeyboard(b.seat); err != nil {
+		unix.Close(kmFd)
 		return nil, err
 	}
-	if err := b.vk.Keymap(kmFmt, kmFd, kmSize); err != nil {
-		return nil, err
-	}
-	rel, err := rm.GetRelativePointer(mustPointer(b))
+	err = b.vk.Keymap(kmFmt, kmFd, kmSize)
+	unix.Close(kmFd) // der Compositor hat nach dem Senden eine eigene Kopie
 	if err != nil {
 		return nil, err
 	}
-	b.kb, err = b.seat.GetKeyboard()
+	rel, err := rm.GetRelativePointer(mustPointer(b))
 	if err != nil {
 		return nil, err
 	}
@@ -334,8 +344,26 @@ func (b *Backend) Keymap() []byte {
 	return b.ownKm
 }
 
-// UseKeymap siehe input.Keymapper: gibt der virtuellen Tastatur eine andere Belegung (nil: die eigene).
+// UseKeymap siehe input.Keymapper: gibt der virtuellen Tastatur eine andere Belegung (nil: die eigene). Eine fremde
+// Belegung geht erst nach checkForeignKeymap an den Compositor; fällt sie durch, bleibt die bisherige, und die
+// Verbindung zum Compositor besteht weiter. Gleicht sie der eigenen oder der schon eingespielten, geht nichts hin;
+// die zuletzt geprüfte wird nicht noch einmal geprüft.
 func (b *Backend) UseKeymap(km []byte) error {
+	b.s.Mu.Lock()
+	own, vetted := b.ownKm, b.vetted
+	b.s.Mu.Unlock()
+	if km != nil && bytes.Equal(km, own) {
+		km = nil // gleiche Belegung wie hier: nichts zu übersetzen
+	}
+	if km != nil && !bytes.Equal(km, vetted) { // ohne Mu: xkbcli darf dauern, die Ereignisschleife läuft weiter
+		if err := checkForeignKeymap(km); err != nil {
+			return fmt.Errorf("Wayland: %w", err)
+		}
+		km = append([]byte(nil), km...) // eigene Kopie: der Aufrufer darf seine ändern
+		b.s.Mu.Lock()
+		b.vetted = km
+		b.s.Mu.Unlock()
+	}
 	b.s.Mu.Lock()
 	defer b.s.Mu.Unlock()
 	if b.closed {
@@ -348,6 +376,9 @@ func (b *Backend) UseKeymap(km []byte) error {
 	if km == nil {
 		return errors.New("Wayland: keine eigene Belegung bekannt")
 	}
+	if bytes.Equal(km, b.sentKm) {
+		return nil
+	}
 	fd, err := unix.MemfdCreate("seamwalk-keymap", unix.MFD_CLOEXEC)
 	if err != nil {
 		return err
@@ -357,7 +388,11 @@ func (b *Backend) UseKeymap(km []byte) error {
 	if _, err := unix.Write(fd, data); err != nil {
 		return err
 	}
-	return b.vk.Keymap(b.kmFmt, fd, uint32(len(data)))
+	if err := b.vk.Keymap(b.kmFmt, fd, uint32(len(data))); err != nil {
+		return err
+	}
+	b.sentKm = data[:len(km)]
+	return nil
 }
 
 // markLost meldet einmal je Sperre, dass der Compositor das Abfangen beendet hat.

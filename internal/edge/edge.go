@@ -3,8 +3,10 @@
 // Kantenmodus: nahtlos heißt, jede Kante zu einem Nachbarn ist offen. Gesperrt heißt, die Kanten sind zu und
 // öffnen nur mit der Freigabe-Taste – beim Modus halten solange sie gedrückt ist, beim Modus umschalten von
 // einem Druck bis zum nächsten. Ein einzelner Übergang kann einen eigenen Modus haben (trust.Peer.Edge), dazu
-// „gesperrt“: zu, auch mit Taste. Der Rückweg zum Platz-Rechner (dort, wo man sitzt) ist nie gesperrt, sonst
-// könnte man auf einem fremden Rechner hängen bleiben.
+// „gesperrt“: zu, auch mit Taste. Der Modus gilt nur für den Weg von hier hinaus; ein eingehender Besuch wird
+// unabhängig davon angenommen. Offen ist immer der Rückweg zu dem Nachbarn, von dem gerade ein Besuch empfangen wird,
+// sonst bliebe man auf diesem Rechner hängen. Dass ein Nachbar sich Platz-Rechner nennt (Ping, Kopplung), öffnet
+// nichts: Das meldet er selbst, und es würde einen gesperrten Übergang für jeden öffnen, der es behauptet.
 package edge
 
 import (
@@ -78,10 +80,11 @@ func (m *Mode) KindFor(peer trust.Peer) string {
 	return m.Kind()
 }
 
-// Allowed sagt, ob die Kante zu peer offen sein soll. selfSeat: dieser Rechner ist der Platz-Rechner.
-func (m *Mode) Allowed(peer trust.Peer, selfSeat bool) bool {
-	if peer.Seat && !selfSeat {
-		return true // Rückweg zum Platz-Rechner
+// Allowed sagt, ob die Kante zu peer offen sein soll. receivingFrom: der Nachbar, von dem dieser Rechner gerade
+// einen Besuch empfängt ("" = keiner); der Weg zurück zu ihm ist offen, auch wenn der Übergang gesperrt ist.
+func (m *Mode) Allowed(peer trust.Peer, receivingFrom string) bool {
+	if receivingFrom != "" && peer.Name == receivingFrom {
+		return true // Rückweg des laufenden Besuchs
 	}
 	kind := m.KindFor(peer)
 	m.mu.Lock()

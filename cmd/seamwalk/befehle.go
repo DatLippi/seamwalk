@@ -452,11 +452,6 @@ func setPeerEdge(name, what string) error {
 		return nil
 	}
 	ui.OK(os.Stdout, "Übergang zu %s: %s", name, peerEdgeWord(what))
-	if e, err := load(); err == nil && what != config.EdgeSeamless {
-		if p, ok := e.store.Get(name); ok && p.Seat && !e.cfg.Seat {
-			ui.Warn(os.Stdout, "gespeichert, wirkt aber nicht: %s ist der Platz-Rechner, der Weg dorthin bleibt immer offen", name)
-		}
-	}
 	return nil
 }
 

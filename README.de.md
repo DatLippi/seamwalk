@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:fab90954aa17 -->
+<!-- translated-from: README.md sha256:d6b1208f1fdf -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -38,7 +38,8 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   eingefügt dort, wo die Maus ist. Fällt der Rechner aus, transkribiert der eigene.
 - **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Ein einzelner
   Übergang kann einen eigenen Modus haben, auch ganz gesperrt: etwa der Laptop unten bleibt nahtlos, der links ist
-  nur mit der Taste oder gar nicht zu erreichen. Der Weg zurück zum Platz-Rechner ist nie gesperrt.
+  nur mit der Taste oder gar nicht zu erreichen. Ein gesperrter Übergang gilt nur für den Weg von hier: Ein Nachbar
+  kann weiter herüberkommen, und der Weg zurück zu dem Rechner, der diesen gerade steuert, bleibt so lange offen.
 - **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (Rechner per Ziehen anordnen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
 - **Anzeige:** `seamwalk status`, Waybar-Modul, Benachrichtigungen.
 - **Sperre gemeinsam:** Sperrt man den Platz-Rechner, sperren die anderen mit (`seamwalk sperren`, etwa aus hypridle).
@@ -62,7 +63,7 @@ bleiben unberührt; jeder Schritt zeigt seine Zeit.
 
 Voraussetzungen: Linux mit Wayland (Hyprland, Sway, KDE; GNOME siehe Grenzen) oder X11, Go ≥ 1.27.5 zum Bauen. Die Maus
 weitergeben und empfangen kann seamwalk heute unter Wayland mit wlroots-Protokollen (Hyprland, Sway). Je nach Desktop: `wl-clipboard` und `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` und
-`xdotool` (X11), unter KDE/GNOME dazu ein laufender `ydotoold`; `pipewire` für die Aufnahme, `avahi` zum Finden im Heimnetz, `whisper.cpp` fürs Diktat.
+`xdotool` (X11), unter KDE/GNOME dazu ein laufender `ydotoold`; `pipewire` für die Aufnahme, `avahi` zum Finden im Heimnetz, `whisper.cpp` fürs Diktat, `xkbcli` (libxkbcommon), um die Belegung eines besuchenden Rechners zu übernehmen.
 
 Arch: `makepkg -si` im Repo baut und installiert das Paket samt der systemd-User-Unit `seamwalk.service`.
 
@@ -139,7 +140,9 @@ Startseite im eigenen Laufzeitordner, die nur du lesen kannst, so stehen weder S
 Browsers. Die Seite tauscht das Ticket gegen einen Sitzungsschlüssel, den sie in ihrem Tab behält und bei jeder Anfrage als
 Kopf mitschickt (kein Cookie, ein anderer Server auf 127.0.0.1 sieht ihn also nie). Dazu kommen der richtige
 Host-Kopf und bei Änderungen der Kopf `X-Seamwalk`; fremde Webseiten im selben Browser kommen so nicht heran. Ein zweiter
-Aufruf von `seamwalk gui` öffnet nur ein weiteres Fenster am laufenden Server; er endet von selbst, wenn das Fenster zu
+Aufruf von `seamwalk gui` öffnet nur ein weiteres Fenster am laufenden Server, und erst nachdem dieser bewiesen hat, dass er
+den Zugangsschlüssel kennt (der Schlüssel selbst verlässt den Befehl nie); fehlt der Beweis, etwa weil ein abgestürzter
+Lauf seine Adresse hinterlassen hat, startet ein neuer Server. Der Server endet von selbst, wenn das Fenster zu
 ist (`--bleiben` hält ihn, `--kein-fenster` nennt nur die Adresse). `seamwalk einrichten --dienst` schreibt neben der
 Dienst-Unit auch `seamwalk-tray.service`, den Starter `~/.local/share/applications/seamwalk.desktop` und das Symbol
 (`~/.local/share/icons/hicolor/scalable/apps/seamwalk.svg`); das Paket bringt beides unter `/usr/share` mit. Das Symbol im
@@ -180,12 +183,12 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `notbremse_esc` | `true` | dreimal Esc binnen einer Sekunde holt die Maus ebenfalls zurück (für Tastaturen ohne Pause); wer Esc oft mehrfach drückt, setzt `false`. Sind beide Notbremsen aus, warnt `seamwalk pruefen` |
 | `netz` | `lan` | `lan` (mDNS) oder `tailscale` (Rechner aus dem Tailnet, lauscht nur dort) |
 | `im_netz_melden` | `true` | per mDNS sichtbar sein |
-| `platz` | `false` | hier sitzt man; der Rückweg hierher ist nie gesperrt (die Nachbarn erfahren eine Änderung beim nächsten Ping) |
+| `platz` | `false` | hier sitzt man: die Maus beginnt hier, und Nachbarn mit `diktat.mikro` = `platz` nehmen hier auf, solange man sie von hier steuert (die Nachbarn erfahren eine Änderung beim nächsten Ping) |
 | `kante` | `nahtlos` | `nahtlos`, `halten`, `umschalten` |
 | `zwischenablage`, `zwischenablage_max_bytes` | `true`, 20 MB | gemeinsame Zwischenablage an/aus, Grenze |
 | `diktat.server` | leer | Rechner, der transkribiert; leer = dieser |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, Modell `ggml-*.bin`), `superwhisper`, `fake` |
-| `diktat.mikro` | `ziel` | `ziel` (wo die Maus ist), `platz` (wo man sitzt) oder ein Rechnername |
+| `diktat.mikro` | `ziel` | `ziel` (wo die Maus ist), `platz` (der Platz-Rechner, wenn er diesen Rechner gerade steuert, sonst hier) oder ein Rechnername |
 | `diktat.mikro_verleihen` | `platz` | wer mit dem Mikrofon dieses Rechners aufnehmen darf: `platz` (nur wenn er der Platz-Rechner ist), `alle` (jeder gekoppelte Nachbar), `aus` (niemand); jede Aufnahme für einen Nachbarn zeigt eine Meldung |
 | `sperre_gemeinsam` | `true` | sperrt ein Nachbar mit `seamwalk sperren`, sperrt dieser Rechner mit (`loginctl lock-session`) |
 | `desktop` | erkannt | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
@@ -229,12 +232,22 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Kopplung mit CPace (PAKE): Wer den Code nicht kennt, bekommt einen anderen Schlüssel; ein Mithörer kann den Code
   nicht nachträglich raten. Der beitretende Rechner beweist den Schlüssel zuerst, erst dann antwortet der wartende.
 - Danach nur TLS 1.3 mit gegenseitiger Prüfung der Zertifikats-Fingerabdrücke. Ein ungekoppelter Rechner scheitert im
-  Handschlag und bekommt kein Byte Anwendungsdaten; `seamwalk entkoppeln` sperrt sofort: wartende Verbindungen, ein
-  laufender Besuch und eine Aufnahme für diesen Rechner enden gleich.
+  Handschlag und bekommt kein Byte Anwendungsdaten; `seamwalk entkoppeln` sperrt sofort: wartende Verbindungen, noch
+  laufende Übertragungen, ein laufender Besuch und eine Aufnahme für diesen Rechner enden gleich, und eine schon
+  vollständige Zwischenablage oder Datei wird nicht mehr übernommen.
+- Jeder gekoppelte Rechner hält höchstens 16 Verbindungen zugleich offen, und eine Übertragung, die 30 s nicht
+  vorankommt, endet. Ein Fremder mit vielen Adressen (IPv6 je /64 gezählt) sperrt gekoppelte Rechner an
+  ihrer bekannten Adresse nicht aus; ein gekoppelter Rechner, dessen Adresse sich gerade geändert hat, zählt wie ein
+  Fremder, bis sein erster Ping durchkommt, und ein Fremder im selben IPv6-/64 kann ihn so lange fernhalten, wie er
+  weitermacht.
 - Dateinamen verlieren jeden Pfad; nichts landet außerhalb des Zielordners. Unvollständige Dateien werden gelöscht.
+- Ein Rechner, der Dateien empfängt, hält Platz für alle laufenden Übertragungen frei, so bleibt 1 GiB frei, auch wenn mehrere Dateien gleichzeitig ankommen; ein Nachbar schickt höchstens vier Dateien zugleich.
 - Ein Rechner darf nur sich selbst als „aktiv“ melden.
 - Mit dem Mikrofon aufnehmen dürfen Nachbarn standardmäßig nur am Platz-Rechner (`diktat.mikro_verleihen`); Aufnahmen
   liegen in `~/.cache/seamwalk/aufnahme` (nur für dich lesbar) und werden nach dem Transkribieren gelöscht.
+- Auf dem Rechner mit Diktat-Backend darf jeder gekoppelte Nachbar transkribieren lassen; es läuft eine Transkription zur Zeit, zwei weitere warten (eine je Nachbar), jede weitere wird mit einer Meldung abgelehnt. Legt der Nachbar auf, endet seine Transkription. Lehnt der Transkriptions-Rechner ab, sagt der lokale Rückfall das.
+- Ein Nachbar, der sich Platz-Rechner nennt, gewinnt damit nichts: Er öffnet keinen gesperrten Übergang und bekommt kein
+  Mikrofon; `seamwalk pruefen` warnt, wenn sich mehr als ein Rechner Platz-Rechner nennt.
 - Gekoppelt heißt volles Vertrauen: Ein gekoppelter Nachbar darf bei dir tippen und klicken (er öffnet dazu einen Strom
   an der Kante, an der er steht). Kopple nur Rechner, denen du so weit traust.
 - Die Maus geht nur zu Nachbarn, die auf den letzten Ping geantwortet haben und die Maus empfangen können; zu einem
@@ -260,7 +273,10 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   wieder da, die Notbremse geht jederzeit.
 - Tastaturbelegung: Der sendende Rechner schickt seine Belegung zu Beginn des Besuchs mit; der Empfänger nutzt sie für
   diesen Besuch und kehrt danach zur eigenen zurück. Ein Rechner mit seamwalk v0.1.0 versteht das nicht; dort gilt wie
-  bisher seine eigene Belegung.
+  bisher seine eigene Belegung. Der Empfänger übernimmt je Besuch eine Belegung, nur gleich zu Beginn und erst, wenn
+  `xkbcli` (libxkbcommon) sie probeweise übersetzt hat; eine Belegung, die nicht übersetzt oder Dateien nachlädt
+  (`include`), lehnt er ab, und der Besuch tippt mit seiner eigenen. Ohne `xkbcli` bleibt es immer bei der eigenen
+  Belegung; `seamwalk pruefen` sagt das.
 - Die Tastenwiederholung macht der empfangende Rechner, in seinem eigenen Tempo. Stockt das Netz länger als die
   Verzögerung bis zur Wiederholung (meist 0,6 s), während eine Taste gehalten wird, wiederholt sich das Zeichen drüben,
   bis das Loslassen ankommt.
@@ -329,7 +345,7 @@ Stand: 2026-12-20 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Relea
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 20 Eigenschaften im Ledger, alle halten und sind am 2026-12-20 samt Mutationen neu geprüft; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 26 Eigenschaften im Ledger, alle halten und sind am 2026-12-20 samt Mutationen neu geprüft; Bericht
   `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/berichte/2026-12-09-sicherheitspruefung.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon

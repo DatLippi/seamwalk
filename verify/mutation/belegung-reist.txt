@@ -1,11 +1,11 @@
 $ go test -count=1 -race -run '^TestKeymap' ./internal/wire/
 mutate belegung-reist
 files internal/wire/keymap.go
-planted 2 edits from the list you wrote.
-killed    2. The check failed on a planted defect.
+planted 10 edits from the list you wrote.
+killed    10. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     2 of 2 caught of the defects that ran, 100%.
+score     10 of 10 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -14,4 +14,12 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   killed    internal/wire/keymap.go:63  edit: unvollständige Belegung wird angenommen. exit 1
-  killed    internal/wire/keymap.go:87  edit: Belegung ohne XKB-Kopf wird angenommen. exit 1
+  killed    internal/wire/keymap.go:88  edit: Belegung ohne XKB-Kopf wird angenommen. exit 1
+  killed    internal/wire/keymap.go:92  edit: Belegung mit include wird angenommen. exit 1
+  killed    internal/wire/keymap.go:109  edit: INCLUDE in Großbuchstaben kommt durch. exit 1
+  killed    internal/wire/keymap.go:122  edit: include nach Leerzeichen oder Klammer kommt durch. exit 1
+  killed    internal/wire/keymap.go:123  edit: include mit folgender Zeichenkette kommt durch. exit 1
+  killed    internal/wire/keymap.go:122  edit: Tastennamen wie _include werden abgewiesen. exit 1
+  killed    internal/wire/keymap.go:123  edit: Tastennamen wie includes werden abgewiesen. exit 1
+  killed    internal/wire/keymap.go:102  edit: alternate lädt Dateien nach und kommt durch. exit 1
+  killed    internal/wire/keymap.go:127  edit: nur das erste Vorkommen wird geprüft. exit 1

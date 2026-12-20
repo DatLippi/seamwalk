@@ -44,7 +44,9 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `rahmen-gueltig` and `belegung-reist` (mutations in `verify/edits/`; after changes to `visit`/`wire`, renew them with
   `100x verify mutate <id> --edits verify/edits/<id>.json`).
 - `tests/kopflos.sh [szenario …]` runs the real Wayland backend and `visit.Controller` between two headless Sways
-  (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore, eck; `ROH=1` prints each log).
+  (needs `sway` and `xkbcli`; scenarios belegung, halten, esc, hin_und_her, sperre, monitore, eck, fremde_belegung;
+  `ROH=1` prints each log). `fremde_belegung` runs `SEAMWALK_KOPFLOS=1 go test -run '^TestKopflos' ./internal/input/wayland/`,
+  whose tests start their own headless Sway under `KOPFLOS_RUN` (broken keymap, include on a FIFO, descriptor count).
   `./pruefen.sh` runs it when both are installed and otherwise prints that it skipped it (CI has no sway, so CI does
   not cover the Wayland backend). Each run uses its own folder under `$XDG_RUNTIME_DIR` (`swk.XXXXXX`, passed to the
   helper as `KOPFLOS_RUN`) and stops only the PIDs it started. It never touches the real desktop.
@@ -62,10 +64,17 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 
 - Interface: the guard (`Server.guard`) depends on three things at once: the session header (`X-Seamwalk-Sitzung`; for
   `/api/ereignisse` also `?s=`), the Host header, and for changes `X-Seamwalk` and Origin. There is no cookie (cookies are not
-  bound to a port, another server on 127.0.0.1 would get it): `seamwalk gui` fetches a one-time ticket with the permanent key
-  (POST `/api/ticket`, header `X-Seamwalk-Schluessel`), the browser opens `?t=TICKET`, the guard trades it once for a session
-  and redirects to `/#s=SESSION`; the page keeps that in `sessionStorage`. Tickets live 2 minutes, at most 16 tickets and 16
-  sessions; `TestPropGuardNeverLetsUnauthorisedThrough` and the line `gui-zugang` in the ledger secure that.
+  bound to a port, another server on 127.0.0.1 would get it): `seamwalk gui` fetches a one-time ticket (POST `/api/ticket`)
+  without ever sending the permanent key from `gui.json`: it sends a fresh nonce (`X-Seamwalk-Nonce`) and
+  `gui.TicketProof` = HMAC(key, nonce) (`X-Seamwalk-Beleg`), and uses the ticket only if the answer carries
+  `gui.ServerProof` over the same nonce (other label, so a mirrored proof never counts). A stale `gui.json` (crash, SIGKILL)
+  can point at a port another account has bound since; that program gets nothing usable and `seamwalk gui` starts its own
+  server instead. `main` cancels its context on SIGHUP too (`signalContext`), so closing the terminal cleans up `gui.json`;
+  a server removes `gui.json` on exit only while it still holds its own content (`removeIfUnchanged`). The browser opens
+  `?t=TICKET`, the guard trades it once for a session and redirects to `/#s=SESSION`; the page keeps that in
+  `sessionStorage`. Tickets live 2 minutes, at most 16 tickets and 16 sessions; `TestPropGuardNeverLetsUnauthorisedThrough`,
+  `TestTicketNeedsProofAndServerProvesKey` and the ledger lines `gui-zugang` (server) and `gui-schluessel` (command)
+  secure that.
   New routes belong in `Handler()` and in the list of routes of that test. The page sets displayed content only via
   `textContent` (helper `h`), never via `innerHTML` with data; the only exception is the fixed icons in `ICONS`.
 - Pairing card: the server keeps the end of a pairing attempt for `pairShown` (2 min), but the page shows it only in the tab
@@ -88,6 +97,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - go-wayland (2023) is not thread-safe and writes strings with the wrong length. That is why all Wayland runs through
   `internal/input/wayland/wl` (`Session.Mu`, own `Loop`, `PutString` workaround). Handlers run while the lock is held and
   may fill the channel `Events()` only without waiting (buffer 4096; on overflow `Dropped()` counts).
+- go-wayland hands over only the first file descriptor of each socket read and gives it to the message whose header was
+  read; further ones that arrived with it stay open, and an fd event that is not first in the compositor's batch gets -1. So the backend keeps exactly one `wl_keyboard` per connection (`b.kb`, also
+  used for the initial keymap in `Open`): a second one received every keymap change alongside and leaked one
+  descriptor plus the compositor's keymap file each time (`TestKopflosKeymapSwitchDoesNotLeakFds`).
 - The live test `SEAMWALK_LIVE=1 go test ./internal/input/wayland/` moves the real pointer; without the variable it
   does not run.
 - Edge strip at least 8 px: the pointer reaches only width−3. Entry just behind the edge (1.5 %), otherwise the strip
@@ -117,9 +130,24 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `foreign`; lock order `kmMu` before `mu`): every new visit starts on the own keymap (reset in `Accept`), a replaced
   visit can no longer apply its keymap, and the reset after the last visit happens under the same lock as the idle
   check (`TestReplacingVisitWithoutKeymapRestoresOwn`, three machines).
+- Foreign keymaps: the compositor compiles a virtual keyboard's keymap synchronously in its main loop and drops the
+  whole Wayland connection on a compile error (wlroots: „no memory“), and libxkbcommon follows `include` paths, also
+  absolute ones (a FIFO there froze Sway). So the receiver takes one keymap per visit, only before the first other
+  frame after entry (`receiver.kmShut`, `TestOnlyOneKeymapPerVisitRightAfterEnter`); `wire.CheckKeymap` refuses
+  include, augment, override, replace and alternate as whole words anywhere in the text (case-insensitive; compiled
+  keymaps never contain them, keysyms like `includes` stay allowed); and `Backend.UseKeymap` passes a foreign keymap
+  to the compositor only after `xkbcli compile-keymap` compiled it (`keymapcheck.go`: no include path, empty
+  environment, 2 s deadline, outside `Session.Mu`). Without `xkbcli` no foreign keymap is taken (cgo is off, so there
+  is no libxkbcommon in the process); `pruefen` warns. A keymap equal to the own one or the one already on the virtual
+  keyboard is not sent again, the last vetted one is not checked again. A refused keymap only logs; the visit types
+  with the own keymap.
 - Per-transition edge mode: `trust.Peer.Edge` (`kante` in `peers.json`, empty = like all) overrides `config.kante`
   for the way from here to that neighbor; `gesperrt` exists only there (`config.ValidPeerEdge`). `edge.Mode.Allowed`
-  applies it after the seat rule, so the way back to the seat machine stays open even if locked. `kante wechseln` in
+  opens regardless of mode only the way back to the neighbor this machine is receiving a visit from
+  (`receivingFrom`); `gesperrt` applies to the seat machine too. `sideOpen` passes "" because `visit.Controller` keeps the
+  return strip itself (EdgeWatch) and `visPrev` lags behind it (Notify comes after Refresh); only `Status` passes
+  `visPrev.ReceivingFrom`. The mode applies only outgoing: an incoming visit is accepted whatever the mode
+  (decision `docs/entscheidungen/2026-12-20-platz-aus-ping.md`). `kante wechseln` in
   seamless mode only switches the general mode to `umschalten` when no transition has its own `umschalten`; otherwise
   the key toggles just those. Set via `seamwalk kante MODUS --nachbar NAME`, ctl `kante [MODUS, NAME]`, GUI POST
   `kante {was, nachbar}`; property row `kante-modus`.
@@ -163,8 +191,17 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Foreign text (mDNS and Tailscale names, refusal reasons, remote errors, file names, transcripts, notifications) goes through
   `ui.Clean` (control, C1 and bidi characters out); `desktop.NotifyArgs` ends options with `--`. There is no remote
   request that types text; only a visit types on another machine.
-- Limits (O356): `channel.MaxPendingPerHost` (8 connections before the header per sender address, so a stranger only locks out itself) and `MaxPending` (512 in total), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
-  via `fitsOnDisk`, counters below `maxSeq`. `listenHost` returns an error instead of falling back to all interfaces. The
+- Limits (O356): `channel.MaxPendingPerHost` (8 connections before the header per sender: IPv4 address, IPv6 /64, or the
+  full address of a paired machine, so a stranger only locks out itself and its /64; a paired machine whose address
+  changed counts as a stranger until a ping from the new address gets through, `handlePing` learns it) and `MaxPending` (512 for all strangers
+  together; addresses of paired machines from `trust.Peer.Addr` do not count toward it, `pairedAddr`), after the
+  header `MaxLivePerPeer` (16 connections per fingerprint: before the header, requests and streams together; the next
+  one gets the error „zu viele offene Verbindungen …“) and `BodyIdle` (30 s progress deadline for every read of the
+  payload and every 64 KiB of the answer, `payload`, `writeWithin`), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
+  via `reserveDisk` (under `diskMu` it checks `fitsOnDisk` against free space minus what running transfers still write,
+  counted by `countingWriter`, and allows at most `MaxFilesPerPeer` = 4 files per neighbor at once; ledger row
+  `datei-platz`), counters below `maxSeq`. `Serve` treats EMFILE/ENFILE from Accept as passing (`acceptCanWait`, backoff
+  up to 1 s) instead of ending the service. `listenHost` returns an error instead of falling back to all interfaces. The
   control socket is refused unless the folder is 0700 and the socket 0600, and answers only the own user (`SO_PEERCRED`).
   The units set `UMask=0077`.
 - `seamwalk entkoppeln` sends the neighbor „abmelden“ (`handleFarewell`), so that it forgets us too; the joining machine
@@ -173,6 +210,21 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - The user unit comes from `Unit()` and lives in `contrib/systemd/`; Sway and
   Hyprland without uwsm do not start `graphical-session.target` – `einrichten` and `pruefen` say so.
 - Clipboard entries of the type `x-kde-passwordManagerHint` (password managers) are never read by the adapter (`desktop.IsSecret`).
+- Transcription: `transcribeLocal` takes `transcribeRun` (one transcription at a time, own dictation included);
+  `handleTranscribe` first takes a place via `takeTranscribeSlot` (1 running + `TranscribeQueue` = 2 waiting, at most one
+  place per neighbor in `transcribeBy`, so one neighbor cannot fill the queue with silent requests) without waiting and
+  refuses otherwise („Warteschlange … voll“ or „schon eine Transkription“), before it reads the WAV. It runs with
+  `r.UntilHangup(ctx)`, so the backend process ends when the neighbor closes the connection. A request handler's own
+  `ctx` is the service's and does not end with the connection; long work for a neighbor belongs under `UntilHangup`
+  (call it after reading the body). `UntilHangup` clears the connection's read deadline after draining the body, before its
+  watcher reads: a progress deadline on the body would otherwise cancel every transcription (and every waiting one)
+  that takes longer than the deadline (`TestUntilHangupOutlastsReadDeadline`). Code that sets a read deadline after
+  that point would end the watcher. If the body arrived incomplete (`bodyLeft`), `UntilHangup` returns an ended context
+  and starts no watcher, because `serveConn` still drains the same `bufio.Reader` (`TestUntilHangupEndsAtOnceOnTruncatedBody`;
+  the watcher and the drain on one reader are a data race). If the transcription machine refuses
+  (`*channel.RemoteError`), the local fallback names the refusal (`fallbackNote`), not „nicht erreichbar“. Every paired neighbor may
+  transcribe, there is no setting for it (decision `docs/entscheidungen/2026-12-20-grenzen-diktat-und-dateien.md`;
+  ledger row `transkription-grenze`).
 - Recordings end by themselves after `dictation.MaxRecording` (`limitRecording`); `stop` may be called any number of times afterwards.
 - The channel certificate carries the neutral name „seamwalk“; for existing identities the old name stays in the
   certificate until `cert.pem` and `key.pem` are generated anew.
@@ -193,6 +245,12 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Unpairing must end everything the peer still holds: `node.forget` closes its waiting connections and streams
   (`channel.Server.DropPeer`), its visit (`visit.Controller.Drop`), its recording and its „active“ claim. `serveConn` checks
   the trust list again after reading the header, so a connection held open across the unpairing gets no answer.
+  A request stays tracked until `serveConn` returns; `DropPeer` closes it while payload bytes are still missing
+  (`live[fp][conn] == true`). Once the last byte is read (`settle`, also at once for length 0) it is left alone, so the
+  answer to „abmelden“, whose handler unpairs, still arrives. Handlers with an effect therefore ask `n.stillPaired(r)`
+  right before it (`handleClip` before writing the clipboard, `handleFile` before keeping the file); a new handler
+  with an effect needs the same check (`TestEffectsNeedPeerStillPaired`). A payload that ends early is
+  `io.ErrUnexpectedEOF`, never a short body.
   The check after the handshake and the tracking happen in one step under the server lock (`trackIfTrusted`), and
   unpairing removes the entry before it calls `DropPeer`: a connection is either refused or closed by `DropPeer`.
   `Reload` finds peers removed by another process via `trust.Store.TakeGone`.
@@ -207,6 +265,11 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   status field needs the same step there, or the page never sees it.
 - The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
   `peers.json.sperre` before writing, so a stale copy never restores a removed peer.
+- `platz` in a ping or in the pairing hello is the neighbor's own claim: `learnSeat` stores it in `trust.Peer.Seat` for
+  display only. It opens no edge and does not pick the microphone; `diktat.mikro = platz` records on a neighbor only if it
+  claims the seat and is visiting this machine right now (`micNode`, `visPrev.ReceivingFrom`), otherwise here. Several
+  seat claims (this machine included) are reported by `node.SeatConflict` in `pruefen` and in the log; property row
+  `platz-angabe`, tests in `internal/node/platz_test.go`.
 - Neighbors record with this microphone only if `diktat.mikro_verleihen` allows it (default `platz`: only the seat machine
   lends); recordings go to `~/.cache/seamwalk/aufnahme` (0700, cleared at start), one recorder per neighbor (`recMu`).
 - `seamwalk gui` passes the browser only the path of a start page (`fenster.html`, 0600, in `config.RuntimeDir()`); the

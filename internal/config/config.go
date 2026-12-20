@@ -94,7 +94,7 @@ type Config struct {
 	Port         int       `json:"port"`
 	PairPort     int       `json:"kopplungs_port"`
 	Net          string    `json:"netz"`
-	Seat         bool      `json:"platz"` // hier sitzt man; Rückweg hierher ist nie gesperrt
+	Seat         bool      `json:"platz"` // hier sitzt man: Maus beim Start hier, Mikrofon für diktat.mikro = platz der gesteuerten Nachbarn
 	Edge         string    `json:"kante"`
 	ClipMaxBytes int64     `json:"zwischenablage_max_bytes"`
 	ClipSync     bool      `json:"zwischenablage"`

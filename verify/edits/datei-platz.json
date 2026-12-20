@@ -1,0 +1,50 @@
+[
+  {
+    "file": "internal/node/dateien.go",
+    "find": "\tif size > free-DiskReserve-pending {",
+    "replace": "\tif size > free-DiskReserve {",
+    "why": "laufende Übertragungen nicht vorgemerkt"
+  },
+  {
+    "file": "internal/node/dateien.go",
+    "find": "\t\tpending += in.size - in.written.Load()",
+    "replace": "\t\tpending += in.size",
+    "why": "Geschriebenes bleibt vorgemerkt"
+  },
+  {
+    "file": "internal/node/dateien.go",
+    "find": "\tc.n.Add(int64(k))",
+    "replace": "",
+    "why": "Geschriebenes wird nicht gezählt"
+  },
+  {
+    "file": "internal/node/dateien.go",
+    "find": "\tif open >= MaxFilesPerPeer {",
+    "replace": "\tif false {",
+    "why": "keine Grenze je Nachbar"
+  },
+  {
+    "file": "internal/node/dateien.go",
+    "find": "\tif open >= MaxFilesPerPeer {",
+    "replace": "\tif open > MaxFilesPerPeer {",
+    "why": "eine Datei zu viel je Nachbar"
+  },
+  {
+    "file": "internal/node/dateien.go",
+    "find": "\tdefer n.releaseDisk(in)\n",
+    "replace": "",
+    "why": "Vormerkung wird nie frei"
+  },
+  {
+    "file": "internal/node/dateien.go",
+    "find": "\tn.incoming[in] = true",
+    "replace": "\t_ = in",
+    "why": "Vormerkung wird nicht eingetragen"
+  },
+  {
+    "file": "internal/node/dateien.go",
+    "find": "\tn.diskMu.Lock()\n\tdefer n.diskMu.Unlock()\n\topen, pending",
+    "replace": "\topen, pending",
+    "why": "Prüfen und Vormerken ohne Sperre"
+  }
+]

@@ -6,7 +6,7 @@
     },
     "internal/channel/channel_test.go": {
       "name": "Tests des Kanals",
-      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte, der Strom für die Maus in beide Richtungen und dass ein entkoppelter Rechner auch über eine vorher geöffnete Verbindung nichts mehr erreicht."
+      "description": "Fremde Zertifikate, fehlende Zertifikate, große Inhalte, der Strom für die Maus in beide Richtungen und dass ein entkoppelter Rechner auch über eine vorher geöffnete Verbindung nichts mehr erreicht. Dazu die Grenzen nach dem Kopf: Entkoppeln schließt halbe Übertragungen, stockende Übertragungen enden, höchstens 16 Verbindungen je Rechner, Annehmen geht nach zu vielen offenen Dateien weiter, Fremde mit vielen Adressen sperren gekoppelte nicht aus."
     },
     "internal/clip/clip_test.go": {
       "name": "Tests Zwischenablage",
@@ -30,7 +30,7 @@
     },
     "internal/edge/edge_test.go": {
       "name": "Tests Kante",
-      "description": "Modi (nahtlos, halten, umschalten), Tasten und der Weg zum Platz-Rechner."
+      "description": "Modi (nahtlos, halten, umschalten), Tasten und der Rückweg zu dem Rechner, der gerade steuert."
     },
     "internal/edge/props_test.go": {
       "name": "Eigenschaft Kante",
@@ -38,7 +38,7 @@
     },
     "internal/node/node_test.go": {
       "name": "Tests Dienst",
-      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang. Ein Ping eines Befehls schließt beim Nachbarn keine Kante. Kann ein Nachbar die Anordnung nicht übernehmen, erfährt es der andere. Nach gelungenem Umstellen verschwindet der Abgleich-Hinweis."
+      "description": "Zwei Dienste im Test: Dateien, Diktat (auch Stopp nach zehn Minuten), Adresswechsel, Suche nach Namen, abweichende Anordnung (neuere gewinnt), Sendeziel; Abschied beim Entkoppeln; Zwischenablage vor dem Start, bekannter Aktiv-Rechner über eine Kette; die Maus fällt zurück, wenn der aktive Nachbar ausfällt; Streifen je Kantenmodus; keine Kante zu einem Nachbarn, der nicht antwortet; Hinübergehen und Zurück mit dem Zeiger an der richtigen Stelle; Mikrofon nur vom Platz-Rechner verliehen, Aufnahme endet beim Entkoppeln, privater Aufnahme-Ordner; eigener Modus wirkt nur auf seinen Übergang. Ein Ping eines Befehls schließt beim Nachbarn keine Kante. Kann ein Nachbar die Anordnung nicht übernehmen, erfährt es der andere. Nach gelungenem Umstellen verschwindet der Abgleich-Hinweis. Zwischenablage oder Datei, die erst nach dem Entkoppeln fertig wird, wirkt nicht."
     },
     "internal/node/props_test.go": {
       "name": "Eigenschaft Gesamtsystem",
@@ -86,7 +86,7 @@
     },
     "internal/visit/visit_test.go": {
       "name": "Tests Besuch",
-      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, falsche Kante, eingefrorene Leitung, Kette über drei Rechner, Ende beim Entkoppeln, die mitreisende Tastaturbelegung und ihre Rückgabe, wenn ein neuer Besuch den alten ablöst."
+      "description": "Hin und zurück, geschlossene Kante, Verbindungsfehler, Notbremse, verlorenes Abfangen, falsche Kante, eingefrorene Leitung, Kette über drei Rechner, Ende beim Entkoppeln, die mitreisende Tastaturbelegung und ihre Rückgabe, wenn ein neuer Besuch den alten ablöst. Je Besuch kommt höchstens eine Belegung an, und nur gleich nach dem Eintritt."
     },
     "internal/wire/wire_test.go": {
       "name": "Tests Rahmenformat",
@@ -100,9 +100,13 @@
       "name": "Tests zu Oberfläche und Symbol",
       "description": "Prüft das Lesen der Prüfzeilen, das Aussehen von Symbol und Menü, das Finden eines laufenden Servers, die Ablage von Starter und Symbol und dass der Zugangsschlüssel nicht in der Befehlszeile des Browsers steht, dass Einstellungswörter zur Oberfläche passen und Kopplungsfehler keine Terminal-Befehle nennen, und dass der Grund für „nicht erreichbar“ bei der Seite ankommt. Das Ende eines Kopplungsversuchs verfällt nach kurzer Zeit. Gesendete Namen ohne Steuerzeichen."
     },
+    "cmd/seamwalk/gui_zugang_test.go": {
+      "name": "Tests zum Zugang einer laufenden Oberfläche",
+      "description": "Prüft, dass `seamwalk gui` den Zugangsschlüssel nie an einen fremden Server schickt und dessen Ticket ohne Beweis verwirft, dass die eigene Oberfläche sich beweist, dass ein geschlossenes Terminal gui.json aufräumt und eine ältere Oberfläche die Datei einer neueren stehen lässt."
+    },
     "internal/gui/gui_test.go": {
       "name": "Tests zum Zugangsschutz",
-      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang; eine gescheiterte Suche ist kein Serverfehler."
+      "description": "Prüft, dass ohne Schlüssel, falsche Adresse oder fremde Herkunft nichts durchkommt (auch zufällig gemischt), dass ein Ticket nur gegen einen Beleg über eine frische Nonce kommt und die Antwort den Server beweist, dazu Hochladen, Einstellungen und den Datenstrom und das Setzen des Modus für einen Übergang; eine gescheiterte Suche ist kein Serverfehler."
     },
     "internal/tray/tray_test.go": {
       "name": "Tests zum Symbol",
@@ -114,7 +118,7 @@
     },
     "internal/wire/keymap_test.go": {
       "name": "Tests Belegung verschicken",
-      "description": "Prüft, dass eine Belegung vollständig ankommt und kaputte, zu große oder manipulierte Stücke abgelehnt werden."
+      "description": "Prüft, dass eine Belegung vollständig ankommt und kaputte, zu große, manipulierte oder Dateien nachladende Belegungen abgelehnt werden."
     },
     "tests/kopflos.sh": {
       "name": "Lauf auf unsichtbaren Desktops",
@@ -155,6 +159,18 @@
     "internal/identity/identity_test.go": {
       "name": "Tests Identität",
       "description": "Prüft, dass gleichzeitig startende Prozesse auf einem frischen Ordner genau eine Identität anlegen."
+    },
+    "internal/node/platz_test.go": {
+      "name": "Tests Platz-Rechner",
+      "description": "Ein Nachbar, der sich Platz-Rechner nennt, öffnet damit keinen gesperrten Übergang und bekommt kein Mikrofon; der Rückweg ist nur offen, solange er diesen Rechner steuert; zwei Platz-Rechner meldet die Prüfung."
+    },
+    "internal/input/wayland/keymapcheck_test.go": {
+      "name": "Tests Belegungsprüfung",
+      "description": "Prüft, dass eine fremde Tastaturbelegung nur angenommen wird, wenn sie sich ohne Systemdateien, ohne Nachladen und in kurzer Zeit übersetzen lässt; fehlt das Prüfwerkzeug oder hängt es, wird sie abgelehnt."
+    },
+    "internal/input/wayland/kopflos_test.go": {
+      "name": "Kopfloser Belegungstest",
+      "description": "Spielt auf einem unsichtbaren Desktop eine fremde Tastaturbelegung ein und prüft, dass eine schädliche den Desktop weder einfriert noch die Verbindung trennt."
     }
   }
 }

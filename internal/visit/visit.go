@@ -88,6 +88,8 @@ type receiver struct {
 	buttons map[uint32]bool
 	once    sync.Once
 	asm     wire.KeymapAssembler // nur die Leseschleife in Accept benutzt ihn
+	// kmShut: Die Belegung dieses Besuchs ist durch (eingespielt, verworfen oder nicht gekommen); nur die Leseschleife.
+	kmShut bool
 }
 
 // Controller steuert Kanten, Besuche und die Rückkehr.
@@ -471,9 +473,12 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 		}
 		switch f.Type {
 		case wire.TMove, wire.TKey, wire.TMods, wire.TButton, wire.TAxis:
+			r.kmShut = true
 			c.inject(r, f.Event)
 		case wire.TKeymap, wire.TKeymapEnd:
 			c.takeKeymap(r, f)
+		default:
+			r.kmShut = true
 		}
 	}
 }
@@ -490,13 +495,19 @@ func (c *Controller) inject(r *receiver, e input.Event) {
 	c.cfg.Backend.Inject(e)
 }
 
-// takeKeymap sammelt die Belegung des Senders und spielt sie ein, sobald sie vollständig ist. Eine kaputte Belegung
-// beendet den Besuch nicht: Dann tippt eben die eigene.
+// takeKeymap sammelt die Belegung des Senders und spielt sie ein, sobald sie vollständig ist. Je Besuch gilt eine
+// Belegung, und nur direkt nach dem Eintritt (der Sender schickt sie vor allem anderen): Ist sie durch oder kam schon
+// ein anderer Rahmen, bleiben weitere Belegungsrahmen ohne Wirkung. Eine kaputte Belegung beendet den Besuch nicht:
+// Dann tippt eben die eigene.
 func (c *Controller) takeKeymap(r *receiver, f wire.Frame) {
+	if r.kmShut {
+		return
+	}
 	km, done, err := r.asm.Add(f)
 	if !done && err == nil {
 		return
 	}
+	r.kmShut = true
 	if err != nil {
 		c.logf("Belegung von %s verworfen: %v", r.peer, err)
 		return

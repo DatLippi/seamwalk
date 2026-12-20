@@ -18,9 +18,9 @@ every defect
   killed    internal/node/anordnung.go:140  edit: Nachbar schiebt einen anderen von der Kante. exit 1
   killed    internal/node/anordnung.go:64  edit: Kante über Eck wird dem Nachbarn nicht gesagt. exit 1
   killed    internal/node/anordnung.go:117  edit: belegte Seite gilt als frei. exit 1
-  killed    internal/node/ping.go:213  edit: Abgleich schiebt auf eine belegte Seite. exit 1
-  killed    internal/node/ping.go:215  edit: die ältere Anordnung gewinnt. exit 1
-  killed    internal/node/ping.go:77  edit: riesiger Zähler wird angenommen. exit 1
-  killed    internal/node/ping.go:209  edit: Kante über Eck wird beim Abgleich übergangen. exit 1
-  killed    internal/node/ping.go:226  edit: Ablehnung des Nachbarn wird überhört. exit 1
+  killed    internal/node/ping.go:215  edit: Abgleich schiebt auf eine belegte Seite. exit 1
+  killed    internal/node/ping.go:217  edit: die ältere Anordnung gewinnt. exit 1
+  killed    internal/node/ping.go:79  edit: riesiger Zähler wird angenommen. exit 1
+  killed    internal/node/ping.go:211  edit: Kante über Eck wird beim Abgleich übergangen. exit 1
+  killed    internal/node/ping.go:228  edit: Ablehnung des Nachbarn wird überhört. exit 1
   killed    internal/node/anordnung.go:80  edit: Hinweis bleibt nach dem Abgleich stehen. exit 1

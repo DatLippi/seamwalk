@@ -1,4 +1,5 @@
-// Diktat: Aufnahme, Mikrofon verleihen, Transkription, Einfügen.
+// Diktat: Aufnahme, Mikrofon verleihen, Transkription (eine zur Zeit, kurze Warteschlange mit einem Platz je Nachbar),
+// Einfügen.
 
 package node
 
@@ -21,6 +22,9 @@ import (
 // ---- Diktat ----
 
 // micNode liefert, auf welchem Rechner aufgenommen wird ("" = hier).
+// „platz“ heißt: auf dem Platz-Rechner, und als solcher gilt nur, wer sich so meldet und diesen Rechner gerade
+// steuert (laufender Besuch von ihm). Die Angabe im Ping allein genügt nicht, sonst holte sich jeder Nachbar das
+// Diktat, der sie behauptet; der Besucher dagegen tippt hier ohnehin. Ohne solchen Besuch wird hier aufgenommen.
 func (n *Node) micNode() string {
 	switch m := n.cfg.Dictation.Mic; m {
 	case "", config.MicTarget, n.cfg.Name:
@@ -29,10 +33,11 @@ func (n *Node) micNode() string {
 		if n.cfg.Seat {
 			return ""
 		}
-		for _, p := range n.store.List() {
-			if p.Seat {
-				return p.Name
-			}
+		n.mu.Lock()
+		from := n.visPrev.ReceivingFrom
+		n.mu.Unlock()
+		if p, ok := n.store.Get(from); ok && from != "" && p.Seat {
+			return from
 		}
 		return ""
 	default:
@@ -169,7 +174,7 @@ func (n *Node) finishDictation(ctx context.Context) (DictationResult, error) {
 		}
 	}
 	text, server, fallback, err := n.transcribe(ctx, wav)
-	res.Server, res.Fallback = server, fallback
+	res.Server, res.Fallback = server, fallback != nil
 	if err != nil {
 		if n.desk != nil {
 			n.desk.Notify("Diktat fehlgeschlagen", err.Error())
@@ -177,8 +182,8 @@ func (n *Node) finishDictation(ctx context.Context) (DictationResult, error) {
 		return res, err
 	}
 	res.Text = text
-	if fallback {
-		res.Note = "Transkriptions-Rechner nicht erreichbar – lokal transkribiert"
+	if fallback != nil {
+		res.Note = fallbackNote(fallback)
 		if n.desk != nil {
 			n.desk.Notify("Diktat", res.Note)
 		}
@@ -196,38 +201,64 @@ func (n *Node) finishDictation(ctx context.Context) (DictationResult, error) {
 	return res, nil
 }
 
-// transcribe schickt die Aufnahme an den Transkriptions-Rechner; ist er weg, nimmt es das eigene Backend.
-func (n *Node) transcribe(ctx context.Context, wav []byte) (text, server string, fallback bool, err error) {
+// transcribe schickt die Aufnahme an den Transkriptions-Rechner; ist er weg oder lehnt ab, nimmt es das eigene
+// Backend. fallback ist dann der Grund, warum es nicht der Transkriptions-Rechner war, sonst nil.
+func (n *Node) transcribe(ctx context.Context, wav []byte) (text, server string, fallback, err error) {
 	srv := n.cfg.Dictation.Server
 	if srv != "" && srv != n.cfg.Name {
 		p, ok := n.store.Get(srv)
 		if ok {
 			_, out, cerr := n.client.Call(ctx, p, "transkribieren", nil, strings.NewReader(string(wav)), int64(len(wav)), 1<<20)
 			if cerr == nil {
-				return remoteText(out), srv, false, nil
+				return remoteText(out), srv, nil, nil
 			}
 			n.log.Printf("Transkription auf %s: %v", srv, cerr)
-			err = cerr
+			fallback = cerr
 		} else {
-			err = fmt.Errorf("Transkriptions-Rechner %q ist nicht gekoppelt", srv)
+			fallback = fmt.Errorf("Transkriptions-Rechner %q ist nicht gekoppelt", srv)
 		}
-		fallback = true
 	}
 	if n.backend == nil {
 		reason := n.backErr
 		if reason == nil {
 			reason = errors.New("kein Backend")
 		}
-		if err != nil {
-			return "", srv, fallback, fmt.Errorf("%v; lokal geht es auch nicht: %v", err, reason)
+		if fallback != nil {
+			return "", srv, fallback, fmt.Errorf("%v; lokal geht es auch nicht: %v", fallback, reason)
 		}
-		return "", "", false, fmt.Errorf("Diktat: %v", reason)
+		return "", "", nil, fmt.Errorf("Diktat: %v", reason)
 	}
 	t, lerr := n.transcribeLocal(ctx, wav)
 	return t, n.cfg.Name, fallback, lerr
 }
 
+// fallbackNote sagt, warum lokal transkribiert wurde: Ein Transkriptions-Rechner, der geantwortet und abgelehnt hat
+// (etwa mit voller Warteschlange), heißt nicht „nicht erreichbar“.
+func fallbackNote(why error) string {
+	var re *channel.RemoteError
+	if errors.As(why, &re) {
+		return fmt.Sprintf("Transkriptions-Rechner %s hat abgelehnt (%s) – lokal transkribiert", re.Peer, ui.Clean(re.Msg))
+	}
+	return "Transkriptions-Rechner nicht erreichbar – lokal transkribiert"
+}
+
+// TranscribeQueue ist die Zahl der Transkriptionen von Nachbarn, die hinter der laufenden warten dürfen (je Nachbar
+// eine); jede weitere wird sofort abgelehnt. Eine Transkription belegt den Rechner (whisper.cpp lädt das Modell je Aufruf),
+// darum läuft immer nur eine.
+const TranscribeQueue = 2
+
+// transcribeLocal transkribiert mit dem eigenen Backend. Es läuft immer nur eine Transkription; die nächste wartet,
+// bis sie fertig ist oder ctx endet.
 func (n *Node) transcribeLocal(ctx context.Context, wav []byte) (string, error) {
+	if err := ctx.Err(); err != nil { // select wählt sonst zufällig, auch wenn ctx schon zu Ende ist
+		return "", fmt.Errorf("Transkription abgebrochen, bevor sie dran war: %w", err)
+	}
+	select {
+	case n.transcribeRun <- struct{}{}:
+	case <-ctx.Done():
+		return "", fmt.Errorf("Transkription abgebrochen, bevor sie dran war: %w", ctx.Err())
+	}
+	defer func() { <-n.transcribeRun }()
 	f, err := os.CreateTemp(n.tmp, "seamwalk-transkript-*.wav")
 	if err != nil {
 		return "", err
@@ -241,6 +272,32 @@ func (n *Node) transcribeLocal(ctx context.Context, wav []byte) (string, error) 
 	return n.backend.Transcribe(ctx, f.Name())
 }
 
+// takeTranscribeSlot nimmt für den Nachbarn from einen der 1+TranscribeQueue Plätze, ohne zu warten. Jeder Nachbar
+// hält höchstens einen Platz (eine Anfrage zur Zeit), so teilen sich die Nachbarn die Warteschlange und keiner
+// belegt sie allein. release gibt den Platz frei.
+func (n *Node) takeTranscribeSlot(from string) (release func(), err error) {
+	n.transcribeMu.Lock()
+	defer n.transcribeMu.Unlock()
+	if n.transcribeBy[from] {
+		return nil, fmt.Errorf("für %s wartet oder läuft auf %s schon eine Transkription – erst die fertig werden lassen", from, n.cfg.Name)
+	}
+	select {
+	case n.transcribeIn <- struct{}{}:
+	default:
+		return nil, fmt.Errorf("Warteschlange für Transkriptionen auf %s ist voll (%d Plätze belegt) – gleich noch einmal versuchen", n.cfg.Name, 1+TranscribeQueue)
+	}
+	n.transcribeBy[from] = true
+	return func() {
+		n.transcribeMu.Lock()
+		delete(n.transcribeBy, from)
+		n.transcribeMu.Unlock()
+		<-n.transcribeIn
+	}, nil
+}
+
+// handleTranscribe transkribiert für einen Nachbarn. Jeder gekoppelte Nachbar darf das, eine Anfrage zur Zeit; eine
+// läuft, TranscribeQueue warten, weitere lehnt der Rechner ab. Schließt der Nachbar die Verbindung, endet die
+// Transkription mit ihr.
 func (n *Node) handleTranscribe(ctx context.Context, r *channel.Request) channel.Response {
 	if n.backend == nil {
 		reason := n.backErr
@@ -249,10 +306,17 @@ func (n *Node) handleTranscribe(ctx context.Context, r *channel.Request) channel
 		}
 		return channel.Response{Err: reason}
 	}
+	release, err := n.takeTranscribeSlot(r.From.Name)
+	if err != nil {
+		return channel.Response{Err: err}
+	}
+	defer release()
 	wav, err := readAll(r, dictation.MaxWAV)
 	if err != nil {
 		return channel.Response{Err: err}
 	}
+	ctx, cancel := r.UntilHangup(ctx)
+	defer cancel()
 	text, err := n.transcribeLocal(ctx, wav)
 	if err != nil {
 		return channel.Response{Err: err}

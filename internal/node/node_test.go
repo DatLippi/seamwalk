@@ -1,7 +1,10 @@
 package node
 
 import (
+	"bufio"
 	"context"
+	"crypto/tls"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -9,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -158,6 +162,26 @@ func TestFileTruncatedIsRemoved(t *testing.T) {
 	}
 }
 
+// Liefern die Nutzdaten weniger Bytes als angekündigt, ohne dass der Leser einen Fehler meldet, bleibt trotzdem
+// nichts liegen: handleFile vergleicht selbst mit der Länge und verlässt sich nicht nur auf die Kanal-Schicht.
+func TestFileShorterThanAnnouncedIsRemoved(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	from, _ := a.n.store.Get("rechner-b")
+	r := &channel.Request{
+		Header: channel.Header{Kind: "datei", Meta: map[string]string{"name": "kurz.bin"}, Length: 100},
+		From:   from,
+		Body:   strings.NewReader(strings.Repeat("x", 10)), // endet sauber nach 10 Bytes
+	}
+	if resp := a.n.handleFile(context.Background(), r); resp.Err == nil {
+		t.Fatal("zu kurze Datei angenommen")
+	}
+	if _, err := os.Stat(filepath.Join(a.cfg.DownloadDir(), "kurz.bin")); err == nil {
+		t.Fatal("zu kurze Datei liegt im Zielordner")
+	}
+}
+
 func TestDictationFallsBackWhenServerDown(t *testing.T) {
 	b := start(t, "rechner-b", false, dictation.Fake{}, func(c *config.Config) { c.Dictation.Server = "rechner-a" })
 	// rechner-a ist gekoppelt, aber nicht erreichbar.
@@ -180,6 +204,29 @@ func TestDictationFallsBackWhenServerDown(t *testing.T) {
 	}
 	if len(b.desk.Notes) == 0 {
 		t.Fatal("keine Benachrichtigung über den Rückfall")
+	}
+}
+
+// Lehnt der Transkriptions-Rechner ab (er hat geantwortet, etwa mit voller Warteschlange oder ohne Backend), sagt der
+// Hinweis das und nicht „nicht erreichbar“.
+func TestRefusedRemoteTranscriptionIsNamedInNote(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, dictation.Fake{}, func(c *config.Config) { c.Dictation.Server = "rechner-a" })
+	link(a, b, trust.Left)
+	b.desk.Speech = "lokal verstanden"
+	ctx := context.Background()
+	if _, err := b.n.ToggleDictation(ctx); err != nil {
+		t.Fatal(err)
+	}
+	res, err := b.n.ToggleDictation(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Fallback || res.Text != "lokal verstanden" {
+		t.Fatalf("%+v", res)
+	}
+	if !strings.Contains(res.Note, "rechner-a hat abgelehnt") || !strings.Contains(res.Note, "Backend") || strings.Contains(res.Note, "nicht erreichbar") {
+		t.Fatalf("Hinweis: %q", res.Note)
 	}
 }
 
@@ -215,6 +262,139 @@ func TestRemoteTranscriptTypesOneLine(t *testing.T) {
 	}
 }
 
+// heldBackend zählt gleichzeitige Transkriptionen und hält jede fest, bis release schließt oder ihr Kontext endet.
+type heldBackend struct {
+	cur, max atomic.Int32
+	release  chan struct{}
+	ended    chan error // Grund, warum eine Transkription endete (ctx.Err() oder nil)
+}
+
+func (*heldBackend) Name() string { return "festhalten" }
+func (b *heldBackend) Transcribe(ctx context.Context, _ string) (string, error) {
+	v := b.cur.Add(1)
+	defer b.cur.Add(-1)
+	for m := b.max.Load(); v > m && !b.max.CompareAndSwap(m, v); m = b.max.Load() {
+	}
+	var err error
+	select {
+	case <-b.release:
+	case <-ctx.Done():
+		err = ctx.Err()
+	}
+	select {
+	case b.ended <- err:
+	default:
+	}
+	return "text", err
+}
+
+// Es läuft immer nur eine Transkription; TranscribeQueue Nachbar-Anfragen warten, jede weitere wird sofort mit
+// einer klaren Meldung abgelehnt. Jeder Nachbar hat eine Anfrage zur Zeit. Die Wartenden kommen danach dran.
+func TestTranscribeRunsOneAtATimeWithShortQueue(t *testing.T) {
+	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 16)}
+	a := start(t, "rechner-a", true, be, nil)
+	var neighbours []*testNode
+	for i, side := range []trust.Side{trust.Left, trust.Right, trust.Top, trust.Bottom} {
+		nb := start(t, "rechner-"+string(rune('b'+i)), false, nil, nil)
+		link(a, nb, side)
+		neighbours = append(neighbours, nb)
+	}
+	askWithin := func(ctx context.Context, nb *testNode) error {
+		pa, _ := nb.n.store.Get("rechner-a")
+		_, _, err := nb.n.client.Call(ctx, pa, "transkribieren", nil, strings.NewReader("wav"), 3, 1<<10)
+		return err
+	}
+	ask := func(nb *testNode) error { return askWithin(context.Background(), nb) }
+	// Eine Ablehnung kommt sofort; wird die Anfrage stattdessen angenommen, wartet sie und scheitert an der Frist.
+	refused := func(nb *testNode) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		return askWithin(ctx, nb)
+	}
+	errs := make(chan error, len(neighbours))
+	for _, nb := range neighbours[:1+TranscribeQueue] {
+		go func() { errs <- ask(nb) }()
+	}
+	waitUntil(t, "alle Plätze belegt", func() bool { return len(a.n.transcribeIn) == 1+TranscribeQueue })
+	if err := refused(neighbours[1+TranscribeQueue]); err == nil || !strings.Contains(err.Error(), "Warteschlange") || !strings.Contains(err.Error(), "voll") {
+		t.Fatalf("erwartet Ablehnung wegen voller Warteschlange, kam %v", err)
+	}
+	if err := refused(neighbours[0]); err == nil || !strings.Contains(err.Error(), "schon eine Transkription") {
+		t.Fatalf("zweite Anfrage desselben Nachbarn: erwartet Ablehnung, kam %v", err)
+	}
+	time.Sleep(100 * time.Millisecond)
+	if m := be.max.Load(); m != 1 {
+		t.Fatalf("%d Transkriptionen liefen gleichzeitig", m)
+	}
+	close(be.release)
+	for range 1 + TranscribeQueue {
+		if err := <-errs; err != nil {
+			t.Fatalf("angenommene Anfrage scheiterte: %v", err)
+		}
+	}
+	if m := be.max.Load(); m != 1 {
+		t.Fatalf("%d Transkriptionen liefen gleichzeitig", m)
+	}
+	if err := ask(neighbours[0]); err != nil { // sein Platz ist wieder frei
+		t.Fatalf("nach dem Ende seiner Anfrage abgelehnt: %v", err)
+	}
+}
+
+// Ein Nachbar belegt höchstens einen Platz der Warteschlange: Mit stummen Anfragen (Kopf ohne Aufnahme) sperrt er
+// die anderen Nachbarn nicht aus.
+func TestSilentRequestsOfOneNeighbourLeaveQueueForOthers(t *testing.T) {
+	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 16)}
+	close(be.release)
+	a := start(t, "rechner-a", true, be, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Left)
+	link(a, c, trust.Right)
+	for range 1 + TranscribeQueue {
+		conn, err := tls.Dial("tcp", "127.0.0.1:"+strconv.Itoa(a.port), &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.id.Cert}, InsecureSkipVerify: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+		fmt.Fprintf(conn, `{"art":"transkribieren","laenge":3}`+"\n") // die Aufnahme kommt nie
+	}
+	time.Sleep(300 * time.Millisecond) // alle Köpfe sind angekommen
+	pa, _ := c.n.store.Get("rechner-a")
+	if _, _, err := c.n.client.Call(context.Background(), pa, "transkribieren", nil, strings.NewReader("wav"), 3, 1<<10); err != nil {
+		t.Fatalf("stumme Anfragen von rechner-b sperren rechner-c aus: %v", err)
+	}
+}
+
+// Schließt der Nachbar die Verbindung, endet seine Transkription mit ihr, statt bis zur Frist weiterzulaufen.
+func TestTranscribeEndsWhenNeighbourHangsUp(t *testing.T) {
+	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 1)}
+	defer close(be.release)
+	a := start(t, "rechner-a", true, be, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	c, err := tls.Dial("tcp", "127.0.0.1:"+strconv.Itoa(a.port), &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.id.Cert}, InsecureSkipVerify: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintf(c, `{"art":"transkribieren","laenge":3}`+"\nwav")
+	deadline := time.Now().Add(5 * time.Second)
+	for be.cur.Load() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("Transkription begann nicht")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	c.Close()
+	select {
+	case err := <-be.ended:
+		if err == nil {
+			t.Fatal("Transkription endete ohne Abbruch")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Transkription läuft nach dem Schließen der Verbindung weiter")
+	}
+}
+
 // Ein vergessenes Diktat endet von selbst; der nächste Druck transkribiert, was bis dahin aufgenommen war.
 func TestLongDictationStopsItselfAndKeepsTheText(t *testing.T) {
 	b := start(t, "rechner-b", false, dictation.Fake{}, func(c *config.Config) { c.Dictation.Server = "" })
@@ -247,30 +427,6 @@ func TestDictationNoBackendAnywhere(t *testing.T) {
 	}
 }
 
-func TestDictationMicOnSeat(t *testing.T) {
-	a := start(t, "rechner-a", true, dictation.Fake{}, nil)
-	b := start(t, "rechner-b", false, nil, func(c *config.Config) {
-		c.Dictation.Server = "rechner-a"
-		c.Dictation.Mic = config.MicSeat
-	})
-	link(a, b, trust.Left)
-	a.desk.Speech = "am Platz gesprochen"
-	ctx := context.Background()
-	if r, err := b.n.ToggleDictation(ctx); err != nil || r.Mic != "rechner-a" {
-		t.Fatalf("%+v %v", r, err)
-	}
-	r, err := b.n.ToggleDictation(ctx)
-	if err != nil || r.Text != "am Platz gesprochen" {
-		t.Fatalf("%+v %v", r, err)
-	}
-	if a.desk.Recorded != 1 || b.desk.Recorded != 0 {
-		t.Fatalf("aufgenommen auf A %d, B %d", a.desk.Recorded, b.desk.Recorded)
-	}
-	if typed := b.desk.TypedText(); len(typed) != 1 {
-		t.Fatalf("auf B eingefügt: %q", typed)
-	}
-}
-
 func TestOnlyPeerItselfClaimsActive(t *testing.T) {
 	a := start(t, "rechner-a", true, nil, nil)
 	b := start(t, "rechner-b", false, nil, nil)
@@ -298,8 +454,8 @@ func TestEdgeModeSetsStrips(t *testing.T) {
 	if open(a, input.Left) {
 		t.Fatal("halten: Kante auf dem Platz-Rechner offen")
 	}
-	if !open(b, input.Right) {
-		t.Fatal("halten: Rückweg zum Platz-Rechner gesperrt")
+	if open(b, input.Right) { // ohne laufenden Besuch gilt der Modus auch zum Platz-Rechner
+		t.Fatal("halten: Kante zum Platz-Rechner offen, obwohl kein Besuch läuft")
 	}
 	a.n.EdgeCommand("druecken")
 	if !open(a, input.Left) {
@@ -1115,13 +1271,125 @@ func TestFileSizeAndDiskLimits(t *testing.T) {
 	freeBytes = func(string) (int64, error) { return 3 << 30, nil }
 	dir := t.TempDir()
 	for size, ok := range map[int64]bool{0: true, 2 << 30: true, 2<<30 + 1: false, -1: false, MaxFile + 1: false} {
-		if err := fitsOnDisk(dir, size); (err == nil) != ok {
+		if err := fitsOnDisk(dir, size, 0); (err == nil) != ok {
 			t.Errorf("Größe %d: %v", size, err)
 		}
 	}
 	freeBytes = func(string) (int64, error) { return 1 << 40, nil }
-	if err := fitsOnDisk(dir, MaxFile+1); err == nil {
+	if err := fitsOnDisk(dir, MaxFile+1, 0); err == nil {
 		t.Error("über MaxFile angenommen")
+	}
+}
+
+// sendHeld startet count Dateien von b an a, deren Inhalt erst nach go() fließt, und liefert dann ihre Fehler.
+func sendHeld(t *testing.T, a, b *testNode, count int, size int64) (start func() []error) {
+	t.Helper()
+	pa, _ := b.n.store.Get(a.cfg.Name)
+	var wg sync.WaitGroup
+	var pws []*io.PipeWriter
+	errs := make([]error, count)
+	for i := range count {
+		pr, pw := io.Pipe()
+		pws = append(pws, pw)
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _, errs[i] = b.n.client.Call(context.Background(), pa, "datei", map[string]string{"name": "f" + strconv.Itoa(i)}, pr, size, 1<<10)
+		}()
+	}
+	return func() []error {
+		time.Sleep(300 * time.Millisecond) // alle Köpfe sind angekommen, keine Übertragung ist fertig
+		for _, pw := range pws {
+			pw.Write(make([]byte, size))
+			pw.Close()
+		}
+		wg.Wait()
+		return errs
+	}
+}
+
+// Gleichzeitige Dateien teilen sich den Platz über der Reserve: Was laufende Übertragungen noch schreiben, ist
+// vorgemerkt, so bleibt DiskReserve frei, auch wenn mehrere Dateien zugleich ankommen.
+func TestConcurrentFilesShareDiskReserve(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	dir := a.cfg.DownloadDir()
+	used := func() int64 {
+		var sum int64
+		ents, _ := os.ReadDir(dir)
+		for _, e := range ents {
+			if fi, err := e.Info(); err == nil {
+				sum += fi.Size()
+			}
+		}
+		return sum
+	}
+	const room, size = 1000, 800
+	old := freeBytes
+	t.Cleanup(func() { freeBytes = old })
+	freeBytes = func(string) (int64, error) { return DiskReserve + room - used(), nil }
+	errs := sendHeld(t, a, b, 3, size)()
+	ok := 0
+	for _, err := range errs {
+		if err == nil {
+			ok++
+		} else if !strings.Contains(err.Error(), "zu wenig Platz") {
+			t.Fatalf("falscher Grund: %v", err)
+		}
+	}
+	if ok != 1 || used() > room {
+		t.Fatalf("%d Dateien angenommen, %d Bytes geschrieben bei %d Bytes Platz über der Reserve", ok, used(), room)
+	}
+}
+
+// Vorgemerkt bleibt nur, was eine laufende Übertragung noch schreiben wird: Was schon in der Datei steht, zählt der
+// freie Platz selbst. Sonst würde eine fast fertige große Datei jede weitere abweisen.
+func TestDiskReservationCountsOnlyUnwrittenBytes(t *testing.T) {
+	n := &Node{incoming: map[*incomingFile]bool{}}
+	var written atomic.Int64
+	old := freeBytes
+	t.Cleanup(func() { freeBytes = old })
+	freeBytes = func(string) (int64, error) { return DiskReserve + 1000 - written.Load(), nil }
+	first, err := n.reserveDisk(t.TempDir(), "rechner-b", 800)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := n.reserveDisk(t.TempDir(), "rechner-c", 300); err == nil {
+		t.Fatal("zweite Datei trotz Vormerkung angenommen")
+	}
+	w := countingWriter{io.Discard, &first.written}
+	w.Write(make([]byte, 600))
+	written.Store(600) // so viel steht jetzt auf der Platte
+	if _, err := n.reserveDisk(t.TempDir(), "rechner-c", 200); err != nil {
+		t.Fatalf("200 Bytes passen (400 frei, 200 vorgemerkt): %v", err)
+	}
+	n.releaseDisk(first)
+	if len(n.incoming) != 1 {
+		t.Fatalf("%d Vormerkungen nach der Freigabe", len(n.incoming))
+	}
+}
+
+// Ein Nachbar schickt höchstens MaxFilesPerPeer Dateien gleichzeitig; ist eine fertig, geht die nächste.
+func TestFilesPerPeerAreLimited(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	errs := sendHeld(t, a, b, MaxFilesPerPeer+1, 10)()
+	refused := 0
+	for _, err := range errs {
+		if err != nil {
+			if !strings.Contains(err.Error(), "gleichzeitig") {
+				t.Fatalf("falscher Grund: %v", err)
+			}
+			refused++
+		}
+	}
+	if refused != 1 {
+		t.Fatalf("%d von %d gleichzeitigen Dateien abgelehnt, erwartet 1", refused, MaxFilesPerPeer+1)
+	}
+	if errs := sendHeld(t, a, b, 1, 10)(); errs[0] != nil {
+		t.Fatalf("nach dem Ende der Übertragungen abgelehnt: %v", errs[0])
 	}
 }
 
@@ -1208,5 +1476,113 @@ func TestArrangeClearsDrift(t *testing.T) {
 	}
 	if st := a.n.Status(); st.Neighbours[0].Drift != "" {
 		t.Fatalf("Hinweis steht noch: %q", st.Neighbours[0].Drift)
+	}
+}
+
+// ---- Wirkung nur, solange der Absender gekoppelt ist (Audit 2026-12-20, S02) ----
+
+// heldRequest schickt als b an a einen Kopf und einen Teil der Nutzdaten und lässt die Verbindung offen.
+func heldRequest(t *testing.T, a, b *testNode, h channel.Header, part []byte) *tls.Conn {
+	t.Helper()
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.id.Cert}, InsecureSkipVerify: true}
+	c, err := tls.Dial("tcp", "127.0.0.1:"+strconv.Itoa(a.port), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	line, _ := json.Marshal(h)
+	if _, err := c.Write(append(append(line, '\n'), part...)); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// unpairOn entkoppelt b auf a wie Reload nach `seamwalk entkoppeln`: Eintrag weg, dann forget.
+func unpairOn(t *testing.T, a *testNode, name string) {
+	t.Helper()
+	p, ok := a.n.store.Get(name)
+	if !ok {
+		t.Fatalf("%s nicht gekoppelt", name)
+	}
+	if err := a.n.store.Remove(name); err != nil {
+		t.Fatal(err)
+	}
+	a.n.forget(p, "entkoppelt")
+}
+
+// finishHeld schickt den Rest der Nutzdaten und liest, was zurückkommt (Antwortzeile oder Fehler).
+func finishHeld(c *tls.Conn, rest []byte) string {
+	c.Write(rest)
+	c.SetReadDeadline(time.Now().Add(2 * time.Second))
+	line, err := bufio.NewReader(c).ReadString('\n')
+	return fmt.Sprintf("%q err=%v", line, err)
+}
+
+// Eine Zwischenablage, deren letzte Bytes erst nach dem Entkoppeln kommen, wird nicht gesetzt.
+func TestClipboardRequestCutOffByUnpair(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	payload := []byte("Text von rechner-b")
+	c := heldRequest(t, a, b, channel.Header{Kind: "zwischenablage", Meta: map[string]string{"typ": "text/plain"},
+		Length: int64(len(payload))}, payload[:len(payload)-1])
+	time.Sleep(200 * time.Millisecond) // der Handler liest schon
+	unpairOn(t, a, "rechner-b")
+	got := finishHeld(c, payload[len(payload)-1:])
+	if string(a.desk.Clip().Data) == string(payload) {
+		t.Fatalf("entkoppelter Rechner setzt die Zwischenablage (Antwort %s)", got)
+	}
+}
+
+// Eine Datei, deren letzte Bytes erst nach dem Entkoppeln kommen, wird nicht abgelegt.
+func TestFileRequestCutOffByUnpair(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	c := heldRequest(t, a, b, channel.Header{Kind: "datei", Meta: map[string]string{"name": "spaet.txt"}, Length: 3}, []byte("ab"))
+	time.Sleep(200 * time.Millisecond)
+	unpairOn(t, a, "rechner-b")
+	got := finishHeld(c, []byte("c"))
+	// Der Client sieht EOF, sobald DropPeer schließt; die Teildatei entfernt der Handler erst danach.
+	if left := entriesAfter(a.cfg.DownloadDir(), 2*time.Second); len(left) > 0 {
+		t.Fatalf("entkoppelter Rechner legt %s ab (Antwort %s)", left[0].Name(), got)
+	}
+}
+
+// entriesAfter wartet bis zu wait, bis dir leer ist, und liefert, was dann noch darin liegt.
+func entriesAfter(dir string, wait time.Duration) []os.DirEntry {
+	deadline := time.Now().Add(wait)
+	for {
+		entries, _ := os.ReadDir(dir)
+		if len(entries) == 0 || time.Now().After(deadline) {
+			return entries
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// Kamen die Nutzdaten ganz an und ist der Absender inzwischen entkoppelt, wirken handleClip und handleFile nicht:
+// keine Zwischenablage, keine Datei, keine Meldung.
+func TestEffectsNeedPeerStillPaired(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	from, _ := a.n.store.Get("rechner-b")
+	unpairOn(t, a, "rechner-b")
+	req := func(kind string, meta map[string]string, body string) *channel.Request {
+		return &channel.Request{Header: channel.Header{Kind: kind, Meta: meta, Length: int64(len(body))}, From: from,
+			Body: strings.NewReader(body)}
+	}
+	if resp := a.n.handleClip(context.Background(), req("zwischenablage", map[string]string{"typ": "text/plain"}, "neu")); resp.Err == nil || string(a.desk.Clip().Data) == "neu" {
+		t.Fatalf("Zwischenablage eines Entkoppelten gesetzt: %v, %q", resp.Err, a.desk.Clip().Data)
+	}
+	if resp := a.n.handleFile(context.Background(), req("datei", map[string]string{"name": "spaet.txt"}, "abc")); resp.Err == nil {
+		t.Fatalf("Datei eines Entkoppelten angenommen: %v", resp.Meta)
+	}
+	if entries, _ := os.ReadDir(a.cfg.DownloadDir()); len(entries) > 0 {
+		t.Fatalf("Datei eines Entkoppelten liegt im Zielordner: %s", entries[0].Name())
+	}
+	if n := len(a.desk.Notices()); n > 0 {
+		t.Fatalf("%d Meldungen für einen Entkoppelten", n)
 	}
 }
