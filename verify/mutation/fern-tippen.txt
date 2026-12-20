@@ -15,4 +15,4 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 every defect
   killed    internal/node/diktat.go:331  edit: Ferntranskript tippt Enter und Steuerzeichen. exit 1
   killed    internal/node/diktat.go:207  edit: Ferntranskript geht ungesäubert an die Tastatur. exit 1
-  killed    internal/node/node.go:202  edit: ein Nachbar kann wieder etwas auf Zuruf einfügen lassen. exit 1
+  killed    internal/node/node.go:204  edit: ein Nachbar kann wieder etwas auf Zuruf einfügen lassen. exit 1
