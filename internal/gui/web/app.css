@@ -245,7 +245,7 @@ dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font
 .mnode .meta { color: var(--dim); font-size: .8rem; display: flex; gap: 6px; align-items: center; min-width: 0; white-space: nowrap; overflow: hidden; }
 .mnode .meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .mnode .foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
-.mnode .foot .pill { padding: 1px 9px; font-size: .74rem; margin-left: auto; }
+.mnode .foot .pill { padding: 1px 9px; font-size: max(.74rem, 12px); margin-left: auto; }
 .mnode .holder { color: var(--accent); display: flex; align-items: center; gap: 5px; font-size: max(.76rem, 12px); font-weight: 650; }
 .mnode .holder svg { width: 14px; height: 14px; }
 .mnode .why { color: var(--bad); font-size: .74rem; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
@@ -489,14 +489,14 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .mnode .nm.split .suf { flex: none; }
 /* Rollt die Karte seitlich, blendet der Rand aus, an dem noch Rechner kommen, und ein Knopf am Rand nennt sie */
 .net-wrap { position: relative; }
-.net-more { position: absolute; top: 50%; transform: translateY(-50%); display: none; align-items: center; min-height: 32px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; z-index: 3; }
+.net-more { position: absolute; top: 50%; transform: translateY(-50%); display: none; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; z-index: 3; }
 .net-more.show { display: flex; }
 .net-more.left { left: -4px; } .net-more.right { right: -4px; }
 .net-scroll.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 .net-scroll.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
 .net-scroll.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 /* Abseits steht auf der Karte: gepunktete Linie und die Namen der abseits gekoppelten Rechner */
-.mnode .apart { display: flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--dim); min-width: 0; white-space: nowrap; }
+.mnode .apart { display: flex; align-items: center; gap: 6px; font-size: max(.74rem, 12px); color: var(--dim); min-width: 0; white-space: nowrap; }
 .mnode .apart > span { overflow: hidden; text-overflow: ellipsis; }
 .mnode .apart.clash { color: var(--bad); }
 .mnode .apart.clash .lg.away { border-top-color: var(--bad); }
@@ -539,3 +539,9 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 /* Meldung im Fuß so hoch wie der Hinweis, damit darunter nichts rutscht */
 .net-hint { min-height: 2.9em; }
 .net-note .toast { padding-top: 8px; padding-bottom: 8px; min-height: 2.9em; display: flex; align-items: center; }
+/* Schmal: Der Name bekommt die ganze Breite (Punkt in die Ecke), der abseits gekoppelte Partner eine eigene Zeile,
+   damit nichts abgeschnitten wird */
+.net.compact .mnode .name { position: relative; padding-right: 5px; }
+.net.compact .mnode .name .dot { position: absolute; right: -4px; top: 50%; margin-top: -3px; width: 6px; height: 6px; }
+.net.compact .mnode .apart { flex-wrap: wrap; row-gap: 0; }
+.net.compact .mnode .apart > span { flex-basis: 100%; overflow: visible; }
