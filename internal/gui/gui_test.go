@@ -237,17 +237,45 @@ func TestTicketOnceForSessionWithoutCookie(t *testing.T) {
 	}
 }
 
-// Ein neues Ticket gibt es nur gegen den Dauer-Schlüssel im Kopf (so holt es `seamwalk gui` bei laufender Oberfläche).
-func TestTicketOnlyForKey(t *testing.T) {
+// Ein neues Ticket gibt es nur gegen einen Beleg über eine frische Nonce (HMAC mit dem Dauer-Schlüssel); der Schlüssel
+// selbst wird nicht angenommen. Die Antwort beweist umgekehrt, dass der Server den Schlüssel kennt.
+func TestTicketNeedsProofAndServerProvesKey(t *testing.T) {
 	_, _, ts := newTest(t)
-	for hdr, want := range map[string]int{"": 403, "falsch": 403, testSession: 403, testToken: 200} {
-		h := map[string]string{}
-		if hdr != "" {
-			h[KeyHeader] = hdr
+	nonce := strings.Repeat("ab", 32)
+	other := strings.Repeat("cd", 32)
+	cases := []struct {
+		name string
+		hdr  map[string]string
+		want int
+	}{
+		{"nichts", nil, 403},
+		{"Dauer-Schlüssel im Kopf", map[string]string{"X-Seamwalk-Schluessel": testToken}, 403},
+		{"Dauer-Schlüssel als Beleg", map[string]string{NonceHeader: nonce, ProofHeader: testToken}, 403},
+		{"Beleg ohne Nonce", map[string]string{ProofHeader: TicketProof(testToken, nonce)}, 403},
+		{"Beleg zu anderer Nonce", map[string]string{NonceHeader: other, ProofHeader: TicketProof(testToken, nonce)}, 403},
+		{"Beleg mit falschem Schlüssel", map[string]string{NonceHeader: nonce, ProofHeader: TicketProof("falsch", nonce)}, 403},
+		{"Serverbeweis als Beleg", map[string]string{NonceHeader: nonce, ProofHeader: ServerProof(testToken, nonce)}, 403},
+		{"Nonce zu kurz", map[string]string{NonceHeader: "ab", ProofHeader: TicketProof(testToken, "ab")}, 403},
+		{"Nonce kein Hex", map[string]string{NonceHeader: strings.Repeat("zz", 32), ProofHeader: TicketProof(testToken, strings.Repeat("zz", 32))}, 403},
+		{"richtig", map[string]string{NonceHeader: nonce, ProofHeader: TicketProof(testToken, nonce)}, 200},
+	}
+	for _, c := range cases {
+		r := do(t, ts, "POST", "/api/ticket", nil, c.hdr)
+		if r.StatusCode != c.want {
+			t.Errorf("%s: %d, erwartet %d", c.name, r.StatusCode, c.want)
+			continue
 		}
-		if r := do(t, ts, "POST", "/api/ticket", nil, h); r.StatusCode != want {
-			t.Errorf("Schlüssel %q: %d, erwartet %d", hdr, r.StatusCode, want)
+		if c.want != 200 {
+			continue
 		}
+		var out struct{ Ticket, Beweis string }
+		json.NewDecoder(r.Body).Decode(&out)
+		if out.Ticket == "" || out.Beweis != ServerProof(testToken, nonce) {
+			t.Errorf("Antwort ohne Ticket oder ohne passenden Serverbeweis: %+v", out)
+		}
+	}
+	if TicketProof(testToken, nonce) == ServerProof(testToken, nonce) {
+		t.Error("Beleg und Serverbeweis gleichen sich: ein fremder Server könnte den Beleg als Beweis zurückgeben")
 	}
 }
 

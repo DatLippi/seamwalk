@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,12 +18,14 @@ import (
 
 	"github.com/datlippi/seamwalk/internal/config"
 	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 // ---- Befehl gui ----
 
 // guiInfo steht in gui.json im Laufzeit-Ordner: Wer die Oberfläche öffnet, findet so die laufende und öffnet nur ein
-// weiteres Fenster, statt einen zweiten Server zu starten.
+// weiteres Fenster, statt einen zweiten Server zu starten. Die Datei kann nach SIGKILL oder Absturz liegen bleiben;
+// fetchTicket glaubt der Adresse deshalb erst, wenn der Server dort den Schlüssel beweist.
 type guiInfo struct {
 	Addr  string `json:"adresse"`
 	Token string `json:"schluessel"`
@@ -59,13 +62,21 @@ func readGUIInfo() (guiInfo, bool) {
 	return gi, true
 }
 
-// fetchTicket holt bei der laufenden Oberfläche ein Einmal-Ticket gegen den Dauer-Schlüssel aus gui.json.
+// fetchTicket holt bei der laufenden Oberfläche ein Einmal-Ticket. Der Dauer-Schlüssel aus gui.json verlässt den
+// Prozess nicht: Die Anfrage trägt nur eine frische Nonce und den Beleg HMAC(Schlüssel, Nonce), und das Ticket gilt erst,
+// wenn die Antwort den Beweis des Servers über dieselbe Nonce trägt. Ein fremdes Programm auf dem Port einer
+// abgestürzten Oberfläche fällt so durch, bevor sein Fenster aufgeht.
 func fetchTicket(gi guiInfo) (string, error) {
+	nonce, err := gui.NewNonce()
+	if err != nil {
+		return "", err
+	}
 	req, err := http.NewRequest(http.MethodPost, "http://"+gi.Addr+"/api/ticket", nil)
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set(gui.KeyHeader, gi.Token)
+	req.Header.Set(gui.NonceHeader, nonce)
+	req.Header.Set(gui.ProofHeader, gui.TicketProof(gi.Token, nonce))
 	res, err := (&http.Client{Timeout: 3 * time.Second}).Do(req)
 	if err != nil {
 		return "", fmt.Errorf("laufende Oberfläche antwortet nicht: %w", err)
@@ -73,10 +84,14 @@ func fetchTicket(gi guiInfo) (string, error) {
 	defer res.Body.Close()
 	var out struct {
 		Ticket string `json:"ticket"`
+		Proof  string `json:"beweis"`
 		Err    string `json:"fehler"`
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&out); err != nil || res.StatusCode != http.StatusOK || out.Ticket == "" {
-		return "", fmt.Errorf("laufende Oberfläche gibt kein Ticket (%d %s)", res.StatusCode, out.Err)
+		return "", fmt.Errorf("laufende Oberfläche gibt kein Ticket (%d %s)", res.StatusCode, ui.Clean(out.Err))
+	}
+	if !hmac.Equal([]byte(out.Proof), []byte(gui.ServerProof(gi.Token, nonce))) {
+		return "", fmt.Errorf("unter %s antwortet nicht die eigene Oberfläche (Beweis fehlt oder falsch)", gi.Addr)
 	}
 	return out.Ticket, nil
 }
@@ -90,15 +105,17 @@ func cmdGUI(ctx context.Context, args []string) error {
 	}
 	if gi, ok := readGUIInfo(); ok {
 		t, err := fetchTicket(gi)
-		if err != nil {
-			return err
+		if err == nil {
+			url := gui.URL(gi.Addr, t)
+			if *noWindow {
+				fmt.Println(url)
+				return nil
+			}
+			return openWindow(url)
 		}
-		url := gui.URL(gi.Addr, t)
-		if *noWindow {
-			fmt.Println(url)
-			return nil
-		}
-		return openWindow(url)
+		// Liegengebliebene gui.json oder fremdes Programm auf dem alten Port: eigene Oberfläche starten, sie
+		// überschreibt die Datei.
+		fmt.Fprintln(os.Stderr, "seamwalk gui: "+err.Error()+" – starte eine neue Oberfläche")
 	}
 	return runGUI(ctx, *noWindow, *stay, nil)
 }
@@ -130,7 +147,7 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 		defer os.Remove(filepath.Join(filepath.Dir(path), "fenster.html"))
 		b, _ := json.Marshal(guiInfo{Addr: addr, Token: token, PID: os.Getpid()})
 		os.WriteFile(path, b, 0o600)
-		defer os.Remove(path)
+		defer removeIfUnchanged(path, b)
 	}
 	// Jedes Fenster bekommt ein eigenes Einmal-Ticket; der Dauer-Schlüssel bleibt in gui.json.
 	newURL := func() (string, error) {
@@ -186,6 +203,14 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 		return err
 	}
 	return nil
+}
+
+// removeIfUnchanged löscht gui.json beim Beenden nur, wenn sie noch die eigene ist: Hat inzwischen eine neuere Oberfläche
+// sie überschrieben (weil diese hier nicht antwortete), bleibt deren Datei stehen.
+func removeIfUnchanged(path string, mine []byte) {
+	if b, err := os.ReadFile(path); err == nil && string(b) == string(mine) {
+		os.Remove(path)
+	}
 }
 
 // browsers sind die Browser mit App-Fenster (ohne Leiste), in der Reihenfolge, in der wir sie versuchen.

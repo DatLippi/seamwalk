@@ -783,3 +783,18 @@ ts	id	event	commit	hash	note	result
 2026-12-20T00:36:25Z	fern-tippen	mutate	585a646	920cc13ccd829a55	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3
 2026-12-20T00:36:27Z	system-ende-zu-ende	mutate	585a646	69d8a23dbb9d58a4	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
 2026-12-20T00:37:09Z	fremde-texte	mutate	da3e8c5	6b26ef5746c974ae	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/fremde-texte.txt	killed 6 of 6
+2026-12-20T08:49:02Z	gui-zugang	amend	5206eeb	feb9a2005da17b83	was {"property":"Die Oberfläche antwortet auf /api/ nur mit gültiger Sitzung (aus einem einmal eingelösten Ticket), richtigem Host und bei Änderungen mit X-Seamwalk und eigenem Origin; Tickets gibt es nur gegen den Dauer-Schlüssel","covers":"internal/gui/gui.go","command":"go test -count=1 -run 'TestPropGuard|TestGuardRefusals|TestTicket|TestSession|TestSend|TestStatic' ./internal/gui/","level":"sampled"} evidence: S03 (Audit 2026-12-20): Tickets gibt es nicht mehr gegen den Dauer-Schlüssel im Kopf, sondern gegen HMAC-Beleg über eine Nonce; die Antwort trägt den Serverbeweis	unchecked
+2026-12-20T08:49:19Z	gui-zugang	mutate	5206eeb	feb9a2005da17b83	killed 16, survived 0, invalid 0. 16 planted. Report in verify/mutation/gui-zugang.txt	killed 16 of 16
+2026-12-20T08:49:25Z	gui-schluessel	add	5206eeb	a5e996dd3a81ec60	`seamwalk gui` schickt den Dauer-Schlüssel aus gui.json nie über die Leitung, sondern nur einen HMAC-Beleg über eine frische Nonce, und nimmt ein Ticket nur an, wenn die Antwort den Serverbeweis über dieselbe Nonce trägt; SIGHUP beendet jeden Befehl über den Signal-Kontext, sodass die Oberfläche gui.json aufräumt; beim Beenden löscht sie gui.json nur, solange die Datei noch ihre eigene ist	unchecked
+2026-12-20T08:49:29Z	gui-schluessel	run	5206eeb	a5e996dd3a81ec60	exit 0, 0.4 s	holds
+2026-12-20T08:49:33Z	gui-schluessel	mutate	5206eeb	a5e996dd3a81ec60	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/gui-schluessel.txt	killed 5 of 5
+2026-12-20T08:49:33Z	gui-zugang	run	5206eeb	feb9a2005da17b83	exit 0, 1.1 s	holds
+2026-12-20T08:49:38Z	gui-schluessel	run	5206eeb	a5e996dd3a81ec60	exit 0, 0.4 s	holds
+2026-12-20T08:51:14Z	gui-zugang	mutate	5206eeb	98d3c3cd501fef30	killed 16, survived 0, invalid 0. 16 planted. Report in verify/mutation/gui-zugang.txt	killed 16 of 16
+2026-12-20T08:51:14Z	gui-zugang	run	5206eeb	98d3c3cd501fef30	exit 0, 1.2 s	holds
+2026-12-20T08:51:19Z	gui-schluessel	mutate	5206eeb	9456c831add921ce	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/gui-schluessel.txt	killed 5 of 5
+2026-12-20T08:51:19Z	gui-schluessel	run	5206eeb	9456c831add921ce	exit 0, 0.7 s	holds
+2026-12-20T08:51:27Z	gui-zugang	sync	5206eeb	98d3c3cd501fef30	Wächter gelesen (gui.go guard, issueTicket, proofOK, validNonce, TicketProof/ServerProof): Ticket nur gegen HMAC-Beleg über gültige Nonce, Antwort mit Serverbeweis eigenen Etiketts; Sitzung, Host, X-Seamwalk, Origin unverändert; nach gofmt	holds
+2026-12-20T08:51:27Z	gui-schluessel	sync	5206eeb	9456c831add921ce	fetchTicket gelesen: Kopf trägt nur Nonce und TicketProof, Ticket nur bei passendem ServerProof; signalContext mit SIGHUP in main.go; removeIfUnchanged vergleicht Inhalt; nur Kommentar in guiInfo nachgezogen	holds
+2026-12-20T08:51:27Z	gui-zugang	run	5206eeb	98d3c3cd501fef30	exit 0, 1.5 s	holds
+2026-12-20T08:51:29Z	gui-schluessel	run	5206eeb	9456c831add921ce	exit 0, 0.8 s	holds

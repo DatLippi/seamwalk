@@ -7,14 +7,19 @@
 // einen Sitzungsschlüssel, den die Seite nur im eigenen Seitenspeicher hält und bei jeder Anfrage im Kopf
 // X-Seamwalk-Sitzung mitschickt. Ein Cookie gibt es nicht: Browser schicken Cookies an jeden Port derselben Adresse,
 // also auch an fremde Programme auf 127.0.0.1. Den Dauer-Schlüssel kennt nur der Befehl `seamwalk gui` (gui.json,
-// 0600); er holt damit neue Tickets (POST /api/ticket, Kopf X-Seamwalk-Schluessel). Der Host-Kopf muss die eigene
+// 0600); er holt damit neue Tickets (POST /api/ticket). Der Schlüssel selbst geht dabei nie über die Leitung: Der
+// Befehl schickt eine frische Nonce und einen Beleg HMAC(Schlüssel, Nonce), der Server antwortet mit Ticket und einem
+// eigenen Beweis über dieselbe Nonce (anderes Etikett). Ein fremdes Programm, das nach einem Absturz den alten Port
+// belegt, bekommt so nichts Verwertbares und kann sich nicht als Oberfläche ausgeben. Der Host-Kopf muss die eigene
 // Adresse sein (gegen DNS-Rebinding); ändernde Anfragen brauchen den Kopf X-Seamwalk und, falls vorhanden, einen
 // passenden Origin (gegen fremde Webseiten im selben Browser).
 package gui
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"embed"
 	"encoding/hex"
@@ -48,9 +53,43 @@ func Icon() []byte {
 
 // Köpfe des Zugangs.
 const (
-	SessionHeader = "X-Seamwalk-Sitzung"    // Sitzungsschlüssel der Seite
-	KeyHeader     = "X-Seamwalk-Schluessel" // Dauer-Schlüssel, nur für POST /api/ticket
+	SessionHeader = "X-Seamwalk-Sitzung" // Sitzungsschlüssel der Seite
+	NonceHeader   = "X-Seamwalk-Nonce"   // frische Nonce von `seamwalk gui`, nur für POST /api/ticket
+	ProofHeader   = "X-Seamwalk-Beleg"   // TicketProof über die Nonce, nur für POST /api/ticket
 )
+
+// Etiketten der beiden Beweise: Ein Beleg des Befehls taugt so nie als Beweis des Servers und umgekehrt.
+const (
+	ticketLabel = "seamwalk-gui-ticket\x00"
+	serverLabel = "seamwalk-gui-server\x00"
+	nonceBytes  = 32
+)
+
+func proof(label, token, nonce string) string {
+	m := hmac.New(sha256.New, []byte(token))
+	m.Write([]byte(label + nonce))
+	return hex.EncodeToString(m.Sum(nil))
+}
+
+// TicketProof ist der Beleg, mit dem `seamwalk gui` ein Ticket holt: HMAC-SHA256 mit dem Dauer-Schlüssel über die Nonce.
+func TicketProof(token, nonce string) string { return proof(ticketLabel, token, nonce) }
+
+// ServerProof ist der Beweis des Servers in der Antwort auf POST /api/ticket: Er kennt den Dauer-Schlüssel.
+func ServerProof(token, nonce string) string { return proof(serverLabel, token, nonce) }
+
+// NewNonce liefert eine frische Nonce für POST /api/ticket.
+func NewNonce() (string, error) {
+	b := make([]byte, nonceBytes)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}
+
+func validNonce(n string) bool {
+	b, err := hex.DecodeString(n)
+	return err == nil && len(b) == nonceBytes
+}
 
 // Grenzen des Zugangs.
 const (
@@ -348,7 +387,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		api := strings.HasPrefix(r.URL.Path, "/api/")
-		if r.Method == http.MethodPost && r.URL.Path == "/api/ticket" { // nur `seamwalk gui` mit dem Dauer-Schlüssel
+		if r.Method == http.MethodPost && r.URL.Path == "/api/ticket" { // nur `seamwalk gui` mit Beleg über den Dauer-Schlüssel
 			s.issueTicket(w, r)
 			return
 		}
@@ -393,14 +432,17 @@ func (s *Server) guard(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Server) tokenOK(t string) bool {
-	return t != "" && subtle.ConstantTimeCompare([]byte(t), []byte(s.token)) == 1
+// proofOK prüft den Beleg einer Ticket-Anfrage: gültige Nonce und HMAC mit dem eigenen Dauer-Schlüssel.
+func (s *Server) proofOK(nonce, got string) bool {
+	return validNonce(nonce) && got != "" && hmac.Equal([]byte(got), []byte(TicketProof(s.token, nonce)))
 }
 
-// issueTicket gibt gegen den Dauer-Schlüssel im Kopf ein Einmal-Ticket aus.
+// issueTicket gibt gegen einen Beleg über eine frische Nonce ein Einmal-Ticket aus und beweist mit derselben Nonce, dass
+// es der Server mit diesem Schlüssel ist.
 func (s *Server) issueTicket(w http.ResponseWriter, r *http.Request) {
-	if !s.tokenOK(r.Header.Get(KeyHeader)) {
-		fail(w, http.StatusForbidden, errors.New("falscher Schlüssel"))
+	nonce := r.Header.Get(NonceHeader)
+	if !s.proofOK(nonce, r.Header.Get(ProofHeader)) {
+		fail(w, http.StatusForbidden, errors.New("falscher Beleg"))
 		return
 	}
 	t, err := s.Ticket()
@@ -408,7 +450,7 @@ func (s *Server) issueTicket(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	writeJSON(w, map[string]string{"ticket": t})
+	writeJSON(w, map[string]string{"ticket": t, "beweis": ServerProof(s.token, nonce)})
 }
 
 // denyPage sagt im Browser, wie man die Oberfläche öffnet.
