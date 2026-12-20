@@ -163,6 +163,14 @@
     "internal/node/platz_test.go": {
       "name": "Tests Platz-Rechner",
       "description": "Ein Nachbar, der sich Platz-Rechner nennt, öffnet damit keinen gesperrten Übergang und bekommt kein Mikrofon; der Rückweg ist nur offen, solange er diesen Rechner steuert; zwei Platz-Rechner meldet die Prüfung."
+    },
+    "internal/input/wayland/keymapcheck_test.go": {
+      "name": "Tests Belegungsprüfung",
+      "description": "Prüft, dass eine fremde Tastaturbelegung nur angenommen wird, wenn sie sich ohne Systemdateien, ohne Nachladen und in kurzer Zeit übersetzen lässt; fehlt das Prüfwerkzeug oder hängt es, wird sie abgelehnt."
+    },
+    "internal/input/wayland/kopflos_test.go": {
+      "name": "Kopfloser Belegungstest",
+      "description": "Spielt auf einem unsichtbaren Desktop eine fremde Tastaturbelegung ein und prüft, dass eine schädliche den Desktop weder einfriert noch die Verbindung trennt."
     }
   }
 }

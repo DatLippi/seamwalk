@@ -2,14 +2,14 @@
 # command: go test -count=1 -run 'TestPropGuard|TestGuardRefusals|TestTicket|TestSession|TestSend|TestStatic' ./internal/gui/
 # defect: internal/gui/gui.go:381 edit: falscher Host wird angenommen (DNS-Rebinding)
 # exit: 1
-# digest: fbbeac9594473f6a
+# digest: e4f19b728ae3a264
 FAIL  gui-zugang. a planted defect made the check fail at internal/gui/gui.go:381: edit: falscher Host wird angenommen (DNS-Rebinding) (exit 1)
---- FAIL: TestGuardRefusals (0.00s)
+--- FAIL: TestGuardRefusals (0.10s)
     gui_test.go:315: falscher Host: 200, erwartet 403
     gui_test.go:315: Host ohne Port: 200, erwartet 403
     gui_test.go:319: abgewiesene Anfragen erreichten das Backend 2-mal
 --- FAIL: TestPropGuardNeverLetsUnauthorisedThrough (0.00s)
     gui_test.go:389: Durchbruch: GET /api/empfangen mit map[Host:127.0.0.1.evil.example:80 X-Seamwalk-Sitzung:5e55105e55105e55105e5510] → 200, Backend erreicht: true
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/gui	0.020s
+FAIL	github.com/datlippi/seamwalk/internal/gui	0.346s
 FAIL

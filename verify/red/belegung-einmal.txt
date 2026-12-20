@@ -2,17 +2,17 @@
 # command: go test -count=1 -race -run '^TestOnlyOneKeymapPerVisitRightAfterEnter$' ./internal/visit/
 # defect: internal/visit/visit.go:503 edit: Belegungen werden während des ganzen Besuchs angenommen
 # exit: 1
-# digest: ec71b6852cacbfec
+# digest: 0ae013657e87a8fa
 FAIL  belegung-einmal. a planted defect made the check fail at internal/visit/visit.go:503: edit: Belegungen werden während des ganzen Besuchs angenommen (exit 1)
---- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter (0.05s)
-    --- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter/zwei_Belegungen (0.01s)
-        visit_test.go:543: UseKeymap 2-mal aufgerufen, erwartet 1
+--- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter (0.18s)
     --- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter/Belegung_nach_Bewegung (0.01s)
         visit_test.go:543: UseKeymap 1-mal aufgerufen, erwartet 0
     --- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter/Belegung_nach_verworfener (0.01s)
         visit_test.go:543: UseKeymap 1-mal aufgerufen, erwartet 0
     --- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter/Belegung_nach_Ping (0.01s)
         visit_test.go:543: UseKeymap 1-mal aufgerufen, erwartet 0
+    --- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter/zwei_Belegungen (0.01s)
+        visit_test.go:543: UseKeymap 2-mal aufgerufen, erwartet 1
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/visit	0.058s
+FAIL	github.com/datlippi/seamwalk/internal/visit	0.226s
 FAIL

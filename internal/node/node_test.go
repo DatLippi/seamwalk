@@ -162,6 +162,26 @@ func TestFileTruncatedIsRemoved(t *testing.T) {
 	}
 }
 
+// Liefern die Nutzdaten weniger Bytes als angekündigt, ohne dass der Leser einen Fehler meldet, bleibt trotzdem
+// nichts liegen: handleFile vergleicht selbst mit der Länge und verlässt sich nicht nur auf die Kanal-Schicht.
+func TestFileShorterThanAnnouncedIsRemoved(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	from, _ := a.n.store.Get("rechner-b")
+	r := &channel.Request{
+		Header: channel.Header{Kind: "datei", Meta: map[string]string{"name": "kurz.bin"}, Length: 100},
+		From:   from,
+		Body:   strings.NewReader(strings.Repeat("x", 10)), // endet sauber nach 10 Bytes
+	}
+	if resp := a.n.handleFile(context.Background(), r); resp.Err == nil {
+		t.Fatal("zu kurze Datei angenommen")
+	}
+	if _, err := os.Stat(filepath.Join(a.cfg.DownloadDir(), "kurz.bin")); err == nil {
+		t.Fatal("zu kurze Datei liegt im Zielordner")
+	}
+}
+
 func TestDictationFallsBackWhenServerDown(t *testing.T) {
 	b := start(t, "rechner-b", false, dictation.Fake{}, func(c *config.Config) { c.Dictation.Server = "rechner-a" })
 	// rechner-a ist gekoppelt, aber nicht erreichbar.

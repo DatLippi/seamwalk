@@ -2,7 +2,7 @@
   "files": {
     "internal/gui/gui.go": {
       "name": "Server und Zugangsschutz",
-      "description": "Liefert die Seite aus dem Programm und beantwortet ihre Anfragen. Ein Fenster bekommt ein Einmal-Ticket, das gegen eine Sitzung getauscht wird; ohne Sitzung, mit falscher Adresse oder fremder Herkunft kommt nichts durch. Kein Cookie."
+      "description": "Liefert die Seite aus dem Programm und beantwortet ihre Anfragen. Ein Fenster bekommt ein Einmal-Ticket nur gegen einen Beleg über eine frische Zufallszahl und beweist dabei selbst, dass es der echte Server ist; das Ticket wird gegen eine Sitzung getauscht. Ohne Sitzung, mit falscher Adresse oder fremder Herkunft kommt nichts durch. Kein Cookie."
     },
     "internal/gui/web/app.css": {
       "name": "Aussehen",

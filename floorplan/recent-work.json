@@ -1,5 +1,19 @@
-{"tasks":[{"title":"Platz-Angabe aus dem Ping öffnet nichts","request":"Sicherheitsprüfung 2026-12-20, S01 und S34","summary":"Ein Nachbar, der sich Platz-Rechner nennt, öffnet keinen gesperrten Übergang mehr und bekommt kein Mikrofon; offen ist nur der Rückweg des laufenden Besuchs.","items":[
-{"ref":"internal/edge/edge.go","change":"changed","note":"Offen ohne Rücksicht auf den Modus ist nur der Rückweg zu dem, der gerade steuert."},
-{"ref":"internal/node/diktat.go","change":"changed","note":"Mikrofon „Platz-Rechner“ nur bei dem, der diesen Rechner gerade steuert."},
-{"ref":"internal/node/ping.go","change":"changed","note":"Platz-Angabe wird nur angezeigt; mehrere Platz-Rechner werden gemeldet."},
-{"ref":"internal/node/platz_test.go","change":"new","note":"Regressionstests zum Befund S01."}]}]}
+{
+  "tasks": [
+    {
+      "title": "Sicherheitsaudit 2026-12-20: Behebung",
+      "request": "Befunde des Sicherheitsaudits beheben (S01–S09 und verwandte)",
+      "summary": "Fünf Fix-Branches zusammengeführt: Platz-Angabe öffnet nichts, fremde Belegungen geprüft und einmal je Besuch, Grenzen im Kanal nach dem Kopf und je Absender, Transkription und Plattenplatz begrenzt, gui.json-Schlüssel nur gegen Beleg.",
+      "items": [
+        { "ref": "internal/edge/edge.go", "change": "changed", "note": "Rückweg ohne Rücksicht auf den Modus nur für den laufenden Besuch (S01)" },
+        { "ref": "internal/node/ping.go", "change": "changed", "note": "Platz-Angabe nur angezeigt, SeatConflict; stillPaired vor jeder Wirkung (S01, S02)" },
+        { "ref": "internal/input/wayland/keymapcheck.go", "change": "new", "note": "fremde Belegung vor dem Einspielen geprüft (S04, S05)" },
+        { "ref": "internal/visit/visit.go", "change": "changed", "note": "eine Belegung je Besuch, direkt nach Eintritt (S05, S25)" },
+        { "ref": "internal/channel/channel.go", "change": "changed", "note": "Grenzen nach dem Kopf, BodyIdle, IPv6 je /64, Plätze für Gekoppelte, EMFILE (S02, S06, S09)" },
+        { "ref": "internal/node/diktat.go", "change": "changed", "note": "eine Transkription zur Zeit, kurze Warteschlange (S07)" },
+        { "ref": "internal/node/dateien.go", "change": "changed", "note": "Plattenplatz unter Sperre vorgemerkt, vier Dateien je Nachbar (S08)" },
+        { "ref": "cmd/seamwalk/gui.go", "change": "changed", "note": "Ticket nur gegen HMAC-Beleg, Server beweist den Schlüssel (S03)" }
+      ]
+    }
+  ]
+}

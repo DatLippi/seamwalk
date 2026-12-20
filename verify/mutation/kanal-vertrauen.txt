@@ -13,30 +13,30 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/channel/channel.go:156  edit: Server prüft Fingerabdruck nicht. exit 1
-  killed    internal/channel/channel.go:151  edit: Client prüft Server nicht. exit 1
-  killed    internal/channel/channel.go:167  edit: Client-Zertifikat freiwillig. exit 1
+  killed    internal/channel/channel.go:206  edit: Server prüft Fingerabdruck nicht. exit 1
+  killed    internal/channel/channel.go:201  edit: Client prüft Server nicht. exit 1
+  killed    internal/channel/channel.go:217  edit: Client-Zertifikat freiwillig. exit 1
   killed    internal/trust/store.go:288  edit: Entkoppeln löscht nicht. exit 1
-  killed    internal/channel/channel.go:180  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
-  killed    internal/channel/channel.go:372  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
-  killed    internal/channel/channel.go:221  edit: Entkoppeln lässt laufende Ströme offen. timed out after 21 s
+  killed    internal/channel/channel.go:230  edit: entkoppelter Rechner nach Handschlag geführt. exit 1
+  killed    internal/channel/channel.go:422  edit: zwischen Handschlag und Kopf entkoppelter Rechner wird bedient. exit 1
+  killed    internal/channel/channel.go:271  edit: Entkoppeln lässt laufende Ströme offen. timed out after 49 s
   killed    internal/trust/store.go:196  edit: veraltete Liste im Speicher holt einen entkoppelten Rechner zurück. exit 1
-  killed    internal/channel/channel.go:319  edit: eine gemeinsame kleine Grenze: ein Fremder sperrt alle Gekoppelten aus. exit 1
-  killed    internal/channel/channel.go:319  edit: keine Grenze je Adresse. exit 1
-  killed    internal/channel/channel.go:319  edit: keine Gesamtgrenze. exit 1
-  killed    internal/channel/channel.go:336  edit: freie Plätze werden nicht zurückgegeben. exit 1
-  killed    internal/channel/channel.go:359  edit: Anfrage nach dem Handschlag nicht mehr geführt: DropPeer schließt sie nicht. exit 1
-  killed    internal/channel/channel.go:220  edit: DropPeer schließt auch beantwortete Anfragen: Antwort auf abmelden geht verloren. exit 1
-  killed    internal/channel/channel.go:391  edit: Anfrage ohne Nutzdaten bleibt schließbar. exit 1
-  killed    internal/channel/channel.go:198  edit: vollständige Nutzdaten machen die Anfrage nicht unschließbar. exit 1
-  killed    internal/channel/channel.go:432  edit: keine Fortschrittsfrist für Nutzdaten. exit 1
-  killed    internal/channel/channel.go:448  edit: keine Fortschrittsfrist für die Antwort. exit 1
-  killed    internal/channel/channel.go:183  edit: keine Grenze je Fingerabdruck. exit 1
-  killed    internal/channel/channel.go:354  edit: Absage über der Grenze ohne Meldung. exit 1
-  killed    internal/channel/channel.go:268  edit: EMFILE beendet Serve. exit 1
-  killed    internal/channel/channel.go:314  edit: Adressen gekoppelter Rechner haben keine eigenen Plätze. exit 1
-  killed    internal/channel/channel.go:315  edit: gekoppelte Adresse zählt im /64 des Fremden. exit 1
-  killed    internal/channel/channel.go:292  edit: IPv6 zählt je voller Adresse statt je /64. exit 1
+  killed    internal/channel/channel.go:369  edit: eine gemeinsame kleine Grenze: ein Fremder sperrt alle Gekoppelten aus. exit 1
+  killed    internal/channel/channel.go:369  edit: keine Grenze je Adresse. exit 1
+  killed    internal/channel/channel.go:369  edit: keine Gesamtgrenze. exit 1
+  killed    internal/channel/channel.go:386  edit: freie Plätze werden nicht zurückgegeben. exit 1
+  killed    internal/channel/channel.go:409  edit: Anfrage nach dem Handschlag nicht mehr geführt: DropPeer schließt sie nicht. exit 1
+  killed    internal/channel/channel.go:270  edit: DropPeer schließt auch beantwortete Anfragen: Antwort auf abmelden geht verloren. exit 1
+  killed    internal/channel/channel.go:441  edit: Anfrage ohne Nutzdaten bleibt schließbar. exit 1
+  killed    internal/channel/channel.go:248  edit: vollständige Nutzdaten machen die Anfrage nicht unschließbar. exit 1
+  killed    internal/channel/channel.go:482  edit: keine Fortschrittsfrist für Nutzdaten. exit 1
+  killed    internal/channel/channel.go:498  edit: keine Fortschrittsfrist für die Antwort. exit 1
+  killed    internal/channel/channel.go:233  edit: keine Grenze je Fingerabdruck. exit 1
+  killed    internal/channel/channel.go:404  edit: Absage über der Grenze ohne Meldung. exit 1
+  killed    internal/channel/channel.go:318  edit: EMFILE beendet Serve. exit 1
+  killed    internal/channel/channel.go:364  edit: Adressen gekoppelter Rechner haben keine eigenen Plätze. exit 1
+  killed    internal/channel/channel.go:365  edit: gekoppelte Adresse zählt im /64 des Fremden. exit 1
+  killed    internal/channel/channel.go:342  edit: IPv6 zählt je voller Adresse statt je /64. exit 1
   killed    internal/node/zwischenablage.go:78  edit: Zwischenablage eines Entkoppelten wird gesetzt. exit 1
-  killed    internal/node/dateien.go:105  edit: Datei eines Entkoppelten bleibt liegen. exit 1
-  killed    internal/channel/channel.go:438  edit: abgerissene Nutzdaten gelten als vollständig. exit 1
+  killed    internal/node/dateien.go:108  edit: Datei eines Entkoppelten bleibt liegen. exit 1
+  killed    internal/channel/channel.go:488  edit: abgerissene Nutzdaten gelten als vollständig. exit 1

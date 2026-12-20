@@ -7,8 +7,8 @@
  },
  {
   "file": "internal/node/diktat.go",
-  "find": "\t\t\t\treturn remoteText(out), srv, false, nil",
-  "replace": "\t\t\t\treturn string(out), srv, false, nil",
+  "find": "\t\t\t\treturn remoteText(out), srv, nil, nil",
+  "replace": "\t\t\t\treturn string(out), srv, nil, nil",
   "why": "Ferntranskript geht ungesäubert an die Tastatur"
  },
  {

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:84729c83c76f -->
+<!-- translated-from: README.md sha256:d6b1208f1fdf -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -182,6 +182,7 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 - Uma máquina que recebe arquivos reserva espaço para todas as transferências em andamento, assim 1 GiB fica livre mesmo quando vários arquivos chegam ao mesmo tempo; um vizinho envia no máximo quatro arquivos ao mesmo tempo.
 - Uma máquina só pode se declarar „ativa“ por conta própria.
 - Por padrão, vizinhos só podem gravar com o microfone na máquina do posto (`diktat.mikro_verleihen`); as gravações ficam em `~/.cache/seamwalk/aufnahme` (só você pode ler) e são apagadas depois da transcrição.
+- Qualquer vizinho pareado pode transcrever na máquina com o backend de ditado; roda uma transcrição por vez, outras duas esperam (uma por vizinho) e qualquer outra é recusada com uma mensagem. Se o vizinho desligar, a transcrição dele para. Se a máquina de transcrição recusar, a alternativa local avisa.
 - Um vizinho que se diz máquina do posto não ganha nada com isso: não abre nenhuma transição bloqueada nem recebe o microfone; `seamwalk pruefen` avisa quando mais de uma máquina diz ser a do posto.
 - Pareado significa confiança total: um vizinho pareado pode digitar e clicar na sua máquina (para isso ele abre um fluxo na borda onde está). Pareie apenas máquinas em que você confie até esse ponto.
 - O mouse só vai para vizinhos que responderam ao último ping e que conseguem receber o mouse; para uma máquina desligada, a borda continua fechada. Uma visita termina após 2 s sem sinal de vida; se a linha travar com a fila cheia, ela termina na hora, e as teclas mantidas são soltas.
@@ -232,6 +233,6 @@ Status: 2026-12-20 · ativo, público desde 2026-12-08, versão atual v0.3.2 (v0
 - Em aberto: testes manuais em hardware real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
 - Não construído (pedidos extras): `seamwalk springen` (levar o ponteiro a uma máquina por tecla) e um plugin próprio para a barra do Omarchy; o módulo do Waybar cobre a exibição.
 - Revisão de segurança 2026-12-09 (relatório `docs/berichte/2026-12-09-sicherheitspruefung.md`): desparear encerra na hora conexões retidas, visitas e gravações; a lista de confiança é gravada sob um bloqueio de arquivo; por padrão só a máquina do posto empresta o microfone; a chave da interface não aparece mais na linha de comando do navegador. Desde então a interface usa um tíquete de uso único e um cabeçalho de sessão em vez de um cookie, textos alheios são limpos de caracteres de controle antes de chegar ao terminal ou a uma notificação, a requisição remota `einfuegen` foi removida e o canal limita conexões abertas, tamanho de arquivos e espaço em disco (relatório `docs/berichte/2026-12-09-offene-punkte.md`).
-- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09/10: código, comportamento, interface, teste de lançamento; a sétima rodada respondeu “pronto para lançar”); 22 propriedades no ledger, todas se mantêm e foram verificadas de novo com mutações em 2026-12-20; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
+- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09/10: código, comportamento, interface, teste de lançamento; a sétima rodada respondeu “pronto para lançar”); 26 propriedades no ledger, todas se mantêm e foram verificadas de novo com mutações em 2026-12-20; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
 - Ditados terminam sozinhos após dez minutos (com aviso); o próximo toque transcreve o que foi gravado até então.
 - Em aberto: `offen liste --projekt seamwalk`; todos os testes manuais em hardware real estão reunidos em um ponto (O743).

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:84729c83c76f -->
+<!-- translated-from: README.md sha256:d6b1208f1fdf -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -245,6 +245,7 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Ein Rechner darf nur sich selbst als „aktiv“ melden.
 - Mit dem Mikrofon aufnehmen dürfen Nachbarn standardmäßig nur am Platz-Rechner (`diktat.mikro_verleihen`); Aufnahmen
   liegen in `~/.cache/seamwalk/aufnahme` (nur für dich lesbar) und werden nach dem Transkribieren gelöscht.
+- Auf dem Rechner mit Diktat-Backend darf jeder gekoppelte Nachbar transkribieren lassen; es läuft eine Transkription zur Zeit, zwei weitere warten (eine je Nachbar), jede weitere wird mit einer Meldung abgelehnt. Legt der Nachbar auf, endet seine Transkription. Lehnt der Transkriptions-Rechner ab, sagt der lokale Rückfall das.
 - Ein Nachbar, der sich Platz-Rechner nennt, gewinnt damit nichts: Er öffnet keinen gesperrten Übergang und bekommt kein
   Mikrofon; `seamwalk pruefen` warnt, wenn sich mehr als ein Rechner Platz-Rechner nennt.
 - Gekoppelt heißt volles Vertrauen: Ein gekoppelter Nachbar darf bei dir tippen und klicken (er öffnet dazu einen Strom
@@ -344,7 +345,7 @@ Stand: 2026-12-20 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Relea
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 22 Eigenschaften im Ledger, alle halten und sind am 2026-12-20 samt Mutationen neu geprüft; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 26 Eigenschaften im Ledger, alle halten und sind am 2026-12-20 samt Mutationen neu geprüft; Bericht
   `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/berichte/2026-12-09-sicherheitspruefung.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon

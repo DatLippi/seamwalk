@@ -1,4 +1,4 @@
-Status: in Arbeit – Phasen 0–4 fertig (2026-12-20, 50 Befunde: 9 mittel, 23 niedrig, 18 Hinweis, keiner hoch); Phase 5 wartet auf Lippis Freigabe
+Status: umgesetzt – Audit 2026-12-20 fertig, alle 9 mittleren Befunde behoben (Bericht docs/berichte/2026-12-20-sicherheitsaudit.md); Rest auf der Liste offener Punkte (O817, O818, O819)
 
 Status: offen – Plan steht, wartet auf Lippis Freigabe für den Lauf mit parallelen Agenten
 

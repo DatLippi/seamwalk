@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:84729c83c76f -->
+<!-- translated-from: README.md sha256:d6b1208f1fdf -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -182,6 +182,7 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 - Una máquina que recibe archivos reserva espacio para todas las transferencias en curso, así queda libre 1 GiB aunque lleguen varios archivos a la vez; un vecino envía como máximo cuatro archivos al mismo tiempo.
 - Una máquina solo puede declararse a sí misma como „activa“.
 - Por defecto, los vecinos solo pueden grabar con el micrófono en la máquina del puesto (`diktat.mikro_verleihen`); las grabaciones quedan en `~/.cache/seamwalk/aufnahme` (solo tú puedes leerla) y se borran tras transcribir.
+- Cualquier vecino emparejado puede transcribir en la máquina con el backend de dictado; se ejecuta una transcripción a la vez, otras dos esperan (una por vecino) y cualquier otra se rechaza con un mensaje. Si el vecino cuelga, su transcripción se detiene. Si la máquina de transcripción la rechaza, la alternativa local lo indica.
 - Un vecino que se presenta como máquina del puesto no gana nada con ello: no abre ninguna transición bloqueada ni obtiene el micrófono; `seamwalk pruefen` avisa cuando más de una máquina dice ser la del puesto.
 - Emparejado significa confianza plena: un vecino emparejado puede escribir y hacer clic en tu máquina (para ello abre un flujo en el borde donde está). Empareja solo máquinas en las que confíes hasta ese punto.
 - El ratón solo va a vecinos que respondieron al último ping y que pueden recibirlo; hacia una máquina apagada el borde permanece cerrado. Una visita termina tras 2 s sin señales de vida; si la línea se cuelga con la cola llena, termina de inmediato, y las teclas mantenidas se sueltan.
@@ -232,6 +233,6 @@ Estado: 2026-12-20 · activo, público desde el 2026-12-08, versión actual v0.3
 - Pendiente: pruebas a mano en hardware real (atajos de teclado, varios monitores, AltGr, pantalla de bloqueo); backends para KDE/GNOME y X11; prueba del portapapeles en KDE/GNOME.
 - No construido (deseos adicionales): `seamwalk springen` (mover el puntero a una máquina con una tecla) y un plugin propio para la barra de Omarchy; el módulo de Waybar cubre la visualización.
 - Revisión de seguridad 2026-12-09 (informe `docs/berichte/2026-12-09-sicherheitspruefung.md`): desemparejar termina al instante las conexiones retenidas, las visitas y las grabaciones; la lista de confianza se escribe bajo un bloqueo de archivo; por defecto solo la máquina del puesto presta el micrófono; la clave de la interfaz ya no aparece en la línea de comandos del navegador. Desde entonces la interfaz usa un ticket de un solo uso y una cabecera de sesión en lugar de una cookie, los textos ajenos se limpian de caracteres de control antes de llegar al terminal o a una notificación, la petición remota `einfuegen` se eliminó y el canal limita las conexiones abiertas, el tamaño de los archivos y el espacio en disco (informe `docs/berichte/2026-12-09-offene-punkte.md`).
-- Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas de revisión posteriores (2026-12-09/10: código, comportamiento, interfaz, prueba de lanzamiento; la séptima ronda respondió «listo para publicar»); 22 propiedades en el ledger, todas se cumplen y se volvieron a comprobar con mutaciones el 2026-12-20; informe `docs/berichte/2026-12-07-pruefung.md`. Mapa del proyecto: `floorplan/index.html`.
+- Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas de revisión posteriores (2026-12-09/10: código, comportamiento, interfaz, prueba de lanzamiento; la séptima ronda respondió «listo para publicar»); 26 propiedades en el ledger, todas se cumplen y se volvieron a comprobar con mutaciones el 2026-12-20; informe `docs/berichte/2026-12-07-pruefung.md`. Mapa del proyecto: `floorplan/index.html`.
 - Los dictados terminan solos tras diez minutos (con aviso); la siguiente pulsación transcribe lo grabado hasta entonces.
 - Pendiente: `offen liste --projekt seamwalk`; todas las pruebas manuales en hardware real están reunidas en un punto (O743).

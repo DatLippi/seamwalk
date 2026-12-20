@@ -13,17 +13,17 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/node/diktat.go:252  edit: Transkriptionen laufen gleichzeitig. exit 1
+  killed    internal/node/diktat.go:256  edit: Transkriptionen laufen gleichzeitig. exit 1
   killed    internal/node/node.go:180  edit: keine Grenze der Warteschlange. exit 1
-  killed    internal/node/diktat.go:282  edit: Nachbar-Anfragen werden nie abgelehnt. exit 1
+  killed    internal/node/diktat.go:286  edit: Nachbar-Anfragen werden nie abgelehnt. exit 1
   killed    internal/node/node.go:180  edit: Warteschlange einen Platz zu lang. exit 1
-  killed    internal/node/diktat.go:314  edit: Transkription läuft nach dem Auflegen weiter. exit 1
-  killed    internal/channel/channel.go:94  edit: Auflegen beendet den Kontext nicht. exit 1
-  killed    internal/channel/channel.go:347  edit: Anfrage kennt die Verbindung nicht. exit 1
-  killed    internal/node/diktat.go:277  edit: ein Nachbar belegt beliebig viele Plätze. exit 1
-  killed    internal/node/diktat.go:285  edit: Platz des Nachbarn wird nicht vermerkt. exit 1
-  killed    internal/node/diktat.go:288  edit: Platz des Nachbarn bleibt nach dem Ende belegt. exit 1
-  killed    internal/channel/channel.go:89  edit: Lesefrist beendet den Wächter. exit 1
-  killed    internal/channel/channel.go:78  edit: Wächter kennt die Verbindung nicht und löscht keine Frist. exit 1
-  killed    internal/node/diktat.go:235  edit: Ablehnung heißt im Hinweis nicht erreichbar. exit 1
-  killed    internal/channel/channel.go:84  edit: unvollständige Nutzdaten starten trotzdem einen Wächter. exit 1
+  killed    internal/node/diktat.go:318  edit: Transkription läuft nach dem Auflegen weiter. exit 1
+  killed    internal/channel/channel.go:113  edit: Auflegen beendet den Kontext nicht. exit 1
+  killed    internal/channel/channel.go:449  edit: Anfrage kennt die Verbindung nicht. exit 1
+  killed    internal/node/diktat.go:281  edit: ein Nachbar belegt beliebig viele Plätze. exit 1
+  killed    internal/node/diktat.go:289  edit: Platz des Nachbarn wird nicht vermerkt. exit 1
+  killed    internal/node/diktat.go:292  edit: Platz des Nachbarn bleibt nach dem Ende belegt. exit 1
+  killed    internal/channel/channel.go:108  edit: Lesefrist beendet den Wächter. exit 1
+  killed    internal/channel/channel.go:97  edit: Wächter kennt die Verbindung nicht und löscht keine Frist. exit 1
+  killed    internal/node/diktat.go:239  edit: Ablehnung heißt im Hinweis nicht erreichbar. exit 1
+  killed    internal/channel/channel.go:103  edit: unvollständige Nutzdaten starten trotzdem einen Wächter. exit 1
