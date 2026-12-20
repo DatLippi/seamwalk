@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:395298a186b7 -->
+<!-- translated-from: README.md sha256:4e0d2417050e -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -181,7 +181,7 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 - Uma máquina que recebe arquivos reserva espaço para todas as transferências em andamento, assim 1 GiB fica livre mesmo quando vários arquivos chegam ao mesmo tempo; um vizinho envia no máximo quatro arquivos ao mesmo tempo.
 - Uma máquina só pode se declarar „ativa“ por conta própria.
 - Por padrão, vizinhos só podem gravar com o microfone na máquina do posto (`diktat.mikro_verleihen`); as gravações ficam em `~/.cache/seamwalk/aufnahme` (só você pode ler) e são apagadas depois da transcrição.
-- Qualquer vizinho pareado pode transcrever na máquina com o backend de ditado; roda uma transcrição por vez, outras duas esperam e qualquer outra é recusada com uma mensagem. Se o vizinho desligar, a transcrição dele para.
+- Qualquer vizinho pareado pode transcrever na máquina com o backend de ditado; roda uma transcrição por vez, outras duas esperam (uma por vizinho) e qualquer outra é recusada com uma mensagem. Se o vizinho desligar, a transcrição dele para. Se a máquina de transcrição recusar, a alternativa local avisa.
 - Pareado significa confiança total: um vizinho pareado pode digitar e clicar na sua máquina (para isso ele abre um fluxo na borda onde está). Pareie apenas máquinas em que você confie até esse ponto.
 - O mouse só vai para vizinhos que responderam ao último ping e que conseguem receber o mouse; para uma máquina desligada, a borda continua fechada. Uma visita termina após 2 s sem sinal de vida; se a linha travar com a fila cheia, ela termina na hora, e as teclas mantidas são soltas.
 - Área de transferência: cópias que o programa marca como secretas (`x-kde-passwordManagerHint`: KeePassXC, KDE) ficam locais. Programas sem essa marca (`pass -c`, `wl-copy`, a maioria das ferramentas de linha de comando) são texto comum para o seamwalk: uma senha copiada assim vai para todas as máquinas e fica no histórico da área de transferência delas. Se não quiser isso, defina `zwischenablage` como `false`.

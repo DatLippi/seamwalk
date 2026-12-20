@@ -1,9 +1,5 @@
-{"tasks":[{"title":"Offene Punkte abarbeiten","request":"O355, O356, O385, O418, O422, O423, O424","summary":"Über Eck anordnen, Oberfläche ohne Cookie, Härtung nach der Sicherheitsprüfung, Ersetzen beim Koppeln, Feinschliff der Karte, große Dateien geteilt.","items":[
-{"ref":"internal/node/anordnung.go","change":"new","note":"Neu abgeteilt; kann jetzt Nachbarn über Eck anordnen (O418)."},
-{"ref":"internal/gui/gui.go","change":"changed","note":"Einmal-Ticket und Sitzungskopf statt Cookie, damit kein anderer Server auf dem Rechner den Zugang bekommt (O355)."},
-{"ref":"internal/channel/channel.go","change":"changed","note":"Begrenzt offene Verbindungen und säubert Fehlertexte des Nachbarn (O356)."},
-{"ref":"internal/node/dateien.go","change":"new","note":"Neu abgeteilt; lehnt zu große Dateien und volle Platten ab (O356)."},
-{"ref":"internal/ui/ui.go","change":"changed","note":"Säubert fremde Texte vor der Anzeige (O356)."},
-{"ref":"internal/trust/store.go","change":"changed","note":"Merkt sich die Kante drüben für über Eck (O418)."},
-{"ref":"cmd/seamwalk/gui_koppeln.go","change":"new","note":"Neu abgeteilt; Koppeln aus der Oberfläche kann einen Rechner ersetzen (O422)."},
-{"ref":"internal/node/ping.go","change":"new","note":"Neu abgeteilt; Abgleich schiebt nie auf eine belegte Seite."}]}]}
+{"tasks":[{"title":"Grenzen für Diktat und Dateien","request":"Befunde S07 und S08 der Sicherheitsprüfung beheben, dazu die Punkte aus dem Review","summary":"Eine Umschrift zur Zeit mit kurzer Warteschlange (ein Platz je Nachbar), Abbruch beim Auflegen, aber nicht an einer Lesefrist; gleichzeitige Dateien merken ihren Platz gemeinsam vor.","items":[
+{"ref":"internal/node/diktat.go","change":"changed","note":"Es läuft eine Umschrift zur Zeit, je Nachbar wartet höchstens eine; so kann ein Nachbar mit stummen Anfragen die anderen nicht aussperren. Lehnt der Umschrift-Rechner ab, sagt der Hinweis das statt „nicht erreichbar“."},
+{"ref":"internal/channel/channel.go","change":"changed","note":"Lange Arbeit für einen Nachbarn endet, wenn er auflegt; eine Lesefrist auf der Verbindung beendet sie nicht mehr, und unvollständige Nutzdaten beenden sie sofort."},
+{"ref":"internal/node/dateien.go","change":"changed","note":"Gleichzeitig ankommende Dateien merken ihren Platz gemeinsam vor, damit immer 1 GiB frei bleibt; ein Nachbar schickt höchstens vier Dateien zugleich."},
+{"ref":"internal/node/node.go","change":"changed","note":"Hält die Plätze für Umschriften und die Vormerkungen für ankommende Dateien."}]}]}

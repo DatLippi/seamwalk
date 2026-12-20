@@ -176,10 +176,18 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   Hyprland without uwsm do not start `graphical-session.target` – `einrichten` and `pruefen` say so.
 - Clipboard entries of the type `x-kde-passwordManagerHint` (password managers) are never read by the adapter (`desktop.IsSecret`).
 - Transcription: `transcribeLocal` takes `transcribeRun` (one transcription at a time, own dictation included);
-  `handleTranscribe` first takes a place in `transcribeIn` (1 running + `TranscribeQueue` = 2 waiting) without waiting
-  and refuses otherwise, before it reads the WAV. It runs with `r.UntilHangup(ctx)`, so the backend process ends when the
-  neighbor closes the connection. A request handler's own `ctx` is the service's and does not end with the connection;
-  long work for a neighbor belongs under `UntilHangup` (call it after reading the body). Every paired neighbor may
+  `handleTranscribe` first takes a place via `takeTranscribeSlot` (1 running + `TranscribeQueue` = 2 waiting, at most one
+  place per neighbor in `transcribeBy`, so one neighbor cannot fill the queue with silent requests) without waiting and
+  refuses otherwise („Warteschlange … voll“ or „schon eine Transkription“), before it reads the WAV. It runs with
+  `r.UntilHangup(ctx)`, so the backend process ends when the neighbor closes the connection. A request handler's own
+  `ctx` is the service's and does not end with the connection; long work for a neighbor belongs under `UntilHangup`
+  (call it after reading the body). `UntilHangup` clears the connection's read deadline after draining the body, before its
+  watcher reads: a progress deadline on the body would otherwise cancel every transcription (and every waiting one)
+  that takes longer than the deadline (`TestUntilHangupOutlastsReadDeadline`). Code that sets a read deadline after
+  that point would end the watcher. If the body arrived incomplete (`bodyLeft`), `UntilHangup` returns an ended context
+  and starts no watcher, because `serveConn` still drains the same `bufio.Reader` (`TestUntilHangupEndsAtOnceOnTruncatedBody`;
+  the watcher and the drain on one reader are a data race). If the transcription machine refuses
+  (`*channel.RemoteError`), the local fallback names the refusal (`fallbackNote`), not „nicht erreichbar“. Every paired neighbor may
   transcribe, there is no setting for it (decision `docs/entscheidungen/2026-12-20-grenzen-diktat-und-dateien.md`;
   ledger row `transkription-grenze`).
 - Recordings end by themselves after `dictation.MaxRecording` (`limitRecording`); `stop` may be called any number of times afterwards.

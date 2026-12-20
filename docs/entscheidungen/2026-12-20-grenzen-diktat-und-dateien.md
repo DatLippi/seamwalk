@@ -11,14 +11,25 @@ und S08 (freier Platz je Datei geprüft, nicht über alle laufenden Übertragung
   (`transcribeRun`). whisper.cpp lädt das Modell je Aufruf und belegt GPU oder CPU; zwei gleichzeitig sind nicht
   schneller als nacheinander.
 - Hinter der laufenden dürfen **zwei Anfragen von Nachbarn warten** (`TranscribeQueue`); jede weitere lehnt der
-  Rechner sofort ab, mit der Meldung „… transkribiert gerade schon und hat 2 weitere in der Warteschlange – gleich
-  noch einmal versuchen“. Der Platz in der Warteschlange wird genommen, bevor die Aufnahme (bis 19 MiB) gelesen wird:
+  Rechner sofort ab, mit der Meldung „Warteschlange für Transkriptionen auf … ist voll (3 Plätze belegt) – gleich noch
+  einmal versuchen“. Der Platz in der Warteschlange wird genommen, bevor die Aufnahme (bis 19 MiB) gelesen wird:
   Abgelehnte Anfragen halten keinen Speicher.
+- **Ein Platz je Nachbar** (`takeTranscribeSlot`, `transcribeBy`): Ein Nachbar hat höchstens eine Anfrage zur Zeit,
+  die zweite lehnt der Rechner ab („… schon eine Transkription – erst die fertig werden lassen“). Weil der Platz vor
+  den Nutzdaten genommen wird, könnte ein Nachbar sonst mit drei stummen Anfragen die ganze Warteschlange belegen,
+  ohne dass etwas läuft. Ein Diktat schickt ohnehin eine Aufnahme nach der anderen.
 - Das eigene Diktat wartet ohne Platzgrenze in der Warteschlange: Es gibt je Rechner höchstens eines (Phase
   „transkribiert“), und es soll nicht an fremden Anfragen scheitern.
 - Eine Transkription für einen Nachbarn läuft mit dem Kontext der Verbindung (`channel.Request.UntilHangup`): Schließt
   der Nachbar die Verbindung, endet der whisper-Prozess. Bisher lief er mit dem Kontext des Dienstes bis zur Frist von
   120 s weiter.
+- **Eine Lesefrist ist kein Auflegen.** `UntilHangup` löscht die Lesefrist der Verbindung, nachdem die Nutzdaten gelesen
+  sind, und erst dann lauscht der Wächter auf das Ende. Der Kanal kann für die Nutzdaten eine Fortschrittsfrist setzen (Befund S06,
+  30 s); bliebe sie stehen, endete jede Transkription, die länger rechnet, und jede wartende Anfrage nach 30 s, obwohl
+  der Nachbar noch auf die Antwort wartet. Kam die Aufnahme nicht vollständig an, ist der Nachbar schon weg: Der
+  Kontext endet sofort, ohne Wächter, weil der Kanal dann selbst noch auf der Verbindung liest.
+- Lehnt der Transkriptions-Rechner ab, transkribiert der Nachbar lokal und der Hinweis nennt die Ablehnung
+  („Transkriptions-Rechner … hat abgelehnt (…) – lokal transkribiert“), statt „nicht erreichbar“ zu melden.
 - **Keine Einstellung, wer transkribieren darf.** Jeder gekoppelte Nachbar darf es, wie bisher. Gründe: Koppeln heißt
   schon volles Vertrauen (ein Nachbar tippt und klickt bei einem Besuch); was die Transkription von sich aus
   gefährlich machte, war die fehlende Grenze, nicht der Zugriff. Eine Einstellung bräuchte als Standard „alle“, damit
@@ -34,6 +45,10 @@ und S08 (freier Platz je Datei geprüft, nicht über alle laufenden Übertragung
   große Datei jede weitere abweisen.
 - Ein Nachbar schickt höchstens **vier Dateien gleichzeitig** (`MaxFilesPerPeer`). seamwalk selbst schickt eine nach
   der anderen (`senden`, Oberfläche); vier lassen Raum für zwei Befehle nebeneinander.
+- Vorgemerkt wird die angekündigte Länge, auch wenn noch keine Daten fließen. Ein Nachbar kann so bis zu 4 × 16 GiB
+  vormerken und anderen Nachbarn Dateien verwehren, solange seine Übertragungen offen sind. Das bleibt so: Ein
+  gekoppelter Nachbar kann dieselbe Menge auch wirklich schicken, und die Dateien blieben dann liegen; eine Vormerkung
+  verschwindet mit der Verbindung. Die Meldung nennt den vorgemerkten Platz.
 
 ## Verworfen
 
@@ -45,10 +60,16 @@ und S08 (freier Platz je Datei geprüft, nicht über alle laufenden Übertragung
 - **Ganze angekündigte Länge vormerken, bis die Datei fertig ist**: einfacher, weist aber Dateien ab, für die Platz
   ist, solange eine große Übertragung läuft.
 - **Einstellung `diktat.transkription_verleihen`**: siehe oben.
+- **Eine Warteschlange ohne Grenze je Nachbar**: Ein Nachbar belegt mit stummen Anfragen alle Plätze, die anderen
+  bekommen die Ablehnung, obwohl nichts läuft.
+- **Vormerkung erst, wenn Daten fließen**: Dann prüft jede Datei wieder für sich, und gleichzeitige Dateien schreiben
+  die Platte über die Reserve hinaus voll (der Befund S08 selbst).
 
 ## Prüfung
 
-`TestTranscribeRunsOneAtATimeWithShortQueue`, `TestTranscribeEndsWhenNeighbourHangsUp`,
+`TestTranscribeRunsOneAtATimeWithShortQueue`, `TestSilentRequestsOfOneNeighbourLeaveQueueForOthers`,
+`TestTranscribeEndsWhenNeighbourHangsUp`, `TestRefusedRemoteTranscriptionIsNamedInNote`,
 `TestConcurrentFilesShareDiskReserve`, `TestFilesPerPeerAreLimited`, `TestDiskReservationCountsOnlyUnwrittenBytes`
-in `internal/node/node_test.go`; Ledger-Zeilen `transkription-grenze` und `datei-platz` mit Mutationen in
-`verify/edits/`.
+in `internal/node/node_test.go`, `TestUntilHangupOutlastsReadDeadline` und
+`TestUntilHangupEndsAtOnceOnTruncatedBody` in `internal/channel/channel_test.go`;
+Ledger-Zeilen `transkription-grenze` und `datei-platz` mit Mutationen in `verify/edits/`.

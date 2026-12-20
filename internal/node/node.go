@@ -97,8 +97,10 @@ type Node struct {
 	recordings map[string]*recording
 	recMu      sync.Mutex // macht Prüfen, Starten und Eintragen einer Nachbar-Aufnahme zu einem Schritt
 
-	transcribeIn  chan struct{} // Plätze für Transkriptionen von Nachbarn: eine läuft, TranscribeQueue warten
-	transcribeRun chan struct{} // eine Transkription zur Zeit, eigene und die von Nachbarn
+	transcribeIn  chan struct{}   // Plätze für Transkriptionen von Nachbarn: eine läuft, TranscribeQueue warten
+	transcribeRun chan struct{}   // eine Transkription zur Zeit, eigene und die von Nachbarn
+	transcribeMu  sync.Mutex      // macht Prüfen und Nehmen eines Platzes in transcribeIn zu einem Schritt
+	transcribeBy  map[string]bool // Nachbarn, die gerade einen Platz in transcribeIn halten (höchstens einen je Nachbar)
 
 	diskMu   sync.Mutex             // macht Prüfen und Vormerken einer ankommenden Datei zu einem Schritt
 	incoming map[*incomingFile]bool // laufende Dateiübertragungen hierher
@@ -175,7 +177,7 @@ func New(o Options) (*Node, error) {
 		dict:    dictState{phase: DictReady},
 		resolve: o.Resolve, misses: map[string]int{}, drift: map[string]string{},
 		online: map[string]bool{}, why: map[string]string{}, canInput: map[string]bool{}, canKeymap: map[string]bool{}, canCorner: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
-		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1),
+		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1), transcribeBy: map[string]bool{},
 		incoming: map[*incomingFile]bool{},
 	}
 	if o.Cfg.Seat {

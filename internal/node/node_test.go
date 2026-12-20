@@ -185,6 +185,29 @@ func TestDictationFallsBackWhenServerDown(t *testing.T) {
 	}
 }
 
+// Lehnt der Transkriptions-Rechner ab (er hat geantwortet, etwa mit voller Warteschlange oder ohne Backend), sagt der
+// Hinweis das und nicht „nicht erreichbar“.
+func TestRefusedRemoteTranscriptionIsNamedInNote(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, dictation.Fake{}, func(c *config.Config) { c.Dictation.Server = "rechner-a" })
+	link(a, b, trust.Left)
+	b.desk.Speech = "lokal verstanden"
+	ctx := context.Background()
+	if _, err := b.n.ToggleDictation(ctx); err != nil {
+		t.Fatal(err)
+	}
+	res, err := b.n.ToggleDictation(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Fallback || res.Text != "lokal verstanden" {
+		t.Fatalf("%+v", res)
+	}
+	if !strings.Contains(res.Note, "rechner-a hat abgelehnt") || !strings.Contains(res.Note, "Backend") || strings.Contains(res.Note, "nicht erreichbar") {
+		t.Fatalf("Hinweis: %q", res.Note)
+	}
+}
+
 // Der Text eines Transkriptions-Rechners wird hier nur als eine Zeile ohne Steuerzeichen getippt: Ein Nachbar kann
 // über das Diktat kein Enter und keine Terminal-Steuerung schicken. Einfügen auf Zuruf gibt es nicht.
 func TestRemoteTranscriptTypesOneLine(t *testing.T) {
@@ -244,32 +267,38 @@ func (b *heldBackend) Transcribe(ctx context.Context, _ string) (string, error) 
 }
 
 // Es läuft immer nur eine Transkription; TranscribeQueue Nachbar-Anfragen warten, jede weitere wird sofort mit
-// einer klaren Meldung abgelehnt. Die Wartenden kommen danach der Reihe nach dran.
+// einer klaren Meldung abgelehnt. Jeder Nachbar hat eine Anfrage zur Zeit. Die Wartenden kommen danach dran.
 func TestTranscribeRunsOneAtATimeWithShortQueue(t *testing.T) {
 	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 16)}
 	a := start(t, "rechner-a", true, be, nil)
-	b := start(t, "rechner-b", false, nil, nil)
-	link(a, b, trust.Left)
-	pa, _ := b.n.store.Get("rechner-a")
-	const n = 8
-	errs := make(chan error, n)
-	for range n {
-		go func() {
-			_, _, err := b.n.client.Call(context.Background(), pa, "transkribieren", nil, strings.NewReader("wav"), 3, 1<<10)
-			errs <- err
-		}()
+	var neighbours []*testNode
+	for i, side := range []trust.Side{trust.Left, trust.Right, trust.Top, trust.Bottom} {
+		nb := start(t, "rechner-"+string(rune('b'+i)), false, nil, nil)
+		link(a, nb, side)
+		neighbours = append(neighbours, nb)
 	}
-	refused := 0
-	for refused < n-1-TranscribeQueue {
-		select {
-		case err := <-errs:
-			if err == nil || !strings.Contains(err.Error(), "Warteschlange") {
-				t.Fatalf("erwartet Ablehnung wegen voller Warteschlange, kam %v", err)
-			}
-			refused++
-		case <-time.After(5 * time.Second):
-			t.Fatalf("nur %d von %d Anfragen abgelehnt; gleichzeitig liefen %d", refused, n-1-TranscribeQueue, be.max.Load())
-		}
+	askWithin := func(ctx context.Context, nb *testNode) error {
+		pa, _ := nb.n.store.Get("rechner-a")
+		_, _, err := nb.n.client.Call(ctx, pa, "transkribieren", nil, strings.NewReader("wav"), 3, 1<<10)
+		return err
+	}
+	ask := func(nb *testNode) error { return askWithin(context.Background(), nb) }
+	// Eine Ablehnung kommt sofort; wird die Anfrage stattdessen angenommen, wartet sie und scheitert an der Frist.
+	refused := func(nb *testNode) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		return askWithin(ctx, nb)
+	}
+	errs := make(chan error, len(neighbours))
+	for _, nb := range neighbours[:1+TranscribeQueue] {
+		go func() { errs <- ask(nb) }()
+	}
+	waitUntil(t, "alle Plätze belegt", func() bool { return len(a.n.transcribeIn) == 1+TranscribeQueue })
+	if err := refused(neighbours[1+TranscribeQueue]); err == nil || !strings.Contains(err.Error(), "Warteschlange") || !strings.Contains(err.Error(), "voll") {
+		t.Fatalf("erwartet Ablehnung wegen voller Warteschlange, kam %v", err)
+	}
+	if err := refused(neighbours[0]); err == nil || !strings.Contains(err.Error(), "schon eine Transkription") {
+		t.Fatalf("zweite Anfrage desselben Nachbarn: erwartet Ablehnung, kam %v", err)
 	}
 	time.Sleep(100 * time.Millisecond)
 	if m := be.max.Load(); m != 1 {
@@ -283,6 +312,34 @@ func TestTranscribeRunsOneAtATimeWithShortQueue(t *testing.T) {
 	}
 	if m := be.max.Load(); m != 1 {
 		t.Fatalf("%d Transkriptionen liefen gleichzeitig", m)
+	}
+	if err := ask(neighbours[0]); err != nil { // sein Platz ist wieder frei
+		t.Fatalf("nach dem Ende seiner Anfrage abgelehnt: %v", err)
+	}
+}
+
+// Ein Nachbar belegt höchstens einen Platz der Warteschlange: Mit stummen Anfragen (Kopf ohne Aufnahme) sperrt er
+// die anderen Nachbarn nicht aus.
+func TestSilentRequestsOfOneNeighbourLeaveQueueForOthers(t *testing.T) {
+	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 16)}
+	close(be.release)
+	a := start(t, "rechner-a", true, be, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	c := start(t, "rechner-c", false, nil, nil)
+	link(a, b, trust.Left)
+	link(a, c, trust.Right)
+	for range 1 + TranscribeQueue {
+		conn, err := tls.Dial("tcp", "127.0.0.1:"+strconv.Itoa(a.port), &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.id.Cert}, InsecureSkipVerify: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+		fmt.Fprintf(conn, `{"art":"transkribieren","laenge":3}`+"\n") // die Aufnahme kommt nie
+	}
+	time.Sleep(300 * time.Millisecond) // alle Köpfe sind angekommen
+	pa, _ := c.n.store.Get("rechner-a")
+	if _, _, err := c.n.client.Call(context.Background(), pa, "transkribieren", nil, strings.NewReader("wav"), 3, 1<<10); err != nil {
+		t.Fatalf("stumme Anfragen von rechner-b sperren rechner-c aus: %v", err)
 	}
 }
 

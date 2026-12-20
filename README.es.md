@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:395298a186b7 -->
+<!-- translated-from: README.md sha256:4e0d2417050e -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -181,7 +181,7 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 - Una máquina que recibe archivos reserva espacio para todas las transferencias en curso, así queda libre 1 GiB aunque lleguen varios archivos a la vez; un vecino envía como máximo cuatro archivos al mismo tiempo.
 - Una máquina solo puede declararse a sí misma como „activa“.
 - Por defecto, los vecinos solo pueden grabar con el micrófono en la máquina del puesto (`diktat.mikro_verleihen`); las grabaciones quedan en `~/.cache/seamwalk/aufnahme` (solo tú puedes leerla) y se borran tras transcribir.
-- Cualquier vecino emparejado puede transcribir en la máquina con el backend de dictado; se ejecuta una transcripción a la vez, otras dos esperan y cualquier otra se rechaza con un mensaje. Si el vecino cuelga, su transcripción se detiene.
+- Cualquier vecino emparejado puede transcribir en la máquina con el backend de dictado; se ejecuta una transcripción a la vez, otras dos esperan (una por vecino) y cualquier otra se rechaza con un mensaje. Si el vecino cuelga, su transcripción se detiene. Si la máquina de transcripción la rechaza, la alternativa local lo indica.
 - Emparejado significa confianza plena: un vecino emparejado puede escribir y hacer clic en tu máquina (para ello abre un flujo en el borde donde está). Empareja solo máquinas en las que confíes hasta ese punto.
 - El ratón solo va a vecinos que respondieron al último ping y que pueden recibirlo; hacia una máquina apagada el borde permanece cerrado. Una visita termina tras 2 s sin señales de vida; si la línea se cuelga con la cola llena, termina de inmediato, y las teclas mantenidas se sueltan.
 - Portapapeles: las copias que su programa marca como secretas (`x-kde-passwordManagerHint`: KeePassXC, KDE) se quedan en local. Los programas sin esa marca (`pass -c`, `wl-copy`, la mayoría de herramientas de línea de comandos) son texto corriente para seamwalk: una contraseña copiada así llega a todas las máquinas y queda en su historial del portapapeles. Si no lo quieres, pon `zwischenablage` en `false`.

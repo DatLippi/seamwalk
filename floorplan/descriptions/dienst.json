@@ -14,11 +14,11 @@
     },
     "internal/node/dateien.go": {
       "name": "Dateien",
-      "description": "Sendet und empfängt Dateien, hält Namen im Download-Ordner und lehnt zu große Dateien oder volle Platten ab."
+      "description": "Sendet und empfängt Dateien, hält Namen im Download-Ordner und lehnt zu große Dateien oder volle Platten ab; gleichzeitige Dateien merken ihren Platz gemeinsam vor, damit 1 GiB frei bleibt, und ein Nachbar schickt höchstens vier zugleich."
     },
     "internal/node/diktat.go": {
       "name": "Diktat",
-      "description": "Nimmt Sprache auf (auch mit dem Mikrofon des Platz-Rechners), lässt sie umschreiben und tippt den Text; stoppt nach zehn Minuten."
+      "description": "Nimmt Sprache auf (auch mit dem Mikrofon des Platz-Rechners), lässt sie umschreiben und tippt den Text; stoppt nach zehn Minuten. Es läuft eine Umschrift zur Zeit, je Nachbar wartet höchstens eine, und lehnt der Umschrift-Rechner ab, sagt der Hinweis das."
     },
     "internal/node/kanten.go": {
       "name": "Kanten",

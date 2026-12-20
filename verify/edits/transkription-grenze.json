@@ -13,8 +13,8 @@
   },
   {
     "file": "internal/node/diktat.go",
-    "find": "\tcase n.transcribeIn <- struct{}{}:\n\t\tdefer func() { <-n.transcribeIn }()\n\tdefault:\n",
-    "replace": "\tdefault:\n\t}\n\tif false {\n",
+    "find": "\tdefault:\n\t\treturn nil, fmt.Errorf(\"Warteschlange für Transkriptionen",
+    "replace": "\tdefault:\n\t}\n\tif false {\n\t\treturn nil, fmt.Errorf(\"Warteschlange für Transkriptionen",
     "why": "Nachbar-Anfragen werden nie abgelehnt"
   },
   {
@@ -37,8 +37,50 @@
   },
   {
     "file": "internal/channel/channel.go",
-    "find": "Body: body, rest: br})",
-    "replace": "Body: body})",
+    "find": "left: hdr.Length}, rest: br, conn: conn})",
+    "replace": "left: hdr.Length}, conn: conn})",
     "why": "Anfrage kennt die Verbindung nicht"
+  },
+  {
+    "file": "internal/node/diktat.go",
+    "find": "\tif n.transcribeBy[from] {\n",
+    "replace": "\tif false {\n",
+    "why": "ein Nachbar belegt beliebig viele Plätze"
+  },
+  {
+    "file": "internal/node/diktat.go",
+    "find": "\tn.transcribeBy[from] = true\n",
+    "replace": "",
+    "why": "Platz des Nachbarn wird nicht vermerkt"
+  },
+  {
+    "file": "internal/node/diktat.go",
+    "find": "\t\tdelete(n.transcribeBy, from)\n",
+    "replace": "",
+    "why": "Platz des Nachbarn bleibt nach dem Ende belegt"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "\t\tconn.SetReadDeadline(time.Time{}) //",
+    "replace": "\t\t//",
+    "why": "Lesefrist beendet den Wächter"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "rest, conn := r.rest, r.conn",
+    "replace": "rest, conn := r.rest, net.Conn(nil)",
+    "why": "Wächter kennt die Verbindung nicht und löscht keine Frist"
+  },
+  {
+    "file": "internal/node/diktat.go",
+    "find": "\tif errors.As(why, &re) {\n",
+    "replace": "\tif false && errors.As(why, &re) {\n",
+    "why": "Ablehnung heißt im Hinweis nicht erreichbar"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "ok && b.left > 0 {",
+    "replace": "ok && b.left > 0 && false {",
+    "why": "unvollständige Nutzdaten starten trotzdem einen Wächter"
   }
 ]
