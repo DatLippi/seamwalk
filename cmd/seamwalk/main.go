@@ -24,7 +24,7 @@ import (
 )
 
 // Version des Programms.
-const Version = "0.3.3" // x-release-please-version
+const Version = "0.4.0" // x-release-please-version
 
 type command struct {
 	name, args, help string

@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0](https://github.com/DatLippi/seamwalk/compare/v0.3.3...v0.4.0) (2026-12-20)
+
+
+### Features
+
+* **besuch:** seamwalk abweisen; eine Kante, ein Nachbar; keine hängenden Tasten nach Besuchsende (S10, S15, S16, S23) ([660d864](https://github.com/DatLippi/seamwalk/commit/660d864523a2ba2cbc6aec315fc74548af46abaa))
+
+
+### Bug Fixes
+
+* **dateien:** private empfangene Dateien, Teilname bis zum Ende, strenge peers.json (S19, S36, S37, S38) ([660d864](https://github.com/DatLippi/seamwalk/commit/660d864523a2ba2cbc6aec315fc74548af46abaa))
+* **desktop:** Zwischenablage mit Grenzen und ohne Dateilisten, Meldungen maskiert, Rekorder endet mit dem Dienst (S13, S14, S17, S18, S26, S35, S44) ([660d864](https://github.com/DatLippi/seamwalk/commit/660d864523a2ba2cbc6aec315fc74548af46abaa))
+* **gui:** Schutzköpfe auf jeder Antwort und Leerlaufgrenze (S41, S42) ([660d864](https://github.com/DatLippi/seamwalk/commit/660d864523a2ba2cbc6aec315fc74548af46abaa))
+* **kopplung:** Code nie in der Befehlszeile, Besitznachweis für den Fingerabdruck, Grenzen gegen Fremde (S11, S12, S20, S21, S27, S28, S39) ([660d864](https://github.com/DatLippi/seamwalk/commit/660d864523a2ba2cbc6aec315fc74548af46abaa))
+* **lieferkette:** Übersetzungsaufträge begrenzt, Werkzeuge fest, Dienst-Unit gehärtet (S45, S48, S49, S50) ([660d864](https://github.com/DatLippi/seamwalk/commit/660d864523a2ba2cbc6aec315fc74548af46abaa))
+* **netz:** Ratenbremsen, Entkoppeln ohne Neuladen erkannt, Funde im Netz geprüft, Zähler ohne Ende, keine Sitzungs-Tickets (S22, S29, S30, S31, S33, S43) ([660d864](https://github.com/DatLippi/seamwalk/commit/660d864523a2ba2cbc6aec315fc74548af46abaa))
+
 ## [0.3.3](https://github.com/DatLippi/seamwalk/compare/v0.3.2...v0.3.3) (2026-12-20)
 
 
