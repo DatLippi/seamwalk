@@ -702,3 +702,84 @@ ts	id	event	commit	hash	note	result
 2026-12-09T22:02:47Z	kanal-vertrauen	run	b1598b0	e561610f02fda56c	exit 0, 0.6 s	holds
 2026-12-09T22:02:48Z	besuch-besitzer	run	b1598b0	3c2f987f1192f14f	exit 0, 1.7 s	holds
 2026-12-09T22:02:50Z	anordnung-eck	run	b1598b0	d108171fc156ef74	exit 0, 1.7 s	holds
+2026-12-20T00:34:57Z	kopplung-sitzung	run	585a646	162c7e76a6aa07dc	exit 0, 2.9 s	holds
+2026-12-20T00:35:00Z	kopplung-protokoll	run	585a646	f2d93bdc6134e184	exit 0, 0.2 s	holds
+2026-12-20T00:35:01Z	kanal-vertrauen	run	585a646	a89696c4542a8164	exit 0, 2.9 s	holds
+2026-12-20T00:35:03Z	kante-modus	run	585a646	1cec91867c03c1ec	exit 0, 3.6 s	holds
+2026-12-20T00:35:07Z	zwischenablage-echo	run	585a646	1bc3d8cf550f10a2	exit 0, 1.1 s	holds
+2026-12-20T00:35:08Z	datei-ablage	run	585a646	273d0187865bd2fa	exit 0, 0.7 s	holds
+2026-12-20T00:35:09Z	system-ende-zu-ende	run	585a646	69d8a23dbb9d58a4	exit 0, 0.8 s	holds
+2026-12-20T00:35:10Z	vertrauensliste-namen	run	585a646	e56e7e26c5127971	exit 0, 0.2 s	holds
+2026-12-20T00:35:10Z	besuch-besitzer	run	585a646	8590b349ac1307e8	exit 0, 9 s	holds
+2026-12-20T00:35:19Z	rahmen-gueltig	run	585a646	fdacc55dde964871	exit 0, 1.4 s	holds
+2026-12-20T00:35:20Z	monitor-kante	run	585a646	84911c4a08828355	exit 0, 1.5 s	holds
+2026-12-20T00:35:22Z	gui-zugang	run	585a646	95f9c895ecd265e1	exit 0, 2.8 s	holds
+2026-12-20T00:35:25Z	tray-menue	run	585a646	5d4d42412cc0915c	exit 0, 1.3 s	holds
+2026-12-20T00:35:26Z	belegung-reist	run	585a646	5e895d43465f1386	exit 0, 1.3 s	holds
+2026-12-20T00:35:27Z	anordnung-eck	run	585a646	b508c9073fb3b780	exit 0, 6.3 s	holds
+2026-12-20T00:35:34Z	fern-tippen	run	585a646	920cc13ccd829a55	exit 0, 0.3 s	holds
+2026-12-20T00:35:34Z	lauschen-tailnet	run	585a646	b91ed80698fd4c40	exit 0, 0.7 s	holds
+2026-12-20T00:35:35Z	identitaet-einmal	run	585a646	b167156d5b9d9fa0	exit 0, 1.4 s	holds
+2026-12-20T00:35:36Z	fremde-texte	run	585a646	6b26ef5746c974ae	exit 0, 0.2 s	holds
+2026-12-20T00:35:36Z	ping-nackt	run	585a646	b9f87b7b49682ba8	exit 0, 0.3 s	holds
+2026-12-20T00:35:38Z	kopplung-sitzung	run	585a646	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-20T00:35:39Z	kopplung-protokoll	run	585a646	f2d93bdc6134e184	exit 0, 0.2 s	holds
+2026-12-20T00:35:39Z	kanal-vertrauen	run	585a646	a89696c4542a8164	exit 0, 0.6 s	holds
+2026-12-20T00:35:40Z	kante-modus	run	585a646	1cec91867c03c1ec	exit 0, 3.5 s	holds
+2026-12-20T00:35:43Z	zwischenablage-echo	run	585a646	1bc3d8cf550f10a2	exit 0, 1 s	holds
+2026-12-20T00:35:44Z	datei-ablage	run	585a646	273d0187865bd2fa	exit 0, 0.4 s	holds
+2026-12-20T00:35:44Z	system-ende-zu-ende	run	585a646	69d8a23dbb9d58a4	exit 0, 0.6 s	holds
+2026-12-20T00:35:45Z	vertrauensliste-namen	run	585a646	e56e7e26c5127971	exit 0, 0.2 s	holds
+2026-12-20T00:35:45Z	besuch-besitzer	run	585a646	8590b349ac1307e8	exit 0, 1.7 s	holds
+2026-12-20T00:35:47Z	rahmen-gueltig	run	585a646	fdacc55dde964871	exit 0, 1.3 s	holds
+2026-12-20T00:35:48Z	monitor-kante	run	585a646	84911c4a08828355	exit 0, 0.2 s	holds
+2026-12-20T00:35:48Z	gui-zugang	run	585a646	95f9c895ecd265e1	exit 0, 1.1 s	holds
+2026-12-20T00:35:50Z	tray-menue	run	585a646	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-20T00:35:50Z	belegung-reist	run	585a646	5e895d43465f1386	exit 0, 1.3 s	holds
+2026-12-20T00:35:51Z	anordnung-eck	run	585a646	b508c9073fb3b780	exit 0, 1.7 s	holds
+2026-12-20T00:35:53Z	fern-tippen	run	585a646	920cc13ccd829a55	exit 0, 0.3 s	holds
+2026-12-20T00:35:53Z	lauschen-tailnet	run	585a646	b91ed80698fd4c40	exit 0, 0.3 s	holds
+2026-12-20T00:35:54Z	identitaet-einmal	run	585a646	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-20T00:35:55Z	fremde-texte	run	585a646	6b26ef5746c974ae	exit 0, 0.2 s	holds
+2026-12-20T00:35:55Z	ping-nackt	run	585a646	b9f87b7b49682ba8	exit 0, 0.3 s	holds
+2026-12-20T00:35:56Z	kopplung-sitzung	run	585a646	162c7e76a6aa07dc	exit 0, 0.3 s	holds
+2026-12-20T00:35:56Z	kopplung-protokoll	run	585a646	f2d93bdc6134e184	exit 0, 0.2 s	holds
+2026-12-20T00:35:56Z	kanal-vertrauen	run	585a646	a89696c4542a8164	exit 0, 0.6 s	holds
+2026-12-20T00:35:57Z	kante-modus	run	585a646	1cec91867c03c1ec	exit 0, 3.6 s	holds
+2026-12-20T00:36:00Z	zwischenablage-echo	run	585a646	1bc3d8cf550f10a2	exit 0, 1 s	holds
+2026-12-20T00:36:01Z	datei-ablage	run	585a646	273d0187865bd2fa	exit 0, 0.4 s	holds
+2026-12-20T00:36:02Z	system-ende-zu-ende	run	585a646	69d8a23dbb9d58a4	exit 0, 0.6 s	holds
+2026-12-20T00:36:02Z	vertrauensliste-namen	run	585a646	e56e7e26c5127971	exit 0, 0.2 s	holds
+2026-12-20T00:36:03Z	besuch-besitzer	run	585a646	8590b349ac1307e8	exit 0, 1.8 s	holds
+2026-12-20T00:36:04Z	rahmen-gueltig	run	585a646	fdacc55dde964871	exit 0, 1.3 s	holds
+2026-12-20T00:36:06Z	monitor-kante	run	585a646	84911c4a08828355	exit 0, 0.2 s	holds
+2026-12-20T00:36:06Z	gui-zugang	run	585a646	95f9c895ecd265e1	exit 0, 1.1 s	holds
+2026-12-20T00:36:07Z	tray-menue	run	585a646	5d4d42412cc0915c	exit 0, 0.6 s	holds
+2026-12-20T00:36:07Z	belegung-reist	run	585a646	5e895d43465f1386	exit 0, 1.3 s	holds
+2026-12-20T00:36:09Z	anordnung-eck	run	585a646	b508c9073fb3b780	exit 0, 1.7 s	holds
+2026-12-20T00:36:10Z	fern-tippen	run	585a646	920cc13ccd829a55	exit 0, 0.3 s	holds
+2026-12-20T00:36:11Z	lauschen-tailnet	run	585a646	b91ed80698fd4c40	exit 0, 0.3 s	holds
+2026-12-20T00:36:11Z	identitaet-einmal	run	585a646	b167156d5b9d9fa0	exit 0, 1.3 s	holds
+2026-12-20T00:36:12Z	fremde-texte	run	585a646	6b26ef5746c974ae	exit 0, 0.2 s	holds
+2026-12-20T00:36:12Z	ping-nackt	run	585a646	b9f87b7b49682ba8	exit 0, 0.3 s	holds
+2026-12-20T00:36:18Z	kopplung-protokoll	sync	585a646	f2d93bdc6134e184	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:18Z	kanal-vertrauen	sync	585a646	a89696c4542a8164	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:18Z	kante-modus	sync	585a646	1cec91867c03c1ec	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:18Z	zwischenablage-echo	sync	585a646	1bc3d8cf550f10a2	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:18Z	datei-ablage	sync	585a646	273d0187865bd2fa	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:18Z	system-ende-zu-ende	sync	585a646	69d8a23dbb9d58a4	Gelesen: Änderungen aus Judge-Runde 6/7 (Abgleich bei belegter Seite: seite_abgelehnt, SideMismatch mit Nachbarliste, setReachable im Ping; Beschriftung „· aus“ bei über Eck) und Modulpfad datlippi; Prüfung grün, Mutationen neu gelaufen	holds
+2026-12-20T00:36:18Z	vertrauensliste-namen	sync	585a646	e56e7e26c5127971	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:18Z	besuch-besitzer	sync	585a646	8590b349ac1307e8	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:18Z	rahmen-gueltig	sync	585a646	fdacc55dde964871	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:19Z	monitor-kante	sync	585a646	84911c4a08828355	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:19Z	gui-zugang	sync	585a646	95f9c895ecd265e1	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:19Z	belegung-reist	sync	585a646	5e895d43465f1386	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:19Z	anordnung-eck	sync	585a646	b508c9073fb3b780	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:19Z	fern-tippen	sync	585a646	920cc13ccd829a55	Gelesen: Änderungen aus Judge-Runde 6/7 (Abgleich bei belegter Seite: seite_abgelehnt, SideMismatch mit Nachbarliste, setReachable im Ping; Beschriftung „· aus“ bei über Eck) und Modulpfad datlippi; Prüfung grün, Mutationen neu gelaufen	holds
+2026-12-20T00:36:19Z	lauschen-tailnet	sync	585a646	b91ed80698fd4c40	Gelesen: seit dem letzten Abgleich nur der Modulpfad github.com/datlippi/seamwalk (Importzeilen, #6) geändert; Prüfung grün	holds
+2026-12-20T00:36:19Z	fremde-texte	sync	585a646	6b26ef5746c974ae	Gelesen: Änderungen aus Judge-Runde 6/7 (Abgleich bei belegter Seite: seite_abgelehnt, SideMismatch mit Nachbarliste, setReachable im Ping; Beschriftung „· aus“ bei über Eck) und Modulpfad datlippi; Prüfung grün, Mutationen neu gelaufen	holds
+2026-12-20T00:36:19Z	ping-nackt	sync	585a646	b9f87b7b49682ba8	Gelesen: Änderungen aus Judge-Runde 6/7 (Abgleich bei belegter Seite: seite_abgelehnt, SideMismatch mit Nachbarliste, setReachable im Ping; Beschriftung „· aus“ bei über Eck) und Modulpfad datlippi; Prüfung grün, Mutationen neu gelaufen	holds
+2026-12-20T00:36:23Z	ping-nackt	mutate	585a646	b9f87b7b49682ba8	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/ping-nackt.txt	killed 2 of 2
+2026-12-20T00:36:25Z	fern-tippen	mutate	585a646	920cc13ccd829a55	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3
+2026-12-20T00:36:27Z	system-ende-zu-ende	mutate	585a646	69d8a23dbb9d58a4	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
+2026-12-20T00:37:09Z	fremde-texte	mutate	da3e8c5	6b26ef5746c974ae	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/fremde-texte.txt	killed 6 of 6
