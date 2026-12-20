@@ -1,0 +1,44 @@
+[
+  {
+    "file": "internal/node/diktat.go",
+    "find": "\tselect {\n\tcase n.transcribeRun <- struct{}{}:\n\tcase <-ctx.Done():\n\t\treturn \"\", fmt.Errorf(\"Transkription abgebrochen, bevor sie dran war: %w\", ctx.Err())\n\t}\n\tdefer func() { <-n.transcribeRun }()\n",
+    "replace": "",
+    "why": "Transkriptionen laufen gleichzeitig"
+  },
+  {
+    "file": "internal/node/node.go",
+    "find": "transcribeIn: make(chan struct{}, 1+TranscribeQueue)",
+    "replace": "transcribeIn: make(chan struct{}, 64)",
+    "why": "keine Grenze der Warteschlange"
+  },
+  {
+    "file": "internal/node/diktat.go",
+    "find": "\tcase n.transcribeIn <- struct{}{}:\n\t\tdefer func() { <-n.transcribeIn }()\n\tdefault:\n",
+    "replace": "\tdefault:\n\t}\n\tif false {\n",
+    "why": "Nachbar-Anfragen werden nie abgelehnt"
+  },
+  {
+    "file": "internal/node/node.go",
+    "find": "transcribeIn: make(chan struct{}, 1+TranscribeQueue)",
+    "replace": "transcribeIn: make(chan struct{}, 2+TranscribeQueue)",
+    "why": "Warteschlange einen Platz zu lang"
+  },
+  {
+    "file": "internal/node/diktat.go",
+    "find": "\tctx, cancel := r.UntilHangup(ctx)\n\tdefer cancel()\n",
+    "replace": "",
+    "why": "Transkription läuft nach dem Auflegen weiter"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "\t\tcancel()\n\t}()\n\treturn ctx, cancel",
+    "replace": "\t}()\n\treturn ctx, cancel",
+    "why": "Auflegen beendet den Kontext nicht"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "Body: body, rest: br})",
+    "replace": "Body: body})",
+    "why": "Anfrage kennt die Verbindung nicht"
+  }
+]

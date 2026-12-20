@@ -1,4 +1,4 @@
-// Diktat: Aufnahme, Mikrofon verleihen, Transkription, Einfügen.
+// Diktat: Aufnahme, Mikrofon verleihen, Transkription (eine zur Zeit, kurze Warteschlange für Nachbarn), Einfügen.
 
 package node
 
@@ -227,7 +227,20 @@ func (n *Node) transcribe(ctx context.Context, wav []byte) (text, server string,
 	return t, n.cfg.Name, fallback, lerr
 }
 
+// TranscribeQueue ist die Zahl der Transkriptionen von Nachbarn, die hinter der laufenden warten dürfen; jede
+// weitere wird sofort abgelehnt. Eine Transkription belegt den Rechner (whisper.cpp lädt das Modell je Aufruf),
+// darum läuft immer nur eine.
+const TranscribeQueue = 2
+
+// transcribeLocal transkribiert mit dem eigenen Backend. Es läuft immer nur eine Transkription; die nächste wartet,
+// bis sie fertig ist oder ctx endet.
 func (n *Node) transcribeLocal(ctx context.Context, wav []byte) (string, error) {
+	select {
+	case n.transcribeRun <- struct{}{}:
+	case <-ctx.Done():
+		return "", fmt.Errorf("Transkription abgebrochen, bevor sie dran war: %w", ctx.Err())
+	}
+	defer func() { <-n.transcribeRun }()
 	f, err := os.CreateTemp(n.tmp, "seamwalk-transkript-*.wav")
 	if err != nil {
 		return "", err
@@ -241,6 +254,8 @@ func (n *Node) transcribeLocal(ctx context.Context, wav []byte) (string, error) 
 	return n.backend.Transcribe(ctx, f.Name())
 }
 
+// handleTranscribe transkribiert für einen Nachbarn. Jeder gekoppelte Nachbar darf das; eine läuft, TranscribeQueue
+// warten, weitere lehnt der Rechner ab. Schließt der Nachbar die Verbindung, endet die Transkription mit ihr.
 func (n *Node) handleTranscribe(ctx context.Context, r *channel.Request) channel.Response {
 	if n.backend == nil {
 		reason := n.backErr
@@ -249,10 +264,18 @@ func (n *Node) handleTranscribe(ctx context.Context, r *channel.Request) channel
 		}
 		return channel.Response{Err: reason}
 	}
+	select {
+	case n.transcribeIn <- struct{}{}:
+		defer func() { <-n.transcribeIn }()
+	default:
+		return channel.Response{Err: fmt.Errorf("%s transkribiert gerade schon und hat %d weitere in der Warteschlange – gleich noch einmal versuchen", n.cfg.Name, TranscribeQueue)}
+	}
 	wav, err := readAll(r, dictation.MaxWAV)
 	if err != nil {
 		return channel.Response{Err: err}
 	}
+	ctx, cancel := r.UntilHangup(ctx)
+	defer cancel()
 	text, err := n.transcribeLocal(ctx, wav)
 	if err != nil {
 		return channel.Response{Err: err}

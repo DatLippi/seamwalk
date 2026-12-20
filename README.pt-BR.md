@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:fab90954aa17 -->
+<!-- translated-from: README.md sha256:395298a186b7 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -178,8 +178,10 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 - Pareamento com CPace (PAKE): quem não conhece o código recebe uma chave diferente; quem escuta não consegue adivinhar o código depois. A máquina que entra prova a chave primeiro; só então responde a que estava esperando.
 - Depois disso, apenas TLS 1.3 com verificação mútua das impressões digitais dos certificados. Uma máquina não pareada falha no handshake e não recebe nenhum byte de dados de aplicação; `seamwalk entkoppeln` bloqueia imediatamente: conexões em espera, uma visita em andamento e uma gravação para essa máquina terminam na hora.
 - Nomes de arquivo perdem qualquer caminho; nada vai parar fora da pasta de destino. Arquivos incompletos são apagados.
+- Uma máquina que recebe arquivos reserva espaço para todas as transferências em andamento, assim 1 GiB fica livre mesmo quando vários arquivos chegam ao mesmo tempo; um vizinho envia no máximo quatro arquivos ao mesmo tempo.
 - Uma máquina só pode se declarar „ativa“ por conta própria.
 - Por padrão, vizinhos só podem gravar com o microfone na máquina do posto (`diktat.mikro_verleihen`); as gravações ficam em `~/.cache/seamwalk/aufnahme` (só você pode ler) e são apagadas depois da transcrição.
+- Qualquer vizinho pareado pode transcrever na máquina com o backend de ditado; roda uma transcrição por vez, outras duas esperam e qualquer outra é recusada com uma mensagem. Se o vizinho desligar, a transcrição dele para.
 - Pareado significa confiança total: um vizinho pareado pode digitar e clicar na sua máquina (para isso ele abre um fluxo na borda onde está). Pareie apenas máquinas em que você confie até esse ponto.
 - O mouse só vai para vizinhos que responderam ao último ping e que conseguem receber o mouse; para uma máquina desligada, a borda continua fechada. Uma visita termina após 2 s sem sinal de vida; se a linha travar com a fila cheia, ela termina na hora, e as teclas mantidas são soltas.
 - Área de transferência: cópias que o programa marca como secretas (`x-kde-passwordManagerHint`: KeePassXC, KDE) ficam locais. Programas sem essa marca (`pass -c`, `wl-copy`, a maioria das ferramentas de linha de comando) são texto comum para o seamwalk: uma senha copiada assim vai para todas as máquinas e fica no histórico da área de transferência delas. Se não quiser isso, defina `zwischenablage` como `false`.
@@ -229,6 +231,6 @@ Status: 2026-12-20 · ativo, público desde 2026-12-08, versão atual v0.3.2 (v0
 - Em aberto: testes manuais em hardware real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
 - Não construído (pedidos extras): `seamwalk springen` (levar o ponteiro a uma máquina por tecla) e um plugin próprio para a barra do Omarchy; o módulo do Waybar cobre a exibição.
 - Revisão de segurança 2026-12-09 (relatório `docs/berichte/2026-12-09-sicherheitspruefung.md`): desparear encerra na hora conexões retidas, visitas e gravações; a lista de confiança é gravada sob um bloqueio de arquivo; por padrão só a máquina do posto empresta o microfone; a chave da interface não aparece mais na linha de comando do navegador. Desde então a interface usa um tíquete de uso único e um cabeçalho de sessão em vez de um cookie, textos alheios são limpos de caracteres de controle antes de chegar ao terminal ou a uma notificação, a requisição remota `einfuegen` foi removida e o canal limita conexões abertas, tamanho de arquivos e espaço em disco (relatório `docs/berichte/2026-12-09-offene-punkte.md`).
-- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09/10: código, comportamento, interface, teste de lançamento; a sétima rodada respondeu “pronto para lançar”); 20 propriedades no ledger, todas se mantêm e foram verificadas de novo com mutações em 2026-12-20; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
+- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09/10: código, comportamento, interface, teste de lançamento; a sétima rodada respondeu “pronto para lançar”); 22 propriedades no ledger, todas se mantêm e foram verificadas de novo com mutações em 2026-12-20; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
 - Ditados terminam sozinhos após dez minutos (com aviso); o próximo toque transcreve o que foi gravado até então.
 - Em aberto: `offen liste --projekt seamwalk`; todos os testes manuais em hardware real estão reunidos em um ponto (O743).

@@ -2,8 +2,9 @@
 // Zertifikats-Fingerabdrücke gegen die Vertrauensliste.
 //
 // Jede Anfrage ist eine eigene Verbindung: ein Kopf (JSON-Zeile mit Art, Absender-Angaben und Länge), danach
-// genau Länge Bytes Nutzdaten; die Antwort hat dieselbe Form. Eine Gegenstelle, deren Fingerabdruck nicht in der
-// Vertrauensliste steht, scheitert schon im TLS-Handschlag und bekommt kein einziges Anwendungs-Byte.
+// genau Länge Bytes Nutzdaten; die Antwort hat dieselbe Form. Wer lange rechnet, nimmt den Kontext aus
+// Request.UntilHangup: er endet, wenn der Anfragende die Verbindung schließt. Eine Gegenstelle, deren Fingerabdruck
+// nicht in der Vertrauensliste steht, scheitert schon im TLS-Handschlag und bekommt kein einziges Anwendungs-Byte.
 //
 // Die Vertrauensliste wird zweimal gefragt: nach dem Handschlag und noch einmal, wenn der Kopf angekommen ist. Bis
 // zum Kopf gilt eine Frist. Offene Ströme und wartende Verbindungen führt der Server je Fingerabdruck; DropPeer
@@ -56,6 +57,27 @@ type Request struct {
 	// RemoteHost ist die Absender-IP dieser Verbindung (ohne Port).
 	RemoteHost string
 	Body       io.Reader
+	rest       io.Reader // die Verbindung hinter den Nutzdaten (für UntilHangup), nil ohne Verbindung
+}
+
+// UntilHangup liefert einen Kontext, der endet, sobald der Anfragende die Verbindung schließt, mehr schickt als
+// angekündigt oder ctx endet. So endet eine lange Arbeit (etwa eine Transkription) mit der Verbindung, für die sie
+// läuft. Nicht gelesene Nutzdaten werden vorher verworfen; je Anfrage gibt es einen Wächter, ein zweiter Aufruf
+// endet nur mit ctx oder cancel. Der Wächter liest, bis der Server die Verbindung nach der Antwort schließt.
+func (r *Request) UntilHangup(ctx context.Context) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(ctx)
+	rest := r.rest
+	if rest == nil {
+		return ctx, cancel
+	}
+	r.rest = nil
+	io.Copy(io.Discard, r.Body)
+	go func() {
+		var b [1]byte
+		rest.Read(b[:]) // EOF, Fehler oder ein Byte zu viel: der Anfragende wartet nicht mehr auf diese Antwort
+		cancel()
+	}()
+	return ctx, cancel
 }
 
 // Response ist die Antwort eines Handlers.
@@ -294,7 +316,7 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn, host string) {
 		resp.Err = fmt.Errorf("unbekannte Anfrage %q", hdr.Kind)
 	} else {
 		host, _, _ := net.SplitHostPort(conn.RemoteAddr().String())
-		resp = h(ctx, &Request{Header: hdr, From: peer, RemoteHost: host, Body: body})
+		resp = h(ctx, &Request{Header: hdr, From: peer, RemoteHost: host, Body: body, rest: br})
 	}
 	io.Copy(io.Discard, body)
 	out := Header{Kind: hdr.Kind, Meta: resp.Meta, Length: int64(len(resp.Body))}

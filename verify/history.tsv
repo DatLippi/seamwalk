@@ -783,3 +783,18 @@ ts	id	event	commit	hash	note	result
 2026-12-20T00:36:25Z	fern-tippen	mutate	585a646	920cc13ccd829a55	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/fern-tippen.txt	killed 3 of 3
 2026-12-20T00:36:27Z	system-ende-zu-ende	mutate	585a646	69d8a23dbb9d58a4	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-ende-zu-ende.txt	killed 3 of 3
 2026-12-20T00:37:09Z	fremde-texte	mutate	da3e8c5	6b26ef5746c974ae	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/fremde-texte.txt	killed 6 of 6
+2026-12-20T08:52:04Z	transkription-grenze	add	5206eeb	5e6039e0e72d5d78	Es läuft höchstens eine Transkription zur Zeit; hinter ihr warten höchstens TranscribeQueue Anfragen von Nachbarn, jede weitere wird sofort mit klarer Meldung abgelehnt; schließt der Nachbar die Verbindung, endet seine Transkription mit ihr	unchecked
+2026-12-20T08:52:04Z	datei-platz	add	5206eeb	c87670b7bc7d8733	Gleichzeitig ankommende Dateien lassen zusammen DiskReserve frei: geprüft und vorgemerkt wird unter einer Sperre, vorgemerkt bleibt, was laufende Übertragungen noch schreiben; ein Nachbar schickt höchstens MaxFilesPerPeer Dateien gleichzeitig, eine fertige gibt ihren Platz frei	unchecked
+2026-12-20T08:52:21Z	transkription-grenze	amend	5206eeb	446a62d1217e25c3	was {"property":"Es läuft höchstens eine Transkription zur Zeit; hinter ihr warten höchstens TranscribeQueue Anfragen von Nachbarn, jede weitere wird sofort mit klarer Meldung abgelehnt; schließt der Nachbar die Verbindung, endet seine Transkription mit ihr","covers":"internal/node/diktat.go,internal/channel/channel.go","command":"go test -count=1 -race -run '^(TestTranscribeRunsOneAtATimeWithShortQueue|TestTranscribeEndsWhenNeighbourHangsUp)$' ./internal/node/","level":"sampled"} evidence: Die Größe der Warteschlange steht beim Bau des Knotens in node.go	unchecked
+2026-12-20T08:53:11Z	transkription-grenze	mutate	5206eeb	446a62d1217e25c3	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/transkription-grenze.txt	killed 7 of 7
+2026-12-20T08:53:54Z	datei-platz	mutate	5206eeb	c87670b7bc7d8733	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/datei-platz.txt	killed 8 of 8
+2026-12-20T08:54:00Z	transkription-grenze	run	5206eeb	446a62d1217e25c3	exit 0, 27.2 s	holds
+2026-12-20T08:54:27Z	datei-platz	run	5206eeb	c87670b7bc7d8733	exit 0, 17 s	holds
+2026-12-20T08:54:44Z	kanal-vertrauen	run	5206eeb	f11e36756c4bef3b	exit 0, 8.3 s	holds
+2026-12-20T08:54:53Z	datei-ablage	run	5206eeb	c87670b7bc7d8733	exit 0, 7.9 s	holds
+2026-12-20T08:55:01Z	system-ende-zu-ende	run	5206eeb	8e5d8d71b4223a5d	exit 0, 7.1 s	holds
+2026-12-20T08:55:08Z	fern-tippen	run	5206eeb	1edd699028036cee	exit 0, 9.9 s	holds
+2026-12-20T08:55:25Z	kanal-vertrauen	sync	5206eeb	f11e36756c4bef3b	channel.go bekommt nur Request.UntilHangup (Wächter nach den Nutzdaten); Vertrauensprüfung, Führen und DropPeer unverändert	holds
+2026-12-20T08:55:25Z	datei-ablage	sync	5206eeb	c87670b7bc7d8733	dateien.go: Vormerkung gegen den freien Platz und Grenze je Nachbar (Zeile datei-platz); Namen, Zielordner und Abbruch unverändert	holds
+2026-12-20T08:55:25Z	system-ende-zu-ende	sync	5206eeb	8e5d8d71b4223a5d	Grenzen für Transkription und ankommende Dateien; der Ablauf Ende zu Ende ist unverändert und läuft grün	holds
+2026-12-20T08:55:25Z	fern-tippen	sync	5206eeb	1edd699028036cee	diktat.go: Transkription eine zur Zeit mit Warteschlange und Abbruch beim Auflegen; das Ferntranskript wird weiter als eine Zeile getippt	holds

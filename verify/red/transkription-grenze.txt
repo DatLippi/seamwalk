@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^(TestTranscribeRunsOneAtATimeWithShortQueue|TestTranscribeEndsWhenNeighbourHangsUp)$' ./internal/node/
+# defect: internal/node/diktat.go:238 edit: Transkriptionen laufen gleichzeitig
+# exit: 1
+# digest: 94806ea2a222fd84
+FAIL  transkription-grenze. a planted defect made the check fail at internal/node/diktat.go:238: edit: Transkriptionen laufen gleichzeitig (exit 1)
+--- FAIL: TestTranscribeRunsOneAtATimeWithShortQueue (0.13s)
+    node_test.go:276: 3 Transkriptionen liefen gleichzeitig
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	0.168s
+FAIL

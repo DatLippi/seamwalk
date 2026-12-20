@@ -1,0 +1,22 @@
+$ go test -count=1 -race -run '^(TestTranscribeRunsOneAtATimeWithShortQueue|TestTranscribeEndsWhenNeighbourHangsUp)$' ./internal/node/
+mutate transkription-grenze
+files internal/node/diktat.go, internal/node/node.go, internal/channel/channel.go
+planted 7 edits from the list you wrote.
+killed    7. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     7 of 7 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/node/diktat.go:238  edit: Transkriptionen laufen gleichzeitig. exit 1
+  killed    internal/node/node.go:178  edit: keine Grenze der Warteschlange. exit 1
+  killed    internal/node/diktat.go:268  edit: Nachbar-Anfragen werden nie abgelehnt. exit 1
+  killed    internal/node/node.go:178  edit: Warteschlange einen Platz zu lang. exit 1
+  killed    internal/node/diktat.go:277  edit: Transkription läuft nach dem Auflegen weiter. exit 1
+  killed    internal/channel/channel.go:78  edit: Auflegen beendet den Kontext nicht. exit 1
+  killed    internal/channel/channel.go:319  edit: Anfrage kennt die Verbindung nicht. exit 1

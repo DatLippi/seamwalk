@@ -96,8 +96,14 @@ type Node struct {
 	subs       map[chan Status]struct{}
 	recordings map[string]*recording
 	recMu      sync.Mutex // macht Prüfen, Starten und Eintragen einer Nachbar-Aufnahme zu einem Schritt
-	clipSent   int
-	clipRecv   int
+
+	transcribeIn  chan struct{} // Plätze für Transkriptionen von Nachbarn: eine läuft, TranscribeQueue warten
+	transcribeRun chan struct{} // eine Transkription zur Zeit, eigene und die von Nachbarn
+
+	diskMu   sync.Mutex             // macht Prüfen und Vormerken einer ankommenden Datei zu einem Schritt
+	incoming map[*incomingFile]bool // laufende Dateiübertragungen hierher
+	clipSent int
+	clipRecv int
 }
 
 // privateTempDir ist der Ordner für Aufnahmen: nur für diesen Nutzer lesbar (0700), nicht das gemeinsame /tmp.
@@ -169,6 +175,8 @@ func New(o Options) (*Node, error) {
 		dict:    dictState{phase: DictReady},
 		resolve: o.Resolve, misses: map[string]int{}, drift: map[string]string{},
 		online: map[string]bool{}, why: map[string]string{}, canInput: map[string]bool{}, canKeymap: map[string]bool{}, canCorner: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
+		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1),
+		incoming: map[*incomingFile]bool{},
 	}
 	if o.Cfg.Seat {
 		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping

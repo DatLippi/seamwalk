@@ -2,6 +2,7 @@ package node
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"io"
 	"net"
@@ -9,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -212,6 +214,105 @@ func TestRemoteTranscriptTypesOneLine(t *testing.T) {
 	}
 	if len(b.desk.TypedText()) != 1 {
 		t.Fatal("einfuegen hat getippt")
+	}
+}
+
+// heldBackend zählt gleichzeitige Transkriptionen und hält jede fest, bis release schließt oder ihr Kontext endet.
+type heldBackend struct {
+	cur, max atomic.Int32
+	release  chan struct{}
+	ended    chan error // Grund, warum eine Transkription endete (ctx.Err() oder nil)
+}
+
+func (*heldBackend) Name() string { return "festhalten" }
+func (b *heldBackend) Transcribe(ctx context.Context, _ string) (string, error) {
+	v := b.cur.Add(1)
+	defer b.cur.Add(-1)
+	for m := b.max.Load(); v > m && !b.max.CompareAndSwap(m, v); m = b.max.Load() {
+	}
+	var err error
+	select {
+	case <-b.release:
+	case <-ctx.Done():
+		err = ctx.Err()
+	}
+	select {
+	case b.ended <- err:
+	default:
+	}
+	return "text", err
+}
+
+// Es läuft immer nur eine Transkription; TranscribeQueue Nachbar-Anfragen warten, jede weitere wird sofort mit
+// einer klaren Meldung abgelehnt. Die Wartenden kommen danach der Reihe nach dran.
+func TestTranscribeRunsOneAtATimeWithShortQueue(t *testing.T) {
+	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 16)}
+	a := start(t, "rechner-a", true, be, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	pa, _ := b.n.store.Get("rechner-a")
+	const n = 8
+	errs := make(chan error, n)
+	for range n {
+		go func() {
+			_, _, err := b.n.client.Call(context.Background(), pa, "transkribieren", nil, strings.NewReader("wav"), 3, 1<<10)
+			errs <- err
+		}()
+	}
+	refused := 0
+	for refused < n-1-TranscribeQueue {
+		select {
+		case err := <-errs:
+			if err == nil || !strings.Contains(err.Error(), "Warteschlange") {
+				t.Fatalf("erwartet Ablehnung wegen voller Warteschlange, kam %v", err)
+			}
+			refused++
+		case <-time.After(5 * time.Second):
+			t.Fatalf("nur %d von %d Anfragen abgelehnt; gleichzeitig liefen %d", refused, n-1-TranscribeQueue, be.max.Load())
+		}
+	}
+	time.Sleep(100 * time.Millisecond)
+	if m := be.max.Load(); m != 1 {
+		t.Fatalf("%d Transkriptionen liefen gleichzeitig", m)
+	}
+	close(be.release)
+	for range 1 + TranscribeQueue {
+		if err := <-errs; err != nil {
+			t.Fatalf("angenommene Anfrage scheiterte: %v", err)
+		}
+	}
+	if m := be.max.Load(); m != 1 {
+		t.Fatalf("%d Transkriptionen liefen gleichzeitig", m)
+	}
+}
+
+// Schließt der Nachbar die Verbindung, endet seine Transkription mit ihr, statt bis zur Frist weiterzulaufen.
+func TestTranscribeEndsWhenNeighbourHangsUp(t *testing.T) {
+	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 1)}
+	defer close(be.release)
+	a := start(t, "rechner-a", true, be, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	c, err := tls.Dial("tcp", "127.0.0.1:"+strconv.Itoa(a.port), &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.id.Cert}, InsecureSkipVerify: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintf(c, `{"art":"transkribieren","laenge":3}`+"\nwav")
+	deadline := time.Now().Add(5 * time.Second)
+	for be.cur.Load() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("Transkription begann nicht")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	c.Close()
+	select {
+	case err := <-be.ended:
+		if err == nil {
+			t.Fatal("Transkription endete ohne Abbruch")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Transkription läuft nach dem Schließen der Verbindung weiter")
 	}
 }
 
@@ -1115,13 +1216,125 @@ func TestFileSizeAndDiskLimits(t *testing.T) {
 	freeBytes = func(string) (int64, error) { return 3 << 30, nil }
 	dir := t.TempDir()
 	for size, ok := range map[int64]bool{0: true, 2 << 30: true, 2<<30 + 1: false, -1: false, MaxFile + 1: false} {
-		if err := fitsOnDisk(dir, size); (err == nil) != ok {
+		if err := fitsOnDisk(dir, size, 0); (err == nil) != ok {
 			t.Errorf("Größe %d: %v", size, err)
 		}
 	}
 	freeBytes = func(string) (int64, error) { return 1 << 40, nil }
-	if err := fitsOnDisk(dir, MaxFile+1); err == nil {
+	if err := fitsOnDisk(dir, MaxFile+1, 0); err == nil {
 		t.Error("über MaxFile angenommen")
+	}
+}
+
+// sendHeld startet count Dateien von b an a, deren Inhalt erst nach go() fließt, und liefert dann ihre Fehler.
+func sendHeld(t *testing.T, a, b *testNode, count int, size int64) (start func() []error) {
+	t.Helper()
+	pa, _ := b.n.store.Get(a.cfg.Name)
+	var wg sync.WaitGroup
+	var pws []*io.PipeWriter
+	errs := make([]error, count)
+	for i := range count {
+		pr, pw := io.Pipe()
+		pws = append(pws, pw)
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _, errs[i] = b.n.client.Call(context.Background(), pa, "datei", map[string]string{"name": "f" + strconv.Itoa(i)}, pr, size, 1<<10)
+		}()
+	}
+	return func() []error {
+		time.Sleep(300 * time.Millisecond) // alle Köpfe sind angekommen, keine Übertragung ist fertig
+		for _, pw := range pws {
+			pw.Write(make([]byte, size))
+			pw.Close()
+		}
+		wg.Wait()
+		return errs
+	}
+}
+
+// Gleichzeitige Dateien teilen sich den Platz über der Reserve: Was laufende Übertragungen noch schreiben, ist
+// vorgemerkt, so bleibt DiskReserve frei, auch wenn mehrere Dateien zugleich ankommen.
+func TestConcurrentFilesShareDiskReserve(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	dir := a.cfg.DownloadDir()
+	used := func() int64 {
+		var sum int64
+		ents, _ := os.ReadDir(dir)
+		for _, e := range ents {
+			if fi, err := e.Info(); err == nil {
+				sum += fi.Size()
+			}
+		}
+		return sum
+	}
+	const room, size = 1000, 800
+	old := freeBytes
+	t.Cleanup(func() { freeBytes = old })
+	freeBytes = func(string) (int64, error) { return DiskReserve + room - used(), nil }
+	errs := sendHeld(t, a, b, 3, size)()
+	ok := 0
+	for _, err := range errs {
+		if err == nil {
+			ok++
+		} else if !strings.Contains(err.Error(), "zu wenig Platz") {
+			t.Fatalf("falscher Grund: %v", err)
+		}
+	}
+	if ok != 1 || used() > room {
+		t.Fatalf("%d Dateien angenommen, %d Bytes geschrieben bei %d Bytes Platz über der Reserve", ok, used(), room)
+	}
+}
+
+// Vorgemerkt bleibt nur, was eine laufende Übertragung noch schreiben wird: Was schon in der Datei steht, zählt der
+// freie Platz selbst. Sonst würde eine fast fertige große Datei jede weitere abweisen.
+func TestDiskReservationCountsOnlyUnwrittenBytes(t *testing.T) {
+	n := &Node{incoming: map[*incomingFile]bool{}}
+	var written atomic.Int64
+	old := freeBytes
+	t.Cleanup(func() { freeBytes = old })
+	freeBytes = func(string) (int64, error) { return DiskReserve + 1000 - written.Load(), nil }
+	first, err := n.reserveDisk(t.TempDir(), "rechner-b", 800)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := n.reserveDisk(t.TempDir(), "rechner-c", 300); err == nil {
+		t.Fatal("zweite Datei trotz Vormerkung angenommen")
+	}
+	w := countingWriter{io.Discard, &first.written}
+	w.Write(make([]byte, 600))
+	written.Store(600) // so viel steht jetzt auf der Platte
+	if _, err := n.reserveDisk(t.TempDir(), "rechner-c", 200); err != nil {
+		t.Fatalf("200 Bytes passen (400 frei, 200 vorgemerkt): %v", err)
+	}
+	n.releaseDisk(first)
+	if len(n.incoming) != 1 {
+		t.Fatalf("%d Vormerkungen nach der Freigabe", len(n.incoming))
+	}
+}
+
+// Ein Nachbar schickt höchstens MaxFilesPerPeer Dateien gleichzeitig; ist eine fertig, geht die nächste.
+func TestFilesPerPeerAreLimited(t *testing.T) {
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, nil)
+	link(a, b, trust.Left)
+	errs := sendHeld(t, a, b, MaxFilesPerPeer+1, 10)()
+	refused := 0
+	for _, err := range errs {
+		if err != nil {
+			if !strings.Contains(err.Error(), "gleichzeitig") {
+				t.Fatalf("falscher Grund: %v", err)
+			}
+			refused++
+		}
+	}
+	if refused != 1 {
+		t.Fatalf("%d von %d gleichzeitigen Dateien abgelehnt, erwartet 1", refused, MaxFilesPerPeer+1)
+	}
+	if errs := sendHeld(t, a, b, 1, 10)(); errs[0] != nil {
+		t.Fatalf("nach dem Ende der Übertragungen abgelehnt: %v", errs[0])
 	}
 }
 

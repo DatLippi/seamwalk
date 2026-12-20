@@ -164,7 +164,9 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `ui.Clean` (control, C1 and bidi characters out); `desktop.NotifyArgs` ends options with `--`. There is no remote
   request that types text; only a visit types on another machine.
 - Limits (O356): `channel.MaxPendingPerHost` (8 connections before the header per sender address, so a stranger only locks out itself) and `MaxPending` (512 in total), `node.MaxFile` (16 GiB) and `DiskReserve` (1 GiB)
-  via `fitsOnDisk`, counters below `maxSeq`. `listenHost` returns an error instead of falling back to all interfaces. The
+  via `reserveDisk` (under `diskMu` it checks `fitsOnDisk` against free space minus what running transfers still write,
+  counted by `countingWriter`, and allows at most `MaxFilesPerPeer` = 4 files per neighbor at once; ledger row
+  `datei-platz`), counters below `maxSeq`. `listenHost` returns an error instead of falling back to all interfaces. The
   control socket is refused unless the folder is 0700 and the socket 0600, and answers only the own user (`SO_PEERCRED`).
   The units set `UMask=0077`.
 - `seamwalk entkoppeln` sends the neighbor „abmelden“ (`handleFarewell`), so that it forgets us too; the joining machine
@@ -173,6 +175,13 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - The user unit comes from `Unit()` and lives in `contrib/systemd/`; Sway and
   Hyprland without uwsm do not start `graphical-session.target` – `einrichten` and `pruefen` say so.
 - Clipboard entries of the type `x-kde-passwordManagerHint` (password managers) are never read by the adapter (`desktop.IsSecret`).
+- Transcription: `transcribeLocal` takes `transcribeRun` (one transcription at a time, own dictation included);
+  `handleTranscribe` first takes a place in `transcribeIn` (1 running + `TranscribeQueue` = 2 waiting) without waiting
+  and refuses otherwise, before it reads the WAV. It runs with `r.UntilHangup(ctx)`, so the backend process ends when the
+  neighbor closes the connection. A request handler's own `ctx` is the service's and does not end with the connection;
+  long work for a neighbor belongs under `UntilHangup` (call it after reading the body). Every paired neighbor may
+  transcribe, there is no setting for it (decision `docs/entscheidungen/2026-12-20-grenzen-diktat-und-dateien.md`;
+  ledger row `transkription-grenze`).
 - Recordings end by themselves after `dictation.MaxRecording` (`limitRecording`); `stop` may be called any number of times afterwards.
 - The channel certificate carries the neutral name „seamwalk“; for existing identities the old name stays in the
   certificate until `cert.pem` and `key.pem` are generated anew.
