@@ -6,6 +6,12 @@
 // Dienst, Befehle und Oberfläche sind eigene Prozesse mit je einem Store auf derselben Datei. Jede Änderung liest
 // darum die Datei unter einer Dateisperre (flock auf peers.json.sperre) neu, ändert genau einen Eintrag und schreibt
 // zurück. Ein Prozess mit altem Stand kann so keinen Rechner zurückbringen, den ein anderer entfernt hat.
+//
+// Beim Lesen werden Fingerabdruck, Seite, Seite drüben und Kantenmodus jedes Eintrags geprüft; ein ungültiger Wert
+// (etwa von Hand eingetragen) bricht das Laden mit einer Meldung ab, die Datei und Rechner nennt.
+//
+// An einer Kante steht höchstens ein Nachbar: Add, Update und SetSide prüfen die Belegung unter derselben Dateisperre,
+// unter der sie schreiben.
 package trust
 
 import (
@@ -18,6 +24,7 @@ import (
 	"sync"
 	"syscall"
 
+	"github.com/datlippi/seamwalk/internal/config"
 	"github.com/datlippi/seamwalk/internal/identity"
 )
 
@@ -141,14 +148,38 @@ func (s *Store) readFile() (map[string]Peer, error) {
 		if !identity.ValidFingerprint(p.Fingerprint) {
 			return nil, fmt.Errorf("%s: Fingerabdruck von %q ist ungültig", s.path, p.Name)
 		}
-		if p.SideThere != "" {
-			if _, err := ParseSide(string(p.SideThere)); err != nil {
-				return nil, fmt.Errorf("%s: Seite drüben von %q: %w", s.path, p.Name, err)
-			}
+		// Wie config.json: ein ungültiger Wert bricht das Laden ab, statt still eine offene Kante zu ergeben.
+		if err := checkLayout(p); err != nil {
+			return nil, fmt.Errorf("%s: %w", s.path, err)
 		}
 		m[p.Name] = p
 	}
 	return m, nil
+}
+
+// checkLayout prüft Seite, Seite drüben und Kantenmodus eines Eintrags.
+func checkLayout(p Peer) error {
+	if _, err := ParseSide(string(p.Side)); err != nil {
+		return fmt.Errorf("Seite von %q: %w", p.Name, err)
+	}
+	if p.SideThere != "" {
+		if _, err := ParseSide(string(p.SideThere)); err != nil {
+			return fmt.Errorf("Seite drüben von %q: %w", p.Name, err)
+		}
+	}
+	if !config.ValidPeerEdge(p.Edge) {
+		return fmt.Errorf("Kantenmodus von %q: unbekannt %q (erlaubt: nahtlos, halten, umschalten, gesperrt oder leer)", p.Name, p.Edge)
+	}
+	return nil
+}
+
+// checkStored lehnt einen Eintrag ab, den readFile beim nächsten Lesen nicht annähme; sonst sperrte ein einziger
+// Eintrag die ganze Datei. Der Store ohne Datei (Memory) nimmt auch unvollständige Einträge.
+func (s *Store) checkStored(p Peer) error {
+	if s.path == "" {
+		return nil
+	}
+	return checkLayout(p)
 }
 
 // replaceLocked übernimmt m und merkt sich, wer dabei verschwunden oder durch einen anderen Rechner ersetzt ist.
@@ -249,6 +280,15 @@ func (s *Store) Add(p Peer) error {
 		if q, ok := m[p.Name]; ok && q.Fingerprint != p.Fingerprint {
 			return fmt.Errorf("%w: %q ist schon ein anderer gekoppelter Rechner", ErrNameTaken, p.Name)
 		}
+		others := map[string]Peer{} // derselbe Rechner (gleicher Fingerabdruck, auch unter altem Namen) zählt nicht
+		for n, q := range m {
+			if q.Fingerprint != p.Fingerprint {
+				others[n] = q
+			}
+		}
+		if err := sideFree(others, p.Name, p.Side); err != nil {
+			return err
+		}
 		for n, q := range m {
 			if q.Fingerprint == p.Fingerprint && n != p.Name {
 				delete(m, n) // derselbe Rechner unter neuem Namen
@@ -260,23 +300,72 @@ func (s *Store) Add(p Peer) error {
 		if q, ok := m[p.Name]; ok && p.Edge == "" {
 			p.Edge = q.Edge // neu gekoppelt: der eigene Modus des Übergangs bleibt
 		}
+		if err := s.checkStored(p); err != nil {
+			return err
+		}
 		m[p.Name] = p
 		return nil
 	})
 }
 
-// Update ändert einen vorhandenen Eintrag. Ist er inzwischen aus der Datei verschwunden, bleibt er weg.
+// Update ändert einen vorhandenen Eintrag. Ist er inzwischen aus der Datei verschwunden, bleibt er weg. Stellt f ihn
+// an eine Kante, an der schon ein anderer steht, bleibt alles, wie es ist (*SideTakenError).
 func (s *Store) Update(name string, f func(*Peer)) error {
 	return s.mutate(func(m map[string]Peer) error {
 		p, ok := m[name]
 		if !ok {
 			return fmt.Errorf("%q ist nicht gekoppelt", name)
 		}
+		before := p.Side
 		f(&p)
 		p.Name = name
+		if err := s.checkStored(p); err != nil {
+			return err
+		}
+		if p.Side != before {
+			if err := sideFree(m, name, p.Side); err != nil {
+				return err
+			}
+		}
 		m[name] = p
 		return nil
 	})
+}
+
+// sideFree prüft, ob an side außer name niemand steht (leer heißt: keine Kante).
+func sideFree(m map[string]Peer, name string, side Side) error {
+	if side == "" {
+		return nil
+	}
+	if _, err := ParseSide(string(side)); err != nil {
+		return err
+	}
+	for n, q := range m {
+		if n != name && q.Side == side {
+			return &SideTakenError{Side: side, Holder: n}
+		}
+	}
+	return nil
+}
+
+// SideTakenError heißt: An dieser Kante steht schon ein anderer Nachbar.
+type SideTakenError struct {
+	Side   Side
+	Holder string
+}
+
+func (e *SideTakenError) Error() string {
+	return fmt.Sprintf("%s steht schon %s – an einer Kante steht nur ein Rechner", e.Holder, e.Side)
+}
+
+// SetSide stellt name an side (there: Kante drüben, leer = Gegenseite; at: Zeitpunkt der Einstellung). Steht dort schon
+// ein anderer Nachbar, bleibt alles, wie es ist (*SideTakenError). Prüfen und Schreiben laufen in Update unter einer
+// Sperre, so landen zwei gleichzeitige Anordnungen nie an derselben Kante.
+func (s *Store) SetSide(name string, side, there Side, at int64) error {
+	if _, err := ParseSide(string(side)); err != nil {
+		return err
+	}
+	return s.Update(name, func(p *Peer) { p.Side, p.SideThere, p.SideSet = side, ThereFor(side, there), at })
 }
 
 // Remove entfernt einen Rechner.

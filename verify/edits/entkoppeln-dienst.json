@@ -1,0 +1,20 @@
+[
+  {
+    "file": "internal/node/node.go",
+    "find": "\t\tif gone, err := n.syncStore(); err != nil {",
+    "replace": "\t\tif gone, err := 0, error(nil); err != nil {",
+    "why": "Dienst liest die Vertrauensliste im Takt nicht neu"
+  },
+  {
+    "file": "cmd/seamwalk/befehle.go",
+    "find": "\tif err := reloadDaemon(); err != nil {",
+    "replace": "\tif err := reloadDaemon(); false && err != nil {",
+    "why": "Befehl meldet Erfolg, obwohl neuladen nicht ankam"
+  },
+  {
+    "file": "cmd/seamwalk/befehle.go",
+    "find": "\tif _, err := config.ControlSocket(); err != nil {\n\t\treturn fmt.Errorf(",
+    "replace": "\tif _, err := config.ControlSocket(); false && err != nil {\n\t\treturn fmt.Errorf(",
+    "why": "ohne XDG_RUNTIME_DIR gilt der Dienst als nicht laufend"
+  }
+]

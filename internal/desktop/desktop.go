@@ -21,13 +21,16 @@ type Item struct {
 
 // Clipboard liest, schreibt und beobachtet die Zwischenablage.
 type Clipboard interface {
-	Read(ctx context.Context) (Item, error)
+	// Read liest höchstens max Bytes; eine größere Kopie meldet ErrTooBig, eine geheime ErrSecret.
+	Read(ctx context.Context, max int64) (Item, error)
 	Write(ctx context.Context, it Item) error
-	// Watch ruft changed bei jeder Änderung auf, bis ctx endet.
-	Watch(ctx context.Context, changed func()) error
+	// Watch ruft changed bei jeder Änderung auf, bis ctx endet. Ein Beobachter, der dafür lesen muss (X11), liest
+	// höchstens max Bytes und meldet eine zu große Kopie einmal als Änderung.
+	Watch(ctx context.Context, max int64, changed func()) error
 }
 
-// Typer fügt Text an der Schreibmarke ein.
+// Typer fügt Text an der Schreibmarke ein. Kann das Werkzeug den Text nicht richtig tippen, meldet Type
+// ErrNotTypable und tippt nichts.
 type Typer interface {
 	Type(ctx context.Context, text string) error
 }
@@ -92,10 +95,16 @@ func Kind(env Env) string {
 }
 
 // NotifyArgs sind die Argumente für notify-send. Titel und Text können vom Nachbarn stammen: gesäubert (ui.Clean) und
-// hinter „--“, damit ein Text wie „-u critical“ nicht als Option zählt.
+// hinter „--“, damit ein Text wie „-u critical“ nicht als Option zählt. Den Text deuten die Meldedienste als Markup
+// (body-markup: Fett, Links); <, > und & werden darum maskiert, ein fremder Text erscheint wörtlich. Der Titel ist
+// nach der Spezifikation reiner Text und bleibt unmaskiert, sonst zeigte ein Dienst „&amp;“.
 func NotifyArgs(title, body string) []string {
-	return []string{"-a", "seamwalk", "--", ui.Clean(title), ui.Clean(body)}
+	return []string{"-a", "seamwalk", "--", ui.Clean(title), escapeMarkup(ui.Clean(body))}
 }
+
+var markupEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+
+func escapeMarkup(s string) string { return markupEscaper.Replace(s) }
 
 // Detect baut den Adapter für kind ("" = erkennen).
 func Detect(kind string, env Env) (*Desktop, error) {
@@ -126,20 +135,20 @@ func Detect(kind string, env Env) (*Desktop, error) {
 	switch kind {
 	case "hyprland":
 		d.Clipboard = wlClipboard{}
-		d.Typer = cmdTyper{"wtype", []string{"-"}}
+		d.Typer = cmdTyper{bin: "wtype", args: []string{"-"}}
 		d.Pointer = &hyprPointer{}
 		d.Missing = append(d.Missing, need("wl-copy", "wl-paste", "wtype", "hyprctl")...)
 	case "wlroots":
 		d.Clipboard = wlClipboard{}
-		d.Typer = cmdTyper{"wtype", []string{"-"}}
+		d.Typer = cmdTyper{bin: "wtype", args: []string{"-"}}
 		d.Missing = append(d.Missing, need("wl-copy", "wl-paste", "wtype")...)
 	case "kde", "gnome":
 		d.Clipboard = wlClipboard{}
-		d.Typer = cmdTyper{"ydotool", []string{"type", "--file", "-"}}
+		d.Typer = cmdTyper{bin: "ydotool", args: []string{"type", "--file", "-"}, asciiOnly: true}
 		d.Missing = append(d.Missing, need("wl-copy", "wl-paste", "ydotool")...)
 	case "x11":
 		d.Clipboard = &xClipboard{}
-		d.Typer = cmdTyper{"xdotool", []string{"type", "--clearmodifiers", "--file", "-"}}
+		d.Typer = cmdTyper{bin: "xdotool", args: []string{"type", "--clearmodifiers", "--file", "-"}}
 		d.Pointer = xPointer{}
 		d.Missing = append(d.Missing, need("xclip", "xdotool")...)
 	case "fake":

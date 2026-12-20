@@ -150,7 +150,10 @@ func FirewallHints(cfg config.Config, has func(string) bool) []string {
 	return []string{ui.Dim("keine ufw/firewalld gefunden – wenn eine Firewall läuft: ") + tcp + "/tcp im Heimnetz freigeben"}
 }
 
-// Unit ist die systemd-User-Unit.
+// Unit ist die systemd-User-Unit des Dienstes. Gleich mit contrib/systemd/seamwalk.service (ohne Kommentarzeilen,
+// TestSystemdUnitsMatchContrib). Die Härtung wirkt im Benutzermodus per seccomp und NoNewPrivileges; Optionen mit
+// eigenem Namensraum (PrivateTmp, ProtectHostname, ProtectSystem) fehlen bewusst, sie brauchen dort unprivilegierte
+// User-Namespaces (docs/entscheidungen/2026-12-21-lieferkette-und-unit-haertung.md).
 func Unit(exe string) string {
 	return `[Unit]
 Description=seamwalk – Maus, Tastatur, Zwischenablage, Dateien und Diktat teilen
@@ -162,6 +165,11 @@ ExecStart=` + exe + ` dienst
 Restart=on-failure
 RestartSec=3
 UMask=0077
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
 
 [Install]
 WantedBy=graphical-session.target
@@ -211,7 +219,9 @@ func writeLauncher(exe string) (apps, icon string, err error) {
 	return apps, icon, nil
 }
 
-// TrayUnit ist die systemd-User-Unit für das Symbol im Systemabschnitt.
+// TrayUnit ist die systemd-User-Unit für das Symbol im Systemabschnitt. Sie bleibt ohne Härtung über UMask hinaus: Das
+// Symbol startet Browser und Dateimanager, die als Kinder jede Einschränkung erben würden (NoNewPrivileges bricht
+// Snap-Programme, SystemCallArchitectures=native 32-Bit-Programme, die man von dort aus startet).
 func TrayUnit(exe string) string {
 	return `[Unit]
 Description=seamwalk – Symbol im Systemabschnitt der Leiste
@@ -259,6 +269,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 	ui.OK(os.Stdout, "Rechner %s, Netz %s, Kante %s%s", ui.Bold(e.cfg.Name), netWord(e.cfg.Net), e.cfg.Edge, map[bool]string{true: ", Platz-Rechner"}[e.cfg.Seat])
 	ui.OK(os.Stdout, "Zertifikat %s", ui.Dim(e.id.Fingerprint[:23]+"…"))
 	if msg := node.SeatConflict(e.cfg.Name, e.cfg.Seat, e.store.List()); msg != "" {
+		warn("%s", msg)
+	}
+	if msg := node.SideConflict(e.store.List()); msg != "" {
 		warn("%s", msg)
 	}
 
@@ -524,6 +537,14 @@ func netWord(n string) string {
 		return "Tailscale"
 	}
 	return n
+}
+
+// dictatedWord sagt, wohin ein Diktat ging: getippt, oder in die Zwischenablage, weil das Werkzeug es nicht tippen konnte.
+func dictatedWord(r node.DictationResult) string {
+	if r.Clipboard {
+		return "in die Zwischenablage gelegt"
+	}
+	return "eingefügt"
 }
 
 // micWord nennt die Mikrofon-Einstellung in Worten statt mit ihrem Schlüssel (ziel, platz).

@@ -32,7 +32,7 @@ func (b *guiBackend) ToggleDictation(ctx context.Context) (string, error) {
 	case r.Phase == node.DictRecording:
 		return "Aufnahme läuft (Mikro: " + micWord(r.Mic) + ") – noch einmal drücken zum Beenden", nil
 	case r.Text != "":
-		msg := fmt.Sprintf("eingefügt: %q (transkribiert auf %s)", r.Text, r.Server)
+		msg := fmt.Sprintf("%s: %q (transkribiert auf %s)", dictatedWord(r), r.Text, r.Server)
 		if r.Note != "" {
 			msg += " – " + r.Note
 		}

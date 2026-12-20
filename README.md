@@ -20,12 +20,12 @@ The program itself (commands, messages, interface) speaks German.
 ```
 
 - **Mouse across the edge, keyboard follows.** seamwalk does this itself, without an extra program: a narrow strip at the screen edge catches the pointer, and the stream runs over the same secured channel as everything else (Wayland: Hyprland and Sway; other wlroots desktops are not tested). Your keyboard layout travels along: the other machine types exactly as your own keyboard does, even if its layout is different (AltGr, Z/Y, Shift+2). The emergency brake brings the mouse back at once: pause or Esc three times within one second (both can be configured).
-- **Arrangement:** `seamwalk anordnen laptop rechts` – the other machine takes the opposite side by itself. Across a corner works too: `seamwalk anordnen laptop links --drueben unten` (left here, bottom edge over there), if both run version 0.3.0 or later.
-- **Clipboard:** Ctrl+C here, Ctrl+V there; text and images (one format per copy: text if it is offered, otherwise the image – a table cell arrives as text), up to 20 MB, without echo.
+- **Arrangement:** `seamwalk anordnen laptop rechts` – the other machine takes the opposite side by itself. Across a corner works too: `seamwalk anordnen laptop links --drueben unten` (left here, bottom edge over there), if both run version 0.3.0 or later. One machine per edge: pairing and `anordnen` refuse an occupied side, and `seamwalk pruefen` names two neighbors on one edge left over from an older version.
+- **Clipboard:** Ctrl+C here, Ctrl+V there; text and images (one format per copy: text if it is offered, otherwise the image – a table cell arrives as text), up to 20 MB, without echo. File lists (copied files) are neither sent nor accepted.
   Files copied in the file manager do not travel – use `seamwalk senden` for those.
-- **Files:** `seamwalk senden urlaub.jpg` lands in `~/Downloads/seamwalk/` on the machine where the mouse is – or was just now, on the one it last visited; with `--an NAME` you name the target yourself.
+- **Files:** `seamwalk senden urlaub.jpg` lands in `~/Downloads/seamwalk/` on the machine where the mouse is – or was just now, on the one it last visited; with `--an NAME` you name the target yourself. Only you can read received files (folder 0700, files 0600), and a file gets its name only once it has fully arrived.
 - **Dictation:** press the key, speak, press the key again – transcribed on the machine with the GPU (whisper.cpp), inserted where the mouse is. If that machine fails, your own machine transcribes.
-- **Edge mode:** seamless, or locked and open only with a release key (hold or toggle). A single transition can have its own mode, including fully locked: for example, the laptop below stays seamless while the one on the left can only be reached with the key, or not at all. A locked transition applies only to the way from here: a neighbor may still come over, and the way back to the machine that is controlling this one stays open while it does.
+- **Edge mode:** seamless, or locked and open only with a release key (hold or toggle). A single transition can have its own mode, including fully locked: for example, the laptop below stays seamless while the one on the left can only be reached with the key, or not at all. A locked transition applies only to the way from here: a neighbor may still come over, and the way back to the machine that is controlling this one stays open while it does. To turn a neighbor away, `seamwalk abweisen` on the machine being controlled ends the visit at once and keeps that neighbor out for a while (5 minutes unless `--minuten` says otherwise); bound to a key, it is the emergency brake of the receiving side.
 - **Interface:** `seamwalk gui` opens a window with a map (drag machines to arrange them), pairing with a code, sending files, settings and checks; `seamwalk tray` puts an icon in the bar.
 - **Status display:** `seamwalk status`, a Waybar module, notifications.
 - **Shared lock:** if you lock the seat machine, the others lock too (`seamwalk sperren`, e.g. from hypridle).
@@ -79,7 +79,7 @@ seamwalk koppeln 192.0.2.10        # oder den Namen, wenn mDNS ihn findet (seamw
   Code von 192.0.2.10: 481207
 ```
 
-Afterwards both know each other permanently and both show the map. Nothing is saved until both sides agree; if one of them refuses, neither keeps anything, and the code remains valid. A machine with the same name as your own is refused (then change `name` in config.json), and so is a new machine under a name that is already paired. If it is the same machine, only reinstalled, use `seamwalk koppeln --ersetzen` on the side with the old entry. The code is valid for two minutes, only once, and is locked after three wrong entries. If a neighbor's address changes (new IP from the router, other port), the service learns it from that neighbor's next ping. If both machines have received new addresses, the service searches for the neighbor under its name on the network (mDNS or Tailscale) after three missed pings. If a machine already stands on the chosen side, the side that already has a neighbor there refuses the pairing and names the matching `--seite` (only one machine can sit at an edge); the code then remains valid.
+Afterwards both know each other permanently and both show the map. Nothing is saved until both sides agree; if one of them refuses, neither keeps anything, and the code remains valid. A machine with the same name as your own is refused (then change `name` in config.json), and so is a new machine under a name that is already paired. If it is the same machine, only reinstalled, use `seamwalk koppeln --ersetzen` on the side with the old entry. The code is valid for two minutes, only once, and is locked after three wrong entries or six refusals. The code is typed at the prompt or given on standard input (`echo CODE | seamwalk koppeln ADRESSE`), never on the command line, where every account on the machine could read it. If a neighbor's address changes (new IP from the router, other port), the service learns it from that neighbor's next ping. If both machines have received new addresses, the service searches for the neighbor under its name on the network (mDNS or Tailscale) after three missed pings and keeps only an address that answers with the stored certificate fingerprint. If a machine already stands on the chosen side, the side that already has a neighbor there refuses the pairing and names the matching `--seite` (only one machine can sit at an edge); the code then remains valid.
 
 `seamwalk pruefen` checks everything: Wayland protocols for the mouse, desktop tools, dictation, the service, and each neighbor with its response time.
 
@@ -105,7 +105,7 @@ The server listens only on `127.0.0.1` (random port) and is inside the binary; t
 | `koppeln [ADRESSE] [--seite S] [--ersetzen]` | without address: show a code and wait · with address: pair there · `--ersetzen`: replace the old entry with the same name |
 | `nachbarn` | paired machines, reachable, response time |
 | `anordnen [NAME SEITE] [--drueben SEITE]` | show the map · change a side; `--drueben` sets the edge over there for a crossing across a corner (needs the service on both sides) (the opposite side adjusts itself; an occupied side is refused; if the other one was off, it takes over the newer setting by itself at the next ping) |
-| `entkoppeln NAME` | forget a machine; the neighbor is told and forgets us too |
+| `entkoppeln NAME` | forget a machine; the neighbor is told and forgets us too. If the running service cannot be told, the command fails, and the service catches up within 15 s |
 | `finden` | search the network for seamwalk machines |
 | `status [--folgen] [--json\|--waybar]` | who has the mouse, edge, microphone, dictation · `--folgen --json` prints one JSON line per change |
 | `senden DATEI… [--an NAME]` | files to where the mouse is, or was last |
@@ -114,6 +114,7 @@ The server listens only on `127.0.0.1` (random port) and is inside the binary; t
 | `kante druecken\|loslassen\|wechseln` | release key |
 | `kante nahtlos\|halten\|umschalten\|gesperrt\|standard --nachbar NAME` | own mode only for the way from here to NAME (`standard`: like all edges again); stored in `peers.json` |
 | `sperren` | lock the paired machines too (for hypridle `lock_cmd`) |
+| `abweisen [NAME] [--minuten N]` | end the visit of NAME (without NAME: of the neighbor controlling this machine) and keep it out for N minutes (default 5, `0` lifts it); the neighbor closes its edge to here; lasts until the service restarts |
 | `gui [--kein-fenster] [--bleiben]` | graphical interface (window); `--kein-fenster` only prints the address |
 | `tray` | icon in the system area: mouse status, menu (dictation, lock, start the service), click opens the interface |
 | `einrichten [--dienst]` | firewall suggestion, systemd units (service and icon), key bindings |
@@ -142,7 +143,7 @@ The server listens only on `127.0.0.1` (random port) and is inside the binary; t
 | `diktat.mikro_verleihen` | `platz` | who may record with this machine's microphone: `platz` (only if this is the seat machine), `alle` (every paired neighbor), `aus` (nobody); each recording for a neighbor shows a notification |
 | `sperre_gemeinsam` | `true` | if a neighbor locks with `seamwalk sperren`, this machine locks too (`loginctl lock-session`) |
 | `desktop` | detected | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
-| `downloads` | `~/Downloads/seamwalk` | target folder for received files |
+| `downloads` | `~/Downloads/seamwalk` | target folder for received files; seamwalk creates it with 0700, a folder you set keeps its permissions |
 
 ## Keys
 
@@ -174,9 +175,10 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 
 ## Security
 
-- Pairing with CPace (PAKE): whoever does not know the code gets a different key; an eavesdropper cannot guess the code afterwards. The joining machine proves the key first; only then does the waiting machine answer.
+- Pairing with CPace (PAKE): whoever does not know the code gets a different key; an eavesdropper cannot guess the code afterwards. The joining machine proves the key first; only then does the waiting machine answer. Both machines also prove that they hold the key to the fingerprint they send, so whoever knows the code cannot register another machine's fingerprint; a machine running 0.3.3 or older is refused with a message to update both. Connections that guess no code (silent, garbage) cost no attempt and hold up nobody.
 - After that only TLS 1.3 with mutual checking of the certificate fingerprints. An unpaired machine fails at the handshake and gets not a single byte of application data; `seamwalk entkoppeln` blocks at once: waiting connections, transfers still arriving, a running visit and a recording for that machine end immediately, and a clipboard or file that was already complete is no longer applied.
 - Each paired machine may hold at most 16 connections at a time, and a transfer that makes no progress for 30 s ends. A stranger with many addresses (IPv6 counted per /64) cannot lock out paired machines at their known address; a paired machine whose address just changed counts as a stranger until its first ping gets through, so a stranger in the same IPv6 /64 can keep it out for as long as it keeps going.
+- A paired machine cannot flood this one either: it triggers at most one lock every 3 s, changed details in its pings are saved at most every 10 s, many files in quick succession bring one notification plus a summary, and rejected handshakes are logged at most once a minute per sender. It cannot drive the „who has the mouse“ counter to an end. Session tickets are off, so every connection checks the fingerprint again.
 - File names lose every path; nothing lands outside the target folder. Incomplete files are deleted.
 - A machine receiving files keeps room for every transfer in progress, so 1 GiB stays free even when several files arrive at once; a neighbor sends at most four files at the same time.
 - A machine may only report itself as „active“.
@@ -185,7 +187,7 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 - Every paired neighbor may transcribe on the machine with the dictation backend; it runs one transcription at a time, two more wait (one per neighbor), any further one is refused with a message. If the neighbor hangs up, its transcription stops. If the transcription machine refuses, the local fallback says so.
 - Paired means full trust: a paired neighbor may type and click on your machine (to do so it opens a stream at the edge where it stands). Pair only machines you trust that far.
 - The mouse only goes to neighbors that answered the last ping and can receive the mouse; the edge stays closed toward a switched-off machine. A visit ends after 2 s without a sign of life; if the line hangs with a full queue, it ends at once, and held keys are then released.
-- Clipboard: copies that their program marks as secret (`x-kde-passwordManagerHint`: KeePassXC, KDE) stay local. Programs without this mark (`pass -c`, `wl-copy`, most command-line tools) are ordinary text for seamwalk: a password copied that way goes to all machines and sits in their clipboard history. If you do not want that, set `zwischenablage` to `false`.
+- Clipboard: copies that their program marks as secret (`x-kde-passwordManagerHint`: KeePassXC, KDE) stay local, also when the mark appears while seamwalk reads the copy. Programs without this mark (`pass -c`, `wl-copy`, most command-line tools) are ordinary text for seamwalk: a password copied that way goes to all machines and sits in their clipboard history. If you do not want that, set `zwischenablage` to `false`.
 
 ## Limits
 
@@ -197,7 +199,7 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 - Key repeat happens on the receiving machine, at its own rate. If the network stalls for longer than the repeat delay (usually 0.6 s) while a key is held, the character repeats there until the release arrives.
 - At most four neighbors per machine, one per edge; to add a fifth, unpair one first.
 - Dragging across the edge does not exist under Wayland – use `seamwalk senden` for files.
-- KDE and GNOME: there, dictation types with `ydotool type`, which sends the characters as US key codes – on a German layout y and z can be swapped and umlauts missing. Under Hyprland, Sway and X11, `wtype` or `xdotool` type instead.
+- KDE and GNOME: there, dictation types with `ydotool type`, which sends the characters as US key codes – on a German layout y and z can be swapped. `ydotool` cannot type characters outside ASCII (umlauts): such a text is not typed but put into the clipboard, and a notification says to paste it with Ctrl+V. Under Hyprland, Sway and X11, `wtype` or `xdotool` type instead.
 - GNOME: the shared clipboard needs the Wayland protocol data-control, which GNOME does not offer; `seamwalk pruefen` tries it and reports it. KDE and GNOME are not tested on real machines.
 - Interface: the page has been checked in headless Chrome and Chromium with click sequences (pairing, dragging over the browser's drag path, files up to 1.5 GiB, settings, dictation) against two real services; `seamwalk gui` opens an app window. Firefox is not checked. The icon in the system area registers with the Omarchy bar and is polled by it; the image and the menu click on a real bar have not been seen yet. GNOME shows such icons only with an extension. Without a Chromium browser, the default browser opens the page as an ordinary tab.
 - A package for the AUR is missing: `PKGBUILD` builds from the checked-out repo.
@@ -231,7 +233,7 @@ Status: 2026-12-20 · active, public since 2026-12-08, current release v0.3.2 (v
 - Done: pairing, own channel, mouse and keyboard across the edge (own core), arrangement, clipboard, files, dictation with fallback, status and Waybar, finding via mDNS/Tailscale, package and systemd unit, graphical interface (`seamwalk gui`) and icon in the system area (`seamwalk tray`; decision `docs/entscheidungen/2026-12-08-gui.md`).
 - Open: hand checks on real hardware (keyboard shortcuts, several monitors, AltGr, lock screen); backends for KDE/GNOME and X11; testing the clipboard under KDE/GNOME.
 - Not built (extra wishes): `seamwalk springen` (move the pointer to a machine by key) and an own Omarchy bar plugin; the Waybar module covers the display.
-- Checked: twelve judge rounds before the rework (with lan-mouse) and the judge rounds after it (2026-12-09/10: code, behavior, interface, ship test, the seventh round answered „ready to ship“); 26 properties in the ledger, all holding and checked again on 2026-12-20 with mutations; report `docs/berichte/2026-12-07-pruefung.md`. Map of the project: `floorplan/index.html`.
+- Checked: twelve judge rounds before the rework (with lan-mouse) and the judge rounds after it (2026-12-09/10: code, behavior, interface, ship test, the seventh round answered „ready to ship“); 38 properties in the ledger, all holding and checked again on 2026-12-20 with mutations; report `docs/berichte/2026-12-07-pruefung.md`. Map of the project: `floorplan/index.html`.
 - Security audit 2026-12-09 (report `docs/berichte/2026-12-09-sicherheitspruefung.md`): unpairing now ends held connections, visits and recordings at once, the trust list is written under a file lock, the microphone is lent only by the seat machine by default, the GUI key no longer appears in the browser's command line; since then the GUI uses a one-time ticket and a session header instead of a cookie, foreign texts are cleaned of control characters before they reach the terminal or a notification, the remote `einfuegen` request is gone, and the channel limits open connections, file sizes and free disk space (report `docs/berichte/2026-12-09-offene-punkte.md`).
 - Dictation ends by itself after ten minutes (with a message); the next press transcribes what was recorded until then.
 - Open: `offen liste --projekt seamwalk`; all hand checks on real hardware are collected in one point (O743).

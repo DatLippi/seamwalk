@@ -1,18 +1,65 @@
 {
   "tasks": [
     {
-      "title": "Sicherheitsaudit 2026-12-20: Behebung",
-      "request": "Befunde des Sicherheitsaudits beheben (S01–S09 und verwandte)",
-      "summary": "Fünf Fix-Branches zusammengeführt: Platz-Angabe öffnet nichts, fremde Belegungen geprüft und einmal je Besuch, Grenzen im Kanal nach dem Kopf und je Absender, Transkription und Plattenplatz begrenzt, gui.json-Schlüssel nur gegen Beleg.",
+      "title": "Niedrige Befunde des Sicherheitsaudits",
+      "request": "die niedrigen Befunde S10–S50 des Sicherheitsaudits vom 2026-12-20 beheben",
+      "summary": "In sieben Gruppen behoben und zusammengeführt; Tests, Ledger und Mutationen grün, Pull Request steht aus.",
       "items": [
-        { "ref": "internal/edge/edge.go", "change": "changed", "note": "Rückweg ohne Rücksicht auf den Modus nur für den laufenden Besuch (S01)" },
-        { "ref": "internal/node/ping.go", "change": "changed", "note": "Platz-Angabe nur angezeigt, SeatConflict; stillPaired vor jeder Wirkung (S01, S02)" },
-        { "ref": "internal/input/wayland/keymapcheck.go", "change": "new", "note": "fremde Belegung vor dem Einspielen geprüft (S04, S05)" },
-        { "ref": "internal/visit/visit.go", "change": "changed", "note": "eine Belegung je Besuch, direkt nach Eintritt (S05, S25)" },
-        { "ref": "internal/channel/channel.go", "change": "changed", "note": "Grenzen nach dem Kopf, BodyIdle, IPv6 je /64, Plätze für Gekoppelte, EMFILE (S02, S06, S09)" },
-        { "ref": "internal/node/diktat.go", "change": "changed", "note": "eine Transkription zur Zeit, kurze Warteschlange (S07)" },
-        { "ref": "internal/node/dateien.go", "change": "changed", "note": "Plattenplatz unter Sperre vorgemerkt, vier Dateien je Nachbar (S08)" },
-        { "ref": "cmd/seamwalk/gui.go", "change": "changed", "note": "Ticket nur gegen HMAC-Beleg, Server beweist den Schlüssel (S03)" }
+        {
+          "ref": "internal/node/bremse.go",
+          "change": "new",
+          "note": "Bremsen je Nachbar gegen Fluten (S31, S43)"
+        },
+        {
+          "ref": "internal/pairing/protocol.go",
+          "change": "changed",
+          "note": "Besitznachweis im Hello, stumme Verbindungen kosten nichts (S12, S20, S21)"
+        },
+        {
+          "ref": "internal/pairing/session.go",
+          "change": "changed",
+          "note": "Sperre nach sechs Ablehnungen (S27)"
+        },
+        {
+          "ref": "internal/trust/store.go",
+          "change": "changed",
+          "note": "eine Kante, ein Nachbar; ungültige Seite lädt nicht (S10, S19)"
+        },
+        {
+          "ref": "internal/visit/visit.go",
+          "change": "changed",
+          "note": "Abweisen am Empfänger, keine hängenden Tasten (S15, S16, S23)"
+        },
+        {
+          "ref": "internal/desktop/adapters.go",
+          "change": "changed",
+          "note": "Zwischenablage mit Grenze, keine Dateilisten, Markup maskiert (S13, S14, S17, S18, S35)"
+        },
+        {
+          "ref": "internal/node/dateien.go",
+          "change": "changed",
+          "note": "Teilname bis zum letzten Byte, private Rechte (S36–S38)"
+        },
+        {
+          "ref": "internal/node/ping.go",
+          "change": "changed",
+          "note": "Zähler im Kreis, Ping-Änderungen gebremst (S30, S31)"
+        },
+        {
+          "ref": "internal/channel/channel.go",
+          "change": "changed",
+          "note": "Sitzungs-Tickets aus, Funde im Netz prüfen (S29, S33)"
+        },
+        {
+          "ref": "internal/gui/gui.go",
+          "change": "changed",
+          "note": "Schutzköpfe und Leerlaufgrenze (S41, S42)"
+        },
+        {
+          "ref": "cmd/seamwalk/befehle.go",
+          "change": "changed",
+          "note": "abweisen; entkoppeln meldet einen nicht bestätigten Dienst (S16, S22)"
+        }
       ]
     }
   ]

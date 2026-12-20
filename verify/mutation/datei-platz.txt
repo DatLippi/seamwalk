@@ -13,11 +13,11 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/node/dateien.go:296  edit: laufende Übertragungen nicht vorgemerkt. exit 1
-  killed    internal/node/dateien.go:258  edit: Geschriebenes bleibt vorgemerkt. exit 1
-  killed    internal/node/dateien.go:243  edit: Geschriebenes wird nicht gezählt. exit 1
-  killed    internal/node/dateien.go:260  edit: keine Grenze je Nachbar. exit 1
-  killed    internal/node/dateien.go:260  edit: eine Datei zu viel je Nachbar. exit 1
-  killed    internal/node/dateien.go:95  edit: Vormerkung wird nie frei. exit 1
-  killed    internal/node/dateien.go:267  edit: Vormerkung wird nicht eingetragen. exit 1
-  killed    internal/node/dateien.go:251  edit: Prüfen und Vormerken ohne Sperre. exit 1
+  killed    internal/node/dateien.go:376  edit: laufende Übertragungen nicht vorgemerkt. exit 1
+  killed    internal/node/dateien.go:338  edit: Geschriebenes bleibt vorgemerkt. exit 1
+  killed    internal/node/dateien.go:323  edit: Geschriebenes wird nicht gezählt. exit 1
+  killed    internal/node/dateien.go:340  edit: keine Grenze je Nachbar. exit 1
+  killed    internal/node/dateien.go:340  edit: eine Datei zu viel je Nachbar. exit 1
+  killed    internal/node/dateien.go:155  edit: Vormerkung wird nie frei. exit 1
+  killed    internal/node/dateien.go:347  edit: Vormerkung wird nicht eingetragen. exit 1
+  killed    internal/node/dateien.go:331  edit: Prüfen und Vormerken ohne Sperre. exit 1

@@ -1,0 +1,25 @@
+$ go test -count=1 -run '^Test(CancelEndsRunningAttempt|CancelEndsStalledAttempt|NoConsentAfterCancel|GarbageFramesDoNotLock|SilentStrangersDoNotBlockJoin|StrangerConnectionsAreCappedPerSender|AttemptReportsStayBounded|ResetAfterFirstMessageStaysBounded|RejectionsLockAfterLimit)$' ./internal/pairing/
+mutate kopplung-fremde
+files internal/pairing/protocol.go
+planted 10 edits from the list you wrote.
+killed    10 (2 by a timeout). The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     10 of 10 caught of the defects that ran, 100%. Without the 2 that only ran out of time: 8 of 10, 80%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/pairing/protocol.go:397  edit: Müll als erste Nachricht zählt als Fehlversuch. exit 1
+  killed    internal/pairing/protocol.go:251  edit: Verbindungen nacheinander: stumme blockieren den Port. timed out after 10 s
+  killed    internal/pairing/protocol.go:292  edit: keine Grenze je Absender. exit 1
+  killed    internal/pairing/protocol.go:320  edit: jede Verbindung ohne Rateversuch wird gemeldet. exit 1
+  killed    internal/pairing/protocol.go:332  edit: Abbrechen schließt die laufende Verbindung nicht. exit 1
+  killed    internal/pairing/protocol.go:459  edit: wartender Rechner stimmt nach dem Abbrechen noch zu. exit 1
+  killed    internal/pairing/protocol.go:259  edit: Abbrechen wird nicht als Abbruch gemeldet. exit 1
+  killed    internal/pairing/protocol.go:432  edit: Ablehnungen des wartenden Rechners sind unbegrenzt. exit 1
+  killed    internal/pairing/protocol.go:369  edit: gesperrte Sitzung läuft weiter. timed out after 10 s
+  killed    internal/pairing/protocol.go:402  edit: RST nach der ersten Nachricht wird jedes Mal gemeldet (S28). exit 1

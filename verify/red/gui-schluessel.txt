@@ -2,47 +2,47 @@
 # command: go test -count=1 -run 'TestFetchTicket|TestSIGHUPRemovesGUIJSON|TestEndingGUIKeepsNewerGUIJSON' ./cmd/seamwalk/
 # defect: cmd/seamwalk/gui.go:79 edit: Dauer-Schlüssel geht über die Leitung
 # exit: 1
-# digest: ee9508f9d6bb41a2
+# digest: 4501cf7255c358e9
 FAIL  gui-schluessel. a planted defect made the check fail at cmd/seamwalk/gui.go:79: edit: Dauer-Schlüssel geht über die Leitung (exit 1)
---- FAIL: TestFetchTicketNeverHandsKeyToForeignServer (0.01s)
-    gui_zugang_test.go:82: Ticket ohne Beweis: Dauer-Schlüssel ging an den fremden Server:
+--- FAIL: TestFetchTicketNeverHandsKeyToForeignServer (0.00s)
+    gui_zugang_test.go:83: Ticket ohne Beweis: Dauer-Schlüssel ging an den fremden Server:
         POST /api/ticket HTTP/1.1
-        Host: 127.0.0.1:35555
+        Host: 127.0.0.1:32997
         User-Agent: Go-http-client/1.1
         Content-Length: 0
         Accept-Encoding: gzip
         X-Seamwalk-Beleg: 0123456789abcdef0123456789abcdef0123456789abcdef
-        X-Seamwalk-Nonce: 992cf044c455eae02843069c54764f5bcb5ebf8a73905ac594016895b2601bc8
+        X-Seamwalk-Nonce: b7fe77ee39ebd569be4312d519b6b141b9c24bc2dc4728b84b01d765ac650093
         
-    gui_zugang_test.go:82: Beleg als Beweis: Dauer-Schlüssel ging an den fremden Server:
+    gui_zugang_test.go:83: Beleg als Beweis: Dauer-Schlüssel ging an den fremden Server:
         POST /api/ticket HTTP/1.1
-        Host: 127.0.0.1:39887
+        Host: 127.0.0.1:34895
         User-Agent: Go-http-client/1.1
         Content-Length: 0
         Accept-Encoding: gzip
         X-Seamwalk-Beleg: 0123456789abcdef0123456789abcdef0123456789abcdef
-        X-Seamwalk-Nonce: bca3f4d56ee3ecd6a6bdff3920d3d70c3ee559bead4c0305c38ddd5e1c9842ba
+        X-Seamwalk-Nonce: d76618193b66ec8997b9c8e6388687639ab5142e40fe8af9ee3f4fa542acb423
         
-    gui_zugang_test.go:82: erfundener Beweis: Dauer-Schlüssel ging an den fremden Server:
+    gui_zugang_test.go:83: erfundener Beweis: Dauer-Schlüssel ging an den fremden Server:
         POST /api/ticket HTTP/1.1
-        Host: 127.0.0.1:40045
+        Host: 127.0.0.1:36345
         User-Agent: Go-http-client/1.1
         Content-Length: 0
         Accept-Encoding: gzip
         X-Seamwalk-Beleg: 0123456789abcdef0123456789abcdef0123456789abcdef
-        X-Seamwalk-Nonce: e6637757e7901e582d8e57bb5c157c1851795cd7b29224d72ddc3f2d35b6e013
+        X-Seamwalk-Nonce: ccc46a13440b5de8cac4213ae346de81c271495cc8150007a811d93e0fdad7c1
         
-    gui_zugang_test.go:82: Beweis zu anderem Schlüssel: Dauer-Schlüssel ging an den fremden Server:
+    gui_zugang_test.go:83: Beweis zu anderem Schlüssel: Dauer-Schlüssel ging an den fremden Server:
         POST /api/ticket HTTP/1.1
-        Host: 127.0.0.1:43535
+        Host: 127.0.0.1:36559
         User-Agent: Go-http-client/1.1
         Content-Length: 0
         Accept-Encoding: gzip
         X-Seamwalk-Beleg: 0123456789abcdef0123456789abcdef0123456789abcdef
-        X-Seamwalk-Nonce: fa805f41908ed262c43394f26398fa7c001c18747b6224a42bb9191fb1e79ffb
+        X-Seamwalk-Nonce: 9a3024b9881d1760ed23a6d26389614e504e738031d1babdc0e4196fa2521cab
         
 --- FAIL: TestFetchTicketFromOwnServer (0.00s)
-    gui_zugang_test.go:99: laufende Oberfläche gibt kein Ticket (403 falscher Beleg)
+    gui_zugang_test.go:100: laufende Oberfläche gibt kein Ticket (403 falscher Beleg)
 FAIL
-FAIL	github.com/datlippi/seamwalk/cmd/seamwalk	0.134s
+FAIL	github.com/datlippi/seamwalk/cmd/seamwalk	0.038s
 FAIL

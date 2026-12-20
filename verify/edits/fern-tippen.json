@@ -1,15 +1,21 @@
 [
  {
   "file": "internal/node/diktat.go",
-  "find": "\treturn strings.TrimSpace(ui.Clean(string(b)))",
-  "replace": "\treturn strings.TrimSpace(string(b))",
-  "why": "Ferntranskript tippt Enter und Steuerzeichen"
+  "find": "\treturn strings.TrimSpace(ui.Clean(s))",
+  "replace": "\treturn strings.TrimSpace(s)",
+  "why": "Transkript tippt Enter und Steuerzeichen"
  },
  {
   "file": "internal/node/diktat.go",
-  "find": "\t\t\t\treturn remoteText(out), srv, nil, nil",
-  "replace": "\t\t\t\treturn string(out), srv, nil, nil",
-  "why": "Ferntranskript geht ungesäubert an die Tastatur"
+  "find": "\ttext = typedText(text) // auch lokal: Das eigene Backend hört womöglich die Aufnahme eines Nachbarn",
+  "replace": "",
+  "why": "Transkript geht ungesäubert an die Tastatur"
+ },
+ {
+  "file": "internal/node/diktat.go",
+  "find": "\ttext = typedText(text) // auch lokal: Das eigene Backend hört womöglich die Aufnahme eines Nachbarn",
+  "replace": "\tif server != n.cfg.Name {\n\t\ttext = typedText(text)\n\t}",
+  "why": "nur das Ferntranskript wird gesäubert, das lokale aus fremder Aufnahme nicht (Befund S13)"
  },
  {
   "file": "internal/node/node.go",

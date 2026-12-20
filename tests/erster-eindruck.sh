@@ -15,7 +15,6 @@ run
 run koppel
 ( ./seamwalk koppeln > "$T/k.txt" 2>&1 & p=$!; sleep 1; kill -INT $p; wait $p ) 2>/dev/null
 printf '\n$ seamwalk koppeln\n'; sed -E 's/[0-9]{1,3}(\.[0-9]{1,3}){3}/192.0.2.10/g; s/[0-9]{2}:[0-9]{2}:[0-9]{2}/10:42:00/' "$T/k.txt"
-run koppeln 192.0.2.1:1 --code 12345
 run nachbarn
 run anordnen
 run status

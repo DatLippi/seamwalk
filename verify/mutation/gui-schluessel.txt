@@ -16,5 +16,5 @@ every defect
   killed    cmd/seamwalk/gui.go:79  edit: Dauer-Schlüssel geht über die Leitung. exit 1
   killed    cmd/seamwalk/gui.go:93  edit: Ticket ohne Serverbeweis angenommen. exit 1
   killed    cmd/seamwalk/gui.go:93  edit: zurückgespiegelter Beleg gilt als Serverbeweis. exit 1
-  killed    cmd/seamwalk/gui.go:211  edit: ältere Oberfläche löscht die gui.json einer neueren. exit 1
-  killed    cmd/seamwalk/main.go:60  edit: SIGHUP beendet ohne Aufräumen, gui.json bleibt liegen. exit 1
+  killed    cmd/seamwalk/gui.go:212  edit: ältere Oberfläche löscht die gui.json einer neueren. exit 1
+  killed    cmd/seamwalk/main.go:61  edit: SIGHUP beendet ohne Aufräumen, gui.json bleibt liegen. exit 1

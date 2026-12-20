@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/datlippi/seamwalk/internal/desktop"
 	"github.com/datlippi/seamwalk/internal/gui"
 	"github.com/datlippi/seamwalk/internal/tray"
 )
@@ -27,10 +28,11 @@ func cmdTray(ctx context.Context, args []string) error {
 	})
 }
 
-// notify zeigt eine Meldung des Desktops (notify-send), wenn es sie gibt.
+// notify zeigt eine Meldung des Desktops (notify-send), wenn es sie gibt. Der Text stammt oft vom Dienst oder einem
+// Nachbarn (Transkript, Fehlertext): desktop.NotifyArgs säubert ihn, maskiert Markup und beendet die Optionen.
 func notify(title, body string) {
 	if p, err := exec.LookPath("notify-send"); err == nil {
-		exec.Command(p, "-a", "seamwalk", title, body).Run()
+		exec.Command(p, desktop.NotifyArgs(title, body)...).Run()
 	}
 }
 

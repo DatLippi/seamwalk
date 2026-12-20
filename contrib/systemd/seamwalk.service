@@ -9,6 +9,13 @@ Restart=on-failure
 RestartSec=3
 # Neue Dateien (Empfangenes, Aufnahmen, Sockets) gehören nur diesem Konto.
 UMask=0077
+# Härtung ohne eigene Namensräume (die bräuchten im Benutzermodus unprivilegierte User-Namespaces): keine neuen
+# Rechte über setuid, keine Echtzeit-Priorität, keine setuid-Dateien, nur native Systemaufrufe.
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
 
 [Install]
 WantedBy=graphical-session.target

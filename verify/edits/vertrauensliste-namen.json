@@ -28,5 +28,29 @@
   "find": "\ts.replaceLocked(m)\n\tif err := f(s.peers); err != nil {",
   "replace": "\tif err := f(s.peers); err != nil {",
   "why": "veraltete Liste im Speicher holt einen entkoppelten Rechner zurück"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif err := checkLayout(p); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"%s: %w\", s.path, err)\n\t\t}\n",
+  "replace": "",
+  "why": "peers.json ohne Prüfung von Seite und Kantenmodus geladen (S38)"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif _, err := ParseSide(string(p.Side)); err != nil {",
+  "replace": "\tif _, err := ParseSide(string(p.Side)); false && err != nil {",
+  "why": "ungültige Seite angenommen"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif !config.ValidPeerEdge(p.Edge) {",
+  "replace": "\tif false {",
+  "why": "unbekannter Kantenmodus angenommen"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif s.path == \"\" {\n\t\treturn nil\n\t}\n\treturn checkLayout(p)",
+  "replace": "\treturn nil",
+  "why": "Add/Update speichern, was beim Lesen scheitert"
  }
 ]

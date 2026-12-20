@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:ef92c80f8076 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -29,17 +29,21 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   Bildschirmrand fängt den Zeiger ab, der Strom läuft über denselben gesicherten Kanal wie alles andere (Wayland:
   Hyprland und Sway; andere wlroots-Desktops sind nicht erprobt). Die Tastaturbelegung reist mit: Der andere Rechner
   tippt genau wie die eigene Tastatur, auch wenn er eine andere Belegung hat (AltGr, Z/Y, Shift+2). Die Notbremse holt die Maus sofort zurück: Pause oder dreimal Esc binnen einer Sekunde (beides einstellbar).
-- **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst. Über Eck geht auch: `seamwalk anordnen laptop links --drueben unten` (hier links, drüben die untere Kante), wenn beide Version 0.3.0 oder neuer haben.
-- **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo.
+- **Anordnung:** `seamwalk anordnen laptop rechts` – der andere Rechner übernimmt die Gegenseite von selbst. Über Eck geht auch: `seamwalk anordnen laptop links --drueben unten` (hier links, drüben die untere Kante), wenn beide Version 0.3.0 oder neuer haben. An einer Kante steht ein Rechner: Koppeln und `anordnen` lehnen eine belegte Seite ab, und `seamwalk pruefen` nennt zwei Nachbarn an einer Kante aus einer älteren Version.
+- **Zwischenablage:** Strg+C hier, Strg+V dort; Text und Bilder (je Kopie ein Format: Text, wenn er angeboten wird, sonst das Bild – eine Tabellenzelle kommt als Text an), bis 20 MB, ohne Echo. Dateilisten (kopierte Dateien) werden weder geschickt noch angenommen.
   Kopierte Dateien aus dem Dateimanager gehen nicht mit – dafür `seamwalk senden`.
 - **Dateien:** `seamwalk senden urlaub.jpg` landet in `~/Downloads/seamwalk/` des Rechners, auf dem die Maus ist – oder
-  war sie gerade hier, bei dem, den sie zuletzt besucht hat; mit `--an NAME` sagt man es selbst.
+  war sie gerade hier, bei dem, den sie zuletzt besucht hat; mit `--an NAME` sagt man es selbst. Empfangene Dateien
+  kann nur man selbst lesen (Ordner 0700, Dateien 0600), und eine Datei bekommt ihren Namen erst, wenn sie ganz da ist.
 - **Diktat:** Taste drücken, sprechen, Taste drücken – transkribiert auf dem Rechner mit der GPU (whisper.cpp),
   eingefügt dort, wo die Maus ist. Fällt der Rechner aus, transkribiert der eigene.
 - **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Ein einzelner
   Übergang kann einen eigenen Modus haben, auch ganz gesperrt: etwa der Laptop unten bleibt nahtlos, der links ist
   nur mit der Taste oder gar nicht zu erreichen. Ein gesperrter Übergang gilt nur für den Weg von hier: Ein Nachbar
-  kann weiter herüberkommen, und der Weg zurück zu dem Rechner, der diesen gerade steuert, bleibt so lange offen.
+  kann weiter herüberkommen, und der Weg zurück zu dem Rechner, der diesen gerade steuert, bleibt so lange offen. Einen
+  Nachbarn abweisen: `seamwalk abweisen` auf dem gesteuerten Rechner beendet den Besuch sofort und lässt den Nachbarn
+  eine Weile nicht herein (5 Minuten, sonst `--minuten`); auf eine Taste gelegt, ist das die Notbremse der
+  Empfängerseite.
 - **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (Rechner per Ziehen anordnen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
 - **Anzeige:** `seamwalk status`, Waybar-Modul, Benachrichtigungen.
 - **Sperre gemeinsam:** Sperrt man den Platz-Rechner, sperren die anderen mit (`seamwalk sperren`, etwa aus hypridle).
@@ -107,10 +111,12 @@ Danach kennen sich beide dauerhaft und beide zeigen die Karte. Gespeichert wird 
 weiter. Abgelehnt wird ein Rechner mit demselben Namen wie man selbst (dann auf einem `name` in der config.json
 ändern) und ein neuer Rechner unter einem Namen, der schon gekoppelt ist. Ist es derselbe Rechner, nur neu
 installiert, auf der Seite mit dem alten Eintrag `seamwalk koppeln --ersetzen` nehmen. Der Code gilt zwei Minuten,
-nur einmal, und nach drei falschen Eingaben ist er gesperrt. Ändert sich die Adresse eines Nachbarn (neue IP vom
+nur einmal, und nach drei falschen Eingaben oder sechs Ablehnungen ist er gesperrt. Den Code gibt man in der Abfrage oder über
+die Standardeingabe ein (`echo CODE | seamwalk koppeln ADRESSE`), nie in der Befehlszeile, die jedes Konto auf dem
+Rechner mitlesen kann. Ändert sich die Adresse eines Nachbarn (neue IP vom
 Router, anderer Port), lernt der Dienst sie aus dessen nächstem Ping. Haben beide
 Rechner neue Adressen bekommen, sucht der Dienst nach drei verpassten Pings den Nachbarn unter seinem Namen im Netz
-(mDNS bzw. Tailscale) neu. Steht schon ein Rechner auf der gewählten Seite, lehnt die Seite, die schon einen Nachbarn dort
+(mDNS bzw. Tailscale) neu und übernimmt nur eine Adresse, die mit dem gespeicherten Fingerabdruck antwortet. Steht schon ein Rechner auf der gewählten Seite, lehnt die Seite, die schon einen Nachbarn dort
 hat, die Kopplung ab und nennt das passende `--seite` (an einer Kante steht nur ein Rechner); der Code gilt
 dann weiter.
 
@@ -155,7 +161,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `koppeln [ADRESSE] [--seite S] [--ersetzen]` | ohne Adresse: Code zeigen und warten · mit Adresse: dort koppeln · `--ersetzen`: gleichnamigen alten Eintrag ersetzen |
 | `nachbarn` | gekoppelte Rechner, erreichbar, Antwortzeit |
 | `anordnen [NAME SEITE] [--drueben SEITE]` | Karte zeigen · Seite ändern; `--drueben` setzt die Kante drüben für einen Übergang über Eck (braucht den Dienst auf beiden Seiten) (die Gegenseite stellt sich drüben selbst ein; eine belegte Seite wird abgelehnt; war der andere aus, übernimmt er die neuere Einstellung beim nächsten Ping von selbst) |
-| `entkoppeln NAME` | Rechner vergessen; der Nachbar bekommt Bescheid und vergisst uns ebenfalls |
+| `entkoppeln NAME` | Rechner vergessen; der Nachbar bekommt Bescheid und vergisst uns ebenfalls. Erreicht der Befehl den laufenden Dienst nicht, meldet er einen Fehler, und der Dienst zieht binnen 15 s nach |
 | `finden` | seamwalk-Rechner im Netz suchen |
 | `status [--folgen] [--json\|--waybar]` | wer hat die Maus, Kante, Mikro, Diktat · `--folgen --json` gibt je Änderung eine JSON-Zeile |
 | `senden DATEI… [--an NAME]` | Dateien dorthin, wo die Maus ist bzw. zuletzt war |
@@ -164,6 +170,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `kante druecken\|loslassen\|wechseln` | Freigabe-Taste |
 | `kante nahtlos\|halten\|umschalten\|gesperrt\|standard --nachbar NAME` | eigener Modus nur für den Weg von hier zu NAME (`standard`: wieder wie alle Kanten); steht in `peers.json` |
 | `sperren` | die gekoppelten Rechner mitsperren (für hypridle `lock_cmd`) |
+| `abweisen [NAME] [--minuten N]` | Besuch von NAME beenden (ohne NAME: von dem Nachbarn, der diesen Rechner gerade steuert) und ihn N Minuten nicht hereinlassen (Standard 5, `0` hebt es auf); der Nachbar schließt seine Kante hierher; gilt bis zum Neustart des Dienstes |
 | `gui [--kein-fenster] [--bleiben]` | grafische Oberfläche (Fenster); `--kein-fenster` nennt nur die Adresse |
 | `tray` | Symbol im Systemabschnitt: Maus-Stand, Menü (Diktat, Sperren, Dienst starten), Klick öffnet die Oberfläche |
 | `einrichten [--dienst]` | Firewall-Vorschlag, systemd-Units (Dienst und Symbol), Tastenbindungen |
@@ -192,7 +199,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `diktat.mikro_verleihen` | `platz` | wer mit dem Mikrofon dieses Rechners aufnehmen darf: `platz` (nur wenn er der Platz-Rechner ist), `alle` (jeder gekoppelte Nachbar), `aus` (niemand); jede Aufnahme für einen Nachbarn zeigt eine Meldung |
 | `sperre_gemeinsam` | `true` | sperrt ein Nachbar mit `seamwalk sperren`, sperrt dieser Rechner mit (`loginctl lock-session`) |
 | `desktop` | erkannt | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
-| `downloads` | `~/Downloads/seamwalk` | Zielordner für empfangene Dateien |
+| `downloads` | `~/Downloads/seamwalk` | Zielordner für empfangene Dateien; seamwalk legt ihn mit 0700 an, ein eingestellter Ordner behält seine Rechte |
 
 ## Tasten
 
@@ -231,6 +238,10 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 
 - Kopplung mit CPace (PAKE): Wer den Code nicht kennt, bekommt einen anderen Schlüssel; ein Mithörer kann den Code
   nicht nachträglich raten. Der beitretende Rechner beweist den Schlüssel zuerst, erst dann antwortet der wartende.
+  Beide weisen außerdem nach, dass sie den Schlüssel zu dem Fingerabdruck besitzen, den sie schicken; wer den Code
+  kennt, kann so keinen fremden Fingerabdruck eintragen lassen. Ein Rechner mit 0.3.3 oder älter wird mit dem Hinweis
+  abgelehnt, beide zu aktualisieren. Verbindungen, die keinen Code raten (stumm, Müll), kosten keinen Versuch und halten
+  niemanden auf.
 - Danach nur TLS 1.3 mit gegenseitiger Prüfung der Zertifikats-Fingerabdrücke. Ein ungekoppelter Rechner scheitert im
   Handschlag und bekommt kein Byte Anwendungsdaten; `seamwalk entkoppeln` sperrt sofort: wartende Verbindungen, noch
   laufende Übertragungen, ein laufender Besuch und eine Aufnahme für diesen Rechner enden gleich, und eine schon
@@ -240,6 +251,11 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   ihrer bekannten Adresse nicht aus; ein gekoppelter Rechner, dessen Adresse sich gerade geändert hat, zählt wie ein
   Fremder, bis sein erster Ping durchkommt, und ein Fremder im selben IPv6-/64 kann ihn so lange fernhalten, wie er
   weitermacht.
+- Fluten kann ein gekoppelter Rechner auch nicht: Er löst höchstens alle 3 s ein Sperren aus, geänderte Angaben in
+  seinen Pings werden höchstens alle 10 s gespeichert, viele Dateien kurz hintereinander bringen eine Meldung und eine
+  Zusammenfassung, und abgewiesene Handschläge stehen je Absender höchstens einmal pro Minute im Protokoll. Den Zähler
+  „wer hat die Maus“ kann er nicht an ein Ende treiben. Sitzungs-Tickets sind aus, jede Verbindung prüft den
+  Fingerabdruck neu.
 - Dateinamen verlieren jeden Pfad; nichts landet außerhalb des Zielordners. Unvollständige Dateien werden gelöscht.
 - Ein Rechner, der Dateien empfängt, hält Platz für alle laufenden Übertragungen frei, so bleibt 1 GiB frei, auch wenn mehrere Dateien gleichzeitig ankommen; ein Nachbar schickt höchstens vier Dateien zugleich.
 - Ein Rechner darf nur sich selbst als „aktiv“ melden.
@@ -254,7 +270,7 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   ausgeschalteten Rechner bleibt die Kante zu. Ein Besuch endet nach 2 s ohne Lebenszeichen, hängt die Leitung bei
   voller Warteschlange, endet er sofort; gehaltene Tasten werden dann losgelassen.
 - Zwischenablage: Kopien, die ihr Programm als geheim markiert (`x-kde-passwordManagerHint`: KeePassXC, KDE), bleiben
-  lokal. Programme ohne diese Markierung (`pass -c`, `wl-copy`, die meisten Kommandozeilen-Werkzeuge) sind für seamwalk
+  lokal, auch wenn die Markierung erscheint, während seamwalk die Kopie liest. Programme ohne diese Markierung (`pass -c`, `wl-copy`, die meisten Kommandozeilen-Werkzeuge) sind für seamwalk
   gewöhnlicher Text: Ein so kopiertes Passwort geht an alle Rechner und steht dort in deren Zwischenablage-Verlauf.
   Wer das nicht will, setzt `zwischenablage` auf `false`.
 
@@ -283,7 +299,8 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Höchstens vier Nachbarn je Rechner, einer je Kante; für einen fünften erst einen entkoppeln.
 - Ziehen über die Kante gibt es unter Wayland nicht – Dateien mit `seamwalk senden`.
 - KDE und GNOME: Das Diktat tippt dort über `ydotool type`, das Zeichen als US-Tastencodes schickt – auf einer deutschen
-  Belegung können y/z vertauscht sein und Umlaute fehlen. Unter Hyprland, Sway und X11 tippt `wtype` bzw. `xdotool`.
+  Belegung können y/z vertauscht sein. Zeichen außerhalb von ASCII (Umlaute) kann `ydotool` nicht tippen: Ein solcher
+  Text wird nicht getippt, sondern in die Zwischenablage gelegt, und eine Meldung sagt, ihn mit Strg+V einzufügen. Unter Hyprland, Sway und X11 tippt `wtype` bzw. `xdotool`.
 - GNOME: Die gemeinsame Zwischenablage braucht das Wayland-Protokoll data-control, das GNOME nicht anbietet;
   `seamwalk pruefen` probiert es aus und meldet es. KDE und GNOME sind nicht auf echten Rechnern erprobt.
 - Oberfläche: Die Seite ist in kopflosem Chrome und Chromium mit Klickfolgen (Koppeln, Ziehen über den Ziehweg des Browsers, Dateien bis 1,5 GiB, Einstellungen, Diktat) gegen zwei echte Dienste geprüft; `seamwalk gui` öffnet ein App-Fenster. Firefox ist nicht geprüft. Das Symbol im Systemabschnitt meldet sich an der Omarchy-Leiste an und wird von ihr abgefragt; Bild und Menü-Klick an einer echten Leiste sind noch nicht gesehen. GNOME zeigt solche Symbole nur mit Erweiterung. Ohne Chromium-Browser öffnet der Standardbrowser die Seite als gewöhnlichen Tab.
@@ -345,7 +362,7 @@ Stand: 2026-12-20 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Relea
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk springen` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 26 Eigenschaften im Ledger, alle halten und sind am 2026-12-20 samt Mutationen neu geprüft; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 38 Eigenschaften im Ledger, alle halten und sind am 2026-12-20 samt Mutationen neu geprüft; Bericht
   `docs/berichte/2026-12-07-pruefung.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/berichte/2026-12-09-sicherheitspruefung.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon

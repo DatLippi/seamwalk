@@ -2,11 +2,14 @@ package pairing
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"net"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/datlippi/seamwalk/internal/identity"
 )
 
 type clock struct {
@@ -18,9 +21,28 @@ func (c *clock) now() time.Time      { c.mu.Lock(); defer c.mu.Unlock(); return 
 func (c *clock) add(d time.Duration) { c.mu.Lock(); c.t = c.t.Add(d); c.mu.Unlock() }
 
 var (
-	helloA = Hello{Name: "rechner-a", Fingerprint: "aa", Port: 4243}
-	helloB = Hello{Name: "rechner-b", Fingerprint: "bb", Port: 4243}
+	helloA = testHello("rechner-a")
+	helloB = testHello("rechner-b")
 )
+
+// testHello baut das Hello eines Rechners mit frischem Zertifikat (für den Besitznachweis).
+func testHello(name string) Hello {
+	certPEM, keyPEM, err := identity.Generate(name)
+	if err != nil {
+		panic(err)
+	}
+	c, err := tls.X509KeyPair(certPEM, keyPEM)
+	if err != nil {
+		panic(err)
+	}
+	return Hello{Name: name, Fingerprint: identity.Fingerprint(c.Certificate[0]), Port: 4243, Cert: &c}
+}
+
+// bare ist das Hello, wie die Gegenseite es sieht (ohne das eigene Zertifikat samt Schlüssel).
+func bare(h Hello) Hello {
+	h.Cert = nil
+	return h
+}
 
 // serve startet einen wartenden Rechner und liefert Adresse und Ergebnis-Kanal.
 func serve(t *testing.T, s *Session) (string, chan error, chan *Result) {
@@ -48,14 +70,14 @@ func TestRightCodePairs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Join: %v", err)
 	}
-	if got.Peer != helloA {
+	if got.Peer != bare(helloA) {
 		t.Fatalf("B sieht %+v, will %+v", got.Peer, helloA)
 	}
 	if err := <-errc; err != nil {
 		t.Fatalf("Serve: %v", err)
 	}
 	r := <-resc
-	if r.Peer != helloB || r.RemoteAddr != "127.0.0.1" {
+	if r.Peer != bare(helloB) || r.RemoteAddr != "127.0.0.1" {
 		t.Fatalf("A sieht %+v von %s", r.Peer, r.RemoteAddr)
 	}
 	if s.State() != Paired {
@@ -128,7 +150,8 @@ func TestExpiredOverNetwork(t *testing.T) {
 		if err != nil {
 			return
 		}
-		serveOne(conn, s, helloA, nil)
+		msgA, _ := readFrame(conn)
+		serveOne(context.Background(), conn, msgA, s, helloA, nil)
 		conn.Close()
 	}()
 	if _, err := Join(context.Background(), ln.Addr().String(), "481207", helloB); !errors.Is(err, ErrExpired) {

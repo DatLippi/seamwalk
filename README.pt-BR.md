@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:d6b1208f1fdf -->
+<!-- translated-from: README.md sha256:ef92c80f8076 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -21,12 +21,12 @@ O programa em si (comandos, mensagens, interface) está em alemão.
 ```
 
 - **O mouse atravessa a borda, o teclado acompanha.** O seamwalk faz isso sozinho, sem programa extra: uma faixa estreita na borda da tela captura o ponteiro, e o fluxo passa pelo mesmo canal protegido de tudo o mais (Wayland: Hyprland e Sway; outros desktops wlroots não foram testados). O seu layout de teclado vai junto: a outra máquina digita exatamente como o seu próprio teclado, mesmo que o layout dela seja outro (AltGr, Z/Y, Shift+2). O freio de emergência devolve o mouse na hora: pausa ou Esc três vezes em menos de um segundo (ambos configuráveis).
-- **Disposição:** `seamwalk anordnen laptop rechts` – a outra máquina assume o lado oposto sozinha. Em canto também funciona: `seamwalk anordnen laptop links --drueben unten` (aqui à esquerda, lá a borda de baixo), se as duas tiverem a versão 0.3.0 ou mais nova.
-- **Área de transferência:** Ctrl+C aqui, Ctrl+V ali; texto e imagens (um formato por cópia: texto, se for oferecido, senão a imagem – uma célula de tabela chega como texto), até 20 MB, sem eco.
+- **Disposição:** `seamwalk anordnen laptop rechts` – a outra máquina assume o lado oposto sozinha. Em canto também funciona: `seamwalk anordnen laptop links --drueben unten` (aqui à esquerda, lá a borda de baixo), se as duas tiverem a versão 0.3.0 ou mais nova. Uma máquina por borda: o pareamento e o `anordnen` recusam um lado ocupado, e o `seamwalk pruefen` aponta dois vizinhos na mesma borda que sobraram de uma versão antiga.
+- **Área de transferência:** Ctrl+C aqui, Ctrl+V ali; texto e imagens (um formato por cópia: texto, se for oferecido, senão a imagem – uma célula de tabela chega como texto), até 20 MB, sem eco. Listas de arquivos (arquivos copiados) não são enviadas nem aceitas.
   Arquivos copiados no gerenciador de arquivos não viajam – para eles existe `seamwalk senden`.
-- **Arquivos:** `seamwalk senden urlaub.jpg` vai para `~/Downloads/seamwalk/` da máquina onde está o mouse – ou onde ele estava há pouco, na última que ele visitou; com `--an NOME` você mesmo indica o destino.
+- **Arquivos:** `seamwalk senden urlaub.jpg` vai para `~/Downloads/seamwalk/` da máquina onde está o mouse – ou onde ele estava há pouco, na última que ele visitou; com `--an NOME` você mesmo indica o destino. Só você pode ler os arquivos recebidos (pasta 0700, arquivos 0600), e um arquivo só recebe seu nome quando chega por completo.
 - **Ditado:** pressione a tecla, fale, pressione a tecla de novo – transcrito na máquina com a GPU (whisper.cpp) e inserido onde está o mouse. Se essa máquina falhar, transcreve a sua própria.
-- **Modo da borda:** contínuo, ou bloqueado e aberto só com uma tecla de liberação (manter ou alternar). Uma transição específica pode ter seu próprio modo, inclusive totalmente bloqueada: por exemplo, o notebook de baixo continua contínuo e o da esquerda só é alcançado com a tecla, ou não é alcançado. Uma transição bloqueada vale só para o caminho daqui: um vizinho ainda pode vir para cá, e o caminho de volta para a máquina que está controlando esta continua aberto enquanto isso.
+- **Modo da borda:** contínuo, ou bloqueado e aberto só com uma tecla de liberação (manter ou alternar). Uma transição específica pode ter seu próprio modo, inclusive totalmente bloqueada: por exemplo, o notebook de baixo continua contínuo e o da esquerda só é alcançado com a tecla, ou não é alcançado. Uma transição bloqueada vale só para o caminho daqui: um vizinho ainda pode vir para cá, e o caminho de volta para a máquina que está controlando esta continua aberto enquanto isso. Para recusar um vizinho, `seamwalk abweisen` na máquina controlada encerra a visita na hora e não deixa esse vizinho entrar por um tempo (5 minutos, se `--minuten` não disser outra coisa); ligado a uma tecla, é o freio de emergência do lado que recebe.
 - **Interface:** `seamwalk gui` abre uma janela com um mapa (arraste as máquinas para organizá-las), pareamento com código, envio de arquivos, configurações e verificações; `seamwalk tray` coloca um ícone na barra.
 - **Exibição de estado:** `seamwalk status`, um módulo do Waybar, notificações.
 - **Bloqueio compartilhado:** se você bloquear a máquina de trabalho, as outras também são bloqueadas (`seamwalk sperren`, p. ex. a partir do hypridle).
@@ -80,7 +80,7 @@ seamwalk koppeln 192.0.2.10        # oder den Namen, wenn mDNS ihn findet (seamw
   Code von 192.0.2.10: 481207
 ```
 
-Depois disso, ambas se conhecem de forma permanente e ambas mostram o mapa. Nada é salvo até que os dois lados concordem; se um recusar, nenhum guarda nada, e o código continua válido. Uma máquina com o mesmo nome que a sua é recusada (então altere `name` no config.json), e também uma máquina nova sob um nome que já está pareado. Se for a mesma máquina, apenas reinstalada, use `seamwalk koppeln --ersetzen` no lado com a entrada antiga. O código vale por dois minutos, uma única vez, e fica bloqueado após três entradas erradas. Se o endereço de um vizinho mudar (novo IP do roteador, outra porta), o serviço o aprende do próximo ping desse vizinho. Se as duas máquinas receberam endereços novos, o serviço procura o vizinho pelo nome na rede (mDNS ou Tailscale) após três pings perdidos. Se já houver uma máquina no lado escolhido, o lado que já tem um vizinho ali recusa o pareamento e indica o `--seite` correspondente (só pode haver uma máquina em cada borda); o código continua válido.
+Depois disso, ambas se conhecem de forma permanente e ambas mostram o mapa. Nada é salvo até que os dois lados concordem; se um recusar, nenhum guarda nada, e o código continua válido. Uma máquina com o mesmo nome que a sua é recusada (então altere `name` no config.json), e também uma máquina nova sob um nome que já está pareado. Se for a mesma máquina, apenas reinstalada, use `seamwalk koppeln --ersetzen` no lado com a entrada antiga. O código vale por dois minutos, uma única vez, e fica bloqueado após três entradas erradas ou seis recusas. O código é digitado na pergunta ou dado pela entrada padrão (`echo CODE | seamwalk koppeln ADRESSE`), nunca na linha de comando, que qualquer conta da máquina consegue ler. Se o endereço de um vizinho mudar (novo IP do roteador, outra porta), o serviço o aprende do próximo ping desse vizinho. Se as duas máquinas receberam endereços novos, o serviço procura o vizinho pelo nome na rede (mDNS ou Tailscale) após três pings perdidos e só guarda um endereço que responde com a impressão digital do certificado salva. Se já houver uma máquina no lado escolhido, o lado que já tem um vizinho ali recusa o pareamento e indica o `--seite` correspondente (só pode haver uma máquina em cada borda); o código continua válido.
 
 `seamwalk pruefen` verifica tudo: protocolos Wayland para o mouse, ferramentas do desktop, ditado, serviço e cada vizinho com o seu tempo de resposta.
 
@@ -106,7 +106,7 @@ O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do bin
 | `koppeln [ADRESSE] [--seite S] [--ersetzen]` | sem endereço: mostrar um código e aguardar · com endereço: parear ali · `--ersetzen`: substituir a entrada antiga com o mesmo nome |
 | `nachbarn` | máquinas pareadas, alcançáveis, tempo de resposta |
 | `anordnen [NAME SEITE] [--drueben SEITE]` | mostrar o mapa · alterar um lado; `--drueben` define a borda de lá para uma passagem em canto (precisa do serviço nos dois lados) (o lado oposto se ajusta sozinho; um lado ocupado é recusado; se o outro estava desligado, ele assume a configuração mais nova sozinho no próximo ping) |
-| `entkoppeln NAME` | esquecer uma máquina; o vizinho é avisado e também nos esquece |
+| `entkoppeln NAME` | esquecer uma máquina; o vizinho é avisado e também nos esquece. Se o serviço em execução não receber o aviso, o comando falha e o serviço se atualiza em até 15 s |
 | `finden` | procurar máquinas seamwalk na rede |
 | `status [--folgen] [--json\|--waybar]` | quem tem o mouse, borda, microfone, ditado · `--folgen --json` imprime uma linha JSON por alteração |
 | `senden DATEI… [--an NAME]` | arquivos para onde está o mouse, ou para onde ele esteve por último |
@@ -115,6 +115,7 @@ O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do bin
 | `kante druecken\|loslassen\|wechseln` | tecla de liberação |
 | `kante nahtlos\|halten\|umschalten\|gesperrt\|standard --nachbar NAME` | modo próprio só para o caminho daqui até NAME (`standard`: de novo como todas as bordas); fica salvo em `peers.json` |
 | `sperren` | bloquear também as máquinas pareadas (para o `lock_cmd` do hypridle) |
+| `abweisen [NAME] [--minuten N]` | encerrar a visita de NAME (sem NAME: do vizinho que está controlando esta máquina) e não deixá-lo entrar por N minutos (padrão 5, `0` cancela); o vizinho fecha a sua borda para cá; vale até o serviço reiniciar |
 | `gui [--kein-fenster] [--bleiben]` | interface gráfica (janela); `--kein-fenster` apenas mostra o endereço |
 | `tray` | ícone na área do sistema: estado do mouse, menu (ditado, bloqueio, iniciar o serviço), clique abre a interface |
 | `einrichten [--dienst]` | sugestão de firewall, unidades do systemd (serviço e ícone), atalhos de teclado |
@@ -143,7 +144,7 @@ O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do bin
 | `diktat.mikro_verleihen` | `platz` | quem pode gravar com o microfone desta máquina: `platz` (só se ela for a máquina do posto), `alle` (qualquer vizinho pareado), `aus` (ninguém); cada gravação para um vizinho mostra uma notificação |
 | `sperre_gemeinsam` | `true` | se um vizinho bloquear com `seamwalk sperren`, esta máquina também é bloqueada (`loginctl lock-session`) |
 | `desktop` | detectado | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
-| `downloads` | `~/Downloads/seamwalk` | pasta de destino dos arquivos recebidos |
+| `downloads` | `~/Downloads/seamwalk` | pasta de destino dos arquivos recebidos; o seamwalk a cria com 0700, uma pasta que você configurar mantém suas permissões |
 
 ## Teclas
 
@@ -175,9 +176,10 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 
 ## Segurança
 
-- Pareamento com CPace (PAKE): quem não conhece o código recebe uma chave diferente; quem escuta não consegue adivinhar o código depois. A máquina que entra prova a chave primeiro; só então responde a que estava esperando.
+- Pareamento com CPace (PAKE): quem não conhece o código recebe uma chave diferente; quem escuta não consegue adivinhar o código depois. A máquina que entra prova a chave primeiro; só então responde a que estava esperando. Além disso, as duas provam que possuem a chave da impressão digital que enviam, então quem conhece o código não consegue registrar a impressão digital de outra máquina; uma máquina com 0.3.3 ou anterior é recusada com o aviso de atualizar as duas. Conexões que não adivinham nenhum código (mudas, lixo) não custam tentativa nem seguram ninguém.
 - Depois disso, apenas TLS 1.3 com verificação mútua das impressões digitais dos certificados. Uma máquina não pareada falha no handshake e não recebe nenhum byte de dados de aplicação; `seamwalk entkoppeln` bloqueia imediatamente: conexões em espera, transferências ainda chegando, uma visita em andamento e uma gravação para essa máquina terminam na hora, e uma área de transferência ou um arquivo que já estava completo não é mais aplicado.
 - Cada máquina pareada pode manter no máximo 16 conexões ao mesmo tempo, e uma transferência que não avança por 30 s termina. Um estranho com muitos endereços (IPv6 contado por /64) não consegue bloquear as máquinas pareadas no endereço conhecido delas; uma máquina pareada cujo endereço acabou de mudar conta como estranha até que seu primeiro ping chegue, então um estranho no mesmo /64 de IPv6 pode mantê-la fora enquanto continuar insistindo.
+- Uma máquina pareada também não consegue inundar esta: ela dispara no máximo um bloqueio a cada 3 s, dados alterados nos pings dela são salvos no máximo a cada 10 s, muitos arquivos seguidos trazem um aviso e um resumo, e handshakes recusados aparecem no registro no máximo uma vez por minuto por remetente. Ela não consegue levar o contador de „quem está com o mouse“ a um fim. Os tickets de sessão estão desativados, então cada conexão verifica a impressão digital de novo.
 - Nomes de arquivo perdem qualquer caminho; nada vai parar fora da pasta de destino. Arquivos incompletos são apagados.
 - Uma máquina que recebe arquivos reserva espaço para todas as transferências em andamento, assim 1 GiB fica livre mesmo quando vários arquivos chegam ao mesmo tempo; um vizinho envia no máximo quatro arquivos ao mesmo tempo.
 - Uma máquina só pode se declarar „ativa“ por conta própria.
@@ -186,7 +188,7 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 - Um vizinho que se diz máquina do posto não ganha nada com isso: não abre nenhuma transição bloqueada nem recebe o microfone; `seamwalk pruefen` avisa quando mais de uma máquina diz ser a do posto.
 - Pareado significa confiança total: um vizinho pareado pode digitar e clicar na sua máquina (para isso ele abre um fluxo na borda onde está). Pareie apenas máquinas em que você confie até esse ponto.
 - O mouse só vai para vizinhos que responderam ao último ping e que conseguem receber o mouse; para uma máquina desligada, a borda continua fechada. Uma visita termina após 2 s sem sinal de vida; se a linha travar com a fila cheia, ela termina na hora, e as teclas mantidas são soltas.
-- Área de transferência: cópias que o programa marca como secretas (`x-kde-passwordManagerHint`: KeePassXC, KDE) ficam locais. Programas sem essa marca (`pass -c`, `wl-copy`, a maioria das ferramentas de linha de comando) são texto comum para o seamwalk: uma senha copiada assim vai para todas as máquinas e fica no histórico da área de transferência delas. Se não quiser isso, defina `zwischenablage` como `false`.
+- Área de transferência: cópias que o programa marca como secretas (`x-kde-passwordManagerHint`: KeePassXC, KDE) ficam locais, também quando a marca aparece enquanto o seamwalk lê a cópia. Programas sem essa marca (`pass -c`, `wl-copy`, a maioria das ferramentas de linha de comando) são texto comum para o seamwalk: uma senha copiada assim vai para todas as máquinas e fica no histórico da área de transferência delas. Se não quiser isso, defina `zwischenablage` como `false`.
 
 ## Limites
 
@@ -198,7 +200,7 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 - A repetição de teclas acontece na máquina receptora, no ritmo dela. Se a rede travar por mais tempo que o atraso de repetição (normalmente 0,6 s) enquanto uma tecla estiver pressionada, o caractere se repete lá até chegar a soltura.
 - No máximo quatro vizinhos por máquina, um por borda; para um quinto, primeiro desemparelhe um.
 - Arrastar através da borda não existe no Wayland – para arquivos, use `seamwalk senden`.
-- KDE e GNOME: lá o ditado digita com `ydotool type`, que envia os caracteres como códigos de tecla dos EUA – num layout alemão, y e z podem estar trocados e faltar os umlauts. Sob Hyprland, Sway e X11, digitam `wtype` ou `xdotool`, respectivamente.
+- KDE e GNOME: lá o ditado digita com `ydotool type`, que envia os caracteres como códigos de tecla dos EUA – num layout alemão, y e z podem estar trocados. O `ydotool` não consegue digitar caracteres fora do ASCII (umlauts): esse texto não é digitado, mas vai para a área de transferência, e uma notificação diz para colá-lo com Ctrl+V. Sob Hyprland, Sway e X11, digitam `wtype` ou `xdotool`, respectivamente.
 - GNOME: a área de transferência compartilhada precisa do protocolo Wayland data-control, que o GNOME não oferece; o `seamwalk pruefen` tenta e informa isso. KDE e GNOME não foram testados em máquinas reais.
 - Interface: a página foi verificada no Chrome e no Chromium sem cabeça, com sequências de cliques (parear, arrastar pelo caminho de arrastar do navegador, arquivos de até 1,5 GiB, configurações, ditado) contra dois serviços reais; o `seamwalk gui` abre uma janela de aplicativo. O Firefox não foi verificado. O ícone na área do sistema se registra na barra do Omarchy e é consultado por ela; a imagem e o clique no menu numa barra real ainda não foram vistos. O GNOME mostra esses ícones só com uma extensão. Sem um navegador Chromium, o navegador padrão abre a página como uma aba comum.
 - Falta um pacote para o AUR: o `PKGBUILD` compila a partir do repositório baixado.
@@ -233,6 +235,6 @@ Status: 2026-12-20 · ativo, público desde 2026-12-08, versão atual v0.3.2 (v0
 - Em aberto: testes manuais em hardware real (atalhos de teclado, vários monitores, AltGr, tela de bloqueio); backends para KDE/GNOME e X11; teste da área de transferência no KDE/GNOME.
 - Não construído (pedidos extras): `seamwalk springen` (levar o ponteiro a uma máquina por tecla) e um plugin próprio para a barra do Omarchy; o módulo do Waybar cobre a exibição.
 - Revisão de segurança 2026-12-09 (relatório `docs/berichte/2026-12-09-sicherheitspruefung.md`): desparear encerra na hora conexões retidas, visitas e gravações; a lista de confiança é gravada sob um bloqueio de arquivo; por padrão só a máquina do posto empresta o microfone; a chave da interface não aparece mais na linha de comando do navegador. Desde então a interface usa um tíquete de uso único e um cabeçalho de sessão em vez de um cookie, textos alheios são limpos de caracteres de controle antes de chegar ao terminal ou a uma notificação, a requisição remota `einfuegen` foi removida e o canal limita conexões abertas, tamanho de arquivos e espaço em disco (relatório `docs/berichte/2026-12-09-offene-punkte.md`).
-- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09/10: código, comportamento, interface, teste de lançamento; a sétima rodada respondeu “pronto para lançar”); 26 propriedades no ledger, todas se mantêm e foram verificadas de novo com mutações em 2026-12-20; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
+- Verificado: doze rodadas de revisão antes da reformulação (com lan-mouse) e as rodadas de revisão depois dela (2026-12-09/10: código, comportamento, interface, teste de lançamento; a sétima rodada respondeu “pronto para lançar”); 38 propriedades no ledger, todas se mantêm e foram verificadas de novo com mutações em 2026-12-20; relatório `docs/berichte/2026-12-07-pruefung.md`. Mapa do projeto: `floorplan/index.html`.
 - Ditados terminam sozinhos após dez minutos (com aviso); o próximo toque transcreve o que foi gravado até então.
 - Em aberto: `offen liste --projekt seamwalk`; todos os testes manuais em hardware real estão reunidos em um ponto (O743).

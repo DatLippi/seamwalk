@@ -1,0 +1,22 @@
+$ go test -count=1 -run '^Test(SystemdUnitsMatchContrib|ServiceUnitIsHardenedTrayUnitIsNot)$' ./cmd/seamwalk/
+mutate units-gehaertet
+files cmd/seamwalk/werkzeuge.go, contrib/systemd/seamwalk.service, contrib/systemd/seamwalk-tray.service
+planted 7 edits from the list you wrote.
+killed    7. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     7 of 7 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    cmd/seamwalk/werkzeuge.go:167  edit: Dienst ohne NoNewPrivileges. exit 1
+  killed    cmd/seamwalk/werkzeuge.go:172  edit: Dienst nimmt auch 32-Bit-Systemaufrufe an. exit 1
+  killed    cmd/seamwalk/werkzeuge.go:170  edit: Echtzeit erlaubt. exit 1
+  killed    contrib/systemd/seamwalk.service:17  edit: Paket-Unit weicht vom Code ab. exit 1
+  killed    contrib/systemd/seamwalk-tray.service:7  edit: Paket-Unit des Symbols weicht vom Code ab. exit 1
+  killed    cmd/seamwalk/werkzeuge.go:232  edit: Symbol vererbt NoNewPrivileges an Browser und Dateimanager. exit 1
+  killed    cmd/seamwalk/werkzeuge.go:232  edit: Symbol ohne UMask. exit 1

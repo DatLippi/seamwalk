@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -67,5 +69,36 @@ func TestBrakeText(t *testing.T) {
 	c.ReleaseKey = 0
 	if txt, ok := BrakeText(c); ok || !strings.Contains(txt, "Keine Notbremse") {
 		t.Fatalf("ohne Notbremse: %q %v", txt, ok)
+	}
+}
+
+// Die Meldung des Tray (Transkript, Fehlertext des Dienstes) geht wie die des Dienstes durch desktop.NotifyArgs:
+// Optionen enden mit „--“, Steuerzeichen fallen weg, Markup erscheint wörtlich.
+func TestTrayNotifyEscapesAndEndsOptions(t *testing.T) {
+	dir := t.TempDir()
+	argv := filepath.Join(dir, "argv")
+	script := "#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > " + argv + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "notify-send"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+":/usr/bin:/bin")
+	notify("-u critical", "eingefügt: <b>fett</b> & \x1b[2Jweg")
+	b, err := os.ReadFile(argv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "-a\nseamwalk\n--\n-u critical\neingefügt: &lt;b&gt;fett&lt;/b&gt; &amp; [2Jweg\n"
+	if string(b) != want {
+		t.Fatalf("notify-send bekam %q", b)
+	}
+}
+
+// Liegt ein Diktat in der Zwischenablage statt getippt, sagt die Rückmeldung das, nicht „eingefügt“.
+func TestDictatedWordNamesClipboard(t *testing.T) {
+	if w := dictatedWord(node.DictationResult{Text: "Grüße", Clipboard: true}); w != "in die Zwischenablage gelegt" {
+		t.Fatal(w)
+	}
+	if w := dictatedWord(node.DictationResult{Text: "hallo"}); w != "eingefügt" {
+		t.Fatal(w)
 	}
 }

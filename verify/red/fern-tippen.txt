@@ -1,11 +1,13 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^TestRemoteTranscriptTypesOneLine$' ./internal/node/
-# defect: internal/node/diktat.go:395 edit: Ferntranskript tippt Enter und Steuerzeichen
+# command: go test -count=1 -run '^(TestRemoteTranscriptTypesOneLine|TestLocalTranscriptIsCleanedBeforeTyping)$' ./internal/node/
+# defect: internal/node/diktat.go:418 edit: Transkript tippt Enter und Steuerzeichen
 # exit: 1
-# digest: b60dd67683e15f71
-FAIL  fern-tippen. a planted defect made the check fail at internal/node/diktat.go:395: edit: Ferntranskript tippt Enter und Steuerzeichen (exit 1)
---- FAIL: TestRemoteTranscriptTypesOneLine (0.01s)
-    node_test.go:253: getippt: ["echo hallo\nrm -rf ~\x1b[2J"]
+# digest: 7a5ea2610c940426
+FAIL  fern-tippen. a planted defect made the check fail at internal/node/diktat.go:418: edit: Transkript tippt Enter und Steuerzeichen (exit 1)
+--- FAIL: TestLocalTranscriptIsCleanedBeforeTyping (0.02s)
+    desktop_test.go:41: getippt: "ls\x1b:q!\b\x7f\n\u202eevil\u2028\u200bende"
+--- FAIL: TestRemoteTranscriptTypesOneLine (0.00s)
+    node_test.go:259: getippt: ["echo hallo\nrm -rf ~\x1b[2J"]
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	0.014s
+FAIL	github.com/datlippi/seamwalk/internal/node	0.027s
 FAIL

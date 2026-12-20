@@ -1,0 +1,39 @@
+# Ein Pull Request des Copilot Coding Agent (Auftrag aus readme-uebersetzen.yml) darf nur die Übersetzungen
+# README.<sprache>.md ändern. Alles andere lässt diesen Check scheitern, auch eine Umbenennung, die von einer anderen
+# Datei ausgeht. Andere Pull Requests bestehen ihn ohne Prüfung.
+#
+# pull_request_target, damit der Check aus dem Zielzweig kommt: Ein PR kann ihn nicht abschalten, indem er diese Datei
+# oder das Skript ändert. Code des PR wird weder ausgecheckt noch ausgeführt; die Pfade kommen über die API.
+# Als Pflichtprüfung muss „nur-uebersetzungen“ im Ruleset main-pruefungen stehen.
+name: Copilot-PR nur Übersetzungen
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] -- checkt nur den Zielzweig aus, Pfade kommen über die API
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  nur-uebersetzungen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Ohne ref: Stand des Zielzweigs, nie der Code des PR.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Geänderte Pfade prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NR: ${{ github.event.pull_request.number }}
+          AUTOR: ${{ github.event.pull_request.user.login }}
+          ZWEIG: ${{ github.event.pull_request.head.ref }}
+          QUELLE: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          gh api "repos/$REPO/pulls/$NR/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/pfade.txt"
+          python3 scripts/copilot_auftrag.py pfade < "$RUNNER_TEMP/pfade.txt"

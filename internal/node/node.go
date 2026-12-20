@@ -79,6 +79,8 @@ type Node struct {
 	drift       map[string]string // Nachbar → Hinweis, wenn er die Anordnung anders sieht
 
 	maxRecord time.Duration // Aufnahmegrenze, 0 = dictation.MaxRecording (Tests setzen weniger)
+	pingEvery time.Duration // Takt von pingLoop (PingEvery; Tests setzen ihn vor Run kürzer)
+	brakes    *brakes       // Ratenbegrenzung je Nachbar und gedrosselte Protokollzeilen (bremse.go)
 
 	client *channel.Client
 	server *channel.Server
@@ -178,7 +180,8 @@ func New(o Options) (*Node, error) {
 		resolve: o.Resolve, misses: map[string]int{}, drift: map[string]string{},
 		online: map[string]bool{}, why: map[string]string{}, canInput: map[string]bool{}, canKeymap: map[string]bool{}, canCorner: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
 		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1), transcribeBy: map[string]bool{},
-		incoming: map[*incomingFile]bool{},
+		incoming:  map[*incomingFile]bool{},
+		pingEvery: PingEvery, brakes: newBrakes(),
 	}
 	if o.Cfg.Seat {
 		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping
@@ -200,9 +203,7 @@ func New(o Options) (*Node, error) {
 			n.vis.Accept(ctx, from.Name, conn)
 		})
 	}
-	n.server.Rejected = func(remote string, err error) {
-		n.log.Printf("abgewiesen: %s – %v", remote, err)
-	}
+	n.server.Rejected = n.logRejected
 	n.server.Handle("ping", n.handlePing)
 	n.server.Handle("zwischenablage", n.handleClip)
 	n.server.Handle("datei", n.handleFile)
@@ -223,16 +224,20 @@ func (n *Node) Store() *trust.Store { return n.store }
 
 // Run bedient den eigenen Kanal auf ln und beobachtet die Zwischenablage, bis ctx endet.
 func (n *Node) Run(ctx context.Context, ln net.Listener) error {
+	// Vor dem ersten Empfang: Teildateien eines abgebrochenen Laufs sind nie fertig geworden.
+	if k := RemoveStaleParts(n.cfg.DownloadDir()); k > 0 {
+		n.log.Printf("%d unvollständige Dateien eines früheren Laufs gelöscht", k)
+	}
 	errc := make(chan error, 1)
 	go func() { errc <- n.server.Serve(ctx, ln) }()
 	if n.cfg.ClipSync && n.desk != nil && n.desk.Clipboard != nil {
 		go func() {
 			// Was schon vor dem Start in der Zwischenablage liegt, wird nicht geschickt, auch wenn der Desktop es beim
 			// Start einmal als „neu“ meldet.
-			if it, err := n.desk.Clipboard.Read(ctx); err == nil {
+			if it, err := n.desk.Clipboard.Read(ctx, n.cfg.ClipMaxBytes); err == nil {
 				n.clip.Baseline(it)
 			}
-			err := n.desk.Clipboard.Watch(ctx, func() { n.onLocalClipboard(ctx) })
+			err := n.desk.Clipboard.Watch(ctx, n.cfg.ClipMaxBytes, func() { n.onLocalClipboard(ctx) })
 			if err != nil && ctx.Err() == nil {
 				n.log.Printf("Zwischenablage beobachten: %v", err)
 			}
@@ -259,11 +264,21 @@ func (n *Node) Run(ctx context.Context, ln net.Listener) error {
 	}
 }
 
+// PingEvery ist der Takt, in dem der Dienst alle Nachbarn anpingt und die Vertrauensliste von der Platte neu liest.
+const PingEvery = 15 * time.Second
+
+// pingLoop liest in jedem Takt die Vertrauensliste neu (syncStore): Hat ein Befehl einen Nachbarn entkoppelt und kam
+// sein `neuladen` nicht an, verliert der Nachbar den Zugang spätestens hier. Danach pingt er alle Nachbarn.
 func (n *Node) pingLoop(ctx context.Context) {
-	t := time.NewTicker(15 * time.Second)
+	t := time.NewTicker(n.pingEvery)
 	defer t.Stop()
 	first := true
 	for {
+		if gone, err := n.syncStore(); err != nil {
+			n.log.Printf("Vertrauensliste neu lesen: %v", err)
+		} else if gone > 0 {
+			n.publish()
+		}
 		n.PingAll(ctx)
 		n.refreshEdges()
 		if first {
@@ -287,25 +302,12 @@ func (n *Node) PingAll(ctx context.Context) map[string]time.Duration {
 		wg.Add(1)
 		go func(p trust.Peer) {
 			defer wg.Done()
-			start := time.Now()
-			cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-			hdr, _, err := n.client.Call(cctx, p, "ping", n.pingMeta(), nil, 0, 1<<10)
-			cancel()
-			if err == nil {
-				n.learnSeat(p.Name, hdr.Meta["platz"])
-				n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
-				n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"])
-				n.setCanCorner(p.Name, hdr.Meta["ueber_eck"] == "ja")
-				n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
-				n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")
-			}
+			d, err := n.pingPeer(ctx, p)
 			mu.Lock()
 			if err == nil {
-				res[p.Name] = time.Since(start)
+				res[p.Name] = d
 			}
 			mu.Unlock()
-			n.setReachable(p.Name, err)
-			n.noteMiss(ctx, p, err != nil)
 		}(p)
 	}
 	wg.Wait()
@@ -313,10 +315,30 @@ func (n *Node) PingAll(ctx context.Context) map[string]time.Duration {
 	return res
 }
 
+// pingPeer pingt einen Nachbarn, übernimmt seine Angaben und merkt sich, ob er erreichbar ist. Liefert die Antwortzeit.
+func (n *Node) pingPeer(ctx context.Context, p trust.Peer) (time.Duration, error) {
+	start := time.Now()
+	cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	hdr, _, err := n.client.Call(cctx, p, "ping", n.pingMeta(p.Name), nil, 0, 1<<10)
+	cancel()
+	d := time.Since(start)
+	if err == nil {
+		n.learnSeat(p.Name, hdr.Meta["platz"])
+		n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
+		n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"])
+		n.setCanCorner(p.Name, hdr.Meta["ueber_eck"] == "ja")
+		n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
+		n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")
+	}
+	n.setReachable(p.Name, err)
+	n.noteMiss(ctx, p, err != nil)
+	return d, err
+}
+
 // noteMiss zählt verpasste Pings. Nach drei in Folge (und dann alle drei) sucht der Dienst den Nachbarn im Netz
 // unter seinem Namen neu: Haben beide Rechner eine neue Adresse bekommen, kennt keiner den Weg zum anderen, und
-// ein Ping kann sie nicht mehr nachtragen. Ob der Fund echt ist, prüft der nächste Ping – er kommt nur mit dem
-// gespeicherten Fingerabdruck durch.
+// ein Ping kann sie nicht mehr nachtragen. Gespeichert wird nur ein Fund, der einen Ping mit dem gespeicherten
+// Fingerabdruck beantwortet (probeFound); falsche mDNS-Einträge unter demselben Namen verdrängen den echten nicht.
 func (n *Node) noteMiss(ctx context.Context, p trust.Peer, missed bool) {
 	n.mu.Lock()
 	if !missed {
@@ -337,13 +359,60 @@ func (n *Node) noteMiss(ctx context.Context, p trust.Peer, missed bool) {
 		n.log.Printf("%s im Netz suchen: %v", p.Name, err)
 		return
 	}
+	pctx, pcancel := context.WithTimeout(ctx, probeTimeout) // eigene Frist: die Suche darf die Proben nicht aufbrauchen
+	defer pcancel()
+	addr, port, ok := n.probeFound(pctx, p, found)
+	if !ok {
+		return
+	}
+	n.log.Printf("%s antwortet nicht mehr unter %s, im Netz gefunden unter %s", p.Name, p.Addr, addr)
+	n.learnEndpoint(p.Name, addr, port)
+}
+
+// maxProbes ist die Zahl der Funde je Name, die noteMiss höchstens prüft; probeTimeout die Frist für alle Proben.
+const (
+	maxProbes    = 16
+	probeTimeout = 3 * time.Second
+)
+
+// probeFound pingt alle Funde unter dem Namen von p (andere Adresse als die gespeicherte, höchstens maxProbes) zugleich
+// an und liefert die Adresse des ersten, der mit dem gespeicherten Fingerabdruck antwortet, samt dem Port aus seiner
+// Antwort. Wer einen falschen Eintrag ins Netz stellt, scheitert am Handschlag und hält den echten nicht auf.
+func (n *Node) probeFound(ctx context.Context, p trust.Peer, found []discovery.Found) (addr, port string, ok bool) {
+	seen := map[string]bool{p.Addr: true}
+	var cands []string
 	for _, f := range found {
-		if f.Name == p.Name && f.Addr != "" && f.Addr != p.Addr {
-			n.log.Printf("%s antwortet nicht mehr unter %s, im Netz gefunden unter %s", p.Name, p.Addr, f.Addr)
-			n.learnEndpoint(p.Name, f.Addr, strconv.Itoa(p.Port))
-			return
+		if f.Name == p.Name && f.Addr != "" && !seen[f.Addr] && len(cands) < maxProbes {
+			seen[f.Addr] = true
+			cands = append(cands, f.Addr)
 		}
 	}
+	if len(cands) == 0 {
+		return "", "", false
+	}
+	type hit struct{ addr, port string }
+	hits := make(chan hit, len(cands))
+	pctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var wg sync.WaitGroup
+	for _, a := range cands {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			hdr, _, err := n.client.CallAt(pctx, p, a, "ping", n.pingMeta(p.Name), nil, 0, 1<<10)
+			if err != nil {
+				return
+			}
+			port := hdr.Meta["port"]
+			if v, err := strconv.Atoi(port); err != nil || v <= 0 || v >= 65536 {
+				port = strconv.Itoa(p.Port)
+			}
+			hits <- hit{a, port}
+		}()
+	}
+	go func() { wg.Wait(); close(hits) }()
+	h, ok := <-hits
+	return h.addr, h.port, ok
 }
 
 // looksOff sagt, ob ein Nachbar zwei Pings in Folge verpasst hat.

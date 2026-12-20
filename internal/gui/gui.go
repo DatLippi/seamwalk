@@ -12,7 +12,9 @@
 // eigenen Beweis über dieselbe Nonce (anderes Etikett). Ein fremdes Programm, das nach einem Absturz den alten Port
 // belegt, bekommt so nichts Verwertbares und kann sich nicht als Oberfläche ausgeben. Der Host-Kopf muss die eigene
 // Adresse sein (gegen DNS-Rebinding); ändernde Anfragen brauchen den Kopf X-Seamwalk und, falls vorhanden, einen
-// passenden Origin (gegen fremde Webseiten im selben Browser).
+// passenden Origin (gegen fremde Webseiten im selben Browser). Jede Antwort trägt Cross-Origin-Resource-Policy
+// same-origin, damit fremde Seiten die Oberfläche nicht einbinden und so erkennen; untätige Verbindungen schließt der
+// Server nach idleTimeout.
 package gui
 
 import (
@@ -344,6 +346,22 @@ func URL(addr, ticket string) string {
 	return "http://" + addr + "/?t=" + url.QueryEscape(ticket)
 }
 
+// Zeitgrenzen des HTTP-Servers: Kopf binnen readHeaderTimeout, und eine Keep-alive-Verbindung ohne neue Anfrage
+// schließt er nach idleTimeout – sonst hielte ein anderes Konto auf der Maschine mit abgewiesenen Anfragen beliebig
+// viele Verbindungen offen. Eine Lese- oder Schreibgrenze für die ganze Anfrage gibt es bewusst nicht: Hochladen
+// großer Dateien und der Ereignisstrom (/api/ereignisse) dauern beliebig lange.
+const (
+	readHeaderTimeout = 10 * time.Second
+	idleTimeout       = 60 * time.Second
+)
+
+// HTTPServer liefert den HTTP-Server der Oberfläche mit Handler und Zeitgrenzen.
+func (s *Server) HTTPServer() *http.Server { return s.httpServer(readHeaderTimeout, idleTimeout) }
+
+func (s *Server) httpServer(readHeader, idle time.Duration) *http.Server {
+	return &http.Server{Handler: s.Handler(), ReadHeaderTimeout: readHeader, IdleTimeout: idle}
+}
+
 // Handler liefert den Handler des Servers.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -378,14 +396,17 @@ func (s *Server) Handler() http.Handler {
 // guard prüft Host, Schlüssel und bei ändernden Anfragen Kopf und Origin.
 func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Köpfe für jede Antwort, auch für Absagen: Cross-Origin-Resource-Policy hält fremde Webseiten davon ab, Seite,
+		// Skript oder Symbol als <img>/<script> einzubinden und am Laden zu erkennen, dass hier seamwalk läuft.
+		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		if !s.hosts[r.Host] {
 			http.Error(w, "falscher Host", http.StatusForbidden)
 			return
 		}
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		api := strings.HasPrefix(r.URL.Path, "/api/")
 		if r.Method == http.MethodPost && r.URL.Path == "/api/ticket" { // nur `seamwalk gui` mit Beleg über den Dauer-Schlüssel
 			s.issueTicket(w, r)

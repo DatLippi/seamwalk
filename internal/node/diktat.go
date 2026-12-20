@@ -1,5 +1,6 @@
 // Diktat: Aufnahme, Mikrofon verleihen, Transkription (eine zur Zeit, kurze Warteschlange mit einem Platz je Nachbar),
-// Einfügen.
+// Einfügen. Jedes Transkript, ob fern oder lokal, wird vor dem Tippen gesäubert (typedText); kann das Werkzeug es nicht
+// tippen (ydotool und Umlaute), landet es in der Zwischenablage.
 
 package node
 
@@ -15,6 +16,7 @@ import (
 
 	"github.com/datlippi/seamwalk/internal/channel"
 	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/desktop"
 	"github.com/datlippi/seamwalk/internal/dictation"
 	"github.com/datlippi/seamwalk/internal/ui"
 )
@@ -53,6 +55,8 @@ type DictationResult struct {
 	Server   string `json:"server,omitempty"`
 	Fallback bool   `json:"rueckfall,omitempty"`
 	Note     string `json:"hinweis,omitempty"`
+	// Clipboard: Der Text wurde nicht getippt, sondern liegt in der Zwischenablage (das Werkzeug konnte ihn nicht tippen).
+	Clipboard bool `json:"zwischenablage,omitempty"`
 }
 
 // ToggleDictation startet die Aufnahme oder beendet sie, lässt transkribieren und fügt den Text hier ein.
@@ -174,6 +178,7 @@ func (n *Node) finishDictation(ctx context.Context) (DictationResult, error) {
 		}
 	}
 	text, server, fallback, err := n.transcribe(ctx, wav)
+	text = typedText(text) // auch lokal: Das eigene Backend hört womöglich die Aufnahme eines Nachbarn
 	res.Server, res.Fallback = server, fallback != nil
 	if err != nil {
 		if n.desk != nil {
@@ -195,10 +200,27 @@ func (n *Node) finishDictation(ctx context.Context) (DictationResult, error) {
 	if n.desk == nil || n.desk.Typer == nil {
 		return res, errors.New("kein Programm zum Einfügen (wtype, ydotool oder xdotool)")
 	}
-	if err := n.desk.Typer.Type(ctx, text); err != nil {
+	err = n.desk.Typer.Type(ctx, text)
+	if errors.Is(err, desktop.ErrNotTypable) && n.desk.Clipboard != nil {
+		if cerr := n.desk.Clipboard.Write(ctx, desktop.Item{Mime: "text/plain;charset=utf-8", Data: []byte(text)}); cerr != nil {
+			return res, fmt.Errorf("einfügen: %w; in die Zwischenablage ging es auch nicht: %v", err, cerr)
+		}
+		res.Clipboard = true
+		res.Note = joinNote(res.Note, err.Error()+" – der Text liegt in der Zwischenablage, mit Strg+V einfügen")
+		n.desk.Notify("Diktat", res.Note)
+		return res, nil
+	}
+	if err != nil {
 		return res, fmt.Errorf("einfügen: %w", err)
 	}
 	return res, nil
+}
+
+func joinNote(a, b string) string {
+	if a == "" {
+		return b
+	}
+	return a + "; " + b
 }
 
 // transcribe schickt die Aufnahme an den Transkriptions-Rechner; ist er weg oder lehnt ab, nimmt es das eigene
@@ -210,7 +232,7 @@ func (n *Node) transcribe(ctx context.Context, wav []byte) (text, server string,
 		if ok {
 			_, out, cerr := n.client.Call(ctx, p, "transkribieren", nil, strings.NewReader(string(wav)), int64(len(wav)), 1<<20)
 			if cerr == nil {
-				return remoteText(out), srv, nil, nil
+				return string(out), srv, nil, nil
 			}
 			n.log.Printf("Transkription auf %s: %v", srv, cerr)
 			fallback = cerr
@@ -389,8 +411,9 @@ func (n *Node) handleRecord(ctx context.Context, r *channel.Request) channel.Res
 	return channel.Response{Err: fmt.Errorf("unbekannte Aktion %q", r.Meta["aktion"])}
 }
 
-// remoteText macht den Text eines Transkriptions-Rechners zu einer Zeile ohne Steuerzeichen, bevor er hier getippt
-// wird: Ein Zeilenumbruch wäre ein Enter, und ein Nachbar soll über das Diktat keinen Befehl abschicken können.
-func remoteText(b []byte) string {
-	return strings.TrimSpace(ui.Clean(string(b)))
+// typedText macht ein Transkript zu einer Zeile ohne Steuerzeichen, bevor es hier getippt wird: Ein Zeilenumbruch
+// wäre ein Enter, und ein Nachbar soll über das Diktat keinen Befehl abschicken können – weder als
+// Transkriptions-Rechner noch als Mikro-Rechner, dessen Aufnahme das eigene Backend transkribiert.
+func typedText(s string) string {
+	return strings.TrimSpace(ui.Clean(s))
 }

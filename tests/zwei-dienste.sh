@@ -9,7 +9,24 @@ BIN="$PWD/seamwalk"
 go build -o "$BIN" ./cmd/seamwalk
 T=${ZWEI_DIR:-$(mktemp -d)}; mkdir -p "$T"
 trap 'rc=$?; kill $(jobs -p) 2>/dev/null || true; [ $rc -ne 0 ] && [ -n "${DEBUG_ZWEI:-}" ] && tail -n 20 "$T"/*.txt; rm -rf "$T"' EXIT
-free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])'; }
+# Freie Ports unterhalb des Bereichs für ausgehende Verbindungen (ip_local_port_range): Ein Port daraus kann bis zum
+# Start des Dienstes als Quellport eines Koppel- oder Ping-Aufrufs belegt sein (bind: address already in use).
+free_port() { python3 - <<'PY'
+import random, socket
+lo = int(open("/proc/sys/net/ipv4/ip_local_port_range").read().split()[0])
+while True:
+    p = random.randrange(20000, min(lo, 32768))
+    s = socket.socket()
+    try:
+        s.bind(("127.0.0.1", p))
+    except OSError:
+        continue
+    finally:
+        s.close()
+    print(p)
+    break
+PY
+}
 mk() { # name port pairport seat server
   mkdir -p "$T/$1"
   cat > "$T/$1/config.json" <<J
@@ -45,7 +62,7 @@ print(code)
 P
 )
 [ ${#CODE} -eq 6 ] || { echo "Code nicht gelesen"; cat "$T/a-koppeln.txt"; exit 1; }
-B koppeln "127.0.0.1:$KA" --seite rechts --code "$CODE" > "$T/b-koppeln.txt" 2>&1
+echo "$CODE" | B koppeln "127.0.0.1:$KA" --seite rechts > "$T/b-koppeln.txt" 2>&1  # Code über die Standardeingabe, nie in der Befehlszeile
 wait %1 || true
 grep -q "gekoppelt mit rechner-b" "$T/a-koppeln.txt" && grep -q "gekoppelt mit rechner-a" "$T/b-koppeln.txt"
 ok "koppeln über die Befehlszeile (Code $CODE aus den großen Ziffern gelesen)"
@@ -54,7 +71,7 @@ ok "koppeln über die Befehlszeile (Code $CODE aus den großen Ziffern gelesen)"
 (SEAMWALK_HOME="$T/rechner-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" koppeln) > "$T/a2.txt" 2>&1 &  # exec: kill trifft seamwalk selbst
 KOPPELN=$!
 for _ in $(seq 50); do grep -q "gültig bis" "$T/a2.txt" 2>/dev/null && break; sleep 0.1; done
-if B koppeln "127.0.0.1:$KA" --seite rechts --code 000000 > "$T/b2.txt" 2>&1; then echo "falscher Code angenommen"; exit 1; fi
+if echo 000000 | B koppeln "127.0.0.1:$KA" --seite rechts > "$T/b2.txt" 2>&1; then echo "falscher Code angenommen"; exit 1; fi
 grep -q "falscher Code" "$T/b2.txt"
 kill $KOPPELN 2>/dev/null || true; wait $KOPPELN 2>/dev/null || true
 ok "falscher Code abgewiesen: $(grep -o 'falscher Code[^–]*' "$T/b2.txt" | head -1 | sed 's/ *$//')"
@@ -66,7 +83,7 @@ NB() { SEAMWALK_HOME="$T/neu-b" XDG_RUNTIME_DIR="$T/run-nb" "$BIN" "$@"; }
 KOPPELN=$!
 for _ in $(seq 50); do grep -q "gültig bis" "$T/a3.txt" 2>/dev/null && break; sleep 0.1; done
 CODE3=$(grep -oE '^ +[0-9]{3} [0-9]{3}$' "$T/a3.txt" | tr -d ' ' | head -1)
-if NB koppeln "127.0.0.1:$KA" --seite rechts --code "$CODE3" > "$T/nb.txt" 2>&1; then echo "Neuinstallation ohne --ersetzen angenommen"; cat "$T/nb.txt"; exit 1; fi
+if echo "$CODE3" | NB koppeln "127.0.0.1:$KA" --seite rechts > "$T/nb.txt" 2>&1; then echo "Neuinstallation ohne --ersetzen angenommen"; cat "$T/nb.txt"; exit 1; fi
 grep -q "auf keinem der beiden Rechner gespeichert" "$T/nb.txt"
 for _ in $(seq 30); do grep -q "der Code gilt weiter" "$T/a3.txt" && break; sleep 0.1; done
 grep -q "der Code gilt weiter" "$T/a3.txt"

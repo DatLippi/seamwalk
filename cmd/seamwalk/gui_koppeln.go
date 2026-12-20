@@ -21,6 +21,9 @@ import (
 
 // ---- Koppeln ----
 
+// maxAttemptLines begrenzt die Liste der Versuche auf der Kopplungskarte; ältere Zeilen fallen heraus.
+const maxAttemptLines = 20
+
 func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairView, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -28,10 +31,7 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 		if b.pair.view().Replace == replace {
 			return b.pair.view(), nil
 		}
-		b.pair.cancel() // „Ersetzen“ umgeschaltet: neuer Code mit der neuen Einstellung
-		for i := 0; i < 20 && b.pair.view().State == "wartet"; i++ {
-			time.Sleep(50 * time.Millisecond)
-		}
+		b.pair.stop() // „Ersetzen“ umgeschaltet: neuer Code mit der neuen Einstellung
 	}
 	e, err := load()
 	if err != nil {
@@ -63,12 +63,13 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 	if len(targets) == 0 {
 		targets = []string{e.cfg.Name}
 	}
-	run := &pairRun{v: gui.PairView{State: "wartet", Code: sess.Code(), Targets: targets, Expires: sess.Expires().Unix(), Replace: replace}}
+	run := &pairRun{done: make(chan struct{}), v: gui.PairView{State: "wartet", Code: sess.Code(), Targets: targets, Expires: sess.Expires().Unix(), Replace: replace}}
 	pctx, cancel := context.WithCancel(context.Background())
 	run.cancel = cancel
 	b.pair = run
-	self := pairing.Hello{Name: e.cfg.Name, Fingerprint: e.id.Fingerprint, Port: e.cfg.Port, Seat: e.cfg.Seat}
+	self := pairing.Hello{Name: e.cfg.Name, Fingerprint: e.id.Fingerprint, Port: e.cfg.Port, Seat: e.cfg.Seat, Cert: &e.id.Cert}
 	go func() {
+		defer close(run.done)
 		defer cancel()
 		res, err := pairing.ServeCheck(pctx, ln, sess, self, pairCheck(e, replace), func(remote string, err error) {
 			msg := attemptErr(err)
@@ -87,7 +88,12 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 			} else {
 				msg = fmt.Sprintf("Versuch von %s: %s (%d/%d)", hostOnly(remote), msg, sess.Failures(), pairing.MaxFailures)
 			}
-			run.set(func(v *gui.PairView) { v.Attempts = append(v.Attempts, msg) })
+			run.set(func(v *gui.PairView) {
+				v.Attempts = append(v.Attempts, msg)
+				if len(v.Attempts) > maxAttemptLines {
+					v.Attempts = v.Attempts[len(v.Attempts)-maxAttemptLines:] // nur die letzten zeigen
+				}
+			})
 		})
 		if err != nil {
 			run.set(func(v *gui.PairView) {
@@ -102,11 +108,7 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 			})
 			return
 		}
-		side := trust.Left
-		if s, err := trust.ParseSide(res.Peer.Side); err == nil {
-			side = s.Opposite()
-		}
-		p := node.PeerFromPairing(res.Peer, res.RemoteAddr, side)
+		p := node.PeerFromPairing(res.Peer, res.RemoteAddr, waitingSide(e, res.Peer))
 		if err := storePeer(e, p, replace); err != nil {
 			run.set(func(v *gui.PairView) { v.State, v.Err = "fehler", err.Error() })
 			return
@@ -131,11 +133,7 @@ func (b *guiBackend) PairWaitCancel() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.pair != nil && b.pair.view().State == "wartet" {
-		b.pair.cancel()
-		// Der Hörer meldet „abgebrochen“ selbst; kurz warten, damit die Antwort schon den Endzustand zeigt.
-		for i := 0; i < 20 && b.pair.view().State == "wartet"; i++ {
-			time.Sleep(50 * time.Millisecond)
-		}
+		b.pair.stop()
 		return
 	}
 	b.pair = nil // ein beendeter Versuch (gekoppelt, abgelaufen, Fehler) ist vergessen; die Seite zeigt wieder den Start
@@ -169,7 +167,7 @@ func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, e
 			return gui.Joined{}, err
 		}
 	}
-	self := pairing.Hello{Name: e.cfg.Name, Fingerprint: e.id.Fingerprint, Port: e.cfg.Port, Seat: e.cfg.Seat}
+	self := pairing.Hello{Name: e.cfg.Name, Fingerprint: e.id.Fingerprint, Port: e.cfg.Port, Seat: e.cfg.Seat, Cert: &e.id.Cert}
 	res, side, err := joinWithSides(ctx, e, self, addr, code, side, chosen, r.Replace, func(next, was trust.Side) {})
 	if err != nil {
 		return gui.Joined{}, guiJoinErr(ctx, err, target, addr)

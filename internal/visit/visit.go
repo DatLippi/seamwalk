@@ -10,6 +10,10 @@
 //
 // Ein Rechner kann gleichzeitig Empfänger (von A) und Sender (an C) sein: Die eingespielte Bewegung trifft auf den
 // Streifen zu C, das Backend fängt sie ab und der Controller reicht sie weiter.
+//
+// Der Empfänger kann einen Nachbarn abweisen (Refuse): Der laufende Besuch von dort endet, und Accept nimmt bis zum
+// genannten Zeitpunkt keinen neuen an. Der Rückweg allein sperrt nichts, denn am Empfänger lässt sich die eingespielte
+// Bewegung des Besuchers nicht von der eigenen Maus unterscheiden.
 package visit
 
 import (
@@ -28,6 +32,7 @@ const (
 	pingEvery   = 500 * time.Millisecond
 	deadAfter   = 2 * time.Second         // ohne Lebenszeichen so lange: Besuch zu Ende, Maus und Tasten zurück
 	dialTimeout = 1500 * time.Millisecond // so lange darf der Verbindungsaufbau beim Hinübergehen dauern
+	writeWait   = deadAfter               // so lange darf ein Schreiben des Empfängers zum Sender hängen
 )
 
 // Config verbindet den Controller mit dem Rest.
@@ -86,8 +91,11 @@ type receiver struct {
 	kmu     sync.Mutex
 	keys    map[uint32]bool
 	buttons map[uint32]bool
-	once    sync.Once
-	asm     wire.KeymapAssembler // nur die Leseschleife in Accept benutzt ihn
+	// ended: endReceive hat die Tasten losgelassen; unter kmu. Danach spielt inject nichts mehr ein, sonst bliebe eine
+	// Taste gedrückt, die zwischen Prüfung und Einspielen noch durchkam.
+	ended bool
+	once  sync.Once
+	asm   wire.KeymapAssembler // nur die Leseschleife in Accept benutzt ihn
 	// kmShut: Die Belegung dieses Besuchs ist durch (eingespielt, verworfen oder nicht gekommen); nur die Leseschleife.
 	kmShut bool
 }
@@ -101,6 +109,8 @@ type Controller struct {
 	// kmMu ordnet alle Belegungswechsel; foreign: eine fremde Belegung ist eingespielt. Reihenfolge: kmMu vor mu.
 	kmMu    sync.Mutex
 	foreign bool
+	// refused: Nachbarn, deren Besuche bis zum Zeitpunkt abgewiesen werden (Refuse); unter mu.
+	refused map[string]time.Time
 }
 
 // New baut einen Controller.
@@ -196,7 +206,7 @@ func (c *Controller) onCross(ctx context.Context, e input.Event) {
 	r, s := c.rcv, c.snd
 	if r != nil && e.Side == r.side {
 		c.mu.Unlock()
-		c.sendReturn(r, e.Frac) // Rückweg zum Sender
+		c.sendReturn(r, e.Frac) // Rückweg zum Sender; wartet nie auf die Leitung
 		return
 	}
 	if s != nil { // schon unterwegs: zweite Berührung ignorieren
@@ -408,6 +418,39 @@ func (c *Controller) Drop(peer, why string) {
 	}
 }
 
+// Refuse weist Besuche von peer bis until ab und beendet einen laufenden Besuch von dort sofort (Verbindung zu, Tasten
+// losgelassen). Ein Zeitpunkt, der nicht in der Zukunft liegt, hebt die Abweisung auf. Liefert, ob ein Besuch endete.
+func (c *Controller) Refuse(peer string, until time.Time) bool {
+	c.mu.Lock()
+	if c.refused == nil {
+		c.refused = map[string]time.Time{}
+	}
+	refuse := until.After(time.Now())
+	if refuse {
+		c.refused[peer] = until
+	} else {
+		delete(c.refused, peer)
+	}
+	r := c.rcv
+	c.mu.Unlock()
+	if !refuse || r == nil || r.peer != peer {
+		return false
+	}
+	c.endReceive(r, "abgewiesen")
+	r.conn.Close()
+	return true
+}
+
+// RefusedUntil sagt, bis wann Besuche von peer abgewiesen werden; der Nullwert heißt: gerade nicht.
+func (c *Controller) RefusedUntil(peer string) time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if until, ok := c.refused[peer]; ok && time.Now().Before(until) {
+		return until
+	}
+	return time.Time{}
+}
+
 // Accept bedient einen eingehenden Strom von from (Handler für channel.Server.HandleStream).
 func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	defer conn.Close()
@@ -426,6 +469,11 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	if c.cfg.Neighbors()[side] != from { // der Nachbar steht nicht an dieser Kante
 		c.mu.Unlock()
 		c.logf("Besuch von %s abgewiesen: steht nicht an der Kante %s", from, side)
+		return
+	}
+	if until, ok := c.refused[from]; ok && time.Now().Before(until) {
+		c.mu.Unlock()
+		c.logf("Besuch von %s abgewiesen: hier abgewiesen bis %s", from, until.Format("15:04:05"))
 		return
 	}
 	if c.snd != nil && c.rcv == nil { // die eigene Maus ist unterwegs
@@ -483,15 +531,20 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	}
 }
 
+// inject spielt ein Ereignis des Besuchers ein. Merken und Einspielen laufen unter derselben Sperre wie das Loslassen in
+// endReceive: Ist der Besuch zu Ende, kommt nichts mehr durch, und was durchkam, lässt endReceive danach los.
 func (c *Controller) inject(r *receiver, e input.Event) {
 	r.kmu.Lock()
+	defer r.kmu.Unlock()
+	if r.ended {
+		return
+	}
 	switch e.Kind {
 	case input.Key:
 		r.keys[e.Code] = e.State == 1
 	case input.Button:
 		r.buttons[e.Code] = e.State == 1
 	}
-	r.kmu.Unlock()
 	c.cfg.Backend.Inject(e)
 }
 
@@ -563,9 +616,7 @@ func (c *Controller) pingReceiver(ctx context.Context, r *receiver) {
 			if !current {
 				return
 			}
-			r.wmu.Lock()
-			err := wire.Write(r.conn, wire.Frame{Type: wire.TPing})
-			r.wmu.Unlock()
+			err := c.writeReceiver(r, wire.Frame{Type: wire.TPing})
 			if err != nil {
 				return
 			}
@@ -573,11 +624,20 @@ func (c *Controller) pingReceiver(ctx context.Context, r *receiver) {
 	}
 }
 
-// sendReturn schickt den Rückweg zum Sender und beendet den Besuch hier.
-func (c *Controller) sendReturn(r *receiver, frac float64) {
+// writeReceiver schreibt einen Rahmen zum Sender, mit Frist: Ein Sender, der nicht liest, hält die Leitung höchstens
+// writeWait lang auf.
+func (c *Controller) writeReceiver(r *receiver, f wire.Frame) error {
 	r.wmu.Lock()
-	wire.Write(r.conn, wire.Frame{Type: wire.TReturn, Event: input.Event{Side: r.side, Frac: frac}})
-	r.wmu.Unlock()
+	defer r.wmu.Unlock()
+	r.conn.SetWriteDeadline(time.Now().Add(writeWait))
+	return wire.Write(r.conn, f)
+}
+
+// sendReturn schickt den Rückweg zum Sender und beendet den Besuch hier. Das Schreiben läuft nebenher: Die Run-Schleife
+// wartet nie auf einen Sender, der nicht liest (sonst blieben Rückweg, Notbremse und alle Ereignisse des Backends liegen).
+// endReceive schließt die Leitung erst nach einer Sekunde, der Rahmen kommt also vorher an, wenn der Sender liest.
+func (c *Controller) sendReturn(r *receiver, frac float64) {
+	go c.writeReceiver(r, wire.Frame{Type: wire.TReturn, Event: input.Event{Side: r.side, Frac: frac}})
 	c.endReceive(r, "Zeiger zurückgegeben")
 }
 
@@ -594,8 +654,9 @@ func (c *Controller) endReceive(r *receiver, why string) {
 		if next != nil {
 			c.endSend(next, "Vorgänger weg", next.last)
 		}
-		// Hängende Tasten und Maustasten loslassen, damit drüben nichts gedrückt bleibt.
+		// Hängende Tasten und Maustasten loslassen, damit drüben nichts gedrückt bleibt; danach spielt inject nichts mehr ein.
 		r.kmu.Lock()
+		r.ended = true
 		for code, down := range r.keys {
 			if down {
 				c.cfg.Backend.Inject(input.Event{Kind: input.Key, Code: code, State: 0})

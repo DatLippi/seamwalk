@@ -1,4 +1,5 @@
-// Ping, „wer ist aktiv“ und der Abgleich der Anordnung mit den Nachbarn; dazu Hilfen der Handler (readAll,
+// Ping, „wer ist aktiv“ (ein Zähler ohne Ende, Seriennummern-Arithmetik) und der Abgleich der Anordnung mit den
+// Nachbarn; Angaben aus dem Ping speichert der Dienst gedrosselt (learnFromPing). Dazu Hilfen der Handler (readAll,
 // stillPaired).
 
 package node
@@ -23,14 +24,13 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 	// Ein Dienst schickt immer „eingabe“ mit. Fehlt es, fragt ein Befehl (`seamwalk pruefen`, `nachbarn`) nur nach:
 	// Dann bleibt alles, was der Dienst dort zuletzt gemeldet hat – sonst schlössen sich hier die Kanten zu ihm.
 	if _, service := r.Meta["eingabe"]; service {
-		n.learnEndpoint(r.From.Name, r.RemoteHost, r.Meta["port"])
-		n.learnSeat(r.From.Name, r.Meta["platz"])
+		n.learnFromPing(r.From.Name, r.RemoteHost, r.Meta["port"], r.Meta["platz"])
 		n.learnActive(r.Meta["aktiv"], r.Meta["aktiv_zaehler"])
 		n.setCanInput(r.From.Name, r.Meta["eingabe"] == "ja")
 		n.setCanKeymap(r.From.Name, r.Meta["belegung"] == "ja")
 		n.setCanCorner(r.From.Name, r.Meta["ueber_eck"] == "ja")
 	}
-	meta := n.pingMeta()
+	meta := n.pingMeta(r.From.Name)
 	meta["name"] = n.cfg.Name
 	n.mu.Lock()
 	if strings.Contains(n.drift[r.From.Name], "nicht übernommen") {
@@ -46,17 +46,20 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 	return channel.Response{Meta: meta}
 }
 
-func (n *Node) pingMeta() map[string]string {
+// pingMeta sind die Angaben im Ping an to und in der Antwort an to. Einem abgewiesenen Nachbarn sagt „eingabe=nein“, dass
+// er seine Kante hierher schließen soll.
+func (n *Node) pingMeta(to string) map[string]string {
 	n.mu.Lock()
 	active, seq := n.active, n.activeSeq
 	n.mu.Unlock()
+	takes := n.vis != nil && n.vis.RefusedUntil(to).IsZero() // nimmt dieser Rechner die Maus von to an?
 	m := map[string]string{
 		"aktiv":         active,
 		"aktiv_zaehler": strconv.FormatUint(seq, 10),
 		"platz":         strconv.FormatBool(n.cfg.Seat),
 		"port":          strconv.Itoa(n.cfg.Port),
-		"eingabe":       map[bool]string{true: "ja", false: "nein"}[n.vis != nil], // kann dieser Rechner die Maus empfangen?
-		"ueber_eck":     "ja",                                                     // kennt Übergänge über Eck (seite_bei_dir, anordnen drueben)
+		"eingabe":       map[bool]string{true: "ja", false: "nein"}[takes],
+		"ueber_eck":     "ja", // kennt Übergänge über Eck (seite_bei_dir, anordnen drueben)
 	}
 	if n.keymaps && n.vis != nil {
 		m["belegung"] = "ja" // nimmt die Tastaturbelegung des Senders an (wire.TKeymap)
@@ -64,25 +67,30 @@ func (n *Node) pingMeta() map[string]string {
 	return m
 }
 
-// learnEndpoint hält Adresse und Ports eines Nachbarn aktuell: Ein gekoppelter Rechner, der sich mit gültigem
-// Zertifikat meldet, ist unter seiner Absender-IP und den Ports aus seinem Ping erreichbar – auch wenn der Router
-// ihm eine neue Adresse gegeben hat.
-// raiseSeq hebt den Zähler auf mindestens den Wert des Absenders, damit der nächste Wechsel höher zählt als alles, was
-// er schon kannte.
-// maxSeq ist der größte Zähler, den ein Nachbar melden darf. Jeder Übergang zählt um eins; so weit kommt kein echter
-// Zähler, und ein höherer Wert ließe den eigenen beim nächsten Schritt überlaufen (dann gewänne niemand mehr).
-const maxSeq = 1 << 62
+// Der Zähler für „wer ist aktiv“ hat kein Ende: Er läuft über, und „neuer“ heißt weniger als seqAhead voraus
+// (Seriennummern-Arithmetik wie RFC 1982). Ein Nachbar kann ihn darum nicht an eine Grenze treiben, hinter der kein
+// Wechsel mehr gewinnt; ein Wert weiter voraus gilt als älter. Genau seqAhead auseinander, wo RFC 1982 offen lässt,
+// ist keiner neuer; der nächste echte Wechsel zählt weiter und löst das auf.
+const seqAhead = 1 << 63
 
-// parseSeq liest einen gemeldeten Zähler; zu große Werte gelten als ungültig.
+// parseSeq liest einen gemeldeten Zähler.
 func parseSeq(s string) (uint64, bool) {
 	seq, err := strconv.ParseUint(s, 10, 64)
-	return seq, err == nil && seq < maxSeq
+	return seq, err == nil
 }
 
+// newerSeq sagt, ob der Zähler a neuer ist als b.
+func newerSeq(a, b uint64) bool {
+	d := a - b // läuft absichtlich über
+	return d != 0 && d < seqAhead
+}
+
+// raiseSeq hebt den Zähler auf den Wert des Absenders, wenn der neuer ist, damit der nächste Wechsel höher zählt als
+// alles, was er schon kannte.
 func (n *Node) raiseSeq(seqStr string) {
 	if seq, ok := parseSeq(seqStr); ok {
 		n.mu.Lock()
-		if seq > n.activeSeq {
+		if newerSeq(seq, n.activeSeq) {
 			n.activeSeq = seq
 		}
 		n.mu.Unlock()
@@ -97,7 +105,7 @@ func (n *Node) learnActive(name, seqStr string) {
 		return
 	}
 	n.mu.Lock()
-	if seq < n.activeSeq || (seq == n.activeSeq && name <= n.active) {
+	if !newerSeq(seq, n.activeSeq) && (seq != n.activeSeq || name <= n.active) {
 		n.mu.Unlock()
 		return // gleicher Zähler: der größere Name gewinnt, damit beide Seiten sich einigen
 	}
@@ -127,18 +135,15 @@ func (n *Node) learnActive(name, seqStr string) {
 	}
 }
 
+// learnEndpoint hält Adresse und Ports eines Nachbarn aktuell: Ein gekoppelter Rechner, der sich mit gültigem
+// Zertifikat meldet, ist unter seiner Absender-IP und den Ports aus seinem Ping erreichbar – auch wenn der Router
+// ihm eine neue Adresse gegeben hat.
 func (n *Node) learnEndpoint(name, host, port string) {
 	p, ok := n.store.Get(name)
 	if !ok {
 		return
 	}
-	q := p
-	if host != "" && net.ParseIP(host) != nil && !net.ParseIP(host).IsUnspecified() {
-		q.Addr = host
-	}
-	if v, err := strconv.Atoi(port); err == nil && v > 0 && v < 65536 {
-		q.Port = v
-	}
+	q := withEndpoint(p, host, port)
 	if q.Addr == p.Addr && q.Port == p.Port {
 		return
 	}
@@ -147,6 +152,50 @@ func (n *Node) learnEndpoint(name, host, port string) {
 		return
 	}
 	n.log.Printf("%s ist jetzt unter %s erreichbar", name, net.JoinHostPort(q.Addr, strconv.Itoa(q.Port)))
+}
+
+// withEndpoint liefert p mit Absender-IP host und Port port, soweit beide gültig sind.
+func withEndpoint(p trust.Peer, host, port string) trust.Peer {
+	if ip := net.ParseIP(host); ip != nil && !ip.IsUnspecified() {
+		p.Addr = host
+	}
+	if v, err := strconv.Atoi(port); err == nil && v > 0 && v < 65536 {
+		p.Port = v
+	}
+	return p
+}
+
+// learnFromPing übernimmt Adresse, Port und Platz-Angabe aus dem Ping eines Nachbarn in einem Schreibvorgang, und
+// höchstens einmal in PingLearnEvery je Nachbar: Ein Nachbar, der in jedem Ping andere Angaben schickt, schreibt
+// peers.json nicht bei jedem Ping neu. Eine gedrosselte Änderung kommt mit seinem nächsten Ping.
+func (n *Node) learnFromPing(name, host, port, seatStr string) {
+	p, ok := n.store.Get(name)
+	if !ok {
+		return
+	}
+	q := withEndpoint(p, host, port)
+	if seat, err := strconv.ParseBool(seatStr); err == nil {
+		q.Seat = seat
+	}
+	if q.Addr == p.Addr && q.Port == p.Port && q.Seat == p.Seat {
+		return
+	}
+	if !n.brakes.allow("ping", name, PingLearnEvery) {
+		return
+	}
+	if err := n.store.Update(name, func(x *trust.Peer) { x.Addr, x.Port, x.Seat = q.Addr, q.Port, q.Seat }); err != nil {
+		n.log.Printf("Angaben von %s speichern: %v", name, err)
+		return
+	}
+	if q.Addr != p.Addr || q.Port != p.Port {
+		n.log.Printf("%s ist jetzt unter %s erreichbar", name, net.JoinHostPort(q.Addr, strconv.Itoa(q.Port)))
+	}
+	if q.Seat != p.Seat {
+		if msg := SeatConflict(n.cfg.Name, n.cfg.Seat, n.store.List()); q.Seat && msg != "" {
+			n.log.Print(msg)
+		}
+		n.publish()
+	}
 }
 
 // SideMismatch sagt auf Deutsch, wenn der Nachbar p die Anordnung anders sieht als dieser Rechner (self). theirView
@@ -212,10 +261,12 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 			mine = t
 		}
 		at, _ := strconv.ParseInt(theirTime, 10, 64)
-		if other := n.sideHolder(mine, p.Name); other != "" && at > p.SideSet {
-			msg += fmt.Sprintf(" (nicht übernommen: hier steht %s schon %s)", other, mine)
-		} else if at > p.SideSet {
-			if err := n.store.Update(p.Name, func(x *trust.Peer) { x.Side, x.SideThere, x.SideSet = mine, trust.ThereFor(mine, their), at }); err == nil {
+		if at > p.SideSet {
+			// SetSide prüft unter der Dateisperre, dass hier kein anderer an dieser Seite steht.
+			err := n.store.SetSide(p.Name, mine, their, at)
+			var taken *trust.SideTakenError
+			switch {
+			case err == nil:
 				q, _ := n.store.Get(p.Name)
 				n.refreshEdges()
 				n.publish()
@@ -224,6 +275,8 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 					n.desk.Notify("Anordnung übernommen", wherePhrase(p.Name, n.cfg.Name, q.Side))
 				}
 				msg = ""
+			case errors.As(err, &taken):
+				msg += fmt.Sprintf(" (nicht übernommen: hier steht %s schon %s)", taken.Holder, mine)
 			}
 		} else if at != 0 && at < p.SideSet && refused != "ja" {
 			msg = "" // der Nachbar zieht beim nächsten Ping nach
