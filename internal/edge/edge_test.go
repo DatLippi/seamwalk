@@ -73,3 +73,25 @@ func TestReturnPathOpenOnlyForVisitingPeer(t *testing.T) {
 		t.Fatal("kein Besuch, trotzdem Rückweg")
 	}
 }
+
+// Ein unbekannter eigener Modus (etwa von Hand in peers.json) hält den Übergang zu, in jedem allgemeinen Modus und
+// auch mit gedrückter Taste oder Umschalter; nur der Rückweg des laufenden Besuchs bleibt offen (Audit 2026-12-20, S38).
+func TestUnknownPeerEdgeStaysClosed(t *testing.T) {
+	for _, kind := range []string{config.EdgeSeamless, config.EdgeHold, config.EdgeToggle} {
+		m, _ := NewMode(kind)
+		m.Press()
+		m.Toggle()
+		for _, e := range []string{"Gesperrt", "offen", " nahtlos", "x"} {
+			p := trust.Peer{Name: "rechner-b", Edge: e}
+			if m.Allowed(p, "") {
+				t.Errorf("allgemein %s: unbekannter Modus %q öffnet den Übergang", kind, e)
+			}
+			if got := m.KindFor(p); got != config.EdgeLocked {
+				t.Errorf("KindFor mit %q = %q, erwartet gesperrt", e, got)
+			}
+			if !m.Allowed(p, "rechner-b") {
+				t.Errorf("Rückweg mit unbekanntem Modus %q gesperrt", e)
+			}
+		}
+	}
+}

@@ -1,4 +1,5 @@
-// Oberfläche: Dateien senden und empfangen.
+// Oberfläche: Dateien senden und empfangen. Die Liste der empfangenen Dateien lässt Teildateien laufender Empfänge
+// (node.PartPrefix) weg; „Ordner öffnen“ legt den Zielordner wie der Dienst über node.EnsureDownloadDir an.
 
 package main
 
@@ -8,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"sort"
+	"strings"
 	"syscall"
 
 	"github.com/datlippi/seamwalk/internal/ctl"
@@ -62,8 +64,8 @@ func (b *guiBackend) Received() ([]gui.Received, error) {
 	var out []gui.Received
 	for _, en := range ents {
 		info, err := en.Info()
-		if err != nil || !info.Mode().IsRegular() {
-			continue
+		if err != nil || !info.Mode().IsRegular() || strings.HasPrefix(en.Name(), node.PartPrefix) {
+			continue // Ordner, Verweise und Dateien, die gerade noch ankommen
 		}
 		out = append(out, gui.Received{Name: en.Name(), Bytes: info.Size(), Time: info.ModTime().Unix()})
 	}
@@ -79,8 +81,8 @@ func (b *guiBackend) OpenFolder() error {
 	if err != nil {
 		return err
 	}
-	dir := e.cfg.DownloadDir()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	dir, err := node.EnsureDownloadDir(e.cfg)
+	if err != nil {
 		return err
 	}
 	p, err := exec.LookPath("xdg-open")

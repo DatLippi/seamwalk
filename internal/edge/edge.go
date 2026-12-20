@@ -3,9 +3,9 @@
 // Kantenmodus: nahtlos heißt, jede Kante zu einem Nachbarn ist offen. Gesperrt heißt, die Kanten sind zu und
 // öffnen nur mit der Freigabe-Taste – beim Modus halten solange sie gedrückt ist, beim Modus umschalten von
 // einem Druck bis zum nächsten. Ein einzelner Übergang kann einen eigenen Modus haben (trust.Peer.Edge), dazu
-// „gesperrt“: zu, auch mit Taste. Der Modus gilt nur für den Weg von hier hinaus; ein eingehender Besuch wird
-// unabhängig davon angenommen. Offen ist immer der Rückweg zu dem Nachbarn, von dem gerade ein Besuch empfangen wird,
-// sonst bliebe man auf diesem Rechner hängen. Dass ein Nachbar sich Platz-Rechner nennt (Ping, Kopplung), öffnet
+// „gesperrt“: zu, auch mit Taste; ein unbekannter eigener Modus gilt als gesperrt. Der Modus gilt nur für den Weg
+// von hier hinaus; ein eingehender Besuch wird unabhängig davon angenommen. Offen ist immer der Rückweg zu dem
+// Nachbarn, von dem gerade ein Besuch empfangen wird, sonst bliebe man auf diesem Rechner hängen. Dass ein Nachbar sich Platz-Rechner nennt (Ping, Kopplung), öffnet
 // nichts: Das meldet er selbst, und es würde einen gesperrten Übergang für jeden öffnen, der es behauptet.
 package edge
 
@@ -73,11 +73,16 @@ func (m *Mode) openLocked(kind string) bool {
 }
 
 // KindFor liefert den Modus, der für den Übergang zu peer gilt: den eigenen des Übergangs oder den allgemeinen.
+// Ein unbekannter eigener Modus gilt als gesperrt: trust lehnt ihn beim Lesen von peers.json schon ab, und wenn er
+// doch ankommt, bleibt die Kante zu statt offen.
 func (m *Mode) KindFor(peer trust.Peer) string {
-	if peer.Edge != "" && config.ValidPeerEdge(peer.Edge) { // ein unbekannter Eintrag in peers.json gilt als „wie alle“
+	switch {
+	case peer.Edge == "":
+		return m.Kind()
+	case config.ValidPeerEdge(peer.Edge):
 		return peer.Edge
 	}
-	return m.Kind()
+	return config.EdgeLocked
 }
 
 // Allowed sagt, ob die Kante zu peer offen sein soll. receivingFrom: der Nachbar, von dem dieser Rechner gerade

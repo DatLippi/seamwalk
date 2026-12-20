@@ -55,20 +55,26 @@
  },
  {
   "file": "internal/edge/edge.go",
-  "find": "\tif peer.Edge != \"\" && config.ValidPeerEdge(peer.Edge) {",
-  "replace": "\tif false {",
+  "find": "\tcase config.ValidPeerEdge(peer.Edge):\n\t\treturn peer.Edge",
+  "replace": "\tcase config.ValidPeerEdge(peer.Edge):\n\t\treturn m.Kind()",
   "why": "eigener Modus des Übergangs wird übergangen"
  },
  {
   "file": "internal/edge/edge.go",
-  "find": "\tif peer.Edge != \"\" && config.ValidPeerEdge(peer.Edge) {",
-  "replace": "\tif peer.Edge != \"\" {",
-  "why": "kaputter Eintrag in peers.json gilt statt „wie alle“"
+  "find": "\treturn config.EdgeLocked\n}",
+  "replace": "\treturn m.Kind()\n}",
+  "why": "unbekannter eigener Modus gilt als „wie alle“ statt gesperrt (S38)"
  },
  {
   "file": "internal/edge/edge.go",
   "find": "\treturn m.openLocked(kind)\n}",
   "replace": "\treturn m.openLocked(m.kind)\n}",
   "why": "Allowed nimmt den allgemeinen statt des eigenen Modus"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tcase config.ValidPeerEdge(peer.Edge):\n",
+  "replace": "\tcase true:\n",
+  "why": "unbekannter eigener Modus gilt selbst und ist damit offen (S38)"
  }
 ]

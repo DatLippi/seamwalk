@@ -15,7 +15,7 @@ import (
 // Nachbed.:     Set setzt den Modus und löst Taste und Umschalter.
 // Invarianten:  nahtlos ⇒ offen; halten ⇒ offen ⇔ gedrückt; umschalten ⇒ offen ⇔ umgeschaltet;
 //               ein Übergang mit eigenem Modus folgt diesem statt dem allgemeinen, gesperrt ⇒ zu,
-//               ein unbekannter eigener Modus gilt als „wie alle“;
+//               ein unbekannter eigener Modus gilt als gesperrt (nie offen);
 //               der Weg zum Platz-Rechner ist von einem anderen Rechner aus immer offen, auch wenn er gesperrt ist.
 // Annahmen:     Ereignisse nacheinander; der Platz-Rechner selbst sperrt seine Kanten wie jeder andere.
 
@@ -45,10 +45,12 @@ func (s edgeSpec) allowed(p trust.Peer, receivingFrom string) bool {
 		return true
 	}
 	switch p.Edge {
+	case "":
+		return s.open()
 	case config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, config.EdgeLocked:
 		return s.openAs(p.Edge)
 	}
-	return s.open()
+	return false // unbekannter eigener Modus: zu
 }
 
 func TestPropEdgeMode(t *testing.T) {

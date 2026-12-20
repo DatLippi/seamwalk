@@ -24,7 +24,7 @@ El programa en sí (comandos, mensajes, interfaz) está en alemán.
 - **Disposición:** `seamwalk anordnen laptop rechts` – la otra máquina toma el lado opuesto por sí misma. También funciona en esquina: `seamwalk anordnen laptop links --drueben unten` (aquí a la izquierda, allá el borde inferior), si ambas tienen la versión 0.3.0 o posterior.
 - **Portapapeles:** Ctrl+C aquí, Ctrl+V allí; texto e imágenes (un formato por copia: texto si se ofrece, si no la imagen – una celda de tabla llega como texto), hasta 20 MB, sin eco. Las listas de archivos (archivos copiados) no se envían ni se aceptan.
   Los archivos copiados en el gestor de archivos no viajan – para eso está `seamwalk senden`.
-- **Archivos:** `seamwalk senden urlaub.jpg` aterriza en `~/Downloads/seamwalk/` de la máquina donde está el ratón – o donde estaba hace un momento, en la que visitó por última vez; con `--an NOMBRE` indicas el destino tú mismo.
+- **Archivos:** `seamwalk senden urlaub.jpg` aterriza en `~/Downloads/seamwalk/` de la máquina donde está el ratón – o donde estaba hace un momento, en la que visitó por última vez; con `--an NOMBRE` indicas el destino tú mismo. Solo tú puedes leer los archivos recibidos (carpeta 0700, archivos 0600), y un archivo recibe su nombre solo cuando ha llegado completo.
 - **Dictado:** pulsa la tecla, habla, pulsa la tecla otra vez – se transcribe en la máquina con la GPU (whisper.cpp) y se inserta donde está el ratón. Si esa máquina falla, transcribe la propia.
 - **Modo de borde:** continuo, o bloqueado y abierto solo con una tecla de liberación (mantener o alternar). Una transición concreta puede tener su propio modo, incluso bloqueada del todo: por ejemplo, el portátil de abajo sigue siendo continuo y al de la izquierda solo se llega con la tecla, o no se llega. Una transición bloqueada vale solo para el camino desde aquí: un vecino puede seguir pasando, y el camino de vuelta a la máquina que está controlando esta sigue abierto mientras lo hace.
 - **Interfaz:** `seamwalk gui` abre una ventana con un mapa (arrastra las máquinas para colocarlas), emparejamiento con código, envío de archivos, ajustes y comprobaciones; `seamwalk tray` pone un icono en la barra.
@@ -143,7 +143,7 @@ El servidor escucha solo en `127.0.0.1` (puerto aleatorio) y está dentro del bi
 | `diktat.mikro_verleihen` | `platz` | quién puede grabar con el micrófono de esta máquina: `platz` (solo si es la máquina del puesto), `alle` (cualquier vecino emparejado), `aus` (nadie); cada grabación para un vecino muestra un aviso |
 | `sperre_gemeinsam` | `true` | si un vecino se bloquea con `seamwalk sperren`, esta máquina también se bloquea (`loginctl lock-session`) |
 | `desktop` | detectado | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
-| `downloads` | `~/Downloads/seamwalk` | carpeta de destino para los archivos recibidos |
+| `downloads` | `~/Downloads/seamwalk` | carpeta de destino para los archivos recibidos; seamwalk la crea con 0700, una carpeta que configures conserva sus permisos |
 
 ## Teclas
 

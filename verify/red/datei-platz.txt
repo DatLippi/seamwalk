@@ -1,13 +1,13 @@
 # made by 100x verify mutate
 # command: go test -count=1 -race -run '^(TestConcurrentFilesShareDiskReserve|TestFilesPerPeerAreLimited|TestDiskReservationCountsOnlyUnwrittenBytes|TestFileSizeAndDiskLimits)$' ./internal/node/
-# defect: internal/node/dateien.go:296 edit: laufende Übertragungen nicht vorgemerkt
+# defect: internal/node/dateien.go:377 edit: laufende Übertragungen nicht vorgemerkt
 # exit: 1
-# digest: 3d326d79168c53b9
-FAIL  datei-platz. a planted defect made the check fail at internal/node/dateien.go:296: edit: laufende Übertragungen nicht vorgemerkt (exit 1)
---- FAIL: TestConcurrentFilesShareDiskReserve (0.32s)
-    node_test.go:1322: 3 Dateien angenommen, 2400 Bytes geschrieben bei 1000 Bytes Platz über der Reserve
+# digest: f2952e05dd08825a
+FAIL  datei-platz. a planted defect made the check fail at internal/node/dateien.go:377: edit: laufende Übertragungen nicht vorgemerkt (exit 1)
+--- FAIL: TestConcurrentFilesShareDiskReserve (0.31s)
+    node_test.go:1342: 3 Dateien angenommen, 2400 Bytes geschrieben bei 1000 Bytes Platz über der Reserve
 --- FAIL: TestDiskReservationCountsOnlyUnwrittenBytes (0.00s)
-    node_test.go:1339: zweite Datei trotz Vormerkung angenommen
+    node_test.go:1359: zweite Datei trotz Vormerkung angenommen
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	1.035s
+FAIL	github.com/datlippi/seamwalk/internal/node	0.945s
 FAIL

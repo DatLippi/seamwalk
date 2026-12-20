@@ -23,7 +23,7 @@ The program itself (commands, messages, interface) speaks German.
 - **Arrangement:** `seamwalk anordnen laptop rechts` – the other machine takes the opposite side by itself. Across a corner works too: `seamwalk anordnen laptop links --drueben unten` (left here, bottom edge over there), if both run version 0.3.0 or later.
 - **Clipboard:** Ctrl+C here, Ctrl+V there; text and images (one format per copy: text if it is offered, otherwise the image – a table cell arrives as text), up to 20 MB, without echo. File lists (copied files) are neither sent nor accepted.
   Files copied in the file manager do not travel – use `seamwalk senden` for those.
-- **Files:** `seamwalk senden urlaub.jpg` lands in `~/Downloads/seamwalk/` on the machine where the mouse is – or was just now, on the one it last visited; with `--an NAME` you name the target yourself.
+- **Files:** `seamwalk senden urlaub.jpg` lands in `~/Downloads/seamwalk/` on the machine where the mouse is – or was just now, on the one it last visited; with `--an NAME` you name the target yourself. Only you can read received files (folder 0700, files 0600), and a file gets its name only once it has fully arrived.
 - **Dictation:** press the key, speak, press the key again – transcribed on the machine with the GPU (whisper.cpp), inserted where the mouse is. If that machine fails, your own machine transcribes.
 - **Edge mode:** seamless, or locked and open only with a release key (hold or toggle). A single transition can have its own mode, including fully locked: for example, the laptop below stays seamless while the one on the left can only be reached with the key, or not at all. A locked transition applies only to the way from here: a neighbor may still come over, and the way back to the machine that is controlling this one stays open while it does.
 - **Interface:** `seamwalk gui` opens a window with a map (drag machines to arrange them), pairing with a code, sending files, settings and checks; `seamwalk tray` puts an icon in the bar.
@@ -142,7 +142,7 @@ The server listens only on `127.0.0.1` (random port) and is inside the binary; t
 | `diktat.mikro_verleihen` | `platz` | who may record with this machine's microphone: `platz` (only if this is the seat machine), `alle` (every paired neighbor), `aus` (nobody); each recording for a neighbor shows a notification |
 | `sperre_gemeinsam` | `true` | if a neighbor locks with `seamwalk sperren`, this machine locks too (`loginctl lock-session`) |
 | `desktop` | detected | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
-| `downloads` | `~/Downloads/seamwalk` | target folder for received files |
+| `downloads` | `~/Downloads/seamwalk` | target folder for received files; seamwalk creates it with 0700, a folder you set keeps its permissions |
 
 ## Keys
 
