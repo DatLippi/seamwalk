@@ -29,6 +29,7 @@ type guiBackend struct {
 
 type pairRun struct {
 	cancel context.CancelFunc
+	done   chan struct{} // zu, sobald der Versuch zu Ende ist (auch nach dem Speichern)
 	mu     sync.Mutex
 	v      gui.PairView
 	ended  time.Time // wann der Versuch endete (gekoppelt, abgelaufen, Fehler)
@@ -37,6 +38,23 @@ type pairRun struct {
 // pairShown ist, wie lange die Seite das Ende eines Versuchs noch zeigt. Danach beginnt sie wieder bei „Code zeigen“,
 // auch wenn man das Fenster geschlossen hat, statt über die Seite zu gehen.
 const pairShown = 2 * time.Minute
+
+// pairStopWait begrenzt, wie lange „Abbrechen“ auf das Ende des Versuchs wartet. ServeCheck schließt dabei die
+// laufende Verbindung; länger dauert nur ein Versuch, der schon gelungen war und gerade speichert.
+const pairStopWait = 3 * time.Second
+
+// stop bricht den Versuch ab und wartet, bis er zu Ende ist: Danach koppelt er nicht mehr, und die Antwort zeigt
+// schon den Endzustand.
+func (p *pairRun) stop() {
+	p.cancel()
+	if p.done == nil {
+		return
+	}
+	select {
+	case <-p.done:
+	case <-time.After(pairStopWait):
+	}
+}
 
 func (p *pairRun) set(f func(v *gui.PairView)) {
 	p.mu.Lock()

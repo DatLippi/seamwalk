@@ -64,5 +64,17 @@
   "find": "exec.Command(p, desktop.NotifyArgs(title, body)...).Run()",
   "replace": "exec.Command(p, \"-a\", \"seamwalk\", title, body).Run()\n\t\t_ = desktop.NotifyArgs",
   "why": "Tray umgeht NotifyArgs (Befund S35)"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "Reason: ui.Clean(string(reason))}",
+  "replace": "Reason: string(reason)}",
+  "why": "Ablehnungsgrund des wartenden Rechners kommt ungesäubert beim Beitretenden an"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "Reason: ui.Clean(c.Reason)}",
+  "replace": "Reason: c.Reason}",
+  "why": "Ablehnungsgrund des Beitretenden kommt ungesäubert beim wartenden Rechner an"
  }
 ]

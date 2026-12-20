@@ -156,12 +156,12 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 			err error
 		}
 		done := make(chan res, 1)
-		helloA := pairing.Hello{Name: a.Name, Fingerprint: a.ID.Fingerprint, Port: a.Port, Seat: true}
+		helloA := pairing.Hello{Name: a.Name, Fingerprint: a.ID.Fingerprint, Port: a.Port, Seat: true, Cert: &a.ID.Cert}
 		go func() {
 			r, err := pairing.Serve(ctx, pl, sess, helloA, nil)
 			done <- res{r, err}
 		}()
-		helloB := pairing.Hello{Name: b.Name, Fingerprint: b.ID.Fingerprint, Port: b.Port, Side: string(trust.Right)}
+		helloB := pairing.Hello{Name: b.Name, Fingerprint: b.ID.Fingerprint, Port: b.Port, Side: string(trust.Right), Cert: &b.ID.Cert}
 		rb, err := pairing.Join(ctx, pl.Addr().String(), p.Code, helloB)
 		if err != nil {
 			return nil, err

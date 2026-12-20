@@ -190,10 +190,26 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - „Who is active“: the sender sets `active` to the target; the receiver reports to the other neighbors (not to the
   sender, otherwise a late report overtakes the way back) and only as long as the visit runs; when the mouse comes back,
   the sender reports to everyone. `setActive` counts `activeSeq` up only on a real change.
-- `pairing.ServeCheck` closes its listener on every path (`defer ln.Close()`), also after success: the GUI pairs a
+- `pairing.ServeCheck` closes its listener on every path, also after success: the GUI pairs a
   second machine on the same port right after the first (`TestRightCodePairs` listens on the port again).
 - The pairing protocol reads the first message first and only then checks the state – otherwise the waiting machine
   closes before the other one has written (broken pipe instead of a clear message).
+- `ServeCheck` takes connections side by side until their first message (`MaxPendingPerHost` = 8 per sender, IPv6 per
+  /64, `MaxPending` = 64), then one at a time (`turn`), so a silent stranger blocks nobody and nobody guesses twice at once.
+  Only a real guess costs a failure: an invalid first message (`noGuess`) does not, and noise is reported once per
+  sender (`maxNoiseReports`), so the attempt list stays short. A refusal after a proven code costs no failure but counts
+  toward `MaxRejections` (6, `Session.Reject`). Cancelling closes the running connection, `serveOne` checks `ctx` right
+  before `Finish(true)`, and `ServeCheck` returns only after every handler ended (no `onAttempt` afterwards); the GUI
+  waits for `pairRun.done`. Ledger rows `kopplung-fremde`, `kopplung-sitzung`.
+- Proof of key in the hello: each side sends its certificate (`zertifikat`) and an ECDSA signature (`beleg`) over
+  `proofBinding(cpaceKey, role)`; the other side checks port, that the fingerprint is the certificate's, that it is not its
+  own, and the signature (`helloWire.verify`). A code knower therefore cannot register a neighbor's public fingerprint.
+  The own `Hello` carries `Cert` (`json:"-"`); without it no proof is sent, which is what 0.3.3 and older do: they get a
+  refusal naming an older version instead of hanging (`TestPeerWithoutProofGetsClearMessage`, ledger row `kopplung-beleg`).
+  Reasons that come from the other side are cleaned with `ui.Clean` on receipt (`Rejected.Reason`).
+- The code never goes on the command line (`/proc/<pid>/cmdline` is readable by every account): `koppeln --code` is
+  refused with a hint; the prompt reads stdin, also without a terminal (`echo CODE | seamwalk koppeln ADRESSE`, as in
+  `tests/zwei-dienste.sh`).
 - Pairing saves only after both sides agree: after the hello of the waiting machine, the joining one sends a sealed
   confirmation (third key from HKDF; each key seals exactly one message), and the waiting machine answers with a receipt byte.
   New messages in the protocol need their own key.

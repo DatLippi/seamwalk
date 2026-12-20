@@ -1,0 +1,56 @@
+[
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\terr = w.verify(proofBinding(key, roleJoiner), self.Fingerprint, \"der beitretende Rechner\")",
+  "replace": "\terr = nil",
+  "why": "wartender Rechner prüft den Nachweis des Beitretenden nicht"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\terr = w.verify(proofBinding(key, roleWaiter), self.Fingerprint, \"der wartende Rechner\")",
+  "replace": "\terr = nil",
+  "why": "Beitretender prüft den Nachweis des wartenden Rechners nicht"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif identity.Fingerprint(w.CertDER) != w.Fingerprint {",
+  "replace": "\tif false {",
+  "why": "Fingerabdruck muss nicht zum Zertifikat passen"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif w.Fingerprint == own {",
+  "replace": "\tif false {",
+  "why": "eigener Fingerabdruck wird angenommen"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif w.Port < 1 || w.Port > 65535 {",
+  "replace": "\tif w.Port < 0 || w.Port > 65535 {",
+  "why": "Port 0 wird angenommen"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif err := checkProof(cert, binding, w.Proof); err != nil {",
+  "replace": "\tif err := checkProof(cert, binding, w.Proof); err != nil && false {",
+  "why": "Signatur wird nicht geprüft"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif len(w.CertDER) == 0 || len(w.Proof) == 0 {",
+  "replace": "\tif len(w.CertDER) == 0 {\n\t\treturn nil\n\t}\n\tif len(w.Proof) == 0 {",
+  "why": "Gegenstelle ohne Zertifikat wird angenommen"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk koppeln beleg \"+role))",
+  "replace": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk koppeln beleg \"))",
+  "why": "Nachweis gilt für beide Richtungen"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk koppeln beleg \"+role))",
+  "replace": "\tr := hkdf.New(sha256.New, []byte(\"fest\"), nil, []byte(\"seamwalk koppeln beleg \"+role))",
+  "why": "Nachweis ist nicht an den Versuch gebunden"
+ }
+]

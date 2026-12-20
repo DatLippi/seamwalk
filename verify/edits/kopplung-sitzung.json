@@ -34,5 +34,29 @@
   "find": "\tcase Expired:\n\t\treturn \"\", ErrExpired",
   "replace": "\tcase Expired:\n\t\treturn \"\", ErrLocked",
   "why": "falscher Fehler bei Ablauf"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "if s.rejections >= MaxRejections {",
+  "replace": "if s.rejections > MaxRejections {",
+  "why": "Sperre erst nach der 7. Ablehnung"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\ts.rejections++",
+  "replace": "\ts.rejections += 0",
+  "why": "Ablehnungen werden nicht gezählt"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\ts.rejections++\n\tif s.rejections >= MaxRejections {\n\t\ts.state = Locked\n\t}",
+  "replace": "\ts.rejections++\n\ts.failures++\n\tif s.rejections >= MaxRejections {\n\t\ts.state = Locked\n\t}",
+  "why": "Ablehnung kostet zusätzlich einen Fehlversuch"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\tif s.state != Waiting {\n\t\treturn s.state\n\t}\n\ts.rejections++",
+  "replace": "\ts.rejections++",
+  "why": "Ablehnung im Endzustand zählt und kann ihn verlassen"
  }
 ]
