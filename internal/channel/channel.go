@@ -82,6 +82,24 @@ type Header struct {
 	Meta   map[string]string `json:"meta,omitempty"`
 	Length int64             `json:"length"`
 	Error  string            `json:"error,omitempty"`
+	// oldKind is the request kind of a seamwalk 0.6.0 (or older) header, which names its fields differently.
+	oldKind string
+}
+
+// header0_6 holds the field names of seamwalk 0.6.0 and older, only to recognize such a peer.
+type header0_6 struct {
+	Kind  string `json:"art"`    // german-ok: field name of seamwalk 0.6.0
+	Error string `json:"fehler"` // german-ok: field name of seamwalk 0.6.0
+}
+
+// writeHeader0_6 answers a 0.6.0 peer with an error it can read.
+func writeHeader0_6(w io.Writer, kind, msg string) error {
+	b, err := json.Marshal(header0_6{Kind: kind, Error: msg})
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(append(b, '\n'))
+	return err
 }
 
 // Request is an incoming request; Body delivers exactly Header.Length bytes.
@@ -442,6 +460,11 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn, slot pendSlot) {
 	if err != nil {
 		return
 	}
+	if hdr.oldKind != "" {
+		// A machine with seamwalk 0.6.0 or older: answer in its header format, so it shows why nothing works.
+		writeHeader0_6(conn, hdr.oldKind, "the other machine runs seamwalk 0.7 or newer – update seamwalk on this machine too")
+		return
+	}
 	conn.SetDeadline(time.Time{})
 	free() // from here on a paired machine is speaking; its place before the header is free
 	// Ask once more: between handshake and header the machine may have been unpaired.
@@ -680,6 +703,12 @@ func readHeader(br *bufio.Reader) (Header, error) {
 	var h Header
 	if err := json.Unmarshal(line, &h); err != nil {
 		return Header{}, err
+	}
+	if h.Kind == "" {
+		var o header0_6
+		if json.Unmarshal(line, &o) == nil {
+			h.oldKind = o.Kind
+		}
 	}
 	if h.Length < 0 {
 		return Header{}, errors.New("negative length")

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -861,5 +862,36 @@ func TestOldPeerAnswerIsNamed(t *testing.T) {
 			conn.Close()
 		}
 		t.Fatalf("Stream to a 0.6.0 peer = %v, want OldPeerError", err)
+	}
+}
+
+// TestOldPeerRequestGetsReadableAnswer: a request in the header format of seamwalk 0.6.0 gets an answer that 0.6.0
+// can read (its error field), naming the newer version, and no handler runs.
+func TestOldPeerRequestGetsReadableAnswer(t *testing.T) {
+	a, b := newID(t, "a"), newID(t, "b")
+	storeA := trust.Memory()
+	port, calls, _ := startServer(t, a, storeA)
+	storeA.Add(peer("machine-b", b, 0))
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{b.Cert}, InsecureSkipVerify: true}
+	conn, err := tls.Dial("tcp", "127.0.0.1:"+strconv.Itoa(port), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	conn.Write([]byte(`{"art":"echo","meta":{"eingabe":"ja"},"laenge":0}` + "\n")) // german-ok: a 0.6.0 request
+	conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	line, err := bufio.NewReader(conn).ReadString('\n')
+	if err != nil {
+		t.Fatal(err)
+	}
+	var old struct {
+		Kind  string `json:"art"`    // german-ok: 0.6.0 field
+		Error string `json:"fehler"` // german-ok: 0.6.0 field
+	}
+	if err := json.Unmarshal([]byte(line), &old); err != nil || old.Kind != "echo" || !strings.Contains(old.Error, "0.7 or newer") {
+		t.Fatalf("answer %q (%v), want a 0.6.0 error naming 0.7", line, err)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("handler ran for a 0.6.0 request")
 	}
 }
