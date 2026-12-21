@@ -1,12 +1,60 @@
 {
   "tasks": [
     {
-      "title": "Netzkarte an echter Hardware",
-      "request": "O830: Netzkarte auf echter Hardware prüfen, Lippi Schritt für Schritt anleiten",
-      "summary": "Test mit drei Rechnern: Ziehen, Tausch, abseits und Wiedereinschalten funktionieren. Ein ausgeschalteter Rechner brachte einen roten Fehler statt des gelben Hinweises; das ist behoben.",
+      "title": "Zufallsprüfungen (Fuzzing)",
+      "request": "Native Go-Fuzz-Ziele für Rahmen, Kopplung, Laden und Steuer-Socket anlegen und je 10 Minuten laufen lassen (O818).",
+      "summary": "14 Fuzz-Ziele in neun Paketen, jedes 10 Minuten gelaufen. Ein Fund: die geleerte Diktatsprache ging beim Speichern verloren; behoben.",
       "items": [
-        {"ref": "internal/node/netzkarte.go", "change": "changed", "note": "Ist der erste Rechner eines Umstell-Auftrags aus, zählt jetzt der Hinweis des zweiten, der den Auftrag eingetragen hat, statt eines roten Fehlers."},
-        {"ref": "internal/node/netzkarte_test.go", "change": "changed", "note": "Zwei neue Tests: ausgeschaltetes erstes Ende und ein gesperrter direkter Nachbar."}
+        {
+          "ref": "internal/wire/fuzz_test.go",
+          "change": "new",
+          "note": "Prüft mit Zufallsdaten den Eingabestrom und die Tastaturbelegung, die ein Nachbar schickt."
+        },
+        {
+          "ref": "internal/pairing/fuzz_test.go",
+          "change": "new",
+          "note": "Prüft mit Zufallsdaten das Koppeln, ohne Netz: gekoppelt wird nur mit Code und Schlüsselnachweis."
+        },
+        {
+          "ref": "internal/config/fuzz_test.go",
+          "change": "new",
+          "note": "Prüft das Laden der Einstellungen mit Zufallsdaten; hat den Fehler mit der geleerten Sprache gefunden."
+        },
+        {
+          "ref": "internal/trust/fuzz_test.go",
+          "change": "new",
+          "note": "Prüft das Laden der Nachbarliste mit Zufallsdaten."
+        },
+        {
+          "ref": "internal/netz/fuzz_test.go",
+          "change": "new",
+          "note": "Prüft das Zusammenführen fremder Netzberichte und ihre Grenzen mit Zufallsdaten."
+        },
+        {
+          "ref": "internal/ctl/fuzz_test.go",
+          "change": "new",
+          "note": "Prüft Anfragen am Steuer-Socket mit Zufallsdaten."
+        },
+        {
+          "ref": "internal/identity/fuzz_test.go",
+          "change": "new",
+          "note": "Prüft das Laden von Zertifikat und Schlüssel mit Zufallsdaten."
+        },
+        {
+          "ref": "internal/tray/fuzz_test.go",
+          "change": "new",
+          "note": "Prüft die Menü-Aufrufe der Leiste mit Zufallswerten."
+        },
+        {
+          "ref": "internal/ui/fuzz_test.go",
+          "change": "new",
+          "note": "Prüft die Textreinigung mit Zufallstext."
+        },
+        {
+          "ref": "internal/config/config.go",
+          "change": "changed",
+          "note": "Eine geleerte Diktatsprache (automatisch) wird jetzt gespeichert, statt beim nächsten Laden wieder zu de zu werden; gefunden von der Zufallsprüfung."
+        }
       ]
     }
   ]

@@ -29,3 +29,21 @@ func TestValidateRejectsBreakingValues(t *testing.T) {
 		}
 	}
 }
+
+// Eine geleerte Sprache (automatisch erkennen) bleibt nach Speichern und Laden leer, statt zur Vorgabe de zu werden
+// (Fund von FuzzLoad, testdata/fuzz/FuzzLoad/86507803bfee3824).
+func TestEmptyLanguageSurvivesSave(t *testing.T) {
+	dir := t.TempDir()
+	c := Default("rechner-a")
+	c.Dictation.Lang = ""
+	if err := Save(dir, c); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Dictation.Lang != "" {
+		t.Fatalf("Sprache nach Speichern %q, erwartet leer", got.Dictation.Lang)
+	}
+}

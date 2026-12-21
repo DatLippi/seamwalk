@@ -51,6 +51,13 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `./pruefen.sh` runs it when both are installed and otherwise prints that it skipped it (CI has no sway, so CI does
   not cover the Wayland backend). Each run uses its own folder under `$XDG_RUNTIME_DIR` (`swk.XXXXXX`, passed to the
   helper as `KOPFLOS_RUN`) and stops only the PIDs it started. It never touches the real desktop.
+- Fuzz targets (`fuzz_test.go` next to the code; `go test ./...` runs only their seed corpus and `testdata/fuzz/`):
+  `wire` FuzzRead, FuzzKeymapStream, FuzzKeymapRoundtrip, FuzzCheckKeymap; `pairing` FuzzReadFrame, FuzzServeOne;
+  `config` FuzzLoad; `trust` FuzzOpen; `netz` FuzzMergeFrom; `ctl` FuzzServeConn; `identity` FuzzLoad,
+  FuzzValidFingerprint; `tray` FuzzMenuEvent; `ui` FuzzClean. Run one longer with
+  `go test -run '^$' -fuzz '^FuzzRead$' -fuzztime 10m -parallel 4 ./internal/wire/` (one target per call, at most four
+  at once). A crash writes its input to `testdata/fuzz/<Target>/`: find the cause, fix it, commit that file. Not part of
+  `./pruefen.sh`; last long run in `docs/berichte/2026-12-21-fuzzing.md`.
 - Before every commit, bring the docs and `floorplan/` up to date (rule A10).
 - `main` is protected: force-push and deletion are blocked for everyone (ruleset `main-schutz`). A PR with green checks
   `pruefen`, `secrets`, `workflows` (ruleset `main-pruefungen`); admins may push directly. Versions and CHANGELOG
