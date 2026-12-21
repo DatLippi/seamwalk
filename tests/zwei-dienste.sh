@@ -121,7 +121,7 @@ B kante nahtlos >/dev/null
 ok "kante: halten, drücken, loslassen, nahtlos"
 
 B diktat umschalten | grep -q "Aufnahme läuft"
-B diktat umschalten | grep -q 'eingefügt: "hallo"'
+B diktat umschalten | grep -q 'eingefügt: "hello"'
 ok "diktat: auf B aufgenommen, auf A transkribiert, auf B eingefügt"
 
 A anordnen rechner-b oben >/dev/null
@@ -156,7 +156,7 @@ cmp "$T/gruss.txt" "$T/rechner-b/Downloads/seamwalk/aus der gui.txt"
 ok "gui: Datei hochgeladen und an rechner-b gesendet, Name erhalten"
 G "$BASE/api/pruefen" | python3 -c 'import json,sys; l=json.load(sys.stdin); assert any(x["art"]=="ok" and "Dienst läuft" in x["text"] for x in l), l'
 ok "gui: Prüfung liefert dieselben Zeilen wie seamwalk pruefen"
-# Jede Seite einmal im kopflosen Chrome (nur, wenn einer da ist; wie kopflos.sh bei sway): kein „null“, „undefined“ oder
+# Jede Seite einmal im kopflosen Chrome (nur, wenn einer da ist; wie headless.sh bei sway): kein „null“, „undefined“ oder
 # „NaN“ im sichtbaren Text, kein Fehler der Seite (app.js schreibt ihn an das Wurzelelement).
 CHROME=$(command -v google-chrome-stable chromium chromium-browser google-chrome 2>/dev/null | head -1 || true)
 if [ -n "$CHROME" ]; then

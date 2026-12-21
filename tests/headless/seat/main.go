@@ -1,5 +1,5 @@
-// sitz gibt einem kopflosen Sway eine Tastatur (Belegung aus xkbcli) und einen Zeiger und hält beide am Leben.
-// Aufruf: sitz <layout> [variant]
+// seat gives a headless Sway a keyboard (keymap from xkbcli) and a pointer and keeps both alive.
+// Usage: seat <layout> [variant]
 package main
 
 import (
@@ -47,6 +47,6 @@ func main() {
 	if err := s.Roundtrip(); err != nil {
 		panic(err)
 	}
-	fmt.Println("bereit")
+	fmt.Println("ready")
 	s.Loop()
 }

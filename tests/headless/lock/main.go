@@ -1,4 +1,4 @@
-// sperre sperrt den Bildschirm (ext-session-lock) für die angegebene Dauer und entsperrt dann. Aufruf: sperre 2s
+// lock locks the screen (ext-session-lock) for the given duration and then unlocks. Usage: lock 2s
 package main
 
 import (
@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/datlippi/seamwalk/internal/input/wayland/wl"
-	"github.com/datlippi/seamwalk/tests/kopflos/sperre/proto"
+	"github.com/datlippi/seamwalk/tests/headless/lock/proto"
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 	"golang.org/x/sys/unix"
 )
@@ -30,7 +30,7 @@ func main() {
 	var once sync.Once
 	locked := make(chan struct{})
 	lk.SetLockedHandler(func(proto.ExtSessionLockV1LockedEvent) { once.Do(func() { close(locked) }) })
-	lk.SetFinishedHandler(func(proto.ExtSessionLockV1FinishedEvent) { fmt.Println("Sperre abgelehnt"); os.Exit(1) })
+	lk.SetFinishedHandler(func(proto.ExtSessionLockV1FinishedEvent) { fmt.Println("lock refused"); os.Exit(1) })
 	surf, _ := cp.(*client.Compositor).CreateSurface()
 	ls, _ := lk.GetLockSurface(surf, op.(*client.Output))
 	shm := sp.(*client.Shm)
@@ -48,9 +48,9 @@ func main() {
 	go s.Loop()
 	select {
 	case <-locked:
-		fmt.Println("gesperrt")
+		fmt.Println("locked")
 	case <-time.After(3 * time.Second):
-		fmt.Println("keine Sperre")
+		fmt.Println("no lock")
 		os.Exit(1)
 	}
 	time.Sleep(d)
@@ -58,5 +58,5 @@ func main() {
 	lk.UnlockAndDestroy()
 	s.Mu.Unlock()
 	time.Sleep(200 * time.Millisecond)
-	fmt.Println("entsperrt")
+	fmt.Println("unlocked")
 }

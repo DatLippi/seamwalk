@@ -7,7 +7,7 @@
  },
  {
   "file": "internal/input/wayland/keymapcheck.go",
-  "find": "\t\treturn errors.New(\"xkbcli (libxkbcommon) fehlt: fremde Belegung nicht geprüft, es gilt die eigene\")",
+  "find": "\t\treturn errors.New(\"xkbcli (libxkbcommon) missing: foreign keymap not checked, the own one applies\")",
   "replace": "\t\t_ = errors.New(\"\")\n\t\treturn nil",
   "why": "ohne xkbcli wird die fremde Belegung ungeprüft übernommen"
  },
@@ -31,7 +31,7 @@
  },
  {
   "file": "internal/input/wayland/keymapcheck.go",
-  "find": "\tcmd.Env = []string{} // keine Vorgaben wie XKB_DEFAULT_LAYOUT oder HOME für %H\n",
+  "find": "\tcmd.Env = []string{} // no defaults such as XKB_DEFAULT_LAYOUT or HOME for %H\n",
   "replace": "",
   "why": "xkbcli erbt die Umgebung (HOME, XKB_*)"
  },

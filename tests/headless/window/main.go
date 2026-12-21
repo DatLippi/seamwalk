@@ -1,5 +1,5 @@
-// fenster ist ein Wayland-Fenster, das jede Taste (mit Zeitstempel), jeden Modifier-Stand, jede Belegung und den Fokus
-// mitschreibt. Anders als xkbcli interactive-wayland endet es nicht bei Esc.
+// window is a Wayland window that records every key (with timestamp), every modifier state, every keymap and the
+// focus. Unlike xkbcli interactive-wayland it does not end on Esc.
 package main
 
 import (
@@ -24,12 +24,12 @@ func main() {
 	wm.SetPingHandler(func(e xdg.WmBasePingEvent) { wm.Pong(e.Serial) })
 	surf, _ := cp.(*client.Compositor).CreateSurface()
 	xs, _ := wm.GetXdgSurface(surf)
-	xs.GetToplevel() // ohne Titel: go-wayland schreibt Strings mit falscher Länge
+	xs.GetToplevel() // no title: go-wayland writes strings with the wrong length
 	shm := sp.(*client.Shm)
 	xs.SetConfigureHandler(func(e xdg.SurfaceConfigureEvent) {
 		xs.AckConfigure(e.Serial)
-		const w, h = 3840, 2160 // größer als jeder Testmonitor: Klicks treffen immer das Fenster
-		fd, _ := unix.MemfdCreate("fenster", unix.MFD_CLOEXEC)
+		const w, h = 3840, 2160 // larger than any test monitor: clicks always hit the window
+		fd, _ := unix.MemfdCreate("window", unix.MFD_CLOEXEC)
 		unix.Ftruncate(fd, w*h*4)
 		pool, _ := shm.CreatePool(fd, w*h*4)
 		buf, _ := pool.CreateBuffer(0, w, h, w*4, uint32(client.ShmFormatXrgb8888))
@@ -38,15 +38,15 @@ func main() {
 	})
 	surf.Commit()
 	kb, _ := st.(*client.Seat).GetKeyboard()
-	kb.SetKeyHandler(func(e client.KeyboardKeyEvent) { fmt.Printf("taste %d %d %d\n", e.Key, e.State, e.Time) })
+	kb.SetKeyHandler(func(e client.KeyboardKeyEvent) { fmt.Printf("key %d %d %d\n", e.Key, e.State, e.Time) })
 	kb.SetModifiersHandler(func(e client.KeyboardModifiersEvent) {
 		fmt.Printf("mods %d %d %d %d\n", e.ModsDepressed, e.ModsLatched, e.ModsLocked, e.Group)
 	})
-	kb.SetKeymapHandler(func(e client.KeyboardKeymapEvent) { fmt.Printf("belegung %d\n", e.Size); unix.Close(e.Fd) })
-	kb.SetRepeatInfoHandler(func(e client.KeyboardRepeatInfoEvent) { fmt.Printf("wiederholung %d %d\n", e.Rate, e.Delay) })
-	kb.SetEnterHandler(func(client.KeyboardEnterEvent) { fmt.Println("fokus") })
-	kb.SetLeaveHandler(func(client.KeyboardLeaveEvent) { fmt.Println("fokus weg") })
+	kb.SetKeymapHandler(func(e client.KeyboardKeymapEvent) { fmt.Printf("keymap %d\n", e.Size); unix.Close(e.Fd) })
+	kb.SetRepeatInfoHandler(func(e client.KeyboardRepeatInfoEvent) { fmt.Printf("repeat %d %d\n", e.Rate, e.Delay) })
+	kb.SetEnterHandler(func(client.KeyboardEnterEvent) { fmt.Println("focus") })
+	kb.SetLeaveHandler(func(client.KeyboardLeaveEvent) { fmt.Println("focus gone") })
 	s.Roundtrip()
-	fmt.Println("bereit")
+	fmt.Println("ready")
 	s.Loop()
 }

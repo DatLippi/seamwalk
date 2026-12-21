@@ -1,6 +1,6 @@
-// Package desktop bündelt alles, was vom Desktop abhängt: Zwischenablage, Text einfügen, Zeiger setzen,
-// Mikrofon aufnehmen und Benachrichtigen. Der Rest von seamwalk kennt nur die Interfaces hier; welcher Adapter
-// gilt, entscheidet Detect beim Start. Ein neuer Desktop ist ein neuer Adapter, kein Sonderfall im Kern.
+// Package desktop bundles everything that depends on the desktop: clipboard, inserting text, setting the pointer,
+// recording the microphone and notifying. The rest of seamwalk knows only the interfaces here; Detect decides at
+// start which adapter applies. A new desktop is a new adapter, not a special case in the core.
 package desktop
 
 import (
@@ -13,42 +13,42 @@ import (
 	"github.com/datlippi/seamwalk/internal/ui"
 )
 
-// Item ist ein Zwischenablage-Inhalt in einem MIME-Typ.
+// Item is clipboard content in one MIME type.
 type Item struct {
 	Mime string
 	Data []byte
 }
 
-// Clipboard liest, schreibt und beobachtet die Zwischenablage.
+// Clipboard reads, writes and watches the clipboard.
 type Clipboard interface {
-	// Read liest höchstens max Bytes; eine größere Kopie meldet ErrTooBig, eine geheime ErrSecret.
+	// Read reads at most max bytes; a larger copy reports ErrTooBig, a secret one ErrSecret.
 	Read(ctx context.Context, max int64) (Item, error)
 	Write(ctx context.Context, it Item) error
-	// Watch ruft changed bei jeder Änderung auf, bis ctx endet. Ein Beobachter, der dafür lesen muss (X11), liest
-	// höchstens max Bytes und meldet eine zu große Kopie einmal als Änderung.
+	// Watch calls changed on every change until ctx ends. A watcher that has to read for that (X11) reads at most
+	// max bytes and reports a copy that is too big once as a change.
 	Watch(ctx context.Context, max int64, changed func()) error
 }
 
-// Typer fügt Text an der Schreibmarke ein. Kann das Werkzeug den Text nicht richtig tippen, meldet Type
-// ErrNotTypable und tippt nichts.
+// Typer inserts text at the cursor. If the tool cannot type the text correctly, Type reports ErrNotTypable and
+// types nothing.
 type Typer interface {
 	Type(ctx context.Context, text string) error
 }
 
-// Rect ist ein Monitor in logischen Pixeln.
+// Rect is a monitor in logical pixels.
 type Rect struct{ X, Y, W, H int }
 
-// Pointer liest die Monitore (für Hinweise in `seamwalk pruefen`); den Zeiger setzt das Eingabe-Backend.
+// Pointer reads the monitors (for hints in `seamwalk check`); the input backend sets the pointer.
 type Pointer interface {
 	Monitors(ctx context.Context) ([]Rect, error)
 }
 
-// Recorder nimmt vom Standard-Mikrofon als WAV (16 kHz, mono) auf; stop beendet die Aufnahme.
+// Recorder records from the default microphone as WAV (16 kHz, mono); stop ends the recording.
 type Recorder interface {
 	Start(ctx context.Context, path string) (stop func() error, err error)
 }
 
-// Desktop ist ein Adapter. Pointer darf nil sein (dann kennt seamwalk die Monitore nicht).
+// Desktop is an adapter. Pointer may be nil (then seamwalk does not know the monitors).
 type Desktop struct {
 	Name      string
 	Clipboard Clipboard
@@ -56,25 +56,25 @@ type Desktop struct {
 	Pointer   Pointer
 	Recorder  Recorder
 	Notify    func(title, body string)
-	// Lock sperrt die Sitzung (Standard: loginctl lock-session).
+	// Lock locks the session (default: loginctl lock-session).
 	Lock func(ctx context.Context) error
-	// Missing nennt Werkzeuge, die für diesen Desktop fehlen.
+	// Missing names tools this desktop lacks.
 	Missing []string
 }
 
-// ErrUnavailable heißt: für diese Fähigkeit fehlt ein Werkzeug.
-var ErrUnavailable = errors.New("auf diesem Desktop nicht verfügbar")
+// ErrUnavailable means: a tool for this capability is missing.
+var ErrUnavailable = errors.New("not available on this desktop")
 
-// Env ist die Umgebung, aus der Detect den Desktop erkennt.
+// Env is the environment Detect recognizes the desktop from.
 type Env struct {
 	Getenv   func(string) string
 	LookPath func(string) (string, error)
 }
 
-// OSEnv liest die echte Umgebung.
+// OSEnv reads the real environment.
 func OSEnv() Env { return Env{Getenv: os.Getenv, LookPath: exec.LookPath} }
 
-// Kind erkennt die Art des Desktops: hyprland, wlroots, kde, gnome, x11 oder "".
+// Kind recognizes the kind of desktop: hyprland, wlroots, kde, gnome, x11 or "".
 func Kind(env Env) string {
 	if env.Getenv("HYPRLAND_INSTANCE_SIGNATURE") != "" {
 		return "hyprland"
@@ -94,10 +94,10 @@ func Kind(env Env) string {
 	return ""
 }
 
-// NotifyArgs sind die Argumente für notify-send. Titel und Text können vom Nachbarn stammen: gesäubert (ui.Clean) und
-// hinter „--“, damit ein Text wie „-u critical“ nicht als Option zählt. Den Text deuten die Meldedienste als Markup
-// (body-markup: Fett, Links); <, > und & werden darum maskiert, ein fremder Text erscheint wörtlich. Der Titel ist
-// nach der Spezifikation reiner Text und bleibt unmaskiert, sonst zeigte ein Dienst „&amp;“.
+// NotifyArgs are the arguments for notify-send. Title and body can come from the neighbor: cleaned (ui.Clean) and
+// after "--", so a text like "-u critical" does not count as an option. Notification servers read the body as markup
+// (body-markup: bold, links); so <, > and & are escaped, and a foreign text appears literally. By the specification
+// the title is plain text and stays unescaped, otherwise a server would show "&amp;".
 func NotifyArgs(title, body string) []string {
 	return []string{"-a", "seamwalk", "--", ui.Clean(title), escapeMarkup(ui.Clean(body))}
 }
@@ -106,7 +106,7 @@ var markupEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 
 func escapeMarkup(s string) string { return markupEscaper.Replace(s) }
 
-// Detect baut den Adapter für kind ("" = erkennen).
+// Detect builds the adapter for kind ("" = detect).
 func Detect(kind string, env Env) (*Desktop, error) {
 	if kind == "" {
 		kind = Kind(env)
@@ -130,7 +130,7 @@ func Detect(kind string, env Env) (*Desktop, error) {
 		return exec.CommandContext(ctx, "loginctl", "lock-session").Run()
 	}}
 	if rec == nil {
-		d.Missing = append(d.Missing, "pw-record oder parecord")
+		d.Missing = append(d.Missing, "pw-record or parecord")
 	}
 	switch kind {
 	case "hyprland":
@@ -154,7 +154,7 @@ func Detect(kind string, env Env) (*Desktop, error) {
 	case "fake":
 		return NewFake("fake").Desktop(), nil
 	default:
-		return nil, errors.New("kein Desktop erkannt (weder Wayland noch X11): Der Dienst sieht die Sitzungsvariablen nicht. Einmal in der Sitzung `systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP DISPLAY` ausführen (bei Hyprland ohne uwsm gehört das in die hyprland.conf: exec-once), dann den Dienst neu starten; `\"desktop\"` in config.json legt nur die Art fest")
+		return nil, errors.New("no desktop detected (neither Wayland nor X11): the service does not see the session variables. Run `systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP DISPLAY` once in the session (on Hyprland without uwsm this belongs in hyprland.conf: exec-once), then restart the service; `\"desktop\"` in config.json only sets the kind")
 	}
 	return d, nil
 }

@@ -7,20 +7,19 @@ import (
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 )
 
-// Output ist ein Monitor mit seiner Lage im gemeinsamen Layout (logische Pixel, also nach Skalierung).
+// Output is a monitor with its position in the shared layout (logical pixels, that is after scaling).
 type Output struct {
 	out   *client.Output
 	xo    *xdgout.OutputV1
-	gname uint32 // Name des Globals in der Registry, für das Abstecken
+	gname uint32 // name of the global in the registry, for unplugging
 	X, Y  int32
 	W, H  int32
 	Name  string
 }
 
-// trackOutputs liest Lage und Größe aller Monitore über xdg-output und verfolgt danach, wenn Monitore an- oder
-// abgesteckt werden oder sich ihre Lage ändert (outputsChanged, unter Mu). Fehlt das Protokoll, bleibt die Liste
-// leer; dann sucht der Compositor den Monitor für die Streifen selbst aus (nur mit einem Monitor richtig). Vor Loop
-// aufrufen.
+// trackOutputs reads position and size of all monitors through xdg-output and then follows when monitors are plugged
+// in or unplugged or their position changes (outputsChanged, under Mu). Without the protocol the list stays empty;
+// then the compositor picks the monitor for the strips itself (right only with one monitor). Call before Loop.
 func (b *Backend) trackOutputs() {
 	s := b.s
 	if !s.Has("zxdg_output_manager_v1") {
@@ -42,7 +41,7 @@ func (b *Backend) trackOutputs() {
 			return
 		}
 		if added {
-			b.addOutput(name, version) // Lage kommt später, dann meldet done
+			b.addOutput(name, version) // the position comes later, then done reports
 			return
 		}
 		for i, o := range b.outs {
@@ -57,7 +56,7 @@ func (b *Backend) trackOutputs() {
 	}
 }
 
-// addOutput bindet einen Monitor und liest seine Lage; done (wl_output) meldet jede Änderung. Mu gehalten oder vor Loop.
+// addOutput binds a monitor and reads its position; done (wl_output) reports every change. Mu held or before Loop.
 func (b *Backend) addOutput(name, version uint32) {
 	p, err := b.s.BindName(name, "wl_output", version, 3, func(c *client.Context) client.Proxy { return client.NewOutput(c) })
 	if err != nil {
@@ -72,8 +71,8 @@ func (b *Backend) addOutput(name, version uint32) {
 	xo.SetLogicalPositionHandler(func(e xdgout.OutputV1LogicalPositionEvent) { o.X, o.Y = e.X, e.Y })
 	xo.SetLogicalSizeHandler(func(e xdgout.OutputV1LogicalSizeEvent) { o.W, o.H = e.Width, e.Height })
 	xo.SetNameHandler(func(e xdgout.OutputV1NameEvent) { o.Name = e.Name })
-	// Fertig meldet je nach Version wl_output (xdg-output ab v3) oder xdg_output (v2, das wir binden): beide hören.
-	// Das erste wl_output.done kommt schon vor der Lage; outputsChanged lässt Monitore ohne Lage ohnehin weg.
+	// Depending on the version, wl_output (xdg-output from v3) or xdg_output (v2, which we bind) reports done: listen
+	// to both. The first wl_output.done comes before the position; outputsChanged leaves out monitors without one anyway.
 	done := func() {
 		if b.started {
 			b.outputsChanged()
@@ -84,7 +83,7 @@ func (b *Backend) addOutput(name, version uint32) {
 	b.outs = append(b.outs, o)
 }
 
-// usable lässt Monitore weg, deren Lage noch nicht bekannt ist.
+// usable leaves out monitors whose position is not known yet.
 func usable(outs []*Output) []*Output {
 	var r []*Output
 	for _, o := range outs {
@@ -95,9 +94,8 @@ func usable(outs []*Output) []*Output {
 	return r
 }
 
-// OuterOutput wählt den Monitor, der an der Seite ganz außen liegt: bei links den mit dem kleinsten X, bei rechts den,
-// dessen rechter Rand am weitesten rechts liegt, und so weiter. Bei Gleichstand gewinnt der längere Rand. nil bei
-// leerer Liste.
+// OuterOutput picks the monitor that is outermost on the side: for left the one with the smallest X, for right the
+// one whose right edge lies furthest right, and so on. On a tie the longer edge wins. nil for an empty list.
 func OuterOutput(side input.Side, outs []*Output) *Output {
 	outs = usable(outs)
 	var best *Output
@@ -127,7 +125,7 @@ func OuterOutput(side input.Side, outs []*Output) *Output {
 	return best
 }
 
-// bounds ist das umschließende Rechteck aller Monitore (so deutet der Compositor die absolute Zeigerbewegung).
+// bounds is the rectangle enclosing all monitors (that is how the compositor reads absolute pointer motion).
 func bounds(outs []*Output) (x0, y0, x1, y1 int32) {
 	for i, o := range outs {
 		if i == 0 || o.X < x0 {
@@ -146,8 +144,8 @@ func bounds(outs []*Output) (x0, y0, x1, y1 int32) {
 	return
 }
 
-// WarpPoint rechnet „Seite und Anteil entlang der Kante“ in Zehntausendstel des gesamten Layouts um. Mit einem
-// Monitor ist es genau die frühere Rechnung; bei mehreren landet der Zeiger am Rand des äußersten Monitors dieser Seite.
+// WarpPoint converts "side and share along the edge" into ten-thousandths of the whole layout. With one monitor it is
+// exactly the earlier calculation; with several the pointer lands at the edge of the outermost monitor of that side.
 func WarpPoint(side input.Side, frac float64, outs []*Output, inset uint32) (x, y uint32) {
 	f := clamp01(frac)
 	o := OuterOutput(side, outs)
@@ -166,7 +164,7 @@ func WarpPoint(side input.Side, frac float64, outs []*Output, inset uint32) (x, 
 	x0, y0, x1, y1 := bounds(usable(outs))
 	bw, bh := float64(x1-x0), float64(y1-y0)
 	in := float64(inset) / 10000
-	var px, py float64 // Layout-Pixel
+	var px, py float64 // layout pixels
 	switch side {
 	case input.Left:
 		px, py = float64(o.X)+in*float64(o.W), float64(o.Y)+f*float64(o.H)

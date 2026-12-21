@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Ein fremder Text wird weder Option noch Terminal-Steuerung.
+// A foreign text becomes neither an option nor a terminal control sequence.
 func TestNotifyArgsEndOptions(t *testing.T) {
 	got := NotifyArgs("-u critical", "\x1b]0;x\x07name")
 	want := []string{"-a", "seamwalk", "--", "-u critical", "]0;xname"}
@@ -14,11 +14,11 @@ func TestNotifyArgsEndOptions(t *testing.T) {
 	}
 }
 
-// Der Meldedienst deutet den Text als Markup; ein fremder Text darf weder fett werden noch einen Link tragen.
+// The notification server reads the body as markup; a foreign text must neither turn bold nor carry a link.
 func TestNotifyArgsEscapeMarkup(t *testing.T) {
-	got := NotifyArgs("Diktat fehlgeschlagen", "<a href='https://192.0.2.1/'>jetzt</a> & <b>mehr</b>")
-	want := "&lt;a href='https://192.0.2.1/'&gt;jetzt&lt;/a&gt; &amp; &lt;b&gt;mehr&lt;/b&gt;"
-	if got[len(got)-1] != want || got[len(got)-2] != "Diktat fehlgeschlagen" {
+	got := NotifyArgs("Dictation failed", "<a href='https://192.0.2.1/'>now</a> & <b>more</b>")
+	want := "&lt;a href='https://192.0.2.1/'&gt;now&lt;/a&gt; &amp; &lt;b&gt;more&lt;/b&gt;"
+	if got[len(got)-1] != want || got[len(got)-2] != "Dictation failed" {
 		t.Fatalf("NotifyArgs = %q", got)
 	}
 }

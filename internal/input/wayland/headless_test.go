@@ -1,8 +1,8 @@
 package wayland
 
-// Prüfungen gegen einen echten, unsichtbaren Sway, den der Test selbst startet (WLR_BACKENDS=headless, eigener
-// XDG_RUNTIME_DIR). Laufen nur mit SEAMWALK_KOPFLOS=1 und installiertem sway, swaymsg und xkbcli; tests/kopflos.sh
-// (Szenario fremde_belegung) setzt das. Fassen den echten Desktop nicht an.
+// Checks against a real, invisible Sway the test starts itself (WLR_BACKENDS=headless, its own XDG_RUNTIME_DIR).
+// They run only with SEAMWALK_HEADLESS=1 and sway, swaymsg and xkbcli installed; tests/headless.sh (scenario
+// foreign_keymap) sets that. They do not touch the real desktop.
 
 import (
 	"context"
@@ -22,7 +22,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func kopflosXkb(t *testing.T, layout string) []byte {
+func headlessXkb(t *testing.T, layout string) []byte {
 	t.Helper()
 	km, err := exec.Command("xkbcli", "compile-keymap", "--layout", layout).Output()
 	if err != nil {
@@ -31,23 +31,23 @@ func kopflosXkb(t *testing.T, layout string) []byte {
 	return km
 }
 
-// kopflosSway startet einen unsichtbaren Sway samt Sitz (virtuelle Tastatur mit Belegung us), lenkt
-// WAYLAND_DISPLAY und XDG_RUNTIME_DIR dorthin und liefert seinen Ordner.
-func kopflosSway(t *testing.T) string {
+// headlessSway starts an invisible Sway with a seat (virtual keyboard with keymap us), points WAYLAND_DISPLAY and
+// XDG_RUNTIME_DIR there and returns its folder.
+func headlessSway(t *testing.T) string {
 	t.Helper()
-	if os.Getenv("SEAMWALK_KOPFLOS") != "1" {
-		t.Skip("nur mit SEAMWALK_KOPFLOS=1 (tests/kopflos.sh fremde_belegung)")
+	if os.Getenv("SEAMWALK_HEADLESS") != "1" {
+		t.Skip("only with SEAMWALK_HEADLESS=1 (tests/headless.sh foreign_keymap)")
 	}
 	for _, p := range []string{"sway", "swaymsg", "xkbcli"} {
 		if _, err := exec.LookPath(p); err != nil {
-			t.Skip(p + " fehlt")
+			t.Skip(p + " missing")
 		}
 	}
-	base := os.Getenv("KOPFLOS_RUN")
+	base := os.Getenv("HEADLESS_RUN")
 	if base == "" {
 		base = os.Getenv("XDG_RUNTIME_DIR")
 	}
-	dir, err := os.MkdirTemp(base, "w") // kurz: Wayland-Sockets vertragen höchstens 108 Zeichen Pfad
+	dir, err := os.MkdirTemp(base, "w") // short: Wayland sockets allow at most 108 characters of path
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,18 +81,18 @@ func kopflosSway(t *testing.T) string {
 	}
 	if _, err := os.Stat(sock); err != nil {
 		b, _ := os.ReadFile(filepath.Join(dir, "sway.log"))
-		t.Fatalf("Sway startet nicht:\n%s", b)
+		t.Fatalf("Sway does not start:\n%s", b)
 	}
 	t.Setenv("XDG_RUNTIME_DIR", dir)
 	t.Setenv("WAYLAND_DISPLAY", "wayland-1")
-	kopflosSeat(t)
+	headlessSeat(t)
 	return dir
 }
 
-// kopflosSeat gibt dem Sitz eine Tastatur und einen Zeiger (wie tests/kopflos/sitz), damit er eine Belegung hat.
-func kopflosSeat(t *testing.T) {
+// headlessSeat gives the seat a keyboard and a pointer (like tests/headless/seat), so it has a keymap.
+func headlessSeat(t *testing.T) {
 	t.Helper()
-	km := append(kopflosXkb(t, "us"), 0)
+	km := append(headlessXkb(t, "us"), 0)
 	s, err := wl.Connect()
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +114,7 @@ func kopflosSeat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fd, err := unix.MemfdCreate("sitz", unix.MFD_CLOEXEC)
+	fd, err := unix.MemfdCreate("seat", unix.MFD_CLOEXEC)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func kopflosSeat(t *testing.T) {
 	time.Sleep(300 * time.Millisecond)
 }
 
-// swayAnswers sagt, ob Sway innerhalb von 3 s auf eine IPC-Anfrage antwortet (also nicht in seiner Hauptschleife hängt).
+// swayAnswers says whether Sway answers an IPC request within 3 s (so it does not hang in its main loop).
 func swayAnswers(dir string) bool {
 	m, _ := filepath.Glob(filepath.Join(dir, "sway-ipc.*.sock"))
 	if len(m) == 0 {
@@ -144,7 +144,7 @@ func swayAnswers(dir string) bool {
 	return exec.CommandContext(ctx, "swaymsg", "-s", m[0], "-t", "get_version").Run() == nil
 }
 
-// stillConnected liest d lang die Ereignisse des Backends; false, wenn die Verbindung zum Compositor dabei endet.
+// stillConnected reads the backend's events for d; false if the connection to the compositor ends meanwhile.
 func stillConnected(b *Backend, d time.Duration) bool {
 	end := time.After(d)
 	for {
@@ -159,38 +159,38 @@ func stillConnected(b *Backend, d time.Duration) bool {
 	}
 }
 
-// Eine Belegung, die nicht übersetzt, kostet nicht die Wayland-Verbindung: UseKeymap weist sie ab, und das Backend
-// spielt mit der bisherigen Belegung weiter ein (vorher trennte der Compositor, der Dienst startete immer neu).
-func TestKopflosBrokenForeignKeymapKeepsConnection(t *testing.T) {
-	kopflosSway(t)
+// A keymap that does not compile does not cost the Wayland connection: UseKeymap refuses it, and the backend keeps
+// injecting with the previous keymap (before, the compositor disconnected and the service kept restarting).
+func TestHeadlessBrokenForeignKeymapKeepsConnection(t *testing.T) {
+	headlessSway(t)
 	b, err := Open()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer b.Close()
-	if err := b.UseKeymap([]byte("xkb_keymap { kaputt };")); err == nil {
-		t.Error("kaputte Belegung angenommen")
+	if err := b.UseKeymap([]byte("xkb_keymap { broken };")); err == nil {
+		t.Error("broken keymap taken")
 	}
 	if !stillConnected(b, time.Second) {
-		t.Fatal("Verbindung zum Compositor nach kaputter Belegung beendet")
+		t.Fatal("connection to the compositor ended after a broken keymap")
 	}
-	if err := b.UseKeymap(kopflosXkb(t, "de")); err != nil {
-		t.Fatalf("danach keine gültige Belegung mehr: %v", err)
+	if err := b.UseKeymap(headlessXkb(t, "de")); err != nil {
+		t.Fatalf("no valid keymap anymore afterwards: %v", err)
 	}
 	if !stillConnected(b, 300*time.Millisecond) {
-		t.Fatal("Verbindung nach gültiger Belegung beendet")
+		t.Fatal("connection ended after a valid keymap")
 	}
 }
 
-// Eine Belegung mit include auf eine FIFO ohne Schreiber erreicht weder den Compositor noch xkbcli; Sway antwortet
-// weiter (vorher hing seine Hauptschleife, bis jemand in die FIFO schrieb).
-func TestKopflosIncludeOnFifoDoesNotFreezeCompositor(t *testing.T) {
-	dir := kopflosSway(t)
+// A keymap with include on a FIFO without a writer reaches neither the compositor nor xkbcli; Sway keeps answering
+// (before, its main loop hung until someone wrote into the FIFO).
+func TestHeadlessIncludeOnFifoDoesNotFreezeCompositor(t *testing.T) {
+	dir := headlessSway(t)
 	fifo := filepath.Join(dir, "f")
 	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { // falls doch jemand liest: lösen, damit Sway beendet werden kann
+	t.Cleanup(func() { // in case someone reads after all: release it so Sway can be stopped
 		if f, err := os.OpenFile(fifo, os.O_WRONLY|syscall.O_NONBLOCK, 0); err == nil {
 			f.Write([]byte("x"))
 			f.Close()
@@ -208,25 +208,25 @@ func TestKopflosIncludeOnFifoDoesNotFreezeCompositor(t *testing.T) {
 	select {
 	case err := <-done:
 		if err == nil {
-			t.Error("Belegung mit include angenommen")
+			t.Error("keymap with include taken")
 		}
 	case <-time.After(5 * time.Second):
-		t.Error("UseKeymap hängt")
+		t.Error("UseKeymap hangs")
 	}
 	if !swayAnswers(dir) {
-		t.Fatal("Sway antwortet nicht mehr")
+		t.Fatal("Sway no longer answers")
 	}
 }
 
-// Jeder Belegungswechsel lässt keinen Deskriptor offen (vorher einer samt Belegungsdatei des Compositors je Wechsel).
-func TestKopflosKeymapSwitchDoesNotLeakFds(t *testing.T) {
-	kopflosSway(t)
+// No keymap switch leaves a descriptor open (before, one plus the compositor's keymap file per switch).
+func TestHeadlessKeymapSwitchDoesNotLeakFds(t *testing.T) {
+	headlessSway(t)
 	b, err := Open()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer b.Close()
-	de := kopflosXkb(t, "de")
+	de := headlessXkb(t, "de")
 	press := func() {
 		b.Inject(input.Event{Kind: input.Key, Code: 30, State: 1})
 		b.Inject(input.Event{Kind: input.Key, Code: 30, State: 0})
@@ -249,36 +249,36 @@ func TestKopflosKeymapSwitchDoesNotLeakFds(t *testing.T) {
 	time.Sleep(300 * time.Millisecond)
 	after := openFds(t)
 	if after-before >= n/2 {
-		t.Fatalf("%d Deskriptoren mehr nach %d Belegungswechseln", after-before, 2*n)
+		t.Fatalf("%d more descriptors after %d keymap switches", after-before, 2*n)
 	}
 }
 
-// Dieselbe fremde Belegung wird nur einmal geprüft, die eigene gar nicht: Ohne xkbcli kommen beide noch durch.
-func TestKopflosSameKeymapIsNotCheckedAgain(t *testing.T) {
-	kopflosSway(t)
+// The same foreign keymap is checked only once, the own one not at all: without xkbcli both still pass.
+func TestHeadlessSameKeymapIsNotCheckedAgain(t *testing.T) {
+	headlessSway(t)
 	b, err := Open()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer b.Close()
-	de := kopflosXkb(t, "de")
+	de := headlessXkb(t, "de")
 	if err := b.UseKeymap(de); err != nil {
 		t.Fatal(err)
 	}
 	old := xkbcli
-	xkbcli = filepath.Join(t.TempDir(), "gibt-es-nicht")
+	xkbcli = filepath.Join(t.TempDir(), "does-not-exist")
 	t.Cleanup(func() { xkbcli = old })
 	if err := b.UseKeymap(de); err != nil {
-		t.Errorf("dieselbe Belegung noch einmal geprüft: %v", err)
+		t.Errorf("same keymap checked again: %v", err)
 	}
 	if err := b.UseKeymap(b.Keymap()); err != nil {
-		t.Errorf("eigene Belegung als fremde geprüft: %v", err)
+		t.Errorf("own keymap checked as foreign: %v", err)
 	}
-	if err := b.UseKeymap(kopflosXkb(t, "fr")); err == nil {
-		t.Error("neue fremde Belegung ohne xkbcli angenommen")
+	if err := b.UseKeymap(headlessXkb(t, "fr")); err == nil {
+		t.Error("new foreign keymap taken without xkbcli")
 	}
 	if !stillConnected(b, 300*time.Millisecond) {
-		t.Fatal("Verbindung beendet")
+		t.Fatal("connection ended")
 	}
 }
 

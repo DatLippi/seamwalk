@@ -100,7 +100,7 @@ func TestTooBigLocalCopyIsReported(t *testing.T) {
 	a.desk.Copy(desktop.Item{Mime: "text/plain", Data: make([]byte, config.MinClipBytes+1)})
 	a.n.onLocalClipboard(context.Background())
 	notes := a.desk.Notices()
-	if len(notes) == 0 || !strings.Contains(notes[len(notes)-1], "zu groß") {
+	if len(notes) == 0 || !strings.Contains(notes[len(notes)-1], "too big") {
 		t.Fatalf("Meldungen: %q", notes)
 	}
 	if it := b.desk.Clip(); len(it.Data) != 0 {
