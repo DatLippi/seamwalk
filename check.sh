@@ -12,7 +12,9 @@ step "go test -race"; go test -race -count=1 ./...
 step "Scripts";      PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_*.py'
 step "English";      PYTHONDONTWRITEBYTECODE=1 python3 scripts/check_english.py
 step "Build";        go build -o seamwalk ./cmd/seamwalk
-step "Demo";         NO_COLOR=1 ./seamwalk demo
+# The demo gets its own settings folder: the settings and a running service of this machine (an older version, say)
+# must not change the result.
+step "Demo";         demo_home="$(mktemp -d)"; NO_COLOR=1 SEAMWALK_HOME="$demo_home" ./seamwalk demo; rm -rf "$demo_home"
 step "Two services"; ./tests/two-services.sh
 step "Network map with five services"; ./tests/mesh-services.sh
 if command -v sway >/dev/null && command -v xkbcli >/dev/null; then
