@@ -1,5 +1,5 @@
 [Unit]
-Description=seamwalk – Symbol im Systemabschnitt der Leiste
+Description=seamwalk – icon in the system tray
 After=graphical-session.target seamwalk.service
 PartOf=graphical-session.target
 
@@ -7,9 +7,9 @@ PartOf=graphical-session.target
 ExecStart=/usr/bin/seamwalk tray
 Restart=on-failure
 RestartSec=3
-# Neue Dateien (Empfangenes, Aufnahmen, Sockets) gehören nur diesem Konto.
+# New files (received files, recordings, sockets) belong to this account only.
 UMask=0077
-# Bewusst ohne weitere Härtung: Das Symbol startet Browser und Dateimanager, die jede Einschränkung erben würden.
+# No further hardening on purpose: the icon starts the browser and the file manager, which would inherit every restriction.
 
 [Install]
 WantedBy=graphical-session.target

@@ -21,7 +21,7 @@ import (
 )
 
 func cmdNeighbours(ctx context.Context, args []string) error {
-	if _, err := parse(newFlags("nachbarn", ""), args); err != nil {
+	if _, err := parse(newFlags("neighbors", ""), args); err != nil {
 		return err
 	}
 	e, err := load()
@@ -30,12 +30,12 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 	}
 	peers := e.store.List()
 	if len(peers) == 0 {
-		fmt.Println("  Noch kein Rechner gekoppelt. " + ui.Accent("seamwalk koppeln"))
+		fmt.Println("  No machine paired yet. " + ui.Accent("seamwalk pair"))
 		return nil
 	}
-	// Direkt anpingen: dafür braucht es den Dienst nicht.
+	// Ping directly: that needs no service.
 	cl := channel.NewClient(e.id, e.store)
-	nameW := 16 // Spalte so breit wie der längste Name, damit lange Namen die Spalten nicht verschieben
+	nameW := 16 // column as wide as the longest name, so long names do not shift the columns
 	for _, p := range peers {
 		if w := len([]rune(p.Name)) + 8; w > nameW {
 			nameW = w
@@ -48,18 +48,18 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 		cancel()
 		seat := ""
 		if p.Seat {
-			seat = ui.Dim(" (Platz)")
+			seat = ui.Dim(" (seat)")
 		}
 		where := fmt.Sprintf("%-7s %s:%d", p.Side, p.Addr, p.Port)
 		if p.Away {
-			where = fmt.Sprintf("%-7s %s:%d", "abseits", p.Addr, p.Port) + ui.Dim(" (Übergang zu)")
+			where = fmt.Sprintf("%-7s %s:%d", "away", p.Addr, p.Port) + ui.Dim(" (transition closed)")
 		} else if p.Diagonal() {
-			where += ui.Dim(" (über Eck, drüben " + string(p.There()) + ")")
+			where += ui.Dim(" (across a corner, there " + string(p.There()) + ")")
 		}
 		if err != nil {
 			ui.Fail(os.Stdout, "%s %s  %s", pad(p.Name+seat, nameW), where, ui.Dim(shortErr(err)))
 		} else {
-			ui.OK(os.Stdout, "%s %s  %s", pad(p.Name+seat, nameW), where, ui.Dim(strings.Replace(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000), ".", ",", 1)))
+			ui.OK(os.Stdout, "%s %s  %s", pad(p.Name+seat, nameW), where, ui.Dim(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000)))
 			if msg := node.SideMismatch(e.cfg.Name, p, peers, hdr.Meta["side_of_you"], hdr.Meta["side_at_you"]); msg != "" {
 				ui.Warn(os.Stdout, "%s", msg)
 			}
@@ -71,8 +71,8 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 func shortErr(err error) string { return node.Reason(err) }
 
 func cmdArrange(ctx context.Context, args []string) error {
-	fs := newFlags("anordnen", "[NAME links|rechts|oben|unten [--drueben SEITE]]")
-	drueben := fs.String("drueben", "", "über Eck: an welcher Kante dieser Rechner drüben steht (sonst gegenüber)")
+	fs := newFlags("arrange", "[NAME left|right|top|bottom [--there SIDE]]")
+	thereFlag := fs.String("there", "", "across a corner: the edge this machine stands at over there (otherwise the opposite one)")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -81,8 +81,8 @@ func cmdArrange(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(pos) == 0 && *drueben != "" {
-		return errors.New("--drueben braucht NAME und SEITE: seamwalk anordnen NAME SEITE --drueben SEITE")
+	if len(pos) == 0 && *thereFlag != "" {
+		return errors.New("--there needs NAME and SIDE: seamwalk arrange NAME SIDE --there SIDE")
 	}
 	if len(pos) == 0 {
 		var st node.Status
@@ -106,15 +106,15 @@ func cmdArrange(ctx context.Context, args []string) error {
 		return nil
 	}
 	if len(pos) != 2 {
-		return errors.New("Aufruf: seamwalk anordnen NAME links|rechts|oben|unten [--drueben SEITE]")
+		return errors.New("usage: seamwalk arrange NAME left|right|top|bottom [--there SIDE]")
 	}
 	side, err := trust.ParseSide(pos[1])
 	if err != nil {
 		return err
 	}
 	there := side.Opposite()
-	if *drueben != "" {
-		if there, err = trust.ParseSide(*drueben); err != nil {
+	if *thereFlag != "" {
+		if there, err = trust.ParseSide(*thereFlag); err != nil {
 			return err
 		}
 	}
@@ -130,30 +130,31 @@ func cmdArrange(ctx context.Context, args []string) error {
 		ui.Warn(os.Stdout, "%s", note)
 		return nil
 	}
-	ui.OK(os.Stdout, "%s steht %s – auf %s gilt jetzt: %s steht %s", pos[0], side, pos[0], e.cfg.Name, there)
+	ui.OK(os.Stdout, "%s stands %s – on %s it now reads: %s stands %s", pos[0], side, pos[0], e.cfg.Name, there)
 	return nil
 }
 
-// arrangePeer stellt den Nachbarn name auf side. Ein Fehler heißt: nichts geändert. note ist ein Hinweis, wenn die
-// Anordnung nur hier gespeichert ist (Dienst läuft nicht) oder der Nachbar sie nicht übernommen hat.
+// arrangePeer puts the neighbor name on side. An error means: nothing changed. note is a hint when the layout is only
+// stored here (the service is not running) or the neighbor did not take it over.
 //
-// there ist die Kante, an der dieser Rechner drüben steht; leer oder die Gegenseite heißt gegenüber, sonst über Eck.
+// there is the edge this machine stands at over there; empty or the opposite side means facing, otherwise across a
+// corner.
 func arrangePeer(e *env, name string, side, there trust.Side) (note string, err error) {
 	if there == "" {
 		there = side.Opposite()
 	}
 	if _, ok := e.store.Get(name); !ok {
 		if len(e.store.List()) == 0 {
-			return "", errors.New("noch kein Rechner gekoppelt – zuerst `seamwalk koppeln`")
+			return "", errors.New("no machine paired yet – first `seamwalk pair`")
 		}
-		return "", fmt.Errorf("%q ist nicht gekoppelt (gekoppelt: %s)", name, joinNames(e.store.List()))
+		return "", fmt.Errorf("%q is not paired (paired: %s)", name, joinNames(e.store.List()))
 	}
 	if other := sideTaken(e.store.List(), side, name); other != "" {
-		free := "alle vier Seiten sind belegt – erst einen Rechner entkoppeln (`seamwalk entkoppeln NAME`)"
+		free := "all four sides are taken – unpair a machine first (`seamwalk unpair NAME`)"
 		if fs := freeSides(e.store.List(), name); len(fs) > 0 {
-			free = "frei: " + strings.Join(fs, ", ")
+			free = "free: " + strings.Join(fs, ", ")
 		}
-		return "", fmt.Errorf("%s steht schon %s – an einer Kante steht nur ein Rechner (%s); nichts geändert", other, side, free)
+		return "", fmt.Errorf("%s already stands %s – only one machine stands at an edge (%s); nothing changed", other, side, free)
 	}
 	if daemonRunning() {
 		args := []string{name, string(side)}
@@ -161,29 +162,29 @@ func arrangePeer(e *env, name string, side, there trust.Side) (note string, err 
 			args = append(args, string(t))
 		}
 		if err := callDaemon(ctl.Request{Cmd: "arrange", Args: args}, 10*time.Second, nil); err != nil {
-			if strings.Contains(err.Error(), "nothing changed") { // abgelehnt: nichts ist eingetragen
+			if strings.Contains(err.Error(), "nothing changed") { // refused: nothing is recorded
 				return "", err
 			}
-			return err.Error(), nil // eingetragen, der Nachbar zieht nach
+			return err.Error(), nil // recorded, the neighbor follows
 		}
 		return "", nil
 	}
 	if trust.ThereFor(side, there) != "" {
-		return "", errors.New("über Eck geht nur bei laufendem Dienst: er fragt den Nachbarn, ob er es kennt – erst `seamwalk dienst` starten; nichts geändert")
+		return "", errors.New("across a corner works only with the service running: it asks the neighbor whether it knows corners – start `seamwalk daemon` first; nothing changed")
 	}
 	if err := e.store.SetSide(name, side, "", time.Now().UnixMilli()); err != nil {
 		return "", err
 	}
-	return "Hier gespeichert. Der Dienst läuft nicht; sobald er läuft, übernimmt " + name + " die Anordnung beim nächsten Ping.", nil
+	return "Stored here. The service is not running; once it runs, " + name + " takes over the layout at the next ping.", nil
 }
 
 func cmdUnpair(ctx context.Context, args []string) error {
-	pos, err := parse(newFlags("entkoppeln", "NAME"), args)
+	pos, err := parse(newFlags("unpair", "NAME"), args)
 	if err != nil {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("Aufruf: seamwalk entkoppeln NAME")
+		return errors.New("usage: seamwalk unpair NAME")
 	}
 	e, err := load()
 	if err != nil {
@@ -191,7 +192,7 @@ func cmdUnpair(ctx context.Context, args []string) error {
 	}
 	p, ok := e.store.Get(pos[0])
 	if !ok {
-		return fmt.Errorf("%q ist nicht gekoppelt", pos[0])
+		return fmt.Errorf("%q is not paired", pos[0])
 	}
 	told, err := unpairPeer(ctx, e, p)
 	var stale *staleService
@@ -199,34 +200,34 @@ func cmdUnpair(ctx context.Context, args []string) error {
 		return err
 	}
 	if told {
-		ui.OK(os.Stdout, "%s hat es erfahren und vergisst uns auch", p.Name)
+		ui.OK(os.Stdout, "%s was told and forgets us too", p.Name)
 	} else {
-		ui.Warn(os.Stdout, "%s war nicht zu erreichen – dort noch: seamwalk entkoppeln %s", p.Name, e.cfg.Name)
+		ui.Warn(os.Stdout, "%s could not be reached – there, still run: seamwalk unpair %s", p.Name, e.cfg.Name)
 	}
 	if stale != nil {
 		return stale
 	}
-	ui.OK(os.Stdout, "%s vergessen – seamwalk lässt ihn nicht mehr herein", p.Name)
+	ui.OK(os.Stdout, "%s forgotten – seamwalk no longer lets it in", p.Name)
 	return nil
 }
 
-// staleService heißt: Der Nachbar ist aus peers.json entfernt, aber ob der laufende Dienst die neue Liste schon hat,
-// steht nicht fest. Der Dienst liest sie spätestens im nächsten Takt (node.PingEvery) selbst neu.
+// staleService means: the neighbor is removed from peers.json, but whether the running service has the new list yet
+// is not certain. The service rereads it itself at the next tick (node.PingEvery) at the latest.
 type staleService struct {
 	peer string
 	why  error
 }
 
 func (e *staleService) Error() string {
-	return fmt.Sprintf("%s ist hier vergessen, aber der Dienst hat die neue Liste nicht übernommen (%v); er liest sie spätestens in %v selbst neu – sofort: systemctl --user restart seamwalk",
+	return fmt.Sprintf("%s is forgotten here, but the service did not take over the new list (%v); it rereads it itself within %v – at once: systemctl --user restart seamwalk",
 		e.peer, e.why, node.PingEvery)
 }
 
-// reloadDaemon sagt einem laufenden Dienst, dass er die Vertrauensliste neu liest. Läuft keiner, gibt es nichts zu tun;
-// ist nicht zu prüfen, ob einer läuft, oder antwortet er nicht, ist das ein Fehler.
+// reloadDaemon tells a running service to reread the trust list. If none runs, there is nothing to do; if it cannot be
+// checked whether one runs, or it does not answer, that is an error.
 func reloadDaemon() error {
 	if _, err := config.ControlSocket(); err != nil {
-		return fmt.Errorf("ob der Dienst läuft, ist nicht zu prüfen: %w", err)
+		return fmt.Errorf("cannot check whether the service is running: %w", err)
 	}
 	if !daemonRunning() {
 		return nil
@@ -234,9 +235,9 @@ func reloadDaemon() error {
 	return callDaemon(ctl.Request{Cmd: "reload"}, 5*time.Second, nil)
 }
 
-// unpairPeer vergisst den Nachbarn p und sagt es ihm, damit er uns auch vergisst (sonst bleibt er halb gekoppelt);
-// told sagt, ob er es erfahren hat. Läuft der Dienst, übernimmt er die neue Liste; kam das nicht an, ist err ein
-// *staleService (der Nachbar ist trotzdem vergessen).
+// unpairPeer forgets the neighbor p and tells it, so it forgets us too (otherwise it stays half paired); told says
+// whether it was told. If the service runs, it takes over the new list; if that did not get through, err is a
+// *staleService (the neighbor is forgotten anyway).
 func unpairPeer(ctx context.Context, e *env, p trust.Peer) (told bool, err error) {
 	fctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	_, _, ferr := channel.NewClient(e.id, e.store).Call(fctx, p, "farewell", nil, nil, 0, 1<<10)
@@ -251,7 +252,7 @@ func unpairPeer(ctx context.Context, e *env, p trust.Peer) (told bool, err error
 }
 
 func cmdFind(ctx context.Context, args []string) error {
-	if _, err := parse(newFlags("finden", ""), args); err != nil {
+	if _, err := parse(newFlags("find", ""), args); err != nil {
 		return err
 	}
 	e, err := load()
@@ -268,9 +269,9 @@ func cmdFind(ctx context.Context, args []string) error {
 			continue
 		}
 		shown++
-		note := ui.Dim("seamwalk koppeln " + f.Addr)
+		note := ui.Dim("seamwalk pair " + f.Addr)
 		if _, ok := e.store.Get(f.Name); ok {
-			note = ui.Good("gekoppelt")
+			note = ui.Good("paired")
 		}
 		if !f.Online {
 			note += ui.Dim(" · offline")
@@ -278,20 +279,20 @@ func cmdFind(ctx context.Context, args []string) error {
 		fmt.Printf("  %-18s %-16s %s\n", f.Name, f.Addr, note)
 	}
 	if shown == 0 {
-		fmt.Println("  Kein anderer seamwalk-Rechner gefunden. Auf dem anderen Rechner muss der Dienst laufen; sonst die Adresse angeben.")
+		fmt.Println("  No other seamwalk machine found. The service must run on the other machine; otherwise give its address.")
 	}
 	return nil
 }
 
 func cmdSend(ctx context.Context, args []string) error {
-	fs := newFlags("senden", "DATEI… [--an NAME]")
-	to := fs.String("an", "", "Zielrechner (sonst: wo die Maus ist bzw. zuletzt war)")
+	fs := newFlags("send", "FILE... [--to NAME]")
+	to := fs.String("to", "", "target machine (otherwise: where the mouse is or last was)")
 	files, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	if len(files) == 0 {
-		return errors.New("welche Datei? seamwalk senden DATEI… [--an NAME]")
+		return errors.New("which file? seamwalk send FILE... [--to NAME]")
 	}
 	for i, f := range files {
 		abs, err := filepath.Abs(f)
@@ -301,19 +302,19 @@ func cmdSend(ctx context.Context, args []string) error {
 		st, err := os.Stat(abs)
 		switch {
 		case errors.Is(err, os.ErrNotExist):
-			return fmt.Errorf("%s: Datei nicht gefunden", f)
+			return fmt.Errorf("%s: file not found", f)
 		case errors.Is(err, os.ErrPermission):
-			return fmt.Errorf("%s: keine Leserechte", f)
+			return fmt.Errorf("%s: no permission to read", f)
 		case err != nil:
 			return fmt.Errorf("%s: %w", f, err)
 		case st.IsDir():
-			return fmt.Errorf("%s ist ein Ordner – Ordner erst packen, z. B. tar czf ordner.tgz %s", f, f)
+			return fmt.Errorf("%s is a folder – pack folders first, for example tar czf folder.tgz %s", f, f)
 		case !st.Mode().IsRegular():
-			return fmt.Errorf("%s ist keine gewöhnliche Datei (Pipe, Gerät oder Socket) – nur Dateien lassen sich senden", f)
+			return fmt.Errorf("%s is not a regular file (pipe, device or socket) – only files can be sent", f)
 		}
 		if fh, err := os.Open(abs); err != nil {
 			if errors.Is(err, os.ErrPermission) {
-				return fmt.Errorf("%s: keine Leserechte", f)
+				return fmt.Errorf("%s: no permission to read", f)
 			}
 			return fmt.Errorf("%s: %w", f, err)
 		} else {
@@ -322,7 +323,7 @@ func cmdSend(ctx context.Context, args []string) error {
 		files[i] = abs
 	}
 	if e, err := load(); err == nil && len(e.store.List()) == 0 {
-		return errors.New("noch kein Rechner gekoppelt – zuerst `seamwalk koppeln`")
+		return errors.New("no machine paired yet – first `seamwalk pair`")
 	}
 	show := func(r node.SendResult) {
 		mb := float64(r.Bytes) / (1 << 20)
@@ -333,7 +334,7 @@ func cmdSend(ctx context.Context, args []string) error {
 		}
 		ui.OK(os.Stdout, "%s %s", sentWhere(r), ui.Dim(fmt.Sprintf("(%s in %d ms%s)", humanSize(r.Bytes), r.Took.Milliseconds(), speed)))
 	}
-	// Jede Datei für sich: Was angekommen ist, wird sofort gemeldet, und ein Fehler hält die übrigen nicht auf.
+	// Each file on its own: what arrived is reported at once, and an error does not stop the others.
 	var send func(f string) (node.SendResult, error)
 	if daemonRunning() {
 		send = func(f string) (node.SendResult, error) {
@@ -342,7 +343,7 @@ func cmdSend(ctx context.Context, args []string) error {
 				return node.SendResult{}, err
 			}
 			if len(res) == 0 {
-				return node.SendResult{}, errors.New("keine Antwort vom Dienst")
+				return node.SendResult{}, errors.New("no answer from the service")
 			}
 			return res[0], nil
 		}
@@ -363,7 +364,7 @@ func cmdSend(ctx context.Context, args []string) error {
 		r, err := send(f)
 		if err != nil {
 			if err.Error() == lastWhy {
-				ui.Fail(os.Stdout, "%s: ebenso", f) // derselbe Grund wie eben, nicht noch einmal
+				ui.Fail(os.Stdout, "%s: same reason", f) // the same reason as just now, not again
 			} else {
 				ui.Fail(os.Stdout, "%s: %v", f, err)
 			}
@@ -374,7 +375,7 @@ func cmdSend(ctx context.Context, args []string) error {
 		show(r)
 	}
 	if len(failed) > 0 {
-		return fmt.Errorf("%d von %s nicht gesendet", len(failed), plural(len(files), "Datei", "Dateien"))
+		return fmt.Errorf("%d of %s not sent", len(failed), plural(len(files), "file", "files"))
 	}
 	return nil
 }
@@ -385,7 +386,7 @@ func cmdDictation(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) != 1 || pos[0] != "toggle" {
-		return errors.New("Aufruf: seamwalk diktat umschalten (einmal: Aufnahme an, noch einmal: aus und einfügen)")
+		return errors.New("usage: seamwalk dictation toggle (once: recording on, again: off and paste)")
 	}
 	if !daemonRunning() {
 		return errNoDaemon
@@ -396,36 +397,36 @@ func cmdDictation(ctx context.Context, args []string) error {
 	}
 	switch r.Phase {
 	case node.DictRecording:
-		ui.OK(os.Stdout, "Aufnahme läuft (Mikro: %s) – noch einmal umschalten zum Beenden", micWord(r.Mic))
+		ui.OK(os.Stdout, "recording (mic: %s) – toggle again to stop", micWord(r.Mic))
 	default:
 		if r.Note != "" {
 			ui.Warn(os.Stdout, "%s", r.Note)
 		}
 		if r.Text != "" {
-			ui.OK(os.Stdout, "%s: %q %s", dictatedWord(r), r.Text, ui.Dim("(transkribiert auf "+r.Server+")"))
+			ui.OK(os.Stdout, "%s: %q %s", dictatedWord(r), r.Text, ui.Dim("(transcribed on "+r.Server+")"))
 		}
 	}
 	return nil
 }
 
-// peerEdgeWord beschreibt den eigenen Modus eines Übergangs für Menschen (ohne den Tastenzustand).
+// peerEdgeWord describes the own mode of a transition for people (without the key state).
 func peerEdgeWord(kind string) string {
 	switch kind {
 	case config.EdgeLocked, config.EdgeSeamless:
 		return kind
 	}
-	return "nur mit Taste (" + kind + ")"
+	return "key only (" + kind + ")"
 }
 
 func cmdEdge(ctx context.Context, args []string) error {
-	fs := newFlags("kante", "MODUS|TASTE [--nachbar NAME]\n  Modus: nahtlos, halten, umschalten\n  Taste: druecken, loslassen, wechseln\n  Mit --nachbar gilt der Modus nur für den Übergang zu diesem Rechner: nahtlos, halten, umschalten,\n  gesperrt oder standard (wieder wie alle)")
-	peer := fs.String("nachbar", "", "nur der Übergang von hier zu diesem Rechner")
+	fs := newFlags("edge", "MODE|KEY [--neighbor NAME]\n  Mode: seamless, hold, toggle\n  Key: press, release, switch\n  With --neighbor the mode applies only to the transition to that machine: seamless, hold, toggle,\n  locked or default (like all again)")
+	peer := fs.String("neighbor", "", "only the transition from here to this machine")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("Aufruf: seamwalk kante MODUS|TASTE [--nachbar NAME] – Modus: nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln")
+		return errors.New("usage: seamwalk edge MODE|KEY [--neighbor NAME] – mode: seamless, hold, toggle · key: press, release, switch")
 	}
 	what := pos[0]
 	if *peer != "" {
@@ -433,7 +434,7 @@ func cmdEdge(ctx context.Context, args []string) error {
 	}
 	switch what {
 	case config.EdgeSeamless, config.EdgeHold, config.EdgeToggle:
-		// Modus bleibt über einen Neustart erhalten.
+		// The mode survives a restart.
 		e, err := load()
 		if err != nil {
 			return err
@@ -444,15 +445,15 @@ func cmdEdge(ctx context.Context, args []string) error {
 		}
 	case "press", "release", "switch":
 	case config.EdgeLocked:
-		return errors.New("gesperrt gibt es nur für einen Übergang: seamwalk kante gesperrt --nachbar NAME")
+		return errors.New("locked exists only for one transition: seamwalk edge locked --neighbor NAME")
 	default:
-		return fmt.Errorf("unbekannt: %q – Modus: nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln", what)
+		return fmt.Errorf("unknown: %q – mode: seamless, hold, toggle · key: press, release, switch", what)
 	}
 	if !daemonRunning() {
 		if what == "press" || what == "release" || what == "switch" {
 			return errNoDaemon
 		}
-		ui.OK(os.Stdout, "Kantenmodus %s gespeichert; gilt beim nächsten Start des Dienstes", what)
+		ui.OK(os.Stdout, "edge mode %s saved; it applies at the next start of the service", what)
 		return nil
 	}
 	if err := callDaemon(ctl.Request{Cmd: "edge", Args: []string{what}}, 5*time.Second, nil); err != nil {
@@ -462,39 +463,39 @@ func cmdEdge(ctx context.Context, args []string) error {
 		var st node.Status
 		callDaemon(ctl.Request{Cmd: "status"}, 2*time.Second, &st)
 		if e, err := load(); err == nil && st.Edge != "" && e.cfg.Edge != st.Edge {
-			e.cfg.Edge = st.Edge // „wechseln“ aus nahtlos schaltet auf umschalten; das bleibt über den Neustart
+			e.cfg.Edge = st.Edge // "switch" from seamless turns to toggle; that survives the restart
 			config.Save(e.dir, e.cfg)
 		}
-		state := "offen"
+		state := "open"
 		if !st.EdgeOpen {
-			state = "gesperrt"
+			state = "locked"
 		}
-		ui.OK(os.Stdout, "Kante: %s (%s)", st.Edge, state)
+		ui.OK(os.Stdout, "edge: %s (%s)", st.Edge, state)
 	}
 	return nil
 }
 
-// setPeerEdge gibt dem Übergang zu name einen eigenen Modus und sagt es.
+// setPeerEdge gives the transition to name its own mode and says so.
 func setPeerEdge(name, what string) error {
 	if err := setPeerEdgeQuiet(name, what); err != nil {
 		return err
 	}
 	if what == node.PeerEdgeDefault || what == "" {
-		ui.OK(os.Stdout, "Übergang zu %s: wie alle Kanten", name)
+		ui.OK(os.Stdout, "transition to %s: like all edges", name)
 		return nil
 	}
-	ui.OK(os.Stdout, "Übergang zu %s: %s", name, peerEdgeWord(what))
+	ui.OK(os.Stdout, "transition to %s: %s", name, peerEdgeWord(what))
 	return nil
 }
 
-// setPeerEdgeQuiet gibt dem Übergang zu name einen eigenen Modus: über den Dienst, sonst direkt in peers.json.
+// setPeerEdgeQuiet gives the transition to name its own mode: through the service, otherwise directly in peers.json.
 func setPeerEdgeQuiet(name, what string) error {
 	kind := what
 	if kind == node.PeerEdgeDefault {
 		kind = ""
 	}
 	if !config.ValidPeerEdge(kind) {
-		return fmt.Errorf("unbekannt: %q – für einen Übergang: nahtlos, halten, umschalten, gesperrt, %s", what, node.PeerEdgeDefault)
+		return fmt.Errorf("unknown: %q – for one transition: seamless, hold, toggle, locked, %s", what, node.PeerEdgeDefault)
 	}
 	if daemonRunning() {
 		if err := callDaemon(ctl.Request{Cmd: "edge", Args: []string{what, name}}, 5*time.Second, nil); err != nil {
@@ -513,7 +514,7 @@ func setPeerEdgeQuiet(name, what string) error {
 }
 
 func cmdLock(ctx context.Context, args []string) error {
-	if _, err := parse(newFlags("sperren", ""), args); err != nil {
+	if _, err := parse(newFlags("lock", ""), args); err != nil {
 		return err
 	}
 	if !daemonRunning() {
@@ -524,32 +525,32 @@ func cmdLock(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(r["locked"]) > 0 {
-		ui.OK(os.Stdout, "mitgesperrt: %s", strings.Join(r["locked"], ", "))
+		ui.OK(os.Stdout, "locked too: %s", strings.Join(r["locked"], ", "))
 	}
 	if len(r["failed"]) > 0 {
-		ui.Warn(os.Stdout, "nicht gesperrt (aus, nicht erreichbar oder dort abgeschaltet): %s", strings.Join(r["failed"], ", "))
+		ui.Warn(os.Stdout, "not locked (off, unreachable or switched off there): %s", strings.Join(r["failed"], ", "))
 		return errQuiet
 	}
 	return nil
 }
 
-// maxRefuseMinutes ist die längste Abweisung; länger hilft nur entkoppeln oder `kante gesperrt` auf dem Nachbarn.
+// maxRefuseMinutes is the longest refusal; for longer, only unpairing or `edge locked` on the neighbor helps.
 const maxRefuseMinutes = 24 * 60
 
-// cmdRefuse ist die Notbremse auf der Empfängerseite: Der Besuch von NAME endet sofort, und der Dienst nimmt bis zum
-// Ablauf keinen neuen an. Die Abweisung lebt nur im Dienst und endet mit seinem Neustart.
+// cmdRefuse is the emergency brake on the receiving side: the visit of NAME ends at once, and the service accepts no
+// new one until the time is up. The refusal lives only in the service and ends with its restart.
 func cmdRefuse(ctx context.Context, args []string) error {
-	fs := newFlags("abweisen", "[NAME] [--minuten N]\n  Beendet den Besuch von NAME (ohne NAME: von dem Nachbarn, der diesen Rechner gerade steuert)\n  und lässt ihn so lange nicht wieder herein. --minuten 0 hebt die Abweisung auf.")
-	minutes := fs.Int("minuten", 5, "so lange abweisen (0 hebt es auf)")
+	fs := newFlags("refuse", "[NAME] [--minutes N]\n  Ends the visit of NAME (without NAME: of the neighbor controlling this machine right now)\n  and keeps it out for that long. --minutes 0 lifts the refusal.")
+	minutes := fs.Int("minutes", 5, "refuse for this long (0 lifts it)")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	if len(pos) > 1 {
-		return errors.New("Aufruf: seamwalk abweisen [NAME] [--minuten N]")
+		return errors.New("usage: seamwalk refuse [NAME] [--minutes N]")
 	}
 	if *minutes < 0 || *minutes > maxRefuseMinutes {
-		return fmt.Errorf("--minuten %d: erlaubt sind 0 bis %d", *minutes, maxRefuseMinutes)
+		return fmt.Errorf("--minutes %d: allowed are 0 to %d", *minutes, maxRefuseMinutes)
 	}
 	name := ""
 	if len(pos) == 1 {
@@ -562,16 +563,15 @@ func cmdRefuse(ctx context.Context, args []string) error {
 	if err := callDaemon(ctl.Request{Cmd: "refuse", Args: []string{name, strconv.Itoa(*minutes)}}, 5*time.Second, &r); err != nil {
 		return err
 	}
-	if until, err := time.Parse(time.RFC3339, r["bis"]); err == nil {
-		ui.OK(os.Stdout, "%s abgewiesen bis %s · aufheben: seamwalk abweisen %s --minuten 0", r["name"], until.Local().Format("15:04"), r["name"])
+	if until, err := time.Parse(time.RFC3339, r["until"]); err == nil {
+		ui.OK(os.Stdout, "%s refused until %s · lift it: seamwalk refuse %s --minutes 0", r["name"], until.Local().Format("15:04"), r["name"])
 		return nil
 	}
-	ui.OK(os.Stdout, "%s darf wieder herein", r["name"])
+	ui.OK(os.Stdout, "%s may come in again", r["name"])
 	return nil
 }
 
-// humanSize: Bytes, KB oder MB, je nachdem was lesbar ist.
-// plural wählt Einzahl oder Mehrzahl: plural(1, "Nachbar", "Nachbarn") = "1 Nachbar".
+// plural picks singular or plural: plural(1, "neighbor", "neighbors") = "1 neighbor".
 func plural(n int, one, many string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, one)
@@ -579,19 +579,20 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
+// humanSize: bytes, KB or MB, whichever reads well.
 func humanSize(n int64) string {
 	switch {
 	case n == 1:
-		return "1 Byte"
+		return "1 byte"
 	case n < 1<<10:
-		return fmt.Sprintf("%d Bytes", n)
+		return fmt.Sprintf("%d bytes", n)
 	case n < 1<<20/10:
 		return fmt.Sprintf("%.1f KB", float64(n)/(1<<10))
 	}
 	return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
 }
 
-// pad füllt s auf n sichtbare Zeichen auf (Farbcodes zählen nicht).
+// pad fills s up to n visible characters (color codes do not count).
 func pad(s string, n int) string {
 	if w := len([]rune(ui.Plain(s))); w < n {
 		return s + strings.Repeat(" ", n-w)
@@ -599,8 +600,8 @@ func pad(s string, n int) string {
 	return s
 }
 
-// sentWhere nennt, was wohin ging. Beide Namen gehen durch ui.Clean: Der eigene Dateiname kann Steuerzeichen tragen,
-// den Pfad drüben bestimmt der andere Rechner.
+// sentWhere names what went where. Both names go through ui.Clean: the own file name can carry control characters,
+// the path over there is chosen by the other machine.
 func sentWhere(r node.SendResult) string {
 	return ui.Clean(filepath.Base(r.File)) + " → " + r.To + ":" + ui.Clean(r.Remote)
 }

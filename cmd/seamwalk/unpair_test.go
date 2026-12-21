@@ -14,18 +14,18 @@ import (
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
-// `seamwalk entkoppeln` meldet einen Fehler, wenn nicht feststeht, dass der laufende Dienst die neue Liste übernommen
-// hat (kein XDG_RUNTIME_DIR, oder der Steuer-Socket beantwortet `neuladen` nicht); läuft kein Dienst, ist alles gut.
-// Vergessen ist der Nachbar in jedem Fall.
+// `seamwalk unpair` reports an error when it is not certain that the running service took over the new list (no
+// XDG_RUNTIME_DIR, or the control socket does not answer `reload`); if no service runs, all is well. The neighbor is
+// forgotten in every case.
 func TestUnpairReportsServiceThatDidNotReload(t *testing.T) {
-	for _, mode := range []string{"ohne XDG_RUNTIME_DIR", "neuladen kommt nicht an", "kein Dienst"} {
+	for _, mode := range []string{"without XDG_RUNTIME_DIR", "reload does not get through", "no service"} {
 		t.Run(mode, func(t *testing.T) {
 			dir := t.TempDir()
-			ida, err := identity.LoadOrCreate(filepath.Join(dir, "a"), "rechner-a")
+			ida, err := identity.LoadOrCreate(filepath.Join(dir, "a"), "machine-a")
 			if err != nil {
 				t.Fatal(err)
 			}
-			idb, err := identity.LoadOrCreate(filepath.Join(dir, "b"), "rechner-b")
+			idb, err := identity.LoadOrCreate(filepath.Join(dir, "b"), "machine-b")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -33,17 +33,17 @@ func TestUnpairReportsServiceThatDidNotReload(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := store.Add(trust.Peer{Name: "rechner-b", Fingerprint: idb.Fingerprint, Side: trust.Right, Addr: "127.0.0.1", Port: 1}); err != nil {
+			if err := store.Add(trust.Peer{Name: "machine-b", Fingerprint: idb.Fingerprint, Side: trust.Right, Addr: "127.0.0.1", Port: 1}); err != nil {
 				t.Fatal(err)
 			}
 			switch mode {
-			case "ohne XDG_RUNTIME_DIR":
+			case "without XDG_RUNTIME_DIR":
 				t.Setenv("SEAMWALK_HOME", "")
 				os.Unsetenv("SEAMWALK_HOME")
 				t.Setenv("XDG_RUNTIME_DIR", "")
 				os.Unsetenv("XDG_RUNTIME_DIR")
-			case "neuladen kommt nicht an":
-				short, err := os.MkdirTemp("", "swk") // Unix-Socket-Pfade haben höchstens 108 Bytes
+			case "reload does not get through":
+				short, err := os.MkdirTemp("", "swk") // unix socket paths have at most 108 bytes
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -59,7 +59,7 @@ func TestUnpairReportsServiceThatDidNotReload(t *testing.T) {
 					t.Fatal(err)
 				}
 				defer ln.Close()
-				go func() { // ein Dienst, der hängt: nimmt an, liest, antwortet nicht
+				go func() { // a service that hangs: accepts, reads, does not answer
 					for {
 						c, err := ln.Accept()
 						if err != nil {
@@ -69,18 +69,18 @@ func TestUnpairReportsServiceThatDidNotReload(t *testing.T) {
 						c.Close()
 					}
 				}()
-			case "kein Dienst":
+			case "no service":
 				t.Setenv("SEAMWALK_HOME", dir)
 			}
-			p, _ := store.Get("rechner-b")
-			e := &env{dir: filepath.Join(dir, "a"), cfg: config.Default("rechner-a"), id: ida, store: store}
+			p, _ := store.Get("machine-b")
+			e := &env{dir: filepath.Join(dir, "a"), cfg: config.Default("machine-a"), id: ida, store: store}
 			_, err = unpairPeer(context.Background(), e, p)
 			var stale *staleService
-			if got, want := errors.As(err, &stale), mode != "kein Dienst"; got != want {
-				t.Fatalf("Fehler %v, erwartet: Dienst nicht sicher neu geladen = %v", err, want)
+			if got, want := errors.As(err, &stale), mode != "no service"; got != want {
+				t.Fatalf("error %v, want: service not surely reloaded = %v", err, want)
 			}
-			if _, still := store.Get("rechner-b"); still {
-				t.Fatal("rechner-b ist noch gekoppelt")
+			if _, still := store.Get("machine-b"); still {
+				t.Fatal("machine-b is still paired")
 			}
 		})
 	}

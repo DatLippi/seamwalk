@@ -12,8 +12,8 @@ import (
 
 func fpx(b string) string { return strings.TrimSuffix(strings.Repeat(b+":", 32), ":") }
 
-// Der Nabel a hat b links. Ein dritter Rechner c, der sich auf a ebenfalls links einordnen würde (er schlägt
-// „rechts“ vor und steht damit links von a), wird abgelehnt – mit dem Flag, das passt.
+// The hub a has b on its left. A third machine c that would also land left of a (it proposes "right" and so stands
+// left of a) is refused – with the flag that fits.
 func TestWaitingSideRefusesTakenSide(t *testing.T) {
 	st := trust.Memory()
 	if err := st.Add(trust.Peer{Name: "b", Fingerprint: fpx("bb"), Addr: "10.0.0.2", Side: trust.Left}); err != nil {
@@ -21,42 +21,42 @@ func TestWaitingSideRefusesTakenSide(t *testing.T) {
 	}
 	e := &env{cfg: config.Default("a"), store: st}
 	check := pairCheck(e, false)
-	err := check(pairing.Hello{Name: "c", Fingerprint: fpx("cc"), Side: string(trust.Right)}) // c: „a steht rechts von mir“
-	if err == nil || !strings.Contains(err.Error(), "auf a liegt b schon links") || !strings.Contains(err.Error(), "--seite") {
-		t.Fatalf("Kollision nicht abgelehnt: %v", err)
+	err := check(pairing.Hello{Name: "c", Fingerprint: fpx("cc"), Side: string(trust.Right)}) // c: "a stands right of me"
+	if err == nil || !strings.Contains(err.Error(), "on a, b already stands left") || !strings.Contains(err.Error(), "--side") {
+		t.Fatalf("clash not refused: %v", err)
 	}
-	// Freie Seite: a steht oben von c, also steht c unten von a.
+	// Free side: a stands on top of c, so c stands below a.
 	if err := check(pairing.Hello{Name: "c", Fingerprint: fpx("cc"), Side: string(trust.Top)}); err != nil {
-		t.Fatalf("freie Seite abgelehnt: %v", err)
+		t.Fatalf("free side refused: %v", err)
 	}
-	// Der Rechner b selbst darf neu koppeln (--ersetzen / gleicher Name auf derselben Seite).
+	// The machine b itself may pair again (--replace / the same name on the same side).
 	if err := check(pairing.Hello{Name: "b", Fingerprint: fpx("bb"), Side: string(trust.Right)}); err != nil {
-		t.Fatalf("b gegen sich selbst abgelehnt: %v", err)
+		t.Fatalf("b refused against itself: %v", err)
 	}
-	// Die beitretende Seite (Hello ohne Seite) wird nicht nach einer Seite gefragt.
+	// The joining side (a hello without a side) is not asked for a side.
 	if err := check(pairing.Hello{Name: "c", Fingerprint: fpx("cc")}); err != nil {
-		t.Fatalf("Hello ohne Seite: %v", err)
+		t.Fatalf("hello without a side: %v", err)
 	}
 }
 
-// Im Tailscale-Modus lauscht seamwalk nie auf allen Schnittstellen, auch wenn Tailscale keine Adresse liefert.
+// In Tailscale mode seamwalk never listens on all interfaces, even when Tailscale returns no address.
 func TestListenHostNeverFallsBackToAll(t *testing.T) {
 	old := tailscaleIP
 	t.Cleanup(func() { tailscaleIP = old })
-	cfg := config.Default("rechner-a")
+	cfg := config.Default("machine-a")
 	cfg.Net = config.NetTailscale
 	for _, tc := range []struct {
 		out string
 		err error
-	}{{"", errors.New("tailscale: not running")}, {"", nil}, {"kaputt\n", nil}, {"fd7a::1\n", nil}} {
+	}{{"", errors.New("tailscale: not running")}, {"", nil}, {"broken\n", nil}, {"fd7a::1\n", nil}} {
 		tailscaleIP = func() ([]byte, error) { return []byte(tc.out), tc.err }
 		if h, err := listenHost(cfg); err == nil {
-			t.Fatalf("Ausgabe %q/%v: lauscht auf %q statt abzulehnen", tc.out, tc.err, h)
+			t.Fatalf("output %q/%v: listens on %q instead of refusing", tc.out, tc.err, h)
 		}
 	}
 	tailscaleIP = func() ([]byte, error) { return []byte("100.64.0.7\n"), nil }
 	if h, err := listenHost(cfg); err != nil || h != "100.64.0.7" {
-		t.Fatalf("Tailnet-Adresse: %q, %v", h, err)
+		t.Fatalf("tailnet address: %q, %v", h, err)
 	}
 	cfg.Net = config.NetLAN
 	if h, err := listenHost(cfg); err != nil || h != "" {
@@ -64,8 +64,8 @@ func TestListenHostNeverFallsBackToAll(t *testing.T) {
 	}
 }
 
-// O422: Ein neu installierter Rechner mit bekanntem Namen wird ohne Ersetzen abgelehnt. Die Meldung nennt im Terminal
-// den Befehl, in der Oberfläche den Schalter; mit Ersetzen geht es durch.
+// O422: a newly installed machine with a known name is refused without replace. In the terminal the message names the
+// command, in the interface the switch; with replace it goes through. The page reads the message by its wording.
 func TestNameClashHintFitsTheSurface(t *testing.T) {
 	st := trust.Memory()
 	if err := st.Add(trust.Peer{Name: "b", Fingerprint: fpx("bb"), Addr: "10.0.0.2", Side: trust.Left}); err != nil {
@@ -73,15 +73,15 @@ func TestNameClashHintFitsTheSurface(t *testing.T) {
 	}
 	fresh := pairing.Hello{Name: "b", Fingerprint: fpx("b2")}
 	e := &env{cfg: config.Default("a"), store: st}
-	if err := pairCheck(e, false)(fresh); err == nil || !strings.Contains(err.Error(), "seamwalk koppeln --ersetzen") {
+	if err := pairCheck(e, false)(fresh); err == nil || !strings.Contains(err.Error(), "seamwalk pair --replace") || !strings.Contains(err.Error(), `another machine named "b" is already paired`) {
 		t.Fatalf("Terminal: %v", err)
 	}
 	e.gui = true
 	err := pairCheck(e, false)(fresh)
-	if err == nil || strings.Contains(err.Error(), "seamwalk koppeln") || !strings.Contains(err.Error(), "„Ersetzen“") {
-		t.Fatalf("Oberfläche: %v", err)
+	if err == nil || strings.Contains(err.Error(), "seamwalk pair") || !strings.Contains(err.Error(), `"Replace"`) || !strings.Contains(err.Error(), `another machine named "b" is already paired`) {
+		t.Fatalf("interface: %v", err)
 	}
 	if err := pairCheck(e, true)(fresh); err != nil {
-		t.Fatalf("mit Ersetzen abgelehnt: %v", err)
+		t.Fatalf("refused with replace: %v", err)
 	}
 }

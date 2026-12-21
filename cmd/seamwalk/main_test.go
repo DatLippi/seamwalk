@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,33 +9,34 @@ import (
 
 	"github.com/datlippi/seamwalk/internal/config"
 	"github.com/datlippi/seamwalk/internal/node"
+	"github.com/datlippi/seamwalk/internal/ui"
 )
 
 func TestSuggest(t *testing.T) {
-	for in, want := range map[string]string{"koppel": "koppeln", "stauts": "status", "sendn": "senden", "xyz": ""} {
+	for in, want := range map[string]string{"pai": "pair", "stauts": "status", "sendd": "send", "unpiar": "unpair", "xyz": ""} {
 		if got := suggest(in); got != want {
-			t.Errorf("suggest(%q) = %q, erwartet %q", in, got, want)
+			t.Errorf("suggest(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
 
 func TestWaybar(t *testing.T) {
-	st := node.Status{Name: "rechner-a", Active: "rechner-b", Edge: config.EdgeSeamless, EdgeOpen: true, Dictation: "bereit"}
-	if w := Waybar(st); w.Class != "dort" || w.Text != "rechner-b" {
+	st := node.Status{Name: "machine-a", Active: "machine-b", Edge: config.EdgeSeamless, EdgeOpen: true, Dictation: node.DictReady}
+	if w := Waybar(st); w.Class != "there" || w.Text != "machine-b" {
 		t.Fatalf("%+v", w)
 	}
 	st.Edge, st.EdgeOpen = config.EdgeHold, false
-	if w := Waybar(st); w.Alt != "gesperrt" || !strings.Contains(w.Class, "gesperrt") {
+	if w := Waybar(st); w.Alt != "locked" || !strings.Contains(w.Class, "locked") {
 		t.Fatalf("%+v", w)
 	}
-	st.Dictation = "nimmt auf"
-	if w := Waybar(st); w.Alt != "diktat" || !strings.Contains(w.Text, "nimmt auf") {
+	st.Dictation = node.DictRecording
+	if w := Waybar(st); w.Alt != "dictation" || !strings.Contains(w.Text, node.DictRecording) || !strings.Contains(w.Class, "dictation") {
 		t.Fatalf("%+v", w)
 	}
 }
 
 func TestFirewallHints(t *testing.T) {
-	cfg := config.Default("rechner-a")
+	cfg := config.Default("machine-a")
 	has := func(n string) bool { return n == "ufw" }
 	h := strings.Join(FirewallHints(cfg, has), "\n")
 	if !strings.Contains(h, "4243,4244 proto tcp") || strings.Contains(h, "udp") {
@@ -49,10 +51,10 @@ func TestFirewallHints(t *testing.T) {
 func TestEveryCommandHasHelp(t *testing.T) {
 	for _, c := range commands {
 		if c.help == "" || c.run == nil {
-			t.Errorf("%s ohne Hilfe oder Funktion", c.name)
+			t.Errorf("%s without help or function", c.name)
 		}
-		if len(c.name)+len(c.args) > 37 {
-			t.Errorf("%s: Spalte zu breit für die Hilfe", c.name)
+		if len(c.name)+1+len(c.args) >= helpColumn {
+			t.Errorf("%s: column too wide for the help", c.name)
 		}
 	}
 }
@@ -72,8 +74,8 @@ func TestBrakeText(t *testing.T) {
 	}
 }
 
-// Die Meldung des Tray (Transkript, Fehlertext des Dienstes) geht wie die des Dienstes durch desktop.NotifyArgs:
-// Optionen enden mit „--“, Steuerzeichen fallen weg, Markup erscheint wörtlich.
+// The tray's notification (transcript, error text of the service) goes through desktop.NotifyArgs like the
+// service's: options end with "--", control characters are dropped, markup appears literally.
 func TestTrayNotifyEscapesAndEndsOptions(t *testing.T) {
 	dir := t.TempDir()
 	argv := filepath.Join(dir, "argv")
@@ -82,14 +84,14 @@ func TestTrayNotifyEscapesAndEndsOptions(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+":/usr/bin:/bin")
-	notify("-u critical", "eingefügt: <b>fett</b> & \x1b[2Jweg")
+	notify("-u critical", "pasted: <b>bold</b> & \x1b[2Jgone")
 	b, err := os.ReadFile(argv)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "-a\nseamwalk\n--\n-u critical\neingefügt: &lt;b&gt;fett&lt;/b&gt; &amp; [2Jweg\n"
+	want := "-a\nseamwalk\n--\n-u critical\npasted: &lt;b&gt;bold&lt;/b&gt; &amp; [2Jgone\n"
 	if string(b) != want {
-		t.Fatalf("notify-send bekam %q", b)
+		t.Fatalf("notify-send got %q", b)
 	}
 }
 
@@ -100,5 +102,37 @@ func TestDictatedWordNamesClipboard(t *testing.T) {
 	}
 	if w := dictatedWord(node.DictationResult{Text: "hello"}); w != "pasted" {
 		t.Fatal(w)
+	}
+}
+
+// The help reads like a CLI: a usage line, one aligned line per command, examples at the end, no old command name.
+func TestHelpLayout(t *testing.T) {
+	ui.Color = false
+	var b bytes.Buffer
+	usage(&b)
+	out := b.String()
+	for _, want := range []string{"Usage: seamwalk COMMAND", "Commands:", "Examples:", "seamwalk COMMAND --help"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("help without %q:\n%s", want, out)
+		}
+	}
+	if strings.Index(out, "Examples:") < strings.Index(out, "Commands:") {
+		t.Error("examples come before the commands")
+	}
+	col := -1
+	for _, c := range commands {
+		for _, l := range strings.Split(out, "\n") {
+			if !strings.HasPrefix(l, "  "+c.name+" ") {
+				continue
+			}
+			i := strings.Index(l, c.help)
+			if i < 0 {
+				t.Errorf("%s: help text not on its line: %q", c.name, l)
+			} else if col >= 0 && i != col {
+				t.Errorf("%s: help text at column %d, others at %d", c.name, i, col)
+			}
+			col = i
+			break
+		}
 	}
 }

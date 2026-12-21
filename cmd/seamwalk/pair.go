@@ -24,10 +24,10 @@ import (
 )
 
 func cmdPair(ctx context.Context, args []string) error {
-	fs := newFlags("koppeln", "[ADRESSE] [--seite links|rechts|oben|unten]")
-	sideFlag := fs.String("seite", "", "wo der andere Rechner von hier aus steht (nur mit ADRESSE)")
-	code := fs.String("code", "", "entfallen: den Code in der Abfrage oder über die Standardeingabe eingeben")
-	replace := fs.Bool("ersetzen", false, "einen gleichnamigen, früher gekoppelten Rechner ersetzen (etwa nach Neuinstallation)")
+	fs := newFlags("pair", "[ADDRESS] [--side left|right|top|bottom] [--replace]")
+	sideFlag := fs.String("side", "", "where the other machine stands as seen from here (only with ADDRESS)")
+	code := fs.String("code", "", "removed: type the code at the prompt or give it on standard input")
+	replace := fs.Bool("replace", false, "replace a machine of the same name paired earlier (after a reinstall, say)")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -42,17 +42,17 @@ func cmdPair(ctx context.Context, args []string) error {
 	self := pairing.Hello{Name: e.cfg.Name, Fingerprint: e.id.Fingerprint, Port: e.cfg.Port, Seat: e.cfg.Seat, Cert: &e.id.Cert}
 	if len(pos) == 0 {
 		if *sideFlag != "" {
-			return errors.New("--seite gilt nur beim Beitreten (mit ADRESSE); der wartende Rechner übernimmt die Wahl des anderen")
+			return errors.New("--side applies only when joining (with ADDRESS); the waiting machine takes over the choice of the other one")
 		}
 		return pairWait(ctx, e, self, *replace)
 	}
 	return pairJoin(ctx, e, self, pos[0], *sideFlag, *replace)
 }
 
-// errCodeFlag: Der Code gehört nicht in die Befehlszeile. Die steht in /proc/<pid>/cmdline, und jedes Konto auf
-// diesem Rechner kann sie lesen und mit dem Code selbst zuerst koppeln. Die Abfrage liest von der Standardeingabe,
-// auch ohne Terminal.
-var errCodeFlag = errors.New("--code gibt es nicht mehr: Was in der Befehlszeile steht, kann jedes Konto auf diesem Rechner mitlesen. Den Code in der Abfrage eingeben oder über die Standardeingabe geben, etwa: echo CODE | seamwalk koppeln ADRESSE")
+// errCodeFlag: the code does not belong on the command line. That is in /proc/<pid>/cmdline, and every account on
+// this machine can read it and pair with the code first. The prompt reads from standard input, also without a
+// terminal.
+var errCodeFlag = errors.New("--code no longer exists: every account on this machine can read the command line. Type the code at the prompt or give it on standard input, for example: echo CODE | seamwalk pair ADDRESS")
 
 func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) error {
 	sess, err := pairing.NewSession(nil)
@@ -66,12 +66,12 @@ func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) err
 	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(e.cfg.PairPort)))
 	if err != nil {
 		if errors.Is(err, syscall.EADDRINUSE) {
-			return fmt.Errorf("Port %d ist belegt – läuft schon ein `seamwalk koppeln` (oder der Dienst nutzt ihn)? Anderen Port: `kopplungs_port` in config.json", e.cfg.PairPort)
+			return fmt.Errorf("port %d is in use – is a `seamwalk pair` already running (or does the service use it)? Another port: `pair_port` in config.json", e.cfg.PairPort)
 		}
-		return fmt.Errorf("Port %d gesperrt: %w", e.cfg.PairPort, err)
+		return fmt.Errorf("port %d blocked: %w", e.cfg.PairPort, err)
 	}
 	fmt.Println()
-	fmt.Println("  " + ui.Bold("Kopplungs-Code für "+e.cfg.Name))
+	fmt.Println("  " + ui.Bold("Pairing code for "+e.cfg.Name))
 	fmt.Println()
 	fmt.Print(ui.BigCode(sess.Code()))
 	fmt.Println(ui.Dim("    " + sess.Code()[:3] + " " + sess.Code()[3:]))
@@ -84,11 +84,11 @@ func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) err
 	if e.cfg.PairPort != config.DefaultPairPort {
 		target = net.JoinHostPort(target, strconv.Itoa(e.cfg.PairPort))
 	}
-	fmt.Println("  Auf dem anderen Rechner eingeben:  " + ui.Accent("seamwalk koppeln "+target))
+	fmt.Println("  On the other machine, enter:  " + ui.Accent("seamwalk pair "+target))
 	if len(addrs) > 1 {
-		fmt.Println(ui.Dim("  andere Adressen dieses Rechners: " + strings.Join(addrs[1:], ", ")))
+		fmt.Println(ui.Dim("  other addresses of this machine: " + strings.Join(addrs[1:], ", ")))
 	}
-	fmt.Println(ui.Dim(fmt.Sprintf("  gültig bis %s · höchstens %d Fehlversuche · Abbrechen mit Strg+C", sess.Expires().Format("15:04:05"), pairing.MaxFailures)))
+	fmt.Println(ui.Dim(fmt.Sprintf("  valid until %s · at most %d failed attempts · cancel with Ctrl+C", sess.Expires().Format("15:04:05"), pairing.MaxFailures)))
 	fmt.Println()
 	res, err := pairing.ServeCheck(ctx, ln, sess, self, pairCheck(e, replace), func(remote string, err error) {
 		var rj *pairing.Rejected
@@ -99,17 +99,17 @@ func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) err
 			}
 			if strings.Contains(msg, sideClashMark) {
 				short, _, _ := strings.Cut(msg, " – "+sideClashMark)
-				ui.Info(os.Stdout, "%s – der Beitretende probiert eine andere Seite · der Code gilt weiter", short)
+				ui.Info(os.Stdout, "%s – the joining machine tries another side · the code stays valid", short)
 				return
 			}
-			ui.Fail(os.Stdout, "nicht gekoppelt: %s · der Code gilt weiter", msg)
+			ui.Fail(os.Stdout, "not paired: %s · the code stays valid", msg)
 			return
 		}
-		ui.Fail(os.Stdout, "Versuch von %s: %s (%d/%d)", hostOnly(remote), attemptErr(err), sess.Failures(), pairing.MaxFailures)
+		ui.Fail(os.Stdout, "attempt from %s: %s (%d/%d)", hostOnly(remote), attemptErr(err), sess.Failures(), pairing.MaxFailures)
 	})
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
-			fmt.Println(ui.Dim("  abgebrochen"))
+			fmt.Println(ui.Dim("  cancelled"))
 			return nil
 		}
 		return err
@@ -122,20 +122,20 @@ func pairJoin(ctx context.Context, e *env, self pairing.Hello, target, sideFlag 
 	if err != nil {
 		return err
 	}
-	fmt.Println(ui.Dim("  verbinde mit " + addr + " …"))
+	fmt.Println(ui.Dim("  connecting to " + addr + " …"))
 	if err := pairing.Probe(ctx, addr); err != nil {
 		return joinErr(ctx, err, target, addr)
 	}
 	in := bufio.NewReader(os.Stdin)
 	side := freeSide(e.store.List(), "")
-	chosen := false // hat der Mensch die Seite selbst gewählt? Dann wird sie nicht still geändert
+	chosen := false // did the person choose the side? Then it is not changed quietly
 	if sideFlag != "" {
 		chosen = true
 		if side, err = trust.ParseSide(sideFlag); err != nil {
 			return err
 		}
 	} else if isTTY() {
-		fmt.Printf("  Wo steht der andere Rechner (%s) von hier aus? %s ", target, ui.Dim("[links/rechts/oben/unten] ("+string(side)+")"))
+		fmt.Printf("  Where does the other machine (%s) stand as seen from here? %s ", target, ui.Dim("[left/right/top/bottom] ("+string(side)+")"))
 		line, _ := in.ReadString('\n')
 		if line = strings.TrimSpace(line); line != "" {
 			chosen = true
@@ -144,16 +144,16 @@ func pairJoin(ctx context.Context, e *env, self pairing.Hello, target, sideFlag 
 			}
 		}
 	}
-	fmt.Printf("  Code von %s: ", target)
+	fmt.Printf("  Code from %s: ", target)
 	code, _ := in.ReadString('\n')
 	if !isTTY() {
-		fmt.Println() // ohne Terminal gibt es kein Echo der Eingabe
+		fmt.Println() // without a terminal there is no echo of the input
 	}
 	if code, err = normalizeCode(code); err != nil {
 		return err
 	}
 	res, side, err := joinWithSides(ctx, e, self, addr, code, side, chosen, replace, func(next, was trust.Side) {
-		fmt.Println(ui.Dim(fmt.Sprintf("  drüben ist diese Kante schon belegt – nehme %s von hier statt %s", next, was)))
+		fmt.Println(ui.Dim(fmt.Sprintf("  that edge is already taken over there – taking %s from here instead of %s", next, was)))
 	})
 	if err != nil {
 		return joinErr(ctx, err, target, addr)
@@ -161,9 +161,9 @@ func pairJoin(ctx context.Context, e *env, self pairing.Hello, target, sideFlag 
 	return finishPairing(e, node.PeerFromPairing(res.Peer, res.RemoteAddr, side), replace)
 }
 
-// joinWithSides tritt dem wartenden Rechner bei. Ist die vorgeschlagene Seite auf der wartenden Seite belegt (dritter
-// Rechner an einem Nabel), probiert es die übrigen Seiten durch; eine Ablehnung kostet weder Code noch Versuch. Eine
-// Seite, die der Mensch selbst gewählt hat (chosen), bleibt, wie sie ist. onNext meldet jeden Wechsel.
+// joinWithSides joins the waiting machine. If the proposed side is taken on the waiting side (a third machine at a
+// hub), it tries the other sides; a refusal costs neither the code nor an attempt. A side the person chose (chosen)
+// stays as it is. onNext reports every change.
 func joinWithSides(ctx context.Context, e *env, self pairing.Hello, addr, code string, side trust.Side, chosen, replace bool, onNext func(next, was trust.Side)) (*pairing.Result, trust.Side, error) {
 	base := pairCheck(e, replace)
 	joinCheck := func(h pairing.Hello) error {
@@ -171,11 +171,11 @@ func joinWithSides(ctx context.Context, e *env, self pairing.Hello, addr, code s
 			return err
 		}
 		if other := sideTaken(e.store.List(), side, h.Name); other != "" {
-			hint := "alle vier Seiten sind belegt – erst einen Rechner entkoppeln (`seamwalk entkoppeln NAME`)"
+			hint := "all four sides are taken – unpair a machine first (`seamwalk unpair NAME`)"
 			if fs := freeSides(e.store.List(), h.Name); len(fs) > 0 {
-				hint = "mit --seite " + strings.Join(fs, " oder --seite ") + " koppeln"
+				hint = "pair with --side " + strings.Join(fs, " or --side ")
 			}
-			return fmt.Errorf("auf %s liegt %s schon %s – "+sideClashMark+"; %s", e.cfg.Name, other, side, hint)
+			return fmt.Errorf("on %s, %s already stands %s – "+sideClashMark+"; %s", e.cfg.Name, other, side, hint)
 		}
 		return nil
 	}
@@ -203,47 +203,47 @@ func joinWithSides(ctx context.Context, e *env, self pairing.Hello, addr, code s
 	}
 }
 
-// sideClashMark steht in jeder Meldung über eine belegte Seite; der Beitretende erkennt daran, dass er eine andere
-// Seite versuchen kann.
-const sideClashMark = "an einer Kante steht nur ein Rechner"
+// sideClashMark is in every message about a taken side; the joining machine recognizes by it that it can try another
+// side. It travels between machines in refusal reasons, so both sides must use the same text (0.7 and newer).
+const sideClashMark = "only one machine stands at an edge"
 
-// pairCheck prüft das Hello der Gegenstelle, bevor eine der beiden Seiten speichert.
+// pairCheck checks the hello of the other side before either side stores anything.
 func pairCheck(e *env, replace bool) func(pairing.Hello) error {
 	return func(h pairing.Hello) error {
 		if !trust.ValidName(h.Name) {
-			return fmt.Errorf("ungültiger Rechnername %q", h.Name)
+			return fmt.Errorf("invalid machine name %q", h.Name)
 		}
 		if h.Name == e.cfg.Name {
-			return fmt.Errorf("beide Rechner heißen %q – auf einem der beiden `name` in config.json ändern", h.Name)
+			return fmt.Errorf("both machines are named %q – change `name` in config.json on one of them", h.Name)
 		}
 		if q, ok := e.store.Get(h.Name); ok && q.Fingerprint != h.Fingerprint && !replace {
-			how := "`seamwalk koppeln --ersetzen` nehmen"
+			how := "use `seamwalk pair --replace`"
 			if e.gui {
-				how = "in der Oberfläche einen neuen Code mit „Ersetzen“ anzeigen"
+				how = "show a new code with \"Replace\" in the interface"
 			}
-			return fmt.Errorf("auf %s ist schon ein anderer Rechner namens %q gekoppelt; neu installiert? Dann auf %s %s", e.cfg.Name, h.Name, e.cfg.Name, how)
+			return fmt.Errorf("on %s another machine named %q is already paired; newly installed? Then on %s, %s", e.cfg.Name, h.Name, e.cfg.Name, how)
 		}
-		// Wartende Seite: h.Side sagt, wo wir aus Sicht des Beitretenden stehen; er steht also auf der Gegenseite.
+		// Waiting side: h.Side says where we stand as seen from the joining machine; so it stands on the opposite side.
 		if hs, err := trust.ParseSide(h.Side); err == nil {
 			if other := sideTaken(e.store.List(), hs.Opposite(), h.Name); other != "" {
 				var free []string
 				for _, s := range freeSides(e.store.List(), h.Name) {
 					fs, _ := trust.ParseSide(s)
-					free = append(free, "--seite "+string(fs.Opposite()))
+					free = append(free, "--side "+string(fs.Opposite()))
 				}
-				hint := "alle vier Seiten von " + e.cfg.Name + " sind belegt – dort erst einen Rechner entkoppeln"
+				hint := "all four sides of " + e.cfg.Name + " are taken – unpair a machine there first"
 				if len(free) > 0 {
-					hint = "beim Beitreten " + strings.Join(free, " oder ") + " angeben (so steht " + h.Name + " auf einer freien Seite von " + e.cfg.Name + ")"
+					hint = "give " + strings.Join(free, " or ") + " when joining (so " + h.Name + " stands on a free side of " + e.cfg.Name + ")"
 				}
-				return fmt.Errorf("auf %s liegt %s schon %s – "+sideClashMark+"; %s", e.cfg.Name, other, hs.Opposite(), hint)
+				return fmt.Errorf("on %s, %s already stands %s – "+sideClashMark+"; %s", e.cfg.Name, other, hs.Opposite(), hint)
 			}
 		}
 		return nil
 	}
 }
 
-// freeSide liefert want, wenn diese Seite frei ist, sonst die erste freie (rechts, links, oben, unten). Sind alle
-// belegt, bleibt es bei want bzw. rechts.
+// freeSide returns want when that side is free, otherwise the first free one (right, left, top, bottom). If all are
+// taken, it stays at want, or right.
 func freeSide(ps []trust.Peer, want trust.Side) trust.Side {
 	used := map[trust.Side]bool{}
 	for _, p := range ps {
@@ -263,7 +263,7 @@ func freeSide(ps []trust.Peer, want trust.Side) trust.Side {
 	return trust.Right
 }
 
-// freeSides nennt alle Seiten, auf denen kein anderer Nachbar als name steht.
+// freeSides names every side on which no neighbor other than name stands.
 func freeSides(ps []trust.Peer, name string) []string {
 	var out []string
 	for _, s := range []trust.Side{trust.Left, trust.Right, trust.Top, trust.Bottom} {
@@ -274,7 +274,7 @@ func freeSides(ps []trust.Peer, name string) []string {
 	return out
 }
 
-// sideTaken nennt den Rechner, der schon auf side steht (außer name selbst).
+// sideTaken names the machine that already stands on side (other than name itself).
 func sideTaken(ps []trust.Peer, side trust.Side, name string) string {
 	for _, p := range ps {
 		if p.Side == side && p.Name != name {
@@ -284,8 +284,8 @@ func sideTaken(ps []trust.Peer, side trust.Side, name string) string {
 	return ""
 }
 
-// waitingSide ist die Seite, an die die wartende Seite den Beitretenden stellt: gegenüber der Seite, die er für sich
-// gewählt hat; nennt er keine (ältere Version), die erste freie ab links.
+// waitingSide is the side the waiting machine puts the joining one on: opposite the side the joining one chose for
+// itself; if it names none (older version), the first free one from left.
 func waitingSide(e *env, h pairing.Hello) trust.Side {
 	if s, err := trust.ParseSide(h.Side); err == nil {
 		return s.Opposite()
@@ -293,13 +293,12 @@ func waitingSide(e *env, h pairing.Hello) trust.Side {
 	return freeSide(e.store.List(), trust.Left)
 }
 
-// storePeer trägt den Nachbarn in die Vertrauensliste ein (bei replace ersetzt es einen gleichnamigen, früher
-// gekoppelten).
+// storePeer enters the neighbor in the trust list (with replace it replaces one of the same name paired earlier).
 func storePeer(e *env, p trust.Peer, replace bool) error {
 	if replace {
 		if q, ok := e.store.Get(p.Name); ok && q.Fingerprint != p.Fingerprint {
 			if p.Edge == "" {
-				p.Edge = q.Edge // neu installiert, derselbe Übergang: sein eigener Modus bleibt
+				p.Edge = q.Edge // newly installed, the same transition: its own mode stays
 			}
 			if err := e.store.Remove(p.Name); err != nil {
 				return err
@@ -308,11 +307,11 @@ func storePeer(e *env, p trust.Peer, replace bool) error {
 	}
 	if err := e.store.Add(p); err != nil {
 		if errors.Is(err, trust.ErrNameTaken) {
-			return fmt.Errorf("%v – auf einem der beiden Rechner `name` in %s ändern (oder den alten mit `seamwalk entkoppeln %s` vergessen) und neu koppeln", err, "config.json", p.Name)
+			return fmt.Errorf("%v – change `name` in %s on one of the two machines (or forget the old one with `seamwalk unpair %s`) and pair again", err, "config.json", p.Name)
 		}
 		var taken *trust.SideTakenError
-		if errors.As(err, &taken) { // in der Zwischenzeit hat ein anderer die Seite bekommen (zweite Kopplung, anordnen)
-			return fmt.Errorf("nicht gespeichert: %v – auf %s mit `seamwalk entkoppeln %s` aufräumen und mit einer freien --seite neu koppeln", err, p.Name, e.cfg.Name)
+		if errors.As(err, &taken) { // in the meantime another machine got the side (a second pairing, arrange)
+			return fmt.Errorf("not stored: %v – clean up on %s with `seamwalk unpair %s` and pair again with a free --side", err, p.Name, e.cfg.Name)
 		}
 		return err
 	}
@@ -324,20 +323,20 @@ func finishPairing(e *env, p trust.Peer, replace bool) error {
 		return err
 	}
 	fmt.Println()
-	ui.OK(os.Stdout, "gekoppelt mit %s %s", ui.Bold(p.Name), ui.Dim("("+p.Fingerprint[:11]+"…)"))
-	// Läuft der Dienst, übernimmt er den Nachbarn und setzt die Kanten.
+	ui.OK(os.Stdout, "paired with %s %s", ui.Bold(p.Name), ui.Dim("("+p.Fingerprint[:11]+"…)"))
+	// If the service runs, it takes over the neighbor and sets the edges.
 	sock, _ := config.ControlSocket()
 	if _, err := ctl.Call(sock, ctl.Request{Cmd: "reload"}, 5*time.Second); err == nil {
-		ui.OK(os.Stdout, "Dienst hat %s übernommen", p.Name)
+		ui.OK(os.Stdout, "the service took over %s", p.Name)
 	} else if !errors.Is(err, ctl.ErrNotRunning) {
-		ui.Warn(os.Stdout, "Dienst hat %s nicht übernommen (%v) – er holt es beim nächsten Neuladen nach", p.Name, shortErr(err))
+		ui.Warn(os.Stdout, "the service did not take over %s (%v) – it catches up at the next reload", p.Name, shortErr(err))
 	} else {
-		ui.Info(os.Stdout, "Dienst starten: systemctl --user enable --now seamwalk")
+		ui.Info(os.Stdout, "start the service: systemctl --user enable --now seamwalk")
 	}
 	fmt.Println()
 	fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbours(e.store.List(), nil)))
 	fmt.Println()
-	fmt.Println(ui.Dim("  Anordnung ändern: seamwalk anordnen " + p.Name + " links|rechts|oben|unten"))
+	fmt.Println(ui.Dim("  change the layout: seamwalk arrange " + p.Name + " left|right|top|bottom"))
 	return nil
 }
 
@@ -353,8 +352,8 @@ func mapNeighbours(ps []trust.Peer, online map[string]bool) []ui.Neighbour {
 	return ns
 }
 
-// resolveTarget macht aus NAME, ADRESSE oder ADRESSE:PORT die Kopplungs-Adresse; unbekannte Namen werden im
-// Netz gesucht.
+// resolveTarget turns NAME, ADDRESS or ADDRESS:PORT into the pairing address; unknown names are looked for on the
+// network.
 func resolveTarget(ctx context.Context, cfg config.Config, target string) (string, error) {
 	host, port, err := net.SplitHostPort(target)
 	if err != nil {
@@ -377,17 +376,17 @@ func resolveTarget(ctx context.Context, cfg config.Config, target string) (strin
 		}
 	}
 	if ferr != nil {
-		return "", fmt.Errorf("%q nicht gefunden (%v) – die IP-Adresse angeben, die der andere Rechner zeigt", host, ferr)
+		return "", fmt.Errorf("%q not found (%v) – give the IP address the other machine shows", host, ferr)
 	}
-	return "", fmt.Errorf("%q nicht gefunden – die IP-Adresse angeben, die der andere Rechner zeigt", host)
+	return "", fmt.Errorf("%q not found – give the IP address the other machine shows", host)
 }
 
-// tailscaleIP fragt Tailscale nach der eigenen Tailnet-Adresse (in Tests ersetzt).
+// tailscaleIP asks Tailscale for the own tailnet address (replaced in tests).
 var tailscaleIP = func() ([]byte, error) { return exec.Command("tailscale", "ip", "-4").Output() }
 
-// listenHost: im Tailscale-Modus nur auf der Tailnet-Adresse lauschen, sonst auf allen Schnittstellen (""). Liefert
-// Tailscale keine Adresse, ist das ein Fehler: Auf alle Schnittstellen auszuweichen, öffnete den Port im Heimnetz,
-// obwohl die Einstellung ihn nur im Tailnet will.
+// listenHost: in Tailscale mode listen only on the tailnet address, otherwise on all interfaces (""). If Tailscale
+// returns no address, that is an error: falling back to all interfaces would open the port on the home network,
+// although the setting wants it only on the tailnet.
 func listenHost(cfg config.Config) (string, error) {
 	if cfg.Net != config.NetTailscale {
 		return "", nil
@@ -395,16 +394,16 @@ func listenHost(cfg config.Config) (string, error) {
 	out, err := tailscaleIP()
 	ip := net.ParseIP(strings.TrimSpace(strings.Split(string(out), "\n")[0]))
 	if err != nil || ip == nil || ip.To4() == nil {
-		why := "keine IPv4-Adresse"
+		why := "no IPv4 address"
 		if err != nil {
 			why = err.Error()
 		}
-		return "", fmt.Errorf("Tailscale-Modus, aber `tailscale ip -4` liefert keine Adresse (%s) – Tailscale starten oder in den Einstellungen das Netz auf lan stellen", why)
+		return "", fmt.Errorf("Tailscale mode, but `tailscale ip -4` returns no address (%s) – start Tailscale or set the network to lan in the settings", why)
 	}
 	return ip.String(), nil
 }
 
-// localAddrs liefert die IPv4-Adressen, unter denen andere diesen Rechner erreichen.
+// localAddrs returns the IPv4 addresses at which others reach this machine.
 func localAddrs(cfg config.Config) []string {
 	if cfg.Net == config.NetTailscale {
 		if h, err := listenHost(cfg); err == nil {
@@ -441,36 +440,36 @@ func isTTY() bool {
 	return err == nil && st.Mode()&os.ModeCharDevice != 0
 }
 
-// joinErr übersetzt Fehler beim Beitreten in einen nächsten Schritt.
+// joinErr turns errors while joining into a next step.
 func joinErr(ctx context.Context, err error, target, addr string) error {
 	if ctx.Err() != nil {
-		fmt.Println(ui.Dim("  abgebrochen"))
+		fmt.Println(ui.Dim("  cancelled"))
 		return nil
 	}
 	if errors.Is(err, pairing.ErrWrongCode) {
-		return errors.New("falscher Code – noch einmal versuchen; nach drei Fehlversuchen braucht es einen neuen Code")
+		return errors.New("wrong code – try again; after three failed attempts it takes a new code")
 	}
 	var rj *pairing.Rejected
 	if errors.As(err, &rj) {
-		return fmt.Errorf("nicht gekoppelt, auf keinem der beiden Rechner gespeichert: %s", rj.Reason)
+		return fmt.Errorf("not paired, stored on neither machine: %s", rj.Reason)
 	}
 	var ne net.Error
 	if errors.As(err, &ne) || strings.Contains(err.Error(), "cannot reach") {
-		return fmt.Errorf("%s antwortet nicht – läuft dort gerade `seamwalk koppeln`? Sonst Firewall: Port %s/tcp freigeben (seamwalk einrichten)", target, portOf(addr))
+		return fmt.Errorf("%s does not answer – is `seamwalk pair` running there right now? Otherwise the firewall: open port %s/tcp (seamwalk setup)", target, portOf(addr))
 	}
 	return err
 }
 
-// attemptErr kürzt Netzfehler eines Fehlversuchs auf einen deutschen Satz.
+// attemptErr shortens the network error of a failed attempt to a plain sentence.
 func attemptErr(err error) string {
 	var ne net.Error
 	switch {
 	case errors.Is(err, pairing.ErrWrongCode):
-		return "falscher Code"
+		return "wrong code"
 	case errors.As(err, &ne) && ne.Timeout():
-		return "Verbindung abgebrochen (keine Antwort)"
+		return "connection dropped (no answer)"
 	case errors.As(err, &ne), errors.Is(err, io.ErrUnexpectedEOF), errors.Is(err, io.EOF):
-		return "Verbindung abgebrochen"
+		return "connection dropped"
 	}
 	return err.Error()
 }
@@ -483,7 +482,7 @@ func portOf(addr string) string {
 	return p
 }
 
-// normalizeCode entfernt Leerzeichen und Bindestriche und prüft, ob genau sechs Ziffern bleiben.
+// normalizeCode removes spaces and dashes and checks that exactly six digits remain.
 func normalizeCode(code string) (string, error) {
 	code = strings.Map(func(r rune) rune {
 		if r == ' ' || r == '-' || r == '\n' || r == '\r' || r == '\t' {
@@ -492,10 +491,10 @@ func normalizeCode(code string) (string, error) {
 		return r
 	}, code)
 	if strings.Trim(code, "0123456789") != "" {
-		return "", fmt.Errorf("der Code besteht nur aus Ziffern (%d Stück), eingegeben war %q", pairing.CodeDigits, code)
+		return "", fmt.Errorf("the code is digits only (%d of them), the input was %q", pairing.CodeDigits, code)
 	}
 	if len(code) != pairing.CodeDigits {
-		return "", fmt.Errorf("der Code hat %d Ziffern, eingegeben waren %d", pairing.CodeDigits, len(code))
+		return "", fmt.Errorf("the code has %d digits, the input had %d", pairing.CodeDigits, len(code))
 	}
 	return code, nil
 }

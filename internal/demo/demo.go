@@ -1,9 +1,9 @@
-// Package demo startet zwei seamwalk-Knoten auf diesem Rechner und spielt den ganzen Weg einmal durch:
-// koppeln, Kanten setzen, Zwischenablage hin und zurück, Datei schicken, Diktat, Hinübergehen mit Zeiger an der
-// Kante und zurück, und ein fremder Rechner, der abgewiesen wird. Beide Knoten haben einen Fake-Desktop und ein
-// Fake-Eingabe-Backend: Es wird nichts an Maus, Tastatur, Mikrofon oder Zwischenablage dieses Rechners verändert.
+// Package demo starts two seamwalk nodes on this machine and runs through the whole way once: pairing, setting the
+// edges, clipboard there and back, sending a file, dictation, crossing over with the pointer at the edge and back,
+// and a foreign machine that is refused. Both nodes have a fake desktop and a fake input backend: nothing about the
+// mouse, keyboard, mic or clipboard of this machine changes.
 //
-// Derselbe Ablauf ist der Ende-zu-Ende-Test (demo_test.go) und `seamwalk vorfuehren`.
+// The same run is the end-to-end test (demo_test.go) and `seamwalk demo`.
 package demo
 
 import (
@@ -30,7 +30,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/ui"
 )
 
-// Local ist ein Knoten der Vorführung.
+// Local is one node of the demo.
 type Local struct {
 	Name  string
 	Dir   string
@@ -70,7 +70,7 @@ func (l *Local) start(ctx context.Context, backend dictation.Backend) error {
 	n, err := node.New(node.Options{
 		Cfg: l.Cfg, ID: l.ID, Store: l.Store, Desk: l.Desk.Desktop(),
 		Input:   l.Input,
-		Backend: backend, BackendErr: errors.New("kein Backend eingestellt"), TempDir: l.Dir,
+		Backend: backend, BackendErr: errors.New("no backend set"), TempDir: l.Dir,
 	})
 	if err != nil {
 		return err
@@ -80,13 +80,13 @@ func (l *Local) start(ctx context.Context, backend dictation.Backend) error {
 	return nil
 }
 
-// Pair sind die beiden Knoten: A ist der Platz-Rechner und transkribiert, B steht links von A.
+// Pair are the two nodes: A is the seat machine and transcribes, B stands left of A.
 type Pair struct {
 	A, B *Local
 	Code string
 }
 
-// Step ist ein Schritt der Vorführung.
+// Step is one step of the demo.
 type Step struct {
 	Title string
 	Took  time.Duration
@@ -94,13 +94,13 @@ type Step struct {
 	Err   error
 }
 
-// Report sammelt die Schritte.
+// Report collects the steps.
 type Report struct {
 	Steps []Step
 	Total time.Duration
 }
 
-// Failed liefert die Zahl fehlgeschlagener Schritte.
+// Failed returns the number of failed steps.
 func (r Report) Failed() int {
 	n := 0
 	for _, s := range r.Steps {
@@ -111,7 +111,7 @@ func (r Report) Failed() int {
 	return n
 }
 
-// Run spielt alles durch. out bekommt jeden Schritt, sobald er fertig ist (darf nil sein).
+// Run runs through everything. out gets every step as soon as it is done (may be nil).
 func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error) {
 	if out == nil {
 		out = io.Discard
@@ -127,21 +127,21 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		return err
 	}
 
-	a, err := newLocal(base, "rechner-a", true)
+	a, err := newLocal(base, "machine-a", true)
 	if err != nil {
 		return rep, nil, err
 	}
-	b, err := newLocal(base, "rechner-b", false)
+	b, err := newLocal(base, "machine-b", false)
 	if err != nil {
 		return rep, nil, err
 	}
-	a.Cfg.Dictation.Server = ""     // A transkribiert selbst
-	b.Cfg.Dictation.Server = a.Name // B schickt Aufnahmen zu A
+	a.Cfg.Dictation.Server = ""     // A transcribes itself
+	b.Cfg.Dictation.Server = a.Name // B sends recordings to A
 	b.Cfg.Dictation.Mic = config.MicTarget
 	p := &Pair{A: a, B: b}
 
-	// 1. Koppeln
-	err = step("Koppeln mit 6-stelligem Code", func() ([]string, error) {
+	// 1. Pairing
+	err = step("Pairing with a 6-digit code", func() ([]string, error) {
 		sess, err := pairing.NewSession(nil)
 		if err != nil {
 			return nil, err
@@ -170,7 +170,7 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		if ra.err != nil {
 			return nil, ra.err
 		}
-		// A steht aus Sicht von B rechts; also steht B aus Sicht von A links.
+		// A stands right as seen from B; so B stands left as seen from A.
 		side, _ := trust.ParseSide(ra.r.Peer.Side)
 		if err := a.Store.Add(node.PeerFromPairing(ra.r.Peer, ra.r.RemoteAddr, side.Opposite())); err != nil {
 			return nil, err
@@ -179,8 +179,8 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 			return nil, err
 		}
 		return []string{
-			"Code " + p.Code[:3] + " " + p.Code[3:] + " auf " + a.Name + ", eingetippt auf " + b.Name,
-			"Fingerabdrücke getauscht: " + short(a.ID.Fingerprint) + " ⇄ " + short(b.ID.Fingerprint),
+			"code " + p.Code[:3] + " " + p.Code[3:] + " on " + a.Name + ", typed on " + b.Name,
+			"fingerprints exchanged: " + short(a.ID.Fingerprint) + " ⇄ " + short(b.ID.Fingerprint),
 		}, nil
 	})
 	if err != nil {
@@ -194,26 +194,26 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 	}
 
 	if err := waitFor(ctx, 2*time.Second, func() bool { return a.Desk.Watching() > 0 && b.Desk.Watching() > 0 }); err != nil {
-		return rep, p, errors.New("Dienste beobachten die Zwischenablage nicht")
+		return rep, p, errors.New("the services do not watch the clipboard")
 	}
 
-	// 2. Kanten
-	step("Kanten gesetzt (ohne Handgriff)", func() ([]string, error) {
+	// 2. Edges
+	step("Edges set (without lifting a finger)", func() ([]string, error) {
 		a.Node.Reload()
 		b.Node.Reload()
 		if err := waitFor(ctx, 2*time.Second, func() bool {
 			return edgeKind(a.Input, input.Left) == input.EdgeGrab && edgeKind(b.Input, input.Right) == input.EdgeGrab
 		}); err != nil {
-			return nil, errors.New("die Randstreifen stehen nicht")
+			return nil, errors.New("the edge strips are not in place")
 		}
 		return []string{
-			a.Name + ": Streifen links, offen (Nachbar " + b.Name + ")",
-			b.Name + ": Streifen rechts, offen (Nachbar " + a.Name + ")",
+			a.Name + ": strip left, open (neighbor " + b.Name + ")",
+			b.Name + ": strip right, open (neighbor " + a.Name + ")",
 		}, nil
 	})
 
-	// 3. Karte
-	step("Anordnung", func() ([]string, error) {
+	// 3. Map
+	step("Layout", func() ([]string, error) {
 		var ns []ui.Neighbour
 		for _, n := range a.Node.Neighbours() {
 			ns = append(ns, ui.Neighbour{Name: n.Name, Side: n.Side, Online: true})
@@ -221,42 +221,42 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		return strings.Split(strings.TrimRight(ui.Map(a.Name, true, ns), "\n"), "\n"), nil
 	})
 
-	// 4. Zwischenablage A → B
-	step("Strg+C auf A, Strg+V auf B", func() ([]string, error) {
-		it := desktop.Item{Mime: "text/plain;charset=utf-8", Data: []byte("Grüße von rechner-a")}
+	// 4. Clipboard A → B
+	step("Ctrl+C on A, Ctrl+V on B", func() ([]string, error) {
+		it := desktop.Item{Mime: "text/plain;charset=utf-8", Data: []byte("Greetings from machine-a")}
 		a.Desk.Copy(it)
 		if err := waitFor(ctx, 2*time.Second, func() bool { return string(b.Desk.Clip().Data) == string(it.Data) }); err != nil {
-			return nil, errors.New("B hat den Text nicht bekommen")
+			return nil, errors.New("B did not get the text")
 		}
-		return []string{fmt.Sprintf("B hat %q", it.Data)}, nil
+		return []string{fmt.Sprintf("B has %q", it.Data)}, nil
 	})
 
-	// 5. Kein Echo
-	step("Kein Echo zurück", func() ([]string, error) {
+	// 5. No echo
+	step("No echo back", func() ([]string, error) {
 		time.Sleep(300 * time.Millisecond)
 		sa, sb := a.Node.Status(), b.Node.Status()
 		if sb.ClipSent != 0 {
-			return nil, fmt.Errorf("B hat %d-mal zurückgeschickt", sb.ClipSent)
+			return nil, fmt.Errorf("B sent it back %d times", sb.ClipSent)
 		}
 		if sa.ClipSent != 1 || sb.ClipRecv != 1 {
-			return nil, fmt.Errorf("A gesendet %d, B empfangen %d – erwartet je 1", sa.ClipSent, sb.ClipRecv)
+			return nil, fmt.Errorf("A sent %d, B received %d – want 1 each", sa.ClipSent, sb.ClipRecv)
 		}
-		return []string{fmt.Sprintf("A gesendet %d, B empfangen %d, B gesendet %d", sa.ClipSent, sb.ClipRecv, sb.ClipSent)}, nil
+		return []string{fmt.Sprintf("A sent %d, B received %d, B sent %d", sa.ClipSent, sb.ClipRecv, sb.ClipSent)}, nil
 	})
 
-	// 6. Bild B → A
-	step("Bild von B nach A", func() ([]string, error) {
+	// 6. Image B → A
+	step("Image from B to A", func() ([]string, error) {
 		png := desktop.Item{Mime: "image/png", Data: append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 256<<10)...)}
 		b.Desk.Copy(png)
 		if err := waitFor(ctx, 2*time.Second, func() bool { got := a.Desk.Clip(); return got.Mime == "image/png" && len(got.Data) == len(png.Data) }); err != nil {
-			return nil, errors.New("A hat das Bild nicht bekommen")
+			return nil, errors.New("A did not get the image")
 		}
-		return []string{fmt.Sprintf("A hat image/png, %d KB", len(png.Data)>>10)}, nil
+		return []string{fmt.Sprintf("A has image/png, %d KB", len(png.Data)>>10)}, nil
 	})
 
-	// 7. Datei
-	step("Datei schicken", func() ([]string, error) {
-		src := filepath.Join(a.Dir, "Urlaub 2026.jpg")
+	// 7. File
+	step("Sending a file", func() ([]string, error) {
+		src := filepath.Join(a.Dir, "Vacation 2026.jpg")
 		data := make([]byte, 3<<20)
 		for i := range data {
 			data[i] = byte(i * 7)
@@ -271,15 +271,15 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 			return nil, err
 		}
 		if sha256.Sum256(got) != sha256.Sum256(data) {
-			return nil, errors.New("Prüfsumme stimmt nicht")
+			return nil, errors.New("checksum does not match")
 		}
 		rel, _ := filepath.Rel(b.Dir, res.Remote)
-		return []string{fmt.Sprintf("3 MB nach %s:~/%s, SHA-256 gleich", b.Name, rel)}, nil
+		return []string{fmt.Sprintf("3 MB to %s:~/%s, SHA-256 equal", b.Name, rel)}, nil
 	})
 
-	// 8. Diktat
-	step("Diktat auf B, transkribiert auf A", func() ([]string, error) {
-		b.Desk.Speech = "Diktiert auf rechner-b"
+	// 8. Dictation
+	step("Dictation on B, transcribed on A", func() ([]string, error) {
+		b.Desk.Speech = "Dictated on machine-b"
 		if _, err := b.Node.ToggleDictation(ctx); err != nil {
 			return nil, err
 		}
@@ -289,82 +289,82 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		}
 		typed := b.Desk.TypedText()
 		if len(typed) == 0 || typed[len(typed)-1] != b.Desk.Speech {
-			return nil, fmt.Errorf("auf B eingefügt: %q", typed)
+			return nil, fmt.Errorf("pasted on B: %q", typed)
 		}
-		return []string{fmt.Sprintf("Mikro %s → Server %s → eingefügt auf %s: %q", res.Mic, res.Server, b.Name, res.Text)}, nil
+		return []string{fmt.Sprintf("mic %s → server %s → pasted on %s: %q", res.Mic, res.Server, b.Name, res.Text)}, nil
 	})
 
-	// 9. Hinübergehen und zurück
-	step("Maus geht von A nach B und zurück", func() ([]string, error) {
-		// Der Zeiger berührt A's linke Kante bei 25 % Höhe.
+	// 9. Crossing over and back
+	step("Mouse goes from A to B and back", func() ([]string, error) {
+		// The pointer touches A's left edge at 25 % height.
 		a.Input.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.25})
 		if err := waitFor(ctx, 2*time.Second, func() bool { _, w, _ := b.Input.Snapshot(); return len(w) == 1 }); err != nil {
-			return nil, errors.New("B hat den Zeiger nicht bekommen")
+			return nil, errors.New("B did not get the pointer")
 		}
 		_, w, _ := b.Input.Snapshot()
 		if w[0].Side != input.Right || w[0].Frac != 0.25 {
-			return nil, fmt.Errorf("Zeiger auf B an %v bei %.2f", w[0].Side, w[0].Frac)
+			return nil, fmt.Errorf("pointer on B at %v, %.2f", w[0].Side, w[0].Frac)
 		}
 		a.Input.Push(input.Event{Kind: input.Move, DX: 12, DY: -3})
 		a.Input.Push(input.Event{Kind: input.Key, Code: 30, State: 1})
 		a.Input.Push(input.Event{Kind: input.Key, Code: 30, State: 0})
 		if err := waitFor(ctx, 2*time.Second, func() bool { inj, _, _ := b.Input.Snapshot(); return len(inj) >= 3 }); err != nil {
-			return nil, errors.New("B hat Bewegung und Taste nicht bekommen")
+			return nil, errors.New("B did not get the motion and the key")
 		}
 		if err := waitFor(ctx, time.Second, func() bool { return b.Node.Status().Active == b.Name && a.Node.Status().Active == b.Name }); err != nil {
-			return nil, fmt.Errorf("aktiv: A sieht %s, B sieht %s", a.Node.Status().Active, b.Node.Status().Active)
+			return nil, fmt.Errorf("active: A sees %s, B sees %s", a.Node.Status().Active, b.Node.Status().Active)
 		}
-		// Zurück: Der Zeiger erreicht B's rechte Kante bei 60 % Höhe.
+		// Back: the pointer reaches B's right edge at 60 % height.
 		b.Input.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.6})
 		if err := waitFor(ctx, 2*time.Second, func() bool { _, _, u := a.Input.Snapshot(); return len(u) == 1 }); err != nil {
-			return nil, errors.New("A hat den Zeiger nicht zurückbekommen")
+			return nil, errors.New("A did not get the pointer back")
 		}
 		_, _, u := a.Input.Snapshot()
 		if u[0].Side != input.Left || u[0].Frac != 0.6 {
-			return nil, fmt.Errorf("Zeiger auf A an %v bei %.2f", u[0].Side, u[0].Frac)
+			return nil, fmt.Errorf("pointer on A at %v, %.2f", u[0].Side, u[0].Frac)
 		}
 		if err := waitFor(ctx, time.Second, func() bool { return a.Node.Status().Active == a.Name }); err != nil {
-			return nil, errors.New("A hält sich nicht für aktiv")
+			return nil, errors.New("A does not consider itself active")
 		}
 		return []string{
-			"A links verlassen bei 25 % Höhe → B rechte Kante; Bewegung und Taste kamen an",
-			"B rechts verlassen bei 60 % Höhe → zurück auf A links, aktiv: " + a.Node.Status().Active,
+			"left A on the left at 25 % height → B right edge; motion and key arrived",
+			"left B on the right at 60 % height → back on A left, active: " + a.Node.Status().Active,
 		}, nil
 	})
 
-	// 10. Über Eck: B steht links von A, A aber unter B.
-	step("Über Eck: A links hinaus, bei B unten hinein", func() ([]string, error) {
+	// 10. Across a corner: B stands left of A, but A stands below B.
+	step("Across a corner: out of A on the left, into B at the bottom", func() ([]string, error) {
 		if err := a.Node.Arrange(ctx, b.Name, trust.Left, trust.Bottom); err != nil {
 			return nil, err
 		}
 		defer a.Node.Arrange(ctx, b.Name, trust.Left, "")
 		if err := waitFor(ctx, 2*time.Second, func() bool { return edgeKind(b.Input, input.Bottom) == input.EdgeGrab }); err != nil {
-			return nil, errors.New("B hat keinen Streifen unten")
+			return nil, errors.New("B has no strip at the bottom")
 		}
 		_, before, _ := b.Input.Snapshot()
 		a.Input.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.5})
 		if err := waitFor(ctx, 2*time.Second, func() bool { _, w, _ := b.Input.Snapshot(); return len(w) > len(before) }); err != nil {
-			return nil, errors.New("B hat den Zeiger nicht bekommen")
+			return nil, errors.New("B did not get the pointer")
 		}
 		_, w, _ := b.Input.Snapshot()
 		if got := w[len(w)-1].Side; got != input.Bottom {
-			return nil, fmt.Errorf("Zeiger auf B an %v, erwartet unten", got)
+			return nil, fmt.Errorf("pointer on B at %v, want bottom", got)
 		}
 		_, _, ub := a.Input.Snapshot()
 		b.Input.Push(input.Event{Kind: input.Cross, Side: input.Bottom, Frac: 0.5})
 		if err := waitFor(ctx, 2*time.Second, func() bool { _, _, u := a.Input.Snapshot(); return len(u) > len(ub) }); err != nil {
-			return nil, errors.New("A hat den Zeiger nicht zurückbekommen")
+			return nil, errors.New("A did not get the pointer back")
 		}
 		_, _, u := a.Input.Snapshot()
 		if got := u[len(u)-1].Side; got != input.Left {
-			return nil, fmt.Errorf("Zeiger zurück auf A an %v, erwartet links", got)
+			return nil, fmt.Errorf("pointer back on A at %v, want left", got)
 		}
-		return []string{"A links verlassen → B untere Kante; B unten verlassen → zurück auf A links"}, nil
+		return []string{"left A on the left → B bottom edge; left B at the bottom → back on A left"}, nil
 	})
 
-	// 11. Fremder
-	step("Fremder Rechner wird abgewiesen", func() ([]string, error) {
-		x, err := identity.LoadOrCreate(filepath.Join(base, "fremder"), "fremder")
+	// 11. Stranger
+	step("A foreign machine is refused", func() ([]string, error) {
+		x, err := identity.LoadOrCreate(filepath.Join(base, "stranger"), "stranger")
 		if err != nil {
 			return nil, err
 		}
@@ -374,12 +374,12 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		before := a.Desk.LockCount()
 		_, _, err = channel.NewClient(x, xs).Call(ctx, pa, "lock", nil, nil, 0, 1<<10)
 		if err == nil {
-			return nil, errors.New("Fremder wurde angenommen")
+			return nil, errors.New("the stranger was accepted")
 		}
 		if a.Desk.LockCount() != before {
-			return nil, errors.New("Fremder konnte den Bildschirm sperren")
+			return nil, errors.New("the stranger could lock the screen")
 		}
-		return []string{"TLS-Handschlag scheitert, nichts gesperrt"}, nil
+		return []string{"TLS handshake fails, nothing locked"}, nil
 	})
 
 	rep.Total = time.Since(start)
@@ -389,9 +389,9 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 
 func summary(r Report) string {
 	if f := r.Failed(); f > 0 {
-		return ui.Bad(fmt.Sprintf("%d von %d Schritten fehlgeschlagen", f, len(r.Steps)))
+		return ui.Bad(fmt.Sprintf("%d of %d steps failed", f, len(r.Steps)))
 	}
-	return ui.Good(fmt.Sprintf("Alle %d Schritte gelungen", len(r.Steps)))
+	return ui.Good(fmt.Sprintf("All %d steps passed", len(r.Steps)))
 }
 
 func printStep(w io.Writer, s Step) {
@@ -440,5 +440,5 @@ func waitFor(ctx context.Context, d time.Duration, ok func() bool) error {
 	if ok() {
 		return nil
 	}
-	return errors.New("Zeit abgelaufen")
+	return errors.New("timed out")
 }

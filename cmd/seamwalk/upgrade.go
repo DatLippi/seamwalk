@@ -1,0 +1,35 @@
+// Upgrading a settings folder from seamwalk 0.6.0 or older before any command reads it.
+
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/datlippi/seamwalk/internal/config"
+	"github.com/datlippi/seamwalk/internal/legacy"
+)
+
+// errOldServiceRunning: a service of 0.6 still holds the folder and would write the old format again.
+var errOldServiceRunning = errors.New("the seamwalk service of version 0.6 is still running – restart it once: systemctl --user restart seamwalk")
+
+// upgradeSettings rewrites the settings of 0.6.0 or older in the current format, once, and says so on w. A folder
+// that is current costs one look at two files. While a service of 0.6 still answers on its old control socket it
+// changes nothing and returns errOldServiceRunning: that service would keep writing the old keys.
+func upgradeSettings(w io.Writer) error {
+	dir, err := config.Dir()
+	if err != nil || !legacy.Pending(dir) {
+		return nil
+	}
+	if rt, err := config.RuntimeDir(); err == nil && legacy.OldServiceRunning(rt) {
+		return errOldServiceRunning
+	}
+	done, err := legacy.Migrate(dir)
+	if len(done) > 0 {
+		fmt.Fprintf(w, "seamwalk: settings upgraded from version 0.6 (%s); the originals are kept as *%s\n",
+			strings.Join(done, ", "), legacy.BackupSuffix)
+	}
+	return err
+}

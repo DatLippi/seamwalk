@@ -24,7 +24,7 @@ import (
 )
 
 func cmdDaemon(ctx context.Context, args []string) error {
-	fs := newFlags("dienst", "")
+	fs := newFlags("daemon", "")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -38,25 +38,25 @@ func cmdDaemon(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(desk.Missing) > 0 {
-		lg.Printf("Desktop %s: es fehlen %v", desk.Name, desk.Missing)
+		lg.Printf("desktop %s: missing %v", desk.Name, desk.Missing)
 	}
 	backend, backErr := dictation.New(dictation.Options{Kind: e.cfg.Dictation.Backend, Model: e.cfg.Dictation.Model, Lang: e.cfg.Dictation.Lang})
 	if backErr != nil {
-		lg.Printf("Diktat hier nicht möglich: %v", backErr)
+		lg.Printf("dictation not possible here: %v", backErr)
 	}
 	var in input.Backend
-	if e.cfg.Desktop == "fake" { // Selbsttests: kein echter Zeiger
+	if e.cfg.Desktop == "fake" { // self-tests: no real pointer
 		in = input.NewFake()
 	} else if wayland.Available() {
 		wb, err := wayland.Open()
 		if err != nil {
-			lg.Printf("Maus weitergeben nicht möglich: %v", err)
+			lg.Printf("passing the mouse on is not possible: %v", err)
 		} else {
 			defer wb.Close()
 			in = wb
 		}
 	} else {
-		lg.Printf("Maus weitergeben: keine Wayland-Sitzung – dieser Rechner nimmt an Zwischenablage, Dateien und Diktat teil, die Maus kann er weder weitergeben noch empfangen")
+		lg.Printf("passing the mouse on: no Wayland session – this machine takes part in clipboard, files and dictation, but can neither pass the mouse on nor receive it")
 	}
 	n, err := node.New(node.Options{
 		Cfg: e.cfg, ID: e.id, Store: e.store, Desk: desk, Input: in, ReleaseKey: e.cfg.ReleaseKey, ReleaseEsc: e.cfg.ReleaseEsc,
@@ -77,7 +77,7 @@ func cmdDaemon(ctx context.Context, args []string) error {
 	}
 	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(e.cfg.Port)))
 	if err != nil {
-		return fmt.Errorf("Port %d: %w", e.cfg.Port, err)
+		return fmt.Errorf("port %d: %w", e.cfg.Port, err)
 	}
 	sock, err := config.ControlSocket()
 	if err != nil {
@@ -95,7 +95,7 @@ func cmdDaemon(ctx context.Context, args []string) error {
 			}
 		}()
 	}
-	lg.Printf("seamwalk %s läuft als %s (Desktop %s, Netz %s, Port %d, %s)", Version, e.cfg.Name, desk.Name, e.cfg.Net, e.cfg.Port, plural(len(e.store.List()), "Nachbar", "Nachbarn"))
+	lg.Printf("seamwalk %s runs as %s (desktop %s, network %s, port %d, %s)", Version, e.cfg.Name, desk.Name, e.cfg.Net, e.cfg.Port, plural(len(e.store.List()), "neighbor", "neighbors"))
 	select {
 	case <-ctx.Done():
 		return nil
@@ -104,7 +104,7 @@ func cmdDaemon(ctx context.Context, args []string) error {
 	}
 }
 
-// handler beantwortet die Befehle über den Steuer-Socket.
+// handler answers the commands over the control socket.
 func handler(n *node.Node, e *env) ctl.Handler {
 	return func(ctx context.Context, req ctl.Request, emit func(any) error) error {
 		arg := func(i int) string {
@@ -148,7 +148,7 @@ func handler(n *node.Node, e *env) ctl.Handler {
 			}
 			return emit(r)
 		case "edge":
-			if arg(1) != "" { // seamwalk kante MODUS --nachbar NAME
+			if arg(1) != "" { // seamwalk edge MODE --neighbor NAME
 				return n.SetPeerEdge(arg(1), arg(0))
 			}
 			return n.EdgeCommand(arg(0))
@@ -158,21 +158,21 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				return err
 			}
 			var there trust.Side
-			if arg(2) != "" { // über Eck: Kante, an der dieser Rechner drüben steht
+			if arg(2) != "" { // across a corner: the edge this machine stands at over there
 				if there, err = trust.ParseSide(arg(2)); err != nil {
 					return err
 				}
 			}
 			return n.Arrange(ctx, arg(0), side, there)
-		case "map": // neue Lage aller Rechner der Karte als JSON {"name": {"x":…, "y":…}}, dazu die bewegten als ["name"]
+		case "map": // new position of every machine on the map as JSON {"name": {"x":…, "y":…}}, plus the moved ones as ["name"]
 			var pos map[string]mesh.Pos
 			if err := json.Unmarshal([]byte(arg(0)), &pos); err != nil {
-				return fmt.Errorf("ungültige Lage: %w", err)
+				return fmt.Errorf("invalid layout: %w", err)
 			}
-			var moved []string // Rechner, die der Zug bewegt hat; leer = alles so stellen wie die Karte
+			var moved []string // machines the drag moved; empty = set everything as the map shows
 			if arg(1) != "" {
 				if err := json.Unmarshal([]byte(arg(1)), &moved); err != nil {
-					return fmt.Errorf("ungültige Liste bewegter Rechner: %w", err)
+					return fmt.Errorf("invalid list of moved machines: %w", err)
 				}
 			}
 			res, err := n.ApplyLayout(ctx, pos, moved)
@@ -180,10 +180,10 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				return err
 			}
 			return emit(res)
-		case "refuse": // seamwalk abweisen [NAME] [--minuten N]
+		case "refuse": // seamwalk refuse [NAME] [--minutes N]
 			minutes, err := strconv.Atoi(arg(1))
 			if err != nil || minutes < 0 {
-				return fmt.Errorf("ungültige Dauer %q", arg(1))
+				return fmt.Errorf("invalid duration %q", arg(1))
 			}
 			name, until, err := n.RefuseVisits(arg(0), time.Duration(minutes)*time.Minute)
 			if err != nil {
@@ -191,7 +191,7 @@ func handler(n *node.Node, e *env) ctl.Handler {
 			}
 			out := map[string]string{"name": name}
 			if !until.IsZero() {
-				out["bis"] = until.Format(time.RFC3339)
+				out["until"] = until.Format(time.RFC3339)
 			}
 			return emit(out)
 		case "lock":
@@ -205,11 +205,11 @@ func handler(n *node.Node, e *env) ctl.Handler {
 			}
 			return emit(ms)
 		}
-		return fmt.Errorf("unbekannter Befehl %q", req.Cmd)
+		return fmt.Errorf("unknown command %q", req.Cmd)
 	}
 }
 
-// callDaemon schickt einen Befehl an den laufenden Dienst.
+// callDaemon sends a command to the running service.
 func callDaemon(req ctl.Request, timeout time.Duration, out any) error {
 	sock, err := config.ControlSocket()
 	if err != nil {
@@ -238,6 +238,6 @@ func daemonRunning() bool {
 	return true
 }
 
-var errNoDaemon = errors.New("dafür muss der Dienst laufen: systemctl --user enable --now seamwalk")
+var errNoDaemon = errors.New("the service must be running for this: systemctl --user enable --now seamwalk")
 
 func ctlReq(cmd string, args ...string) ctl.Request { return ctl.Request{Cmd: cmd, Args: args} }
