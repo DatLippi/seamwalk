@@ -154,10 +154,17 @@ func Detect(kind string, env Env) (*Desktop, error) {
 	case "fake":
 		return NewFake("fake").Desktop(), nil
 	default:
-		return nil, errors.New("no desktop detected (neither Wayland nor X11): the service does not see the session variables. Run `systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP DISPLAY` once in the session (on Hyprland without uwsm this belongs in hyprland.conf: exec-once), then restart the service; `\"desktop\"` in config.json only sets the kind")
+		return nil, ErrNoSession
 	}
 	return d, nil
 }
+
+// ErrNoSession: neither Wayland nor X11 is visible, usually because the service does not see the session variables.
+// Its text is one sentence; NoSessionFix is the fix, which `seamwalk check` prints on a line of its own.
+var ErrNoSession = errors.New("no desktop detected: the service does not see the session variables of Wayland or X11")
+
+// NoSessionFix says how to hand the session variables to the service.
+const NoSessionFix = "run `systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP DISPLAY` once in the session (on Hyprland without uwsm as exec-once in hyprland.conf), then restart the service"
 
 func pickRecorder(env Env) Recorder {
 	if _, err := env.LookPath("pw-record"); err == nil {

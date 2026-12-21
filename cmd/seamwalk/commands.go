@@ -437,7 +437,7 @@ func cmdEdge(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: seamwalk edge MODE|KEY [--neighbor NAME] – mode: seamless, hold, toggle · key: press, release, switch")
+		return errors.New("usage: seamwalk edge MODE|KEY [--neighbor NAME] (modes: seamless, hold, toggle; keys: press, release, switch)")
 	}
 	what := pos[0]
 	if *peer != "" {
@@ -458,7 +458,7 @@ func cmdEdge(ctx context.Context, args []string) error {
 	case config.EdgeLocked:
 		return errors.New("locked exists only for the edge to one neighbor: seamwalk edge locked --neighbor NAME")
 	default:
-		return fmt.Errorf("unknown: %q – mode: seamless, hold, toggle · key: press, release, switch", what)
+		return fmt.Errorf("unknown mode or key %q (modes: seamless, hold, toggle; keys: press, release, switch)", what)
 	}
 	if !daemonRunning() {
 		if what == "press" || what == "release" || what == "switch" {
@@ -506,7 +506,7 @@ func setPeerEdgeQuiet(name, what string) error {
 		kind = ""
 	}
 	if !config.ValidPeerEdge(kind) {
-		return fmt.Errorf("unknown: %q – for the edge to one neighbor: seamless, hold, toggle, locked, %s", what, node.PeerEdgeDefault)
+		return fmt.Errorf("unknown edge mode %q (for the edge to one neighbor: seamless, hold, toggle, locked, %s)", what, node.PeerEdgeDefault)
 	}
 	if daemonRunning() {
 		if err := callDaemon(ctl.Request{Cmd: "edge", Args: []string{what, name}}, 5*time.Second, nil); err != nil {

@@ -170,7 +170,7 @@ func (n *Node) EdgeCommand(what string) error {
 			n.edge.Toggle()
 		}
 	default:
-		return fmt.Errorf("unknown: %q (seamless, hold, toggle, press, release, switch)", what)
+		return fmt.Errorf("unknown mode or key %q (modes: seamless, hold, toggle; keys: press, release, switch)", what)
 	}
 	n.refreshEdges()
 	n.publish()
@@ -194,7 +194,7 @@ func (n *Node) SetPeerEdge(name, kind string) error {
 		kind = ""
 	}
 	if !config.ValidPeerEdge(kind) {
-		return fmt.Errorf("unknown: %q (seamless, hold, toggle, locked, %s)", kind, PeerEdgeDefault)
+		return fmt.Errorf("unknown edge mode %q (seamless, hold, toggle, locked, %s)", kind, PeerEdgeDefault)
 	}
 	if err := n.store.Update(name, func(p *trust.Peer) { p.Edge = kind }); err != nil {
 		return err

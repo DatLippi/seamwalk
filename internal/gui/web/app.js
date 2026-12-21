@@ -70,6 +70,7 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/>',
   upload: '<path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/>',
   start: '<path d="M7 4l13 8-13 8z"/>',
+  edge: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14"/><path d="m9 10 2 2-2 2"/>',
   corner: '<path d="M5 4v9a3 3 0 0 0 3 3h11"/><path d="m15 12 4 4-4 4"/>',
   screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
 };
@@ -374,7 +375,7 @@ function renderOverview() {
     h('ol', { class: 'steps' },
       h('li', {}, 'Install seamwalk on the other machine and open ', h('strong', {}, 'seamwalk gui'), '.'),
       h('li', {}, 'One machine shows a six-digit code, the other joins with that code. It does not matter which does which.'),
-      h('li', {}, 'Then the other machine shows up on the map here; use ••• to put it on the right side.')),
+      h('li', {}, 'Then the other machine shows up on the map here; the ••• button on its card puts it on the right side.')),
     h('div', { class: 'row', style: 'margin-top:14px' },
       h('a', { class: 'btn primary', href: '#/pair?show=1' }, icon('pair'), 'Show the code here'),
       h('a', { class: 'btn', href: '#/pair' }, 'Enter a code'))) : null;
@@ -508,16 +509,31 @@ function mapStage(s) {
     h('div', { class: 'net-foot' },
       netNote || (netNote = h('div', { class: 'net-note', id: 'net-note', 'aria-live': 'polite' })), // stays with its message when redrawing
       h('p', { class: 'net-hint small', id: 'net-hint', 'aria-live': 'polite' }, coarse ? 'Drag a machine to another cell with your finger. Side by side = the mouse crosses there, gap = away.' : 'Drag a machine to another cell, or select it and move it with the arrow keys. Side by side = the mouse crosses there, gap = away.'),
-      h('div', { class: 'net-legend small' },
+      offLines(s)),
+    // Legend and words behind one fold: on a phone they pushed the controls a screen down (judge round 4, F4).
+    h('details', { class: 'net-key small', open: legendOpen || null, ontoggle: (ev) => { legendOpen = ev.target.open; } },
+      h('summary', {}, 'What do these mean?'),
+      h('div', { class: 'net-legend' },
         h('span', {}, h('i', { class: 'lg on' }), 'Edge open'),
         h('span', {}, h('i', { class: 'lg shut' }), 'Key only'),
         h('span', {}, h('i', { class: 'lg off' }), 'Offline'),
         h('span', { title: 'paired, but not next to each other: edge closed' }, h('span', { class: 'apart legend' }, icon('away')), 'Away'),
         h('span', {}, h('b', { class: 'seam-link legend' }, icon('pair')), 'Not paired'),
         h('span', {}, h('span', { class: 'pill accent legend' }, 'Seat'), 'Seat machine')),
-      h('p', { class: 'net-terms small dim' }, 'Key only: the mouse crosses that edge only with the edge key. Seat machine: the machine you sit at. A visit is the time the mouse is on another machine.')),
-    h('p', { class: 'brake-line small' + (s.brake_on ? '' : ' warn') }, h('strong', {}, 'Emergency brake: '), s.brake ? sentence(s.brake.replace(/^Emergency brake during a visit: /, '')) : '–',
-      h('span', { class: 'dim' }, ' · Clipboard ↑ ' + (s.clipboard_sent || 0) + ' ↓ ' + (s.clipboard_received || 0))));
+      h('p', { class: 'net-terms dim' }, 'Key only: the mouse crosses that edge only with the edge key. Seat machine: the machine you sit at. A visit is the time the mouse is on another machine. ••• on a card opens the actions of that machine.')),
+    h('p', { class: 'brake-line small' + (s.brake_on ? '' : ' warn') }, h('strong', {}, 'Emergency brake: '), s.brake ? sentence(s.brake.replace(/^Emergency brake during a visit: /, '')) : '–'),
+    h('p', { class: 'clip-line small dim' }, 'Clipboard ↑ ' + (s.clipboard_sent || 0) + ' sent, ↓ ' + (s.clipboard_received || 0) + ' received'));
+}
+let legendOpen = false; // the fold stays open across redraws
+
+// offLines: one line per offline neighbor with its reason. The cards carry the same text where they are wide enough;
+// on narrow maps (cards under 150 px) the cards drop the reason or all state text, so these lines say it (judge round 4, F2).
+function offLines(s) {
+  if (!s.service) return null;
+  const off = (s.neighbors || []).filter((n) => !n.online);
+  if (!off.length) return null;
+  return h('ul', { class: 'off-lines small' }, off.map((n) => h('li', {}, h('span', { class: 'dot bad' }),
+    h('span', {}, h('strong', {}, n.name), ' offline' + (n.reason ? ': ' + n.reason.replace(/ – pair again$/, '') : '')))));
 }
 
 // drawMap draws the map into #net, to fit the width of the box.
@@ -555,6 +571,9 @@ function drawMap() {
   mapSize = { avail, w, b: { minX, minY, maxX, maxY } };
   const ch = Math.max(w < 120 ? 62 : 84, Math.round(w * MAP_RATIO));
   box.classList.toggle('compact', w < 120);
+  box.classList.toggle('tight', w < 150); // narrow cards: no device icon, so the name keeps its room
+  const stageEl = box.closest('.net-stage');
+  if (stageEl) stageEl.classList.toggle('map-compact', w < 150); // cards without the reason: the lines below say it
   const W = (x) => (x === minX || x === maxX ? Math.round(w * EDGE) : w);
   const H = (y) => (y === minY || y === maxY ? Math.round(ch * EDGE) : ch);
   const colX = {}, rowY = {};
@@ -707,7 +726,7 @@ function seamEl(s, e, p, q, side) {
   const geoA = sideBetween(p, q); // how the map sees it from a
   const corner = e.side_a !== geoA || e.side_b !== OPPOSITE[geoA];
   const active = s.service && (s.active === e.a || s.active === e.b) && st.cls === 'on';
-  const title = 'Edge ' + e.a + ' ↔ ' + e.b + ': ' + st.word + (corner ? ' · across a corner (out of ' + e.a + ' on the ' + e.side_a + ', into ' + e.b + ' on the ' + e.side_b + ')' : '') + (e.drift ? ' · the two still see it differently' : '');
+  const title = 'Edge ' + e.a + ' ↔ ' + e.b + ': ' + st.word + (corner ? ' · across a corner (out of ' + e.a + ' at the ' + e.side_a + ' edge, into ' + e.b + ' at the ' + e.side_b + ' edge)' : '') + (e.drift ? ' · the two still see it differently' : '');
   const key = pairKeyOf(e.a, e.b), now = Date.now();
   if (st.cls === 'on' && freshBase && now < freshWatch && !freshBase.has(key) && !freshSeen[key]) freshSeen[key] = now;
   const age = freshSeen[key] ? now - freshSeen[key] : Infinity;
@@ -737,11 +756,11 @@ function nodeCard(s, n, p, px, py) {
   const jAge = Math.min(...Object.entries(freshSeen).filter(([k]) => k.split('\u0000').includes(n.name)).map(([, t]) => Date.now() - t));
   const joined = jAge < FRESH_MS;
   const card = h('div', {
-    class: 'mnode' + (joined ? ' joined' : '') + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.shifted && !settling() ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
+    class: 'mnode' + (me ? '' : ' has-more') + (joined ? ' joined' : '') + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.shifted && !settling() ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
     style: 'left:' + px(p.x) + 'px;top:' + py(p.y) + 'px' + (joined ? ';--fd:' + -jAge + 'ms' : ''), tabindex: '0', role: 'button', 'data-name': n.name,
     'aria-label': n.name + (me ? ', this machine' : '') + ', column ' + (p.x - mapGeo.minX) + ', row ' + (p.y - mapGeo.minY) + '. Arrow keys move it, Enter opens actions',
   },
-  h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), nameParts(n.name), h('span', { class: 'dev' }, icon('screen'))),
+  h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), nameParts(n.name), me ? h('span', { class: 'dev' }, icon('screen')) : null),
   h('div', { class: 'meta' }, h('span', { title: routeTitle || sub }, sub)),
   (me ? s.seat : n.seat) || hasMouse ? h('div', { class: 'foot' }, hasMouse ? h('span', { class: 'holder' }, icon('mouse'), 'Mouse') : null, (me ? s.seat : n.seat) ? h('span', { class: 'pill accent' }, 'Seat') : null) : null,
   apart.length ? h('div', { class: 'apart' + (apart.some((x) => x.clash) ? ' clash' : ''), title: apart.map((x) => x.clash
@@ -749,7 +768,8 @@ function nodeCard(s, n, p, px, py) {
     : n.name + ' – ' + x.name + ': paired, edge closed (away). Placing them side by side opens it.').join('\n') },
   icon('away'), h('span', {}, apart.map((x) => x.name).join(', '))) : null,
   n.shifted && !settling() ? h('div', { class: 'why small' }, 'Cell taken twice – placed next to it') : null,
-  nb && !nb.online && s.service && nb.reason ? h('div', { class: 'why small', title: human(nb.reason) }, human(nb.reason.replace(/ – pair again$/, ''))) : null);
+  nb && !nb.online && s.service && nb.reason ? h('div', { class: 'why small', title: human(nb.reason) }, human(nb.reason.replace(/ – pair again$/, ''))) : null,
+  me ? null : moreButton(n.name));
   wireDrag(card, n.name);
   // Pointing at a card highlights the machines it is paired with away.
   const mark = (on) => apart.forEach((x) => { const o = document.querySelector('.mnode[data-name="' + CSS.escape(x.name) + '"]'); if (o) o.classList.toggle('partner', on); });
@@ -769,6 +789,15 @@ function nodeCard(s, n, p, px, py) {
     }
   });
   return card;
+}
+
+// moreButton: the visible way into the actions of a machine (the card itself opens them too, by click or Enter).
+// It takes its own pointer and key events, so pressing it never starts a drag or opens the menu twice.
+function moreButton(name) {
+  const b = h('button', { class: 'mmore', type: 'button', 'aria-label': 'Actions for ' + name, title: 'Actions for ' + name, onclick: (ev) => { ev.stopPropagation(); nodeMenu(name); } }, icon('more'));
+  b.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  b.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') ev.stopPropagation(); });
+  return b;
 }
 
 // Dragging with a pointer (mouse, finger, pen): only after a few pixels, otherwise it is a click (actions).
@@ -983,7 +1012,7 @@ function routeTo(s, name) {
 
 // Across a corner in words: where the mouse leaves here and where it arrives over there.
 function cornerPhrase(n, side = n.side, there = n.there) {
-  return 'out on the ' + side + ' here, in on the ' + there + ' of ' + n.name;
+  return 'out at the ' + side + ' edge here, in at the ' + there + ' edge of ' + n.name;
 }
 
 async function moveTo(name, side, there) {
@@ -1009,12 +1038,12 @@ async function moveTo(name, side, there) {
 // driftText cuts the service's drift note down to its first sentence, without the terminal command after it.
 function driftText(t) {
   const first = t.includes(' could not ') ? t.slice(0, t.indexOf(').') + 2) : t.split(' – ')[0] + '.';
-  return human(first) + ' Set it again with •••.';
+  return human(first) + ' Set it again with the ••• button on its card.';
 }
 
 function neighborMenu(n) {
   const taken = new Set((state.neighbors || []).map((x) => x.side));
-  const items = [{ label: 'Edge mode: ' + transitionWord(n) + ' …', icon: 'lock', run: () => transitionMenu(n) }];
+  const items = [{ label: 'Edge mode: ' + transitionWord(n) + ' …', icon: n.edge === 'locked' ? 'lock' : 'edge', run: () => transitionMenu(n) }];
   items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Move to the ' + x + ' ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
   items.push({ label: 'Across a corner …', run: () => cornerMenu(n) });
   items.push({
@@ -1024,7 +1053,7 @@ function neighborMenu(n) {
         const r = await api('POST', 'unpair', { name: n.name });
         if (r.told) toast(n.name + ' is unpaired and forgets us too.');
         else {
-          const msg = n.name + ' is forgotten here but was off. On ' + n.name + ', also choose "Unpair ' + state.machine + '" under ••• in seamwalk.';
+          const msg = n.name + ' is forgotten here but was off. On ' + n.name + ', also choose "Unpair ' + state.machine + '" with the ••• button on this machine\'s card in seamwalk.';
           toast(msg, 'warn', 0);
           addFeed(msg);
         }
@@ -1035,16 +1064,17 @@ function neighborMenu(n) {
 }
 
 // Across a corner: the mouse leaves this machine at the neighbor's side and arrives over there at another edge than
-// the opposite one (out on the left here, in at the bottom there, say). Both machines need a seamwalk with corners.
+// the opposite one (out at the left edge here, in at the bottom edge there, say). Both machines need a seamwalk with corners.
 const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
 // blocked: the edge over there where another machine already is (from a refusal); it cannot be chosen.
 function cornerMenu(n, blocked) {
   const opp = OPPOSITE[n.side];
   const now = blocked ? null : n.there || opp;
   const why = (x) => (x === blocked ? 'taken' : null);
-  const items = [{ label: 'Opposite: in on the ' + opp + ' of ' + n.name, current: now === opp, blocked: why(opp), run: () => moveTo(n.name, n.side) }];
-  items.push(...SIDES.filter((x) => x !== opp).map((x) => ({ label: 'In on the ' + x + ' of ' + n.name, current: now === x, blocked: why(x), run: () => moveTo(n.name, n.side, x) })));
-  sheet('Across a corner to ' + n.name, items, 'The mouse leaves here on the ' + n.side + '. At which edge of ' + n.name + ' should it arrive?');
+  const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  const items = [{ label: 'Opposite side (' + opp + ' edge of ' + n.name + ')', current: now === opp, blocked: why(opp), run: () => moveTo(n.name, n.side) }];
+  items.push(...SIDES.filter((x) => x !== opp).map((x) => ({ label: cap(x) + ' edge of ' + n.name, current: now === x, blocked: why(x), run: () => moveTo(n.name, n.side, x) })));
+  sheet('Across a corner to ' + n.name, items, 'The mouse leaves here at the ' + n.side + ' edge. At which edge of ' + n.name + ' should it arrive?');
 }
 
 // Transition from here to a neighbor: its own mode or like all edges.
@@ -1229,8 +1259,8 @@ function renderPair() {
       if (v.state === 'error') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, sentence(v.error))));
       if (v.state === 'canceled') kids.push(h('p', { class: 'dim' }, 'Canceled.'));
       if (v.state === 'expired') kids.push(h('p', { class: 'dim' }, 'The code has expired. To try again, just show a new code.'));
-      const waitReplace = h('input', { type: 'checkbox', id: 'wait-replace' });
-      kids.push(h('label', { class: 'switch' }, waitReplace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'Replace a machine of the same name paired before (after a reinstall)')));
+      const waitReplace = h('input', { type: 'checkbox', id: 'wait-replace', role: 'switch' });
+      kids.push(h('label', { class: 'switch switch-line' }, waitReplace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'Replace a machine of the same name paired before (after a reinstall)')));
       kids.push(h('div', { class: 'row' }, action(v.state === 'expired' ? 'Show new code' : 'Show code', () => startWait(waitReplace.checked), 'btn primary', 'pair')));
     }
     pw.replaceChildren(...kids);
@@ -1244,7 +1274,7 @@ function renderPair() {
     const d = code.value.replace(/\D/g, '').slice(0, 6);
     code.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d;
   });
-  const replace = h('input', { type: 'checkbox', id: 'join-replace' });
+  const replace = h('input', { type: 'checkbox', id: 'join-replace', role: 'switch' });
   const sideRow = h('div', { class: 'seg tight side-seg', role: 'group', 'aria-label': 'Where the other machine is' });
   function drawSides() {
     sideRow.replaceChildren(h('button', { type: 'button', 'aria-pressed': String(joinSide === ''), onclick: () => { joinSide = ''; drawSides(); } }, 'Automatic'),
@@ -1286,7 +1316,7 @@ function renderPair() {
     h('label', { class: 'field' }, h('span', {}, 'Address or name of the waiting machine'), target), targetErr,
     h('label', { class: 'field' }, h('span', {}, 'Code'), code), codeErr,
     h('div', { class: 'field' }, h('span', { class: 'dim small', style: 'font-weight:560' }, 'Where is the other machine, seen from here?'), sideRow),
-    h('label', { class: 'switch' }, replace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'Replace a machine of the same name paired before (after a reinstall)')),
+    h('label', { class: 'switch switch-line' }, replace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'Replace a machine of the same name paired before (after a reinstall)')),
     joinErr, h('div', { class: 'row' }, joinBtn));
 
   // -- On the network (at the top of "Join") --
@@ -1312,7 +1342,7 @@ function renderPair() {
   const full = ((state && state.neighbors) || []).length >= SIDES.length && SIDES.every((x) => (state.neighbors || []).some((n) => n.side === x));
   page.replaceChildren(head('Pair', 'Pair once; after that the machines talk to each other encrypted.'),
     full ? h('div', { class: 'banner', style: 'margin-bottom:16px' }, h('span', { class: 'dot warn' }), h('div', { class: 'msg' },
-      h('strong', {}, 'All four sides are taken.'), ' Every edge already has a neighbor; unpair one on the overview with ••• first, then there is room here again.')) : null,
+      h('strong', {}, 'All four sides are taken.'), ' Every edge already has a neighbor; unpair one first (the ••• button on its card on the overview), then there is room here again.')) : null,
     h('div', { class: 'grid cols-2' }, pw, joinCard));
   if (routeQuery.get('show')) startWait(); else drawWait();
   search();
@@ -1329,11 +1359,17 @@ function renderFiles() {
     // "automatic" only when it yields a target: the mouse over there or exactly one neighbor. Otherwise the first online
     // neighbor is preselected.
     const auto = state && (state.active !== state.machine || ns.length === 1);
-    targetSel.replaceChildren(auto ? h('option', { value: '' }, 'Automatic (where the mouse was last)') : null, ...ns.map((n) => h('option', { value: n.name }, n.name + (n.online ? '' : ' (offline)'))));
+    targetSel.replaceChildren(auto ? h('option', { value: '' }, 'Automatic') : null, ...ns.map((n) => h('option', { value: n.name }, n.name + (n.online ? '' : ' (offline)'))));
     const first = ns.find((n) => n.online) || ns[0];
     targetSel.value = v && [...targetSel.options].some((o) => o.value === v) ? v : (auto ? '' : (first ? first.name : ''));
   };
+  // The hint says what "Automatic" means; the option itself stays short, so a phone does not cut it.
+  const autoHint = h('span', { class: 'hint small dim', id: 'file-target-hint' }, 'Automatic: to the machine where the mouse was last.');
+  targetSel.setAttribute('aria-describedby', 'file-target-hint');
+  const syncHint = () => autoHint.classList.toggle('hidden', targetSel.value !== '');
+  targetSel.addEventListener('change', syncHint);
   fillTargets();
+  syncHint();
   const list = h('ul', { class: 'files' });
   const input = h('input', { type: 'file', multiple: true, class: 'hidden' });
   const drop = h('div', { class: 'drop', tabindex: '0', role: 'button', 'aria-label': 'Choose files or drag them here' },
@@ -1418,7 +1454,7 @@ function renderFiles() {
 
   page.replaceChildren(head('Files', 'From here to another machine – encrypted, no cloud.'),
     h('div', { class: 'stack' },
-      h('div', { class: 'card stack' }, h('label', { class: 'field', style: 'max-width:min(100%, 480px)' }, h('span', {}, 'Send to'), targetSel), drop, input, list),
+      h('div', { class: 'card stack' }, h('label', { class: 'field', style: 'max-width:min(100%, 480px)' }, h('span', {}, 'Send to'), targetSel, autoHint), drop, input, list),
       recv));
 }
 
@@ -1485,7 +1521,10 @@ async function renderSettings() {
   let rowSeq = 0;
   const row = (title, desc, control) => {
     const id = 'set-' + ++rowSeq;
-    const el = h('div', { class: 'set-row' }, h('div', {}, h('div', { class: 't', id: id + '-t' }, title), desc ? h('div', { class: 'd', id: id + '-d' }, desc) : null), h('div', { class: 'ctl-r' }, control));
+    const words = h('div', {}, h('div', { class: 't', id: id + '-t' }, title), desc ? h('div', { class: 'd', id: id + '-d' }, desc) : null);
+    // A switch row is one label: the whole row is the tap target, the switch stands right of the title at every width.
+    const el = control.matches('.switch') ? h('label', { class: 'set-row switch-row' }, words, control)
+      : h('div', { class: 'set-row' }, words, h('div', { class: 'ctl-r' }, control));
     const c = control.matches('input, select, [role="group"]') ? control : control.querySelector('input, select, [role="group"]');
     if (c) {
       c.setAttribute('aria-labelledby', id + '-t');
@@ -1497,7 +1536,7 @@ async function renderSettings() {
     const i = h('input', { type: 'checkbox', role: 'switch' });
     i.checked = !!get();
     i.addEventListener('change', () => { set(i.checked); touch(); });
-    return h('label', { class: 'switch' }, i, h('span', { class: 'track' }));
+    return h('span', { class: 'switch' }, i, h('span', { class: 'track' }));
   };
   const segment = (opts, get, set) => {
     const wrap = h('div', { class: 'seg', role: 'group' });
@@ -1576,6 +1615,14 @@ async function renderSettings() {
 }
 
 // ----- Check -----
+// checkItem: one line of the check; a fix ("→ …" in the terminal) stands on a line of its own below it.
+function checkItem(l) {
+  if (l.kind === 'head') return h('li', { class: 'head' }, h('span', {}, l.text));
+  const ic = { ok: 'ok', error: 'error', note: 'note' }[l.kind] || 'info';
+  return h('li', {}, h('span', { class: 'ic ' + l.kind }, icon(ic)),
+    h('div', { class: 'txt' }, h('span', {}, l.text), l.fix ? h('div', { class: 'fix small' }, h('strong', {}, 'Fix: '), l.fix.split('`').map((part, i) => (i % 2 ? h('code', {}, part) : part))) : null));
+}
+
 function renderCheck() {
   const page = $('#page');
   const body = h('div', { class: 'card' });
@@ -1584,15 +1631,19 @@ function renderCheck() {
     let lines = [];
     try { lines = await api('GET', 'check'); } catch (e) { body.replaceChildren(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message))); return; }
     if (currentPage !== 'check') return;
+    // The limits are background, not status: they go into a closed fold below the status lines (judge round 4, F5).
+    const cut = lines.findIndex((l) => l.kind === 'head' && l.text === 'Limits');
+    const status = cut < 0 ? lines : lines.slice(0, cut);
+    const limits = cut < 0 ? [] : lines.slice(cut + 1).filter((l) => l.kind !== 'head');
     const bad = lines.filter((l) => l.kind === 'error').length;
     const warn = lines.filter((l) => l.kind === 'note').length;
     body.replaceChildren(
       h('div', { class: 'row between' },
         h('div', { class: 'row' }, h('span', { class: 'pill ' + (bad ? 'bad' : warn ? 'accent' : 'good') }, bad ? bad + (bad === 1 ? ' item open' : ' items open') : warn ? warn + (warn === 1 ? ' note' : ' notes') : 'All ready')),
         action('Check again', run, 'btn small', 'refresh')),
-      h('ul', { class: 'check' }, lines.map((l) => l.kind === 'head'
-        ? h('li', { class: 'head' }, h('span', {}, l.text))
-        : h('li', {}, h('span', { class: 'ic ' + l.kind }, icon(l.kind === 'ok' ? 'ok' : l.kind === 'error' ? 'error' : l.kind === 'note' ? 'note' : 'info')), h('span', { class: 'txt' }, l.text)))));
+      h('ul', { class: 'check' }, status.map(checkItem)),
+      limits.length ? h('details', { class: 'check-limits' }, h('summary', {}, 'Limits (' + limits.length + ')'),
+        h('ul', { class: 'limits small' }, limits.map((l) => h('li', {}, l.text)))) : null);
   }
   page.replaceChildren(head('Check', 'The same check as "seamwalk check" in a terminal.'), body);
   run();

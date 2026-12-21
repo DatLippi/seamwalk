@@ -46,6 +46,11 @@ func Warn(w io.Writer, format string, a ...any) {
 	fmt.Fprintln(w, Accent("  ! ")+fmt.Sprintf(format, a...))
 }
 
+// Fix is the fix for the line above it, on a line of its own ("    → run …").
+func Fix(w io.Writer, format string, a ...any) {
+	fmt.Fprintln(w, Dim("    → ")+fmt.Sprintf(format, a...))
+}
+
 // Digits, five lines high.
 var digits = [10][5]string{
 	{"█████", "█   █", "█   █", "█   █", "█████"},

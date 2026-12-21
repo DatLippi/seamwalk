@@ -261,10 +261,16 @@ var userUnitDir = func() (string, error) {
 	return filepath.Join(dir, "systemd", "user"), nil
 }
 
+// oldUnit is a unit written by `setup --service` of 0.6.0 or older: the old command its ExecStart calls and the
+// current name of that command.
+type oldUnit struct {
+	Name, Old, New string
+}
+
 // oldUnits names the units in dir written by `setup --service` of 0.6.0 or older: their ExecStart still calls an old
 // command name ("seamwalk dienst"). 0.7 still understands it through renamedCommands; 0.8.0 will not. // german-ok: old 0.6 command
-func oldUnits(dir string) []string {
-	var out []string
+func oldUnits(dir string) []oldUnit {
+	var out []oldUnit
 	for _, name := range []string{"seamwalk.service", "seamwalk-tray.service"} {
 		b, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
@@ -276,7 +282,7 @@ func oldUnits(dir string) []string {
 				continue
 			}
 			if f := strings.Fields(v); len(f) > 1 && renamedCommands[f[1]] != "" {
-				out = append(out, name)
+				out = append(out, oldUnit{Name: name, Old: f[1], New: renamedCommands[f[1]]})
 				break
 			}
 		}
@@ -294,6 +300,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 	bad, warns := 0, 0
 	warn := func(f string, a ...any) { warns++; ui.Warn(os.Stdout, f, a...) }
 	fail := func(f string, a ...any) { bad++; ui.Fail(os.Stdout, f, a...) }
+	fix := func(f string, a ...any) { ui.Fix(os.Stdout, f, a...) }
 	fmt.Println()
 	e, err := load()
 	if err != nil {
@@ -345,7 +352,10 @@ func cmdCheck(ctx context.Context, args []string) error {
 
 	// Desktop
 	desk, derr := desktop.Detect(e.cfg.Desktop, desktop.OSEnv())
-	if derr != nil {
+	if errors.Is(derr, desktop.ErrNoSession) {
+		fail("%v", derr)
+		fix("%s", desktop.NoSessionFix)
+	} else if derr != nil {
 		fail("desktop: %v", derr)
 	} else if len(desk.Missing) > 0 {
 		fail("desktop %s: missing %s", desk.Name, strings.Join(desk.Missing, ", "))
@@ -389,8 +399,9 @@ func cmdCheck(ctx context.Context, args []string) error {
 		fail("service not running – systemctl --user enable --now seamwalk")
 	}
 	if dir, err := userUnitDir(); err == nil {
-		if old := oldUnits(dir); len(old) > 0 {
-			warn("the systemd unit still calls an old command name – run seamwalk setup --service (%s)", strings.Join(old, ", "))
+		for _, u := range oldUnits(dir) {
+			warn("%s still runs the old command \"seamwalk %s\" (now \"seamwalk %s\")", u.Name, u.Old, u.New)
+			fix("run seamwalk setup --service")
 		}
 	}
 	peers := e.store.List()
@@ -474,7 +485,7 @@ var Limits = []string{
 	"Several monitors: each edge is on the outermost monitor of its side, as long as the compositor reports the positions, and moves along when monitors are plugged in or out; checked on headless Sway desktops, not yet on a real multi-monitor setup.",
 	"At an edge with a neighbor, seamwalk watches an invisible band 8 pixels wide: scroll bars, hot corners and the outermost pixels of a bar there cannot be reached (locking that edge helps).",
 	"Key repeat happens on the machine over there: if the network stalls longer than the repeat delay, it repeats a held key until the release arrives.",
-	"Your keyboard layout travels along; a machine with seamwalk 0.1.0 keeps its own, and AltGr characters (@, €, {) can be missing there. If the machine you sit at locks, the visit ends; if the other one locks, you type into its lock screen.",
+	"Your keyboard layout travels along; a machine without xkbcli (libxkbcommon) keeps its own, and AltGr characters (@, €, {) can be missing there. If the machine you sit at locks, the visit ends; if the other one locks, you type into its lock screen.",
 	"Under Wayland you cannot drag files across the edge – send them with seamwalk send.",
 	"Paired means full trust: a paired neighbor may type and click on your machine.",
 	"seamwalk does not bind dictation keys itself; seamwalk setup shows the lines.",

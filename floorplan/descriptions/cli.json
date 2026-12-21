@@ -10,7 +10,7 @@
     },
     "cmd/seamwalk/gui_controls.go": {
       "name": "Window: controls",
-      "description": "What the window's buttons do for dictation, locking, edge modes, settings and the service; the check runs `seamwalk check` and reads its lines, so it exists in one place only."
+      "description": "What the window's buttons do for dictation, locking, edge modes, settings and the service; the check runs `seamwalk check` and reads its lines and the fix printed under a line, so it exists in one place only."
     },
     "cmd/seamwalk/gui_files.go": {
       "name": "Window: files",

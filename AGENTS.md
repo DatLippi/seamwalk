@@ -43,7 +43,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - One vocabulary for users (GUI, CLI output and help, tray, demo, README and its translations): the section "User terms"
   in `.100x/glossary.md`. "edge" is where the mouse crosses and "edge mode" its setting; "transition" and "strip" do not
   appear in user-facing text ("strip" only in code comments about the layer surface); "neighbor" = paired machine,
-  "machine" = any computer; "visit" and "seat machine" are explained in the map legend. Straight quotes, and every
+  "machine" = any computer; "visit" and "seat machine" are explained in the map legend (the fold "What do these mean?" under the map). Straight quotes, and every
   sentence ends with a period.
 - Input: `internal/input` (interface `Backend`, `Fake` for tests) and `internal/input/wayland` (Hyprland/wlroots:
   layer-shell strip, pointer constraints, virtual pointer/keyboard). New desktops = new backend. The core stays
@@ -135,7 +135,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   it: `valueAt` for the plain argument, `valueFlags` for `arrange --there` and `pair --side`, so a machine named `links`
   keeps its name; never for `send`)
   and prints a note on stderr (`noteRenamed`); they never show in help. `seamwalk check` names an installed unit that
-  still calls the old daemon name (`oldUnits`, `TestOldUnitIsReported`). 0.8.0 removes `cmd/seamwalk/renamed.go`,
+  still calls the old daemon name and names that old command (`oldUnits`, `TestOldUnitIsReported`). 0.8.0 removes `cmd/seamwalk/renamed.go`,
   `cmd/seamwalk/upgrade.go` and `internal/legacy` together (with their tests and the `ALLOWED` lines of
   `scripts/check_english.py`).
 - Protocol marker: every 0.7 ping carries meta `proto=3` (`pingMeta`). A 0.6.0 peer names the header fields in German;
@@ -169,7 +169,14 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   terminal clears it with DELETE and starts at "Show code". Leaving the page clears only a success that is still shown
   (`resultShown`), never a newer waiting code.
 - The interface check runs `seamwalk check` as a subprocess and reads its lines (`parseCheck`); if the character in front
-  of a line changes (✓ ✗ ! ·), update `parseCheck` and its test along with it.
+  of a line changes (✓ ✗ ! · and `→` for a fix, `ui.Fix`, which `parseCheck` attaches as `fix` to the line above), update
+  `parseCheck` and its test along with it. The page folds everything after the head "Limits" into a closed
+  `<details>`; renaming that head needs the same change in `renderCheck`. "No desktop detected" is
+  `desktop.ErrNoSession` (one sentence) with its fix `desktop.NoSessionFix` on its own line.
+- Map cards: every card but this machine's carries a "•••" button (`moreButton`, aria-label "Actions for NAME") that
+  opens `nodeMenu`; it stops its own pointerdown and Enter/Space, so it never starts a drag or opens the menu twice.
+  Texts that point to the actions name that button. Below 150 px card width (`tight`) the cards drop the device icon and
+  the offline reason, and `offLines` under the map says "NAME offline: reason" instead (`.net-stage.map-compact`).
 - The interface saves settings only into config.json; the service reads them at start. The machine name is locked
   (it is in the certificate). The edge mode takes effect at once via the control socket.
 - Uploaded files briefly sit in `~/.cache/seamwalk/uploads/up-*/` (not in `XDG_RUNTIME_DIR`: that is in memory)

@@ -1961,3 +1961,21 @@ ts	id	event	commit	hash	note	result
 2026-12-21T18:41:51Z	old-peer-named	run	60d8074	be45835aac457dd4	exit 0, 0.6 s	holds
 2026-12-21T18:41:51Z	settings-migration-waits	sync	60d8074	c8b7e5d141092835	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
 2026-12-21T18:41:52Z	settings-migration-waits	run	60d8074	c8b7e5d141092835	exit 0, 0.4 s	holds
+2026-12-21T19:05:07Z	system-end-to-end	run	3c860b5	2b456f544560f3f5	exit 0, 0.8 s	holds
+2026-12-21T19:05:08Z	gui-access	run	3c860b5	4abd6d27cab3b180	exit 0, 1.6 s	holds
+2026-12-21T19:05:09Z	foreign-text	run	3c860b5	e38b3bbc66d1f1ea	exit 0, 0.9 s	holds
+2026-12-21T19:05:10Z	seat-claim	run	3c860b5	123adea196f09961	exit 0, 1.6 s	holds
+2026-12-21T19:05:12Z	units-hardened	run	3c860b5	5897ebfa6fc151f7	exit 0, 0.4 s	holds
+2026-12-21T19:05:13Z	type-ascii	run	3c860b5	df172431dd41fb93	exit 0, 0.3 s	holds
+2026-12-21T19:05:13Z	refuse-visit	run	3c860b5	f3b41f096ce3abc1	exit 0, 1.5 s	holds
+2026-12-21T19:05:15Z	one-per-side	run	3c860b5	9bbe8f8522279961	exit 0, 1.6 s	holds
+2026-12-21T19:05:17Z	unpair-service	run	3c860b5	2fb18d0baa1d9b48	exit 0, 2.6 s	holds
+2026-12-21T19:05:33Z	system-end-to-end	sync	3c860b5	2b456f544560f3f5	internal/node/edges.go: only the wording of two error messages for an unknown edge mode or key changed; no logic touched; check rerun green	holds
+2026-12-21T19:05:34Z	seat-claim	sync	3c860b5	123adea196f09961	internal/node/edges.go: only the wording of two error messages for an unknown edge mode or key changed; seat handling untouched; check rerun green	holds
+2026-12-21T19:05:34Z	refuse-visit	sync	3c860b5	f3b41f096ce3abc1	internal/node/edges.go: only the wording of two error messages for an unknown edge mode or key changed; refuse path untouched; check rerun green	holds
+2026-12-21T19:05:34Z	one-per-side	sync	3c860b5	9bbe8f8522279961	internal/node/edges.go: only the wording of two error messages for an unknown edge mode or key changed; side store untouched; check rerun green	holds
+2026-12-21T19:05:34Z	gui-access	sync	3c860b5	4abd6d27cab3b180	internal/gui/gui.go: CheckLine gained an optional fix field (json fix, omitempty); guard, tickets and sessions untouched; check rerun green	holds
+2026-12-21T19:05:34Z	foreign-text	sync	3c860b5	e38b3bbc66d1f1ea	internal/ui/ui.go: new Fix line printer (dim arrow + text) next to OK/Fail/Info/Warn, Clean untouched; internal/desktop/desktop.go: the no-session error became ErrNoSession plus NoSessionFix, NotifyArgs untouched; check rerun green	holds
+2026-12-21T19:05:34Z	type-ascii	sync	3c860b5	df172431dd41fb93	internal/desktop/desktop.go: only the no-session error became ErrNoSession plus NoSessionFix; cmdTyper and asciiOnly untouched; check rerun green	holds
+2026-12-21T19:05:34Z	units-hardened	sync	3c860b5	5897ebfa6fc151f7	cmd/seamwalk/tools.go: check names the old command of a 0.6 unit (oldUnits returns name, old and new command) with the fix on its own line, the desktop error splits into sentence and fix, a duplicated settings error line is gone, one Limits sentence updated; Unit and TrayUnit untouched; check rerun green	holds
+2026-12-21T19:05:34Z	unpair-service	sync	3c860b5	2fb18d0baa1d9b48	cmd/seamwalk/commands.go: only the wording of the edge command's usage and unknown-mode errors changed; unpair untouched; check rerun green	holds

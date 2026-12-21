@@ -10,7 +10,7 @@
     },
     "internal/ui/ui.go": {
       "name": "Terminal look",
-      "description": "Colors, marked lines, big code digits and the drawn map in the terminal; also cleans foreign text of control characters."
+      "description": "Colors, marked lines (with a fix on a line of its own), big code digits and the drawn map in the terminal; also cleans foreign text of control characters."
     }
   }
 }

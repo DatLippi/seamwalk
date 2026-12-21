@@ -19,6 +19,8 @@ func TestParseCheckReadsMarkers(t *testing.T) {
 	out := `
   ✓ machine machine-a, network lan
   ✗ service not running – systemctl --user enable --now seamwalk
+  ! seamwalk.service still runs an old command
+    → run seamwalk setup --service
   ! no machine paired yet – seamwalk pair
   · emergency brake while passing on: Pause
 
@@ -31,6 +33,7 @@ func TestParseCheckReadsMarkers(t *testing.T) {
 	want := []gui.CheckLine{
 		{Kind: "ok", Text: "machine machine-a, network lan"},
 		{Kind: "error", Text: "service not running – systemctl --user enable --now seamwalk"},
+		{Kind: "note", Text: "seamwalk.service still runs an old command", Fix: "run seamwalk setup --service"},
 		{Kind: "note", Text: "no machine paired yet – seamwalk pair"},
 		{Kind: "info", Text: "emergency brake while passing on: Pause"},
 		{Kind: "head", Text: "Limits"},

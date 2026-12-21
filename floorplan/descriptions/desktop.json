@@ -14,7 +14,7 @@
     },
     "internal/desktop/desktop.go": {
       "name": "Desktop detection",
-      "description": "Recognizes the desktop (Hyprland, wlroots, KDE, GNOME, X11) and builds the matching adapter; also builds safe notification arguments."
+      "description": "Recognizes the desktop (Hyprland, wlroots, KDE, GNOME, X11) and builds the matching adapter; without a session it says so in one sentence and keeps the fix apart. Also builds safe notification arguments."
     },
     "internal/desktop/fake.go": {
       "name": "Stand-in desktop",

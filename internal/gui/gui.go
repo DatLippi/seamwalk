@@ -208,6 +208,7 @@ type Received struct {
 type CheckLine struct {
 	Kind string `json:"kind"` // ok, error, note, info, head
 	Text string `json:"text"`
+	Fix  string `json:"fix,omitempty"` // the fix for the line, printed below it ("→ …")
 }
 
 // Backend is everything the interface needs from the rest.

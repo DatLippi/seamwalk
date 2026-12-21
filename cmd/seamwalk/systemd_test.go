@@ -104,7 +104,7 @@ func TestOldUnitIsReported(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "seamwalk.service"), []byte(old), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := oldUnits(dir); len(got) != 1 || got[0] != "seamwalk.service" {
+	if got := oldUnits(dir); len(got) != 1 || got[0] != (oldUnit{Name: "seamwalk.service", Old: "dienst", New: "daemon"}) { // german-ok: what 0.6.0 wrote
 		t.Fatalf("old unit: %q", got)
 	}
 }

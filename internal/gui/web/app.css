@@ -550,3 +550,48 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .net.compact .mnode .name .dot { position: absolute; right: -4px; top: 50%; margin-top: -3px; width: 6px; height: 6px; }
 .net.compact .mnode .apart { flex-wrap: wrap; row-gap: 0; }
 .net.compact .mnode .apart > span { flex-basis: 100%; overflow: visible; }
+/* Actions of a machine: a real "•••" button in the bottom right corner of every card but this machine's. */
+.mmore { position: absolute; right: 5px; bottom: 5px; display: grid; place-items: center; width: 30px; height: 24px; padding: 0;
+  border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--dim); cursor: pointer; z-index: 3; }
+.mmore svg { width: 18px; height: 18px; }
+.mmore:hover, .mmore:focus-visible { color: var(--accent); border-color: var(--accent); }
+.mnode.has-more .foot, .mnode.has-more .why, .mnode.has-more .apart { padding-right: 32px; }
+.net.compact .mmore { right: 3px; bottom: 3px; width: 26px; height: 20px; }
+.net.compact .mnode.has-more .apart { padding-right: 26px; }
+/* Narrow cards: no device icon, a little less padding, so "machine-b" keeps its name */
+.net.tight .mnode .dev, .net.tight .mnode .why { display: none; }
+.net.tight:not(.compact) .mnode { padding-inline: 9px; }
+/* Offline neighbors in words under the map: only where the cards are too small to say it themselves */
+.off-lines { display: none; list-style: none; margin: 0; padding: 0; flex: 1 1 100%; }
+.net-stage.map-compact .off-lines { display: flex; flex-direction: column; gap: 4px; }
+.off-lines li { display: flex; align-items: baseline; gap: 8px; color: var(--text); }
+.off-lines .dot { flex: none; transform: translateY(-1px); }
+/* Legend behind one fold */
+.net-key { margin-top: 8px; color: var(--dim); }
+.net-key > summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; color: var(--text); font-weight: 560; }
+.net-key > summary:hover { color: var(--accent); }
+.net-key[open] > .net-legend { margin-top: 6px; }
+.net-key .net-terms { margin-top: 8px; }
+.clip-line { margin: 4px 0 0; }
+/* Check page: the fix on its own line, the limits in a closed fold set apart from the status lines */
+.check .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.check .fix { color: var(--dim); }
+.check .fix strong { color: var(--text); font-weight: 600; }
+.check-limits { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 12px; }
+.check-limits > summary { cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; font-size: .8rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.check-limits > summary:hover { color: var(--text); }
+.limits { margin: 8px 0 0; padding-left: 1.2em; color: var(--dim); display: flex; flex-direction: column; gap: 6px; }
+/* Files: the hint below the target */
+label.field .hint { font-weight: 400; }
+/* Switch rows: one label, the switch right of the title at every width, the whole row at least 44 px high */
+.set-row.switch-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; cursor: pointer; }
+.set-row.switch-row .switch { justify-self: end; min-height: 44px; min-width: 44px; justify-content: flex-end; }
+label.switch.switch-line { display: flex; min-height: 44px; }
+/* The banner keeps the same gap to the heading at every width */
+#banners:not(:empty) { margin-bottom: 24px; }
+#banners .banner:last-child { margin-bottom: 0; }
+/* Folds show their state: a small arrow that turns when open */
+.net-key > summary, .check-limits > summary { list-style: none; gap: 7px; }
+.net-key > summary::-webkit-details-marker, .check-limits > summary::-webkit-details-marker { display: none; }
+.net-key > summary::before, .check-limits > summary::before { content: "▸"; display: inline-block; transition: transform .15s; color: var(--dim); }
+.net-key[open] > summary::before, .check-limits[open] > summary::before { transform: rotate(90deg); }

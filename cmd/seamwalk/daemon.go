@@ -34,6 +34,9 @@ func cmdDaemon(ctx context.Context, args []string) error {
 	}
 	lg := log.New(os.Stderr, "", log.LstdFlags)
 	desk, err := desktop.Detect(e.cfg.Desktop, desktop.OSEnv())
+	if errors.Is(err, desktop.ErrNoSession) {
+		return fmt.Errorf("%w – %s", err, desktop.NoSessionFix)
+	}
 	if err != nil {
 		return err
 	}

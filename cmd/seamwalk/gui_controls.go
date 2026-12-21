@@ -156,6 +156,11 @@ func parseCheck(out string) []gui.CheckLine {
 		if t == "" {
 			continue
 		}
+		// "→ …" is the fix for the line above it.
+		if f, ok := strings.CutPrefix(t, "→ "); ok && len(lines) > 0 {
+			lines[len(lines)-1].Fix = f
+			continue
+		}
 		kind := "head"
 		switch {
 		case strings.HasPrefix(t, "✓ "):

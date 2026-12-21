@@ -10,7 +10,7 @@
     },
     "internal/gui/web/app.js": {
       "name": "Page logic",
-      "description": "Everything the window does: overview with the draggable map, pairing, files, settings and the check, kept up to date from the service."
+      "description": "Everything the window does: overview with the draggable map (a \"•••\" actions button on every other machine's card, offline reasons in words below the map on narrow windows, the legend behind a fold), pairing, files, settings and the check with its limits folded, kept up to date from the service."
     },
     "internal/gui/web/index.html": {
       "name": "Page frame",
