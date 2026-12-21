@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"filippo.io/cpace"
+	"github.com/datlippi/seamwalk/internal/cpace"
 	"github.com/datlippi/seamwalk/internal/identity"
 	"github.com/datlippi/seamwalk/internal/ui"
 	"golang.org/x/crypto/hkdf"
@@ -189,7 +189,15 @@ func Probe(ctx context.Context, addr string) error {
 	return conn.Close()
 }
 
-var contextInfo = cpace.NewContextInfo("seamwalk-koppeln-a", "seamwalk-koppeln-b", []byte("seamwalk/1"))
+// channelID ist CPaces CI: beide Rollen und die Protokollversion (draft-irtf-cfrg-cpace-21, Abschnitt 10.1). Bis
+// 0.5.0 koppelte seamwalk mit filippo.io/cpace (draft-haase-cpace-01, Version „seamwalk/1“); dessen erste Nachricht
+// ist genau oldMsgALen Bytes lang und wird hier erkannt, damit die Meldung die Ursache nennt.
+var channelID = cpace.LVCat([]byte("seamwalk-koppeln-a"), []byte("seamwalk-koppeln-b"), []byte("seamwalk/2"))
+
+const oldMsgALen = 16 + 32
+
+// errOldPeer: Die Gegenstelle spricht die Kopplung von seamwalk 0.5.0 oder älter.
+var errOldPeer = errors.New("der andere Rechner hat ein älteres seamwalk (0.5.0 oder früher) – seamwalk auf beiden Rechnern aktualisieren, dann neu koppeln")
 
 // Result ist eine gelungene Kopplung aus Sicht dieses Rechners.
 type Result struct {
@@ -390,7 +398,10 @@ func serveOne(ctx context.Context, conn net.Conn, msgA []byte, s *Session, self 
 		writeFrame(conn, []byte{replyFor(err)})
 		return nil, err
 	}
-	msgB, key, err := cpace.Exchange(code, contextInfo, msgA)
+	msgB, key, err := cpace.Exchange([]byte(code), channelID, msgA, nil)
+	if err != nil && len(msgA) == oldMsgALen {
+		return nil, &noGuess{errOldPeer}
+	}
 	if err != nil {
 		// Ohne gültige erste Nachricht entsteht kein Schlüssel: Wer Müll schickt, rät keinen Code und verbraucht
 		// keinen Fehlversuch.
@@ -500,7 +511,7 @@ func JoinCheck(ctx context.Context, addr, code string, self Hello, check func(He
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	defer stop()
 	conn.SetDeadline(time.Now().Add(ioTimeout))
-	msgA, st, err := cpace.Start(code, contextInfo)
+	msgA, st, err := cpace.Start([]byte(code), channelID, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -510,7 +521,7 @@ func JoinCheck(ctx context.Context, addr, code string, self Hello, check func(He
 	msgB, err := readFrame(conn)
 	if err != nil {
 		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-			return nil, errors.New("dort antwortet kein Kopplungsdienst – vermutlich ist der Kanal-Port angegeben, nicht der Kopplungs-Port (steht in der Anzeige von `seamwalk koppeln`)")
+			return nil, errors.New("dort antwortet kein Kopplungsdienst – vermutlich ist der Kanal-Port angegeben, nicht der Kopplungs-Port (steht in der Anzeige von `seamwalk koppeln`), oder dort läuft seamwalk 0.5.0 oder älter (dann beide Rechner aktualisieren)")
 		}
 		return nil, fmt.Errorf("keine Antwort: %w", err)
 	}

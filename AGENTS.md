@@ -17,6 +17,12 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `internal/desktop`, detected at start. New desktop = new adapter, no special case in the core.
 - Connections only between paired machines: TLS 1.3 with mutual checking of the fingerprints
   (`internal/channel`; session tickets off on both sides, because a resumed session skips `VerifyPeerCertificate`); pairing by a 6-digit code with CPace (`internal/pairing`).
+- CPace is our own `internal/cpace` (draft-irtf-cfrg-cpace-21, CPACE-RISTR255-SHA512, initiator/responder; group math
+  only from `gtank/ristretto255`). Its tests reproduce the draft's appendix A.1 and B.3 byte for byte; ledger row
+  `cpace-entwurf`. msgA = lv_cat(sid, Ya, ADa) with a random 16-byte sid from the joining machine, msgB = lv_cat(Yb, ADb),
+  CI = lv_cat(roles, „seamwalk/2“). A change to the draft or the wire format needs a new CI version. Up to 0.5.0
+  seamwalk used `filippo.io/cpace` (draft-haase-cpace-01, 48-byte msgA); the waiting machine names such a peer
+  (`errOldPeer`, no failure counted). Decision `docs/entscheidungen/2026-12-21-cpace-draft21.md`.
 - Standard building blocks are open source; Superwhisper only as an optional add-on adapter.
 - No data from Lippi's machines (hostnames, IPs, tailnet names) in code, tests or docs. Examples are called
   `rechner-a`, `rechner-b`, addresses come from 192.0.2.0/24.

@@ -1,60 +1,13 @@
 {
   "tasks": [
     {
-      "title": "Zufallsprüfungen (Fuzzing)",
-      "request": "Native Go-Fuzz-Ziele für Rahmen, Kopplung, Laden und Steuer-Socket anlegen und je 10 Minuten laufen lassen (O818).",
-      "summary": "14 Fuzz-Ziele in neun Paketen, jedes 10 Minuten gelaufen. Ein Fund: die geleerte Diktatsprache ging beim Speichern verloren; behoben.",
+      "title": "CPace nach dem Standardentwurf",
+      "request": "O818: cpace gegen den CFRG-Entwurf und seine Testvektoren prüfen; eigene draft-21-Umsetzung",
+      "summary": "Die alte CPace-Bibliothek (Entwurf von 2020, seit 2021 ungepflegt) ist ersetzt durch eine eigene Umsetzung nach draft-irtf-cfrg-cpace-21, die die Beispielwerte des Entwurfs Byte für Byte trifft. Rechner mit 0.5.0 oder älter müssen vor dem nächsten Koppeln aktualisiert werden.",
       "items": [
-        {
-          "ref": "internal/wire/fuzz_test.go",
-          "change": "new",
-          "note": "Prüft mit Zufallsdaten den Eingabestrom und die Tastaturbelegung, die ein Nachbar schickt."
-        },
-        {
-          "ref": "internal/pairing/fuzz_test.go",
-          "change": "new",
-          "note": "Prüft mit Zufallsdaten das Koppeln, ohne Netz: gekoppelt wird nur mit Code und Schlüsselnachweis."
-        },
-        {
-          "ref": "internal/config/fuzz_test.go",
-          "change": "new",
-          "note": "Prüft das Laden der Einstellungen mit Zufallsdaten; hat den Fehler mit der geleerten Sprache gefunden."
-        },
-        {
-          "ref": "internal/trust/fuzz_test.go",
-          "change": "new",
-          "note": "Prüft das Laden der Nachbarliste mit Zufallsdaten."
-        },
-        {
-          "ref": "internal/netz/fuzz_test.go",
-          "change": "new",
-          "note": "Prüft das Zusammenführen fremder Netzberichte und ihre Grenzen mit Zufallsdaten."
-        },
-        {
-          "ref": "internal/ctl/fuzz_test.go",
-          "change": "new",
-          "note": "Prüft Anfragen am Steuer-Socket mit Zufallsdaten."
-        },
-        {
-          "ref": "internal/identity/fuzz_test.go",
-          "change": "new",
-          "note": "Prüft das Laden von Zertifikat und Schlüssel mit Zufallsdaten."
-        },
-        {
-          "ref": "internal/tray/fuzz_test.go",
-          "change": "new",
-          "note": "Prüft die Menü-Aufrufe der Leiste mit Zufallswerten."
-        },
-        {
-          "ref": "internal/ui/fuzz_test.go",
-          "change": "new",
-          "note": "Prüft die Textreinigung mit Zufallstext."
-        },
-        {
-          "ref": "internal/config/config.go",
-          "change": "changed",
-          "note": "Eine geleerte Diktatsprache (automatisch) wird jetzt gespeichert, statt beim nächsten Laden wieder zu de zu werden; gefunden von der Zufallsprüfung."
-        }
+        {"ref": "internal/cpace/cpace.go", "change": "new", "note": "Der neue Schlüsseltausch nach dem aktuellen Standardentwurf; ersetzt die alte Bibliothek."},
+        {"ref": "internal/cpace/cpace_test.go", "change": "new", "note": "Rechnet alle Beispielwerte des Entwurfs nach, damit die Umsetzung nachweislich dem Standard folgt."},
+        {"ref": "internal/pairing/protocol.go", "change": "changed", "note": "Die Kopplung nutzt jetzt den neuen Schlüsseltausch und erkennt einen Rechner mit älterem seamwalk an seiner ersten Nachricht."}
       ]
     }
   ]
