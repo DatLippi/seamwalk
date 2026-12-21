@@ -41,6 +41,7 @@ func TestTranslateOld(t *testing.T) {
 		{[]string{"dienst"}, []string{"daemon"}},
 		{[]string{"diktat", "umschalten"}, []string{"dictation", "toggle"}},
 		{[]string{"kante", "druecken"}, []string{"edge", "press"}},
+		{[]string{"kante", "standard", "--nachbar", "machine-b"}, []string{"edge", "default", "--neighbor", "machine-b"}},
 		{[]string{"kante", "halten", "--nachbar", "machine-b"}, []string{"edge", "hold", "--neighbor", "machine-b"}},
 		{[]string{"koppeln", "192.0.2.2", "--seite=links"}, []string{"pair", "192.0.2.2", "--side=left"}},
 		{[]string{"anordnen", "machine-b", "oben", "--drueben", "rechts"}, []string{"arrange", "machine-b", "top", "--there", "right"}},

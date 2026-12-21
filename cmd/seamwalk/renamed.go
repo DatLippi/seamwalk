@@ -28,7 +28,7 @@ var renamedFlags = map[string]string{
 var renamedValues = map[string]map[string]string{
 	"dictation": {"umschalten": "toggle"},
 	"edge": {"nahtlos": "seamless", "halten": "hold", "umschalten": "toggle", "gesperrt": "locked",
-		"druecken": "press", "loslassen": "release", "wechseln": "switch"},
+		"druecken": "press", "loslassen": "release", "wechseln": "switch", "standard": "default"},
 	"arrange": {"links": "left", "rechts": "right", "oben": "top", "unten": "bottom"},
 	"pair":    {"links": "left", "rechts": "right", "oben": "top", "unten": "bottom"},
 }
