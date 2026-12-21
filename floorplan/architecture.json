@@ -258,6 +258,15 @@
       ]
     },
     {
+      "id": "film",
+      "label": "README-Film",
+      "kind": "script",
+      "summary": "Der 20-Sekunden-Film oben in der README: Bild und Ton als Python-Skripte (Skia, selbst erzeugte Musik), gebaut mit cinetic-studio; Ergebnis liegt als GIF und MP4 in docs/media/.",
+      "paths": [
+        "docs/media/film"
+      ]
+    },
+    {
       "id": "ext.desktop",
       "label": "Desktop-Werkzeuge",
       "kind": "external",

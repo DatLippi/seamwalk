@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:7eaebe10ae47 -->
+<!-- translated-from: README.md sha256:6c8e2375639f -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -6,6 +6,10 @@
 <!-- languages:start -->
 [English](README.md) · [Deutsch](README.de.md) · **Español** · [Português (BR)](README.pt-BR.md)
 <!-- languages:end -->
+
+<p align="center">
+  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: el ratón cruza la costura hacia la siguiente máquina Linux; teclado, portapapeles y archivos lo siguen" width="800"></a>
+</p>
 
 Ratón, teclado, portapapeles, archivos y dictado entre varias máquinas Linux – configurado con un código de 6 dígitos, tan fácil como „Mouse without Borders“.
 

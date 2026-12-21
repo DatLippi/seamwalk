@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:7eaebe10ae47 -->
+<!-- translated-from: README.md sha256:6c8e2375639f -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -6,6 +6,10 @@
 <!-- languages:start -->
 [English](README.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **Português (BR)**
 <!-- languages:end -->
+
+<p align="center">
+  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: o mouse atravessa a costura até a próxima máquina Linux; teclado, área de transferência e arquivos acompanham" width="800"></a>
+</p>
 
 Mouse, teclado, área de transferência, arquivos e ditado entre várias máquinas Linux – configurado com um código de 6 dígitos, tão fácil quanto „Mouse without Borders“.
 
