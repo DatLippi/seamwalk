@@ -1902,3 +1902,5 @@ ts	id	event	commit	hash	note	result
 2026-12-21T11:15:06Z	settings-migration	sync	8be9490	5bd841026d4a34af	flock against concurrent first starts and a quiet Pending next to map.json; 14/14 mutations	holds
 2026-12-21T11:15:09Z	units-hardened	run	8be9490	0e6ac32001b7e323	exit 0, 0.4 s	holds
 2026-12-21T11:15:10Z	units-hardened	sync	8be9490	0e6ac32001b7e323	mutation text uses the current flag --stay; 7/7	holds
+2026-12-21T11:35:58Z	settings-migration-waits	run	da281fc	6bac7136adea64cf	exit 0, 0.7 s	holds
+2026-12-21T11:35:59Z	settings-migration-waits	sync	da281fc	6bac7136adea64cf	upgrade note promises *.v0.6 copies only when a JSON file was rewritten	holds

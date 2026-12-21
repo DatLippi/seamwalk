@@ -58,6 +58,7 @@ WORDS = set(
     nahtlos halten gesperrt sperren abweisen pruefen einrichten vorfuehren Vorführung kopflos Oberfläche Leiste
     erreichbar Antwort Anfrage Nachricht Grund Hinweis Prüfung prüfen
     Verbindung Verbindungen verloren Fehlversuch Fehlversuche Anmeldung Ergebnis Einstellung Rechnername Gerät Geraet
+    lokal immer fehlgeschlagen wartet kurz weiter dann sonst bereits gestartet beendet gespeichert geladen
     Bildschirm Fenster Schlüssel Schluessel Zertifikat Sitzung Versuch Versuche abgebrochen Warteschlange Mikrofon
     Sprache Befehl Befehle Ausgabe Eingabe Benutzer Nutzer Anzeige Schritt Beispiel Ende Wert Werte Zustand Zeit
     Zeichen Ziel Bereich Pfad Verzeichnis Zugriff Berechtigung Rechte Hersteller Freigabe Neustart Abschnitt Abgleich

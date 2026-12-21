@@ -186,3 +186,24 @@ func TestUpgradeSettingsNamesTheUpgradeInItsError(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// A folder that only held old lock files gets no promise of *.v0.6 copies: nothing was rewritten.
+func TestUpgradeSettingsPromisesNoCopyWithoutRewrite(t *testing.T) {
+	home, err := os.MkdirTemp("", "swk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(home) })
+	t.Setenv("SEAMWALK_HOME", home)
+	if err := os.WriteFile(filepath.Join(home, "identitaet.sperre"), nil, 0o600); err != nil { // german-ok: old 0.6 lock file
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := upgradeSettings(&out); err != nil {
+		t.Fatal(err)
+	}
+	msg := out.String()
+	if !strings.Contains(msg, legacy.LocksRemoved) || strings.Contains(msg, legacy.BackupSuffix) {
+		t.Fatalf("message %q", msg)
+	}
+}

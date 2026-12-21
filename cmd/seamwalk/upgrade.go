@@ -28,8 +28,13 @@ func upgradeSettings(w io.Writer) error {
 	}
 	done, err := legacy.Migrate(dir)
 	if len(done) > 0 {
-		fmt.Fprintf(w, "seamwalk: settings upgraded from version 0.6 (%s); the originals are kept as *%s\n",
-			strings.Join(done, ", "), legacy.BackupSuffix)
+		kept := ""
+		for _, d := range done {
+			if d == "config.json" || d == "peers.json" { // a rewritten file; renames and removed locks leave no copy
+				kept = fmt.Sprintf("; the originals are kept as *%s", legacy.BackupSuffix)
+			}
+		}
+		fmt.Fprintf(w, "seamwalk: settings upgraded from version 0.6 (%s)%s\n", strings.Join(done, ", "), kept)
 	}
 	if err != nil {
 		return fmt.Errorf("cannot upgrade the settings from 0.6: %w", err)

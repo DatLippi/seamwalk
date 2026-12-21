@@ -19,6 +19,9 @@ class CheckEnglishTest(unittest.TestCase):
             "// answers \u201eunknown request\u201c in its own field names",
             "// a lone closing \u201cquote",
             'c.endSend(s, "Verbindung verloren", s.last)',
+            'log.Printf("Start fehlgeschlagen: %v", err)',
+            "// Wartet kurz, dann weiter",
+            "const get = () => 'dark'; // lokal: immer Dark Mode",
         ]:
             self.assertTrue(ce.findings("x.go", line), line)
 
