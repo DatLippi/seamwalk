@@ -300,7 +300,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 		fail("settings: %v", err)
 		return errQuiet
 	}
-	ui.OK(os.Stdout, "machine %s, network %s, edge %s%s", ui.Bold(e.cfg.Name), netWord(e.cfg.Net), e.cfg.Edge, map[bool]string{true: ", seat machine"}[e.cfg.Seat])
+	ui.OK(os.Stdout, "machine %s, %s, edge %s%s", ui.Bold(e.cfg.Name), netWord(e.cfg.Net), e.cfg.Edge, map[bool]string{true: ", seat machine"}[e.cfg.Seat])
 	ui.OK(os.Stdout, "certificate %s", ui.Dim(e.id.Fingerprint[:23]+"…"))
 	if msg := node.SeatConflict(e.cfg.Name, e.cfg.Seat, e.store.List()); msg != "" {
 		warn("%s", msg)

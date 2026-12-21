@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Zwei echte seamwalk-Dienste auf diesem Rechner (eigene Ordner, eigene Ports, Fake-Desktop, Fake-Diktat):
-# koppeln über die Befehlszeile, dann Status, Senden, Kante, Diktat, Anordnen, Nachbarn, die Oberfläche (gui), Entkoppeln.
-# Fasst weder Maus, Tastatur, Mikrofon oder Zwischenablage an; meldet sich nicht per mDNS.
+# Two real seamwalk services on this machine (own folders, own ports, fake desktop, fake dictation): pairing on the
+# command line, then status, send, edge, dictation, arrange, neighbors, the interface (gui), unpair.
+# Touches neither mouse, keyboard, mic nor clipboard; does not announce itself over mDNS.
 set -euo pipefail
-[ -n "${DEBUG_ZWEI:-}" ] && set -x
+[ -n "${DEBUG_TWO:-}" ] && set -x
 cd "$(dirname "$0")/.."
 BIN="$PWD/seamwalk"
 go build -o "$BIN" ./cmd/seamwalk
-T=${ZWEI_DIR:-$(mktemp -d)}; mkdir -p "$T"
-trap 'rc=$?; kill $(jobs -p) 2>/dev/null || true; [ $rc -ne 0 ] && [ -n "${DEBUG_ZWEI:-}" ] && tail -n 20 "$T"/*.txt; rm -rf "$T"' EXIT
-# Freie Ports unterhalb des Bereichs für ausgehende Verbindungen (ip_local_port_range): Ein Port daraus kann bis zum
-# Start des Dienstes als Quellport eines Koppel- oder Ping-Aufrufs belegt sein (bind: address already in use).
+T=${TWO_DIR:-$(mktemp -d)}; mkdir -p "$T"
+trap 'rc=$?; kill $(jobs -p) 2>/dev/null || true; [ $rc -ne 0 ] && [ -n "${DEBUG_TWO:-}" ] && tail -n 20 "$T"/*.txt; rm -rf "$T"' EXIT
+# Free ports below the range for outgoing connections (ip_local_port_range): a port from it can be taken as the source
+# port of a pairing or ping call until the service starts (bind: address already in use).
 free_port() { python3 - <<'PY'
 import random, socket
 lo = int(open("/proc/sys/net/ipv4/ip_local_port_range").read().split()[0])
@@ -30,30 +30,30 @@ PY
 mk() { # name port pairport seat server
   mkdir -p "$T/$1"
   cat > "$T/$1/config.json" <<J
-{"name":"$1","port":$2,"kopplungs_port":$3,"netz":"lan","platz":$4,"kante":"nahtlos",
- "zwischenablage_max_bytes":20971520,"zwischenablage":true,"im_netz_melden":false,"desktop":"fake",
- "downloads":"$T/$1/Downloads/seamwalk","diktat":{"server":"$5","backend":"fake","mikro":"ziel"}}
+{"name":"$1","port":$2,"pair_port":$3,"network":"lan","seat":$4,"edge":"seamless",
+ "clipboard_max_bytes":20971520,"clipboard":true,"announce":false,"desktop":"fake",
+ "downloads":"$T/$1/Downloads/seamwalk","dictation":{"server":"$5","backend":"fake","mic":"target"}}
 J
 }
 PA=$(free_port); KA=$(free_port); PB=$(free_port); KB=$(free_port)
-mk rechner-a "$PA" "$KA" true ""
-mk rechner-b "$PB" "$KB" false rechner-a
-A() { SEAMWALK_HOME="$T/rechner-a" XDG_RUNTIME_DIR="$T/run-a" "$BIN" "$@"; }
-B() { SEAMWALK_HOME="$T/rechner-b" XDG_RUNTIME_DIR="$T/run-b" "$BIN" "$@"; }
+mk machine-a "$PA" "$KA" true ""
+mk machine-b "$PB" "$KB" false machine-a
+A() { SEAMWALK_HOME="$T/machine-a" XDG_RUNTIME_DIR="$T/run-a" "$BIN" "$@"; }
+B() { SEAMWALK_HOME="$T/machine-b" XDG_RUNTIME_DIR="$T/run-b" "$BIN" "$@"; }
 mkdir -p "$T/run-a" "$T/run-b"
 ok() { printf '  ✓ %s\n' "$*"; }
 
-# Koppeln: A wartet, B tritt bei. Den Code liest das Skript aus der Ausgabe von A.
-(SEAMWALK_HOME="$T/rechner-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" koppeln) > "$T/a-koppeln.txt" 2>&1 &
-for _ in $(seq 50); do grep -q "gültig bis" "$T/a-koppeln.txt" 2>/dev/null && break; sleep 0.1; done
-CODE=$(python3 - "$T/a-koppeln.txt" <<'P'
+# Pairing: A waits, B joins. The script reads the code from the output of A.
+(SEAMWALK_HOME="$T/machine-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" pair) > "$T/a-pair.txt" 2>&1 &
+for _ in $(seq 50); do grep -q "valid until" "$T/a-pair.txt" 2>/dev/null && break; sleep 0.1; done
+CODE=$(python3 - "$T/a-pair.txt" <<'P'
 import sys,re
 rows=[l.rstrip("\n") for l in open(sys.argv[1]) if "█" in l][:5]
 font={"█████|█   █|█   █|█   █|█████":"0","  █  | ██  |  █  |  █  | ███ ":"1","█████|    █|█████|█    |█████":"2",
 "█████|    █| ████|    █|█████":"3","█   █|█   █|█████|    █|    █":"4","█████|█    |█████|    █|█████":"5",
 "█████|█    |█████|█   █|█████":"6","█████|    █|   █ |  █  |  █  ":"7","█████|█   █|█████|█   █|█████":"8",
 "█████|█   █|█████|    █|█████":"9"}
-rows=[r[4:] for r in rows]  # BigCode rückt immer um 4 Zeichen ein; eine führende 1 hat selbst Leerraum
+rows=[r[4:] for r in rows]  # BigCode always indents by 4 characters; a leading 1 has space of its own
 code="";i=0
 while len(code)<6:
     key="|".join(r[i:i+5].ljust(5) for r in rows); code+=font[key]; i+=7
@@ -61,113 +61,113 @@ while len(code)<6:
 print(code)
 P
 )
-[ ${#CODE} -eq 6 ] || { echo "Code nicht gelesen"; cat "$T/a-koppeln.txt"; exit 1; }
-echo "$CODE" | B koppeln "127.0.0.1:$KA" --seite rechts > "$T/b-koppeln.txt" 2>&1  # Code über die Standardeingabe, nie in der Befehlszeile
+[ ${#CODE} -eq 6 ] || { echo "code not read"; cat "$T/a-pair.txt"; exit 1; }
+echo "$CODE" | B pair "127.0.0.1:$KA" --side right > "$T/b-pair.txt" 2>&1  # the code over standard input, never on the command line
 wait %1 || true
-grep -q "gekoppelt mit rechner-b" "$T/a-koppeln.txt" && grep -q "gekoppelt mit rechner-a" "$T/b-koppeln.txt"
-ok "koppeln über die Befehlszeile (Code $CODE aus den großen Ziffern gelesen)"
+grep -q "paired with machine-b" "$T/a-pair.txt" && grep -q "paired with machine-a" "$T/b-pair.txt"
+ok "pair on the command line (code $CODE read from the big digits)"
 
-# Falscher Code wird abgewiesen (neue Sitzung).
-(SEAMWALK_HOME="$T/rechner-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" koppeln) > "$T/a2.txt" 2>&1 &  # exec: kill trifft seamwalk selbst
-KOPPELN=$!
-for _ in $(seq 50); do grep -q "gültig bis" "$T/a2.txt" 2>/dev/null && break; sleep 0.1; done
-if echo 000000 | B koppeln "127.0.0.1:$KA" --seite rechts > "$T/b2.txt" 2>&1; then echo "falscher Code angenommen"; exit 1; fi
-grep -q "falscher Code" "$T/b2.txt"
-kill $KOPPELN 2>/dev/null || true; wait $KOPPELN 2>/dev/null || true
-ok "falscher Code abgewiesen: $(grep -o 'falscher Code[^–]*' "$T/b2.txt" | head -1 | sed 's/ *$//')"
+# A wrong code is refused (new session).
+(SEAMWALK_HOME="$T/machine-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" pair) > "$T/a2.txt" 2>&1 &  # exec: kill hits seamwalk itself
+PAIRING=$!
+for _ in $(seq 50); do grep -q "valid until" "$T/a2.txt" 2>/dev/null && break; sleep 0.1; done
+if echo 000000 | B pair "127.0.0.1:$KA" --side right > "$T/b2.txt" 2>&1; then echo "wrong code accepted"; exit 1; fi
+grep -q "wrong code" "$T/b2.txt"
+kill $PAIRING 2>/dev/null || true; wait $PAIRING 2>/dev/null || true
+ok "wrong code refused: $(grep -o 'wrong code[^–]*' "$T/b2.txt" | head -1 | sed 's/ *$//')"
 
-# Neu installierter rechner-b (neues Zertifikat, alter Name): beide lehnen ab, keiner speichert, der Code gilt weiter.
-mkdir -p "$T/neu-b" "$T/run-nb"; sed "s#$T/rechner-b/#$T/neu-b/#" "$T/rechner-b/config.json" > "$T/neu-b/config.json"
-NB() { SEAMWALK_HOME="$T/neu-b" XDG_RUNTIME_DIR="$T/run-nb" "$BIN" "$@"; }
-(SEAMWALK_HOME="$T/rechner-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" koppeln) > "$T/a3.txt" 2>&1 &
-KOPPELN=$!
-for _ in $(seq 50); do grep -q "gültig bis" "$T/a3.txt" 2>/dev/null && break; sleep 0.1; done
+# Newly installed machine-b (new certificate, old name): both refuse, neither stores, the code stays valid.
+mkdir -p "$T/new-b" "$T/run-nb"; sed "s#$T/machine-b/#$T/new-b/#" "$T/machine-b/config.json" > "$T/new-b/config.json"
+NB() { SEAMWALK_HOME="$T/new-b" XDG_RUNTIME_DIR="$T/run-nb" "$BIN" "$@"; }
+(SEAMWALK_HOME="$T/machine-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" pair) > "$T/a3.txt" 2>&1 &
+PAIRING=$!
+for _ in $(seq 50); do grep -q "valid until" "$T/a3.txt" 2>/dev/null && break; sleep 0.1; done
 CODE3=$(grep -oE '^ +[0-9]{3} [0-9]{3}$' "$T/a3.txt" | tr -d ' ' | head -1)
-if echo "$CODE3" | NB koppeln "127.0.0.1:$KA" --seite rechts > "$T/nb.txt" 2>&1; then echo "Neuinstallation ohne --ersetzen angenommen"; cat "$T/nb.txt"; exit 1; fi
-grep -q "auf keinem der beiden Rechner gespeichert" "$T/nb.txt"
-for _ in $(seq 30); do grep -q "der Code gilt weiter" "$T/a3.txt" && break; sleep 0.1; done
-grep -q "der Code gilt weiter" "$T/a3.txt"
-kill $KOPPELN 2>/dev/null || true; wait $KOPPELN 2>/dev/null || true
-[ "$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$T/neu-b/peers.json" 2>/dev/null || echo 0)" = 0 ]
-ok "Neuinstallation unter altem Namen: beide lehnen ab, nichts gespeichert, Hinweis auf --ersetzen"
+if echo "$CODE3" | NB pair "127.0.0.1:$KA" --side right > "$T/nb.txt" 2>&1; then echo "reinstall without --replace accepted"; cat "$T/nb.txt"; exit 1; fi
+grep -q "stored on neither machine" "$T/nb.txt"
+for _ in $(seq 30); do grep -q "the code stays valid" "$T/a3.txt" && break; sleep 0.1; done
+grep -q "the code stays valid" "$T/a3.txt"
+kill $PAIRING 2>/dev/null || true; wait $PAIRING 2>/dev/null || true
+[ "$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$T/new-b/peers.json" 2>/dev/null || echo 0)" = 0 ]
+ok "reinstall under the old name: both refuse, nothing stored, hint at --replace"
 
-(SEAMWALK_HOME="$T/rechner-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" dienst) > "$T/a-dienst.log" 2>&1 &  # exec: $! ist der Dienst selbst
-(SEAMWALK_HOME="$T/rechner-b" XDG_RUNTIME_DIR="$T/run-b" exec "$BIN" dienst) > "$T/b-dienst.log" 2>&1 &
-# Warten, bis beide Dienste auf dem Steuer-Socket antworten (höchstens 15 s); sonst laut abbrechen, mit dem Protokoll.
-bereit=""
+(SEAMWALK_HOME="$T/machine-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" daemon) > "$T/a-daemon.log" 2>&1 &  # exec: $! is the service itself
+(SEAMWALK_HOME="$T/machine-b" XDG_RUNTIME_DIR="$T/run-b" exec "$BIN" daemon) > "$T/b-daemon.log" 2>&1 &
+# Wait until both services answer on the control socket (at most 15 s); otherwise stop loudly, with the log.
+ready=""
 for _ in $(seq 150); do
-  if A status --json 2>/dev/null | grep -q '"rechner"' && B status --json 2>/dev/null | grep -q '"rechner"'; then bereit=1; break; fi
+  if A status --json 2>/dev/null | grep -q '"machine"' && B status --json 2>/dev/null | grep -q '"machine"'; then ready=1; break; fi
   sleep 0.1
 done
-[ -n "$bereit" ] || { echo "Dienste antworten nach 15 s nicht:"; tail -n 20 "$T/a-dienst.log" "$T/b-dienst.log"; exit 1; }
+[ -n "$ready" ] || { echo "services do not answer after 15 s:"; tail -n 20 "$T/a-daemon.log" "$T/b-daemon.log"; exit 1; }
 
-A nachbarn | grep -q "rechner-b"; ok "nachbarn: $(A nachbarn | tr -s ' ' | head -1)"
-A status --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["rechner"]=="rechner-a" and s["nachbarn"][0]["seite"]=="links", s'
-ok "status --json: rechner-b steht links von rechner-a"
-B status --waybar | python3 -c 'import json,sys; w=json.load(sys.stdin); assert w["class"]=="dort" and w["text"]=="rechner-a", w'
-ok "status --waybar: B weiß, dass die Maus auf dem Sitz-Rechner A liegt"
+A neighbors | grep -q "machine-b"; ok "neighbors: $(A neighbors | tr -s ' ' | head -1)"
+A status --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["machine"]=="machine-a" and s["neighbors"][0]["side"]=="left", s'
+ok "status --json: machine-b stands left of machine-a"
+B status --waybar | python3 -c 'import json,sys; w=json.load(sys.stdin); assert w["class"]=="there" and w["text"]=="machine-a", w'
+ok "status --waybar: B knows that the mouse is on the seat machine A"
 
-echo "Hallo von A" > "$T/gruss.txt"
-A senden "$T/gruss.txt" --an rechner-b >/dev/null
-cmp "$T/gruss.txt" "$T/rechner-b/Downloads/seamwalk/gruss.txt"
-A senden "$T/gruss.txt" --an rechner-b >/dev/null
-[ -f "$T/rechner-b/Downloads/seamwalk/gruss (2).txt" ]
-ok "senden: Datei angekommen, zweite Kopie als 'gruss (2).txt'"
+echo "Hello from A" > "$T/hello.txt"
+A send "$T/hello.txt" --to machine-b >/dev/null
+cmp "$T/hello.txt" "$T/machine-b/Downloads/seamwalk/hello.txt"
+A send "$T/hello.txt" --to machine-b >/dev/null
+[ -f "$T/machine-b/Downloads/seamwalk/hello (2).txt" ]
+ok "send: file arrived, second copy as 'hello (2).txt'"
 
-B kante halten >/dev/null; B status --json | grep -q '"kante":"halten"'
-B kante druecken; B status --json | grep -q '"kante_offen":true'
-B kante loslassen; B status --json | grep -q '"kante_offen":false'
-B kante nahtlos >/dev/null
-ok "kante: halten, drücken, loslassen, nahtlos"
+B edge hold >/dev/null; B status --json | grep -q '"edge":"hold"'
+B edge press; B status --json | grep -q '"edge_open":true'
+B edge release; B status --json | grep -q '"edge_open":false'
+B edge seamless >/dev/null
+ok "edge: hold, press, release, seamless"
 
-B diktat umschalten | grep -q "Aufnahme läuft"
-B diktat umschalten | grep -q 'eingefügt: "hello"'
-ok "diktat: auf B aufgenommen, auf A transkribiert, auf B eingefügt"
+B dictation toggle | grep -q "recording"
+B dictation toggle | grep -q 'pasted: "hello"'
+ok "dictation: recorded on B, transcribed on A, pasted on B"
 
-A anordnen rechner-b oben >/dev/null
-B status --json | grep -q '"seite":"unten"'
-ok "anordnen: rechner-b oben bei A → rechner-a unten bei B"
+A arrange machine-b top >/dev/null
+B status --json | grep -q '"side":"bottom"'
+ok "arrange: machine-b on top at A → machine-a at the bottom at B"
 
-A sperren | grep -q "mitgesperrt: rechner-b"
-ok "sperren: rechner-b sperrt mit"
+A lock | grep -q "locked too: machine-b"
+ok "lock: machine-b locks too"
 
-# Oberfläche: der Webserver von A spricht mit dem Dienst (Schlüssel, Zustand, Anordnen, Hochladen, Prüfung).
-(SEAMWALK_HOME="$T/rechner-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" gui --kein-fenster --bleiben) > "$T/a-gui.txt" 2>&1 &
+# Interface: the web server of A talks to the service (key, state, arrange, upload, check).
+(SEAMWALK_HOME="$T/machine-a" XDG_RUNTIME_DIR="$T/run-a" exec "$BIN" gui --no-window --stay) > "$T/a-gui.txt" 2>&1 &
 GUI=$!
 for _ in $(seq 50); do grep -q 'http://' "$T/a-gui.txt" 2>/dev/null && break; sleep 0.1; done
 URL=$(head -1 "$T/a-gui.txt"); BASE=${URL%%/\?*}
 [ -n "$BASE" ] && [ "$BASE" != "$URL" ]
-[ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/zustand")" = 403 ]
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/state")" = 403 ]
 LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "$URL")
-SITZ=${LOC##*#s=}
-[ -n "$SITZ" ] && [ "$SITZ" != "$LOC" ]
-[ "$(curl -s -o /dev/null -w '%{http_code}' "$URL")" = 403 ]   # Ticket gilt nur einmal
-G() { curl -fsS -H "X-Seamwalk-Sitzung: $SITZ" -H 'X-Seamwalk: 1' "$@"; }
-G "$BASE/api/zustand" | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["dienst"] and s["rechner"]=="rechner-a" and s["nachbarn"][0]["name"]=="rechner-b", s'
-ok "gui: ohne Sitzung 403, Ticket gilt einmal, mit Sitzung Zustand von rechner-a mit Nachbar rechner-b"
-[ "$(curl -s -o /dev/null -w '%{http_code}' -H "X-Seamwalk-Sitzung: $SITZ" -X POST "$BASE/api/sperren")" = 403 ]
-G -X POST -H 'Content-Type: application/json' -d '{"name":"rechner-b","seite":"links"}' "$BASE/api/anordnen" >/dev/null
-B status --json | grep -q '"seite":"rechts"'
-ok "gui: Änderung nur mit Kopf X-Seamwalk; Anordnen über die Oberfläche → rechner-b links, auf B steht rechner-a rechts"
-BEFORE=$(ls "$T/rechner-b/Downloads/seamwalk" | wc -l)
-G -F an=rechner-b -F "datei=@$T/gruss.txt;filename=aus der gui.txt" "$BASE/api/senden" | grep -q '"an":"rechner-b"'
-cmp "$T/gruss.txt" "$T/rechner-b/Downloads/seamwalk/aus der gui.txt"
-[ "$(ls "$T/rechner-b/Downloads/seamwalk" | wc -l)" -eq $((BEFORE + 1)) ]
-ok "gui: Datei hochgeladen und an rechner-b gesendet, Name erhalten"
-G "$BASE/api/pruefen" | python3 -c 'import json,sys; l=json.load(sys.stdin); assert any(x["art"]=="ok" and "Dienst läuft" in x["text"] for x in l), l'
-ok "gui: Prüfung liefert dieselben Zeilen wie seamwalk pruefen"
-# Jede Seite einmal im kopflosen Chrome (nur, wenn einer da ist; wie headless.sh bei sway): kein „null“, „undefined“ oder
-# „NaN“ im sichtbaren Text, kein Fehler der Seite (app.js schreibt ihn an das Wurzelelement).
+SESS=${LOC##*#s=}
+[ -n "$SESS" ] && [ "$SESS" != "$LOC" ]
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$URL")" = 403 ]   # a ticket counts only once
+G() { curl -fsS -H "X-Seamwalk-Session: $SESS" -H 'X-Seamwalk: 1' "$@"; }
+G "$BASE/api/state" | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["service"] and s["machine"]=="machine-a" and s["neighbors"][0]["name"]=="machine-b", s'
+ok "gui: 403 without a session, a ticket counts once, with a session the state of machine-a with neighbor machine-b"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -H "X-Seamwalk-Session: $SESS" -X POST "$BASE/api/lock")" = 403 ]
+G -X POST -H 'Content-Type: application/json' -d '{"name":"machine-b","side":"left"}' "$BASE/api/arrange" >/dev/null
+B status --json | grep -q '"side":"right"'
+ok "gui: changes only with the header X-Seamwalk; arranging through the interface → machine-b left, on B machine-a stands right"
+BEFORE=$(ls "$T/machine-b/Downloads/seamwalk" | wc -l)
+G -F to=machine-b -F "file=@$T/hello.txt;filename=from the gui.txt" "$BASE/api/send" | grep -q '"to":"machine-b"'
+cmp "$T/hello.txt" "$T/machine-b/Downloads/seamwalk/from the gui.txt"
+[ "$(ls "$T/machine-b/Downloads/seamwalk" | wc -l)" -eq $((BEFORE + 1)) ]
+ok "gui: file uploaded and sent to machine-b, name kept"
+G "$BASE/api/check" | python3 -c 'import json,sys; l=json.load(sys.stdin); assert any(x["kind"]=="ok" and "service running" in x["text"] for x in l), l'
+ok "gui: the check returns the same lines as seamwalk check"
+# Every page once in headless Chrome (only if one is installed; like headless.sh with sway): no "null", "undefined" or
+# "NaN" in the visible text, no page error (app.js writes it to the root element).
 CHROME=$(command -v google-chrome-stable chromium chromium-browser google-chrome 2>/dev/null | head -1 || true)
 if [ -n "$CHROME" ]; then
-  for seite in / /koppeln /dateien /einstellungen /pruefung; do
-    timeout 40 "$CHROME" --headless=new --disable-gpu --no-first-run --user-data-dir="$T/chrome${seite//\//-}" --timeout=5000 \
-      --dump-dom "$BASE/#s=$SITZ&$seite" > "$T/seite.html" 2>/dev/null || true
-    python3 - "$T/seite.html" "$seite" <<'P'
+  for page in / /pair /files /settings /check; do
+    timeout 40 "$CHROME" --headless=new --disable-gpu --no-first-run --user-data-dir="$T/chrome${page//\//-}" --timeout=5000 \
+      --dump-dom "$BASE/#s=$SESS&$page" > "$T/page.html" 2>/dev/null || true
+    python3 - "$T/page.html" "$page" <<'P'
 import html.parser, re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
-m = re.search(r'data-seitenfehler="([^"]*)"', src)
-assert not m, f"{sys.argv[2]}: Seitenfehler {m.group(1)}"
+m = re.search(r'data-page-error="([^"]*)"', src)
+assert not m, f"{sys.argv[2]}: page error {m.group(1)}"
 class T(html.parser.HTMLParser):
     skip = 0; text = []
     def handle_starttag(self, tag, a): self.skip += tag in ("script", "style")
@@ -175,23 +175,23 @@ class T(html.parser.HTMLParser):
     def handle_data(self, d):
         if not self.skip: self.text.append(d)
 t = T(); t.feed(src); text = " ".join(t.text)
-assert re.search(r'id="page"[^>]*>\s*<', src), f"{sys.argv[2]}: Seite nicht gezeichnet"
+assert re.search(r'id="page"[^>]*>\s*<', src), f"{sys.argv[2]}: page not drawn"
 bad = re.findall(r"\b(null|undefined|NaN)\b", text)
-assert not bad, f"{sys.argv[2]}: {bad} im Text"
+assert not bad, f"{sys.argv[2]}: {bad} in the text"
 P
   done
-  ok "gui: alle fünf Seiten im kopflosen Chrome ohne „null“, „undefined“, „NaN“ und ohne Seitenfehler"
+  ok "gui: all five pages in headless Chrome without \"null\", \"undefined\", \"NaN\" and without a page error"
 else
-  echo "  · gui: kein Chrome/Chromium – Seitentest übersprungen"
+  echo "  · gui: no Chrome/Chromium – page test skipped"
 fi
-URL2=$(A gui --kein-fenster)
+URL2=$(A gui --no-window)
 [ "${URL2%%/\?*}" = "$BASE" ] && [ "$URL2" != "$URL" ]
-ok "gui: ein zweiter Aufruf findet den laufenden Server und bekommt ein eigenes Ticket"
+ok "gui: a second call finds the running server and gets its own ticket"
 kill "$GUI" 2>/dev/null || true; wait "$GUI" 2>/dev/null || true
-[ ! -e "$T/rechner-a/run/gui.json" ]
-ok "gui: beim Beenden räumt der Server seine Datei auf"
+[ ! -e "$T/machine-a/run/gui.json" ]
+ok "gui: on exit the server cleans up its file"
 
-A entkoppeln rechner-b >/dev/null
-if B senden "$T/gruss.txt" --an rechner-a > "$T/b-nach.txt" 2>&1; then echo "entkoppelter Rechner kommt durch"; exit 1; fi
-ok "entkoppeln: B kommt bei A nicht mehr durch"
-echo "  alle Schritte gelungen"
+A unpair machine-b >/dev/null
+if B send "$T/hello.txt" --to machine-a > "$T/b-after.txt" 2>&1; then echo "unpaired machine gets through"; exit 1; fi
+ok "unpair: B no longer gets through at A"
+echo "  all steps passed"
