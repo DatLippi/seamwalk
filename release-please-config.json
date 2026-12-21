@@ -4,9 +4,16 @@
     ".": {
       "release-type": "go",
       "extra-files": [
-        { "type": "generic", "path": "cmd/seamwalk/main.go" },
-        { "type": "generic", "path": "PKGBUILD" }
-      ]
+        {
+          "type": "generic",
+          "path": "cmd/seamwalk/main.go"
+        },
+        {
+          "type": "generic",
+          "path": "PKGBUILD"
+        }
+      ],
+      "bump-minor-pre-major": true
     }
   }
 }

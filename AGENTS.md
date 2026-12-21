@@ -69,7 +69,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `pruefen`, `secrets`, `workflows` (ruleset `main-pruefungen`); admins may push directly. Versions and CHANGELOG
   come from the release PR of release-please, so commit messages follow Conventional Commits. release-please runs with the repo secret `RELEASE_PLEASE_TOKEN` (fine-grained PAT) so its release PR triggers the required checks; when the PAT expires, renew the secret. release-please also
   writes the version into `cmd/seamwalk/main.go` and `PKGBUILD` (marker `x-release-please-version`,
-  `release-please-config.json`, `.release-please-manifest.json`); keep the markers on those lines.
+  `release-please-config.json`, `.release-please-manifest.json`); keep the markers on those lines. Before 1.0, `bump-minor-pre-major` makes a breaking change (`feat!`) raise only the minor version (0.5.x → 0.6.0).
 - Public repo: after every floorplan build, replace `"root":"/home/…"` in `floorplan/graph.json` and `floorplan/index.html`
   with `"root":null` (the local path does not belong in the repo); before the push, run
   `vor-veroeffentlichung.sh .` from the filing template `oeffentlich`.
