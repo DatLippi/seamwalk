@@ -1,5 +1,5 @@
-// Oberfläche: Dateien senden und empfangen. Die Liste der empfangenen Dateien lässt Teildateien laufender Empfänge
-// (node.PartPrefix) weg; „Ordner öffnen“ legt den Zielordner wie der Dienst über node.EnsureDownloadDir an.
+// Interface: sending and receiving files. The list of received files leaves out part files of running receipts
+// (node.PartPrefix); "Open folder" creates the target folder like the service does, through node.EnsureDownloadDir.
 
 package main
 
@@ -17,7 +17,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/node"
 )
 
-// ---- Dateien ----
+// ---- Files ----
 
 func (b *guiBackend) Send(ctx context.Context, path, name, to string) (gui.Sent, error) {
 	e, err := load()
@@ -25,16 +25,16 @@ func (b *guiBackend) Send(ctx context.Context, path, name, to string) (gui.Sent,
 		return gui.Sent{}, err
 	}
 	if len(e.store.List()) == 0 {
-		return gui.Sent{}, errors.New("noch kein Rechner gekoppelt – zuerst koppeln")
+		return gui.Sent{}, errors.New("no machine paired yet – pair one first")
 	}
 	var r node.SendResult
 	if daemonRunning() {
 		var res []node.SendResult
-		if err := callDaemon(ctl.Request{Cmd: "senden", Args: []string{path}, To: to}, 0, &res); err != nil {
+		if err := callDaemon(ctl.Request{Cmd: "send", Args: []string{path}, To: to}, 0, &res); err != nil {
 			return gui.Sent{}, err
 		}
 		if len(res) == 0 {
-			return gui.Sent{}, errors.New("keine Antwort vom Dienst")
+			return gui.Sent{}, errors.New("no answer from the service")
 		}
 		r = res[0]
 	} else {
@@ -65,7 +65,7 @@ func (b *guiBackend) Received() ([]gui.Received, error) {
 	for _, en := range ents {
 		info, err := en.Info()
 		if err != nil || !info.Mode().IsRegular() || strings.HasPrefix(en.Name(), node.PartPrefix) {
-			continue // Ordner, Verweise und Dateien, die gerade noch ankommen
+			continue // folders, links and files still arriving
 		}
 		out = append(out, gui.Received{Name: en.Name(), Bytes: info.Size(), Time: info.ModTime().Unix()})
 	}
@@ -87,7 +87,7 @@ func (b *guiBackend) OpenFolder() error {
 	}
 	p, err := exec.LookPath("xdg-open")
 	if err != nil {
-		return errors.New("xdg-open fehlt – der Ordner liegt in " + dir)
+		return errors.New("xdg-open is missing – the folder is " + dir)
 	}
 	c := exec.Command(p, dir)
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}

@@ -1,20 +1,18 @@
-// Package gui ist die grafische Oberfläche von seamwalk: ein kleiner Webserver, der nur auf der eigenen Maschine
-// (127.0.0.1) lauscht und die Seite aus dem Binary ausliefert. Er kennt weder den Dienst noch die Vertrauensliste
-// selbst, sondern spricht über die Schnittstelle Backend – die setzt cmd/seamwalk um. So lässt sich alles gegen eine
-// Nachbildung testen.
+// Package gui is the graphical interface of seamwalk: a small web server that listens only on this machine
+// (127.0.0.1) and serves the page from the binary. It knows neither the service nor the trust list itself but talks
+// through the interface Backend, which cmd/seamwalk implements. So everything can be tested against a fake.
 //
-// Schutz: Ein Fenster öffnet sich mit einem Einmal-Ticket (?t=…, zwei Minuten gültig). Der Server tauscht es gegen
-// einen Sitzungsschlüssel, den die Seite nur im eigenen Seitenspeicher hält und bei jeder Anfrage im Kopf
-// X-Seamwalk-Sitzung mitschickt. Ein Cookie gibt es nicht: Browser schicken Cookies an jeden Port derselben Adresse,
-// also auch an fremde Programme auf 127.0.0.1. Den Dauer-Schlüssel kennt nur der Befehl `seamwalk gui` (gui.json,
-// 0600); er holt damit neue Tickets (POST /api/ticket). Der Schlüssel selbst geht dabei nie über die Leitung: Der
-// Befehl schickt eine frische Nonce und einen Beleg HMAC(Schlüssel, Nonce), der Server antwortet mit Ticket und einem
-// eigenen Beweis über dieselbe Nonce (anderes Etikett). Ein fremdes Programm, das nach einem Absturz den alten Port
-// belegt, bekommt so nichts Verwertbares und kann sich nicht als Oberfläche ausgeben. Der Host-Kopf muss die eigene
-// Adresse sein (gegen DNS-Rebinding); ändernde Anfragen brauchen den Kopf X-Seamwalk und, falls vorhanden, einen
-// passenden Origin (gegen fremde Webseiten im selben Browser). Jede Antwort trägt Cross-Origin-Resource-Policy
-// same-origin, damit fremde Seiten die Oberfläche nicht einbinden und so erkennen; untätige Verbindungen schließt der
-// Server nach idleTimeout.
+// Guard: a window opens with a one-time ticket (?t=…, valid for two minutes). The server trades it for a session key
+// that the page keeps only in its own session storage and sends with every request in the header
+// X-Seamwalk-Session. There is no cookie: browsers send cookies to every port of the same address, so also to foreign
+// programs on 127.0.0.1. Only the command `seamwalk gui` knows the permanent key (gui.json, 0600); it uses it to get
+// new tickets (POST /api/ticket). The key itself never goes over the wire: the command sends a fresh nonce and a
+// proof HMAC(key, nonce), the server answers with a ticket and its own proof over the same nonce (other label). A
+// foreign program that took the old port after a crash so gets nothing usable and cannot pose as the interface. The
+// Host header must be the own address (against DNS rebinding); changing requests need the header X-Seamwalk and, if
+// present, a matching Origin (against foreign web pages in the same browser). Every answer carries
+// Cross-Origin-Resource-Policy same-origin, so foreign pages cannot embed the interface and so detect it; the server
+// closes idle connections after idleTimeout.
 package gui
 
 import (
@@ -48,20 +46,20 @@ import (
 //go:embed web
 var webFS embed.FS
 
-// Icon ist das Programmsymbol (SVG), dasselbe wie im Fenster und im App-Starter.
+// Icon is the program icon (SVG), the same as in the window and in the app launcher.
 func Icon() []byte {
 	b, _ := webFS.ReadFile("web/icon.svg")
 	return b
 }
 
-// Köpfe des Zugangs.
+// Headers of the access.
 const (
-	SessionHeader = "X-Seamwalk-Sitzung" // Sitzungsschlüssel der Seite
-	NonceHeader   = "X-Seamwalk-Nonce"   // frische Nonce von `seamwalk gui`, nur für POST /api/ticket
-	ProofHeader   = "X-Seamwalk-Beleg"   // TicketProof über die Nonce, nur für POST /api/ticket
+	SessionHeader = "X-Seamwalk-Session" // session key of the page
+	NonceHeader   = "X-Seamwalk-Nonce"   // fresh nonce from `seamwalk gui`, only for POST /api/ticket
+	ProofHeader   = "X-Seamwalk-Proof"   // TicketProof over the nonce, only for POST /api/ticket
 )
 
-// Etiketten der beiden Beweise: Ein Beleg des Befehls taugt so nie als Beweis des Servers und umgekehrt.
+// Labels of the two proofs: a proof of the command so never counts as a proof of the server and the other way round.
 const (
 	ticketLabel = "seamwalk-gui-ticket\x00"
 	serverLabel = "seamwalk-gui-server\x00"
@@ -74,13 +72,13 @@ func proof(label, token, nonce string) string {
 	return hex.EncodeToString(m.Sum(nil))
 }
 
-// TicketProof ist der Beleg, mit dem `seamwalk gui` ein Ticket holt: HMAC-SHA256 mit dem Dauer-Schlüssel über die Nonce.
+// TicketProof is the proof with which `seamwalk gui` gets a ticket: HMAC-SHA256 with the permanent key over the nonce.
 func TicketProof(token, nonce string) string { return proof(ticketLabel, token, nonce) }
 
-// ServerProof ist der Beweis des Servers in der Antwort auf POST /api/ticket: Er kennt den Dauer-Schlüssel.
+// ServerProof is the server's proof in the answer to POST /api/ticket: it knows the permanent key.
 func ServerProof(token, nonce string) string { return proof(serverLabel, token, nonce) }
 
-// NewNonce liefert eine frische Nonce für POST /api/ticket.
+// NewNonce returns a fresh nonce for POST /api/ticket.
 func NewNonce() (string, error) {
 	b := make([]byte, nonceBytes)
 	if _, err := rand.Read(b); err != nil {
@@ -94,131 +92,131 @@ func validNonce(n string) bool {
 	return err == nil && len(b) == nonceBytes
 }
 
-// Grenzen des Zugangs.
+// Limits of the access.
 const (
 	ticketTTL   = 2 * time.Minute
 	maxTickets  = 16
 	maxSessions = 16
 )
 
-// Neighbour ist ein gekoppelter Rechner auf der Karte.
+// Neighbour is a paired machine on the map.
 type Neighbour struct {
 	Name   string `json:"name"`
-	Side   string `json:"seite"`
-	Online bool   `json:"erreichbar"`
-	Seat   bool   `json:"platz,omitempty"`
-	Addr   string `json:"adresse,omitempty"`
+	Side   string `json:"side"`
+	Online bool   `json:"online"`
+	Seat   bool   `json:"seat,omitempty"`
+	Addr   string `json:"address,omitempty"`
 	Port   int    `json:"port,omitempty"`
-	Edge   string `json:"kante,omitempty"`    // eigener Modus des Übergangs dorthin; leer = wie alle
-	Open   bool   `json:"offen"`              // der Übergang ist gerade offen (nur bei laufendem Dienst)
-	There  string `json:"drueben,omitempty"`  // über Eck: Kante, an der dieser Rechner drüben steht; leer = gegenüber
-	Drift  string `json:"abgleich,omitempty"` // sieht die Anordnung anders (Text aus seamwalk nachbarn)
-	Why    string `json:"grund,omitempty"`    // warum er nicht erreichbar ist (vom Dienst)
-	Away   bool   `json:"abseits,omitempty"`  // auf der Karte nicht benachbart: Übergang zu, Kopplung bleibt
+	Edge   string `json:"edge,omitempty"`   // own mode of the transition there; empty = like all
+	Open   bool   `json:"open"`             // the transition is open right now (only while the service runs)
+	There  string `json:"there,omitempty"`  // across a corner: the edge at which this machine stands over there; empty = opposite
+	Drift  string `json:"drift,omitempty"`  // it sees the layout differently (text from seamwalk neighbors)
+	Why    string `json:"reason,omitempty"` // why it is unreachable (from the service)
+	Away   bool   `json:"away,omitempty"`   // not adjacent on the map: transition closed, pairing stays
 }
 
-// State ist, was die Seite von „jetzt“ wissen muss.
+// State is what the page needs to know about "now".
 type State struct {
-	Running    bool        `json:"dienst"`      // läuft der seamwalk-Dienst
-	Unit       string      `json:"einheit"`     // systemd-Zustand des Dienstes: aktiv, inaktiv, unbekannt
-	Name       string      `json:"rechner"`     // dieser Rechner
-	Seat       bool        `json:"platz"`       // Platz-Rechner
-	Desktop    string      `json:"desktop"`     // erkannter Desktop
-	Net        string      `json:"netz"`        // lan oder tailscale
-	Edge       string      `json:"kante"`       // nahtlos, halten, umschalten
-	EdgeOpen   bool        `json:"kante_offen"` // gerade offen
-	Active     string      `json:"aktiv"`       // wer die Maus hat
-	Mic        string      `json:"mikro"`       // Mikro-Modus
-	Dictation  string      `json:"diktat"`      // ruhig, aufnehmen, …
-	Neighbours []Neighbour `json:"nachbarn"`    //
-	ClipSent   int         `json:"zwischenablage_gesendet"`
-	ClipRecv   int         `json:"zwischenablage_empfangen"`
+	Running    bool        `json:"service"`   // the seamwalk service runs
+	Unit       string      `json:"unit"`      // systemd state of the service: active, inactive, unknown
+	Name       string      `json:"machine"`   // this machine
+	Seat       bool        `json:"seat"`      // seat machine
+	Desktop    string      `json:"desktop"`   // detected desktop
+	Net        string      `json:"network"`   // lan or tailscale
+	Edge       string      `json:"edge"`      // seamless, hold, toggle
+	EdgeOpen   bool        `json:"edge_open"` // open right now
+	Active     string      `json:"active"`    // who has the mouse
+	Mic        string      `json:"mic"`       // mic mode
+	Dictation  string      `json:"dictation"` // ready, recording, …
+	Neighbours []Neighbour `json:"neighbors"` //
+	ClipSent   int         `json:"clipboard_sent"`
+	ClipRecv   int         `json:"clipboard_received"`
 	Version    string      `json:"version"`
-	Brake      string      `json:"notbremse"`         // Text zur Notbremse
-	BrakeOn    bool        `json:"notbremse_an"`      // ist eine Notbremse eingestellt
-	Problem    string      `json:"problem,omitempty"` // etwa kaputte config.json
-	Now        int64       `json:"jetzt"`             // Unix-Sekunden, für die Anzeige „vor … Sekunden“
-	// Map ist die Karte des ganzen Netzes (mesh.Layout): alle Rechner, die die Pings melden, mit Lage und Übergängen.
-	Map           *mesh.Map `json:"karte,omitempty"`
-	ArrangeLocked bool      `json:"anordnung_sperren,omitempty"` // andere dürfen die Übergänge hier nicht über die Karte umstellen
+	Brake      string      `json:"brake"`             // text about the emergency brake
+	BrakeOn    bool        `json:"brake_on"`          // is an emergency brake set
+	Problem    string      `json:"problem,omitempty"` // a broken config.json, say
+	Now        int64       `json:"now"`               // Unix seconds, for showing "… seconds ago"
+	// Map is the map of the whole network (mesh.Layout): every machine the pings report, with position and links.
+	Map           *mesh.Map `json:"map,omitempty"`
+	ArrangeLocked bool      `json:"arrange_locked,omitempty"` // others may not change the transitions here through the map
 }
 
-// LayoutResult ist das Ergebnis einer neuen Lage auf der Karte (POST /api/karte).
+// LayoutResult is the result of a new layout on the map (POST /api/map).
 type LayoutResult struct {
-	Applied []mesh.Op `json:"umgestellt,omitempty"` // erledigte Aufträge; die Seite zeigt sie, bis die Netzmeldung sie bringt
-	Done    []string  `json:"erledigt"`
-	Notes   []string  `json:"hinweise,omitempty"`
-	Failed  []string  `json:"fehler,omitempty"`
+	Applied []mesh.Op `json:"applied,omitempty"` // orders done; the page shows them until the mesh report brings them
+	Done    []string  `json:"done"`
+	Notes   []string  `json:"notes,omitempty"`
+	Failed  []string  `json:"errors,omitempty"`
 }
 
-// Found ist ein im Netz gefundener Rechner.
+// Found is a machine found on the network.
 type Found struct {
 	Name     string `json:"name"`
-	Addr     string `json:"adresse"`
-	Online   bool   `json:"erreichbar"`
-	Paired   bool   `json:"gekoppelt"`
-	PairPort int    `json:"kopplungs_port,omitempty"`
+	Addr     string `json:"address"`
+	Online   bool   `json:"online"`
+	Paired   bool   `json:"paired"`
+	PairPort int    `json:"pair_port,omitempty"`
 }
 
-// PairView ist der Stand einer wartenden Kopplung (dieser Rechner zeigt den Code).
+// PairView is the state of a waiting pairing (this machine shows the code).
 type PairView struct {
-	State    string   `json:"zustand"` // leer, wartet, gekoppelt, fehler, abgebrochen
+	State    string   `json:"state"` // empty, waiting, paired, error, cancelled
 	Code     string   `json:"code,omitempty"`
-	Targets  []string `json:"adressen,omitempty"` // was der andere Rechner eintippt
-	Expires  int64    `json:"gueltig_bis,omitempty"`
-	Attempts []string `json:"versuche,omitempty"`
-	Peer     string   `json:"rechner,omitempty"`
-	Err      string   `json:"fehler,omitempty"`
-	Replace  bool     `json:"ersetzen,omitempty"` // ersetzt einen gleichnamigen, früher gekoppelten Rechner
+	Targets  []string `json:"addresses,omitempty"` // what the other machine types in
+	Expires  int64    `json:"valid_until,omitempty"`
+	Attempts []string `json:"attempts,omitempty"`
+	Peer     string   `json:"machine,omitempty"`
+	Err      string   `json:"error,omitempty"`
+	Replace  bool     `json:"replace,omitempty"` // replaces a machine of the same name paired earlier
 }
 
-// JoinReq ist die Anfrage, einem wartenden Rechner beizutreten.
+// JoinReq is the request to join a waiting machine.
 type JoinReq struct {
-	Target  string `json:"ziel"`
+	Target  string `json:"target"`
 	Code    string `json:"code"`
-	Side    string `json:"seite"`
-	Replace bool   `json:"ersetzen"`
+	Side    string `json:"side"`
+	Replace bool   `json:"replace"`
 }
 
-// Joined ist das Ergebnis eines Beitritts.
+// Joined is the result of a join.
 type Joined struct {
-	Peer string `json:"rechner"`
-	Side string `json:"seite"`
+	Peer string `json:"machine"`
+	Side string `json:"side"`
 }
 
-// Unpaired meldet, ob der andere Rechner das Vergessen mitbekommen hat.
+// Unpaired reports whether the other machine heard that it was forgotten.
 type Unpaired struct {
-	Told bool `json:"gemeldet"`
+	Told bool `json:"told"`
 }
 
-// Sent ist eine gesendete Datei.
+// Sent is a sent file.
 type Sent struct {
-	File  string `json:"datei"`
-	To    string `json:"an"`
+	File  string `json:"file"`
+	To    string `json:"to"`
 	Bytes int64  `json:"bytes"`
 	Ms    int64  `json:"ms"`
 }
 
-// Received ist eine empfangene Datei.
+// Received is a received file.
 type Received struct {
 	Name  string `json:"name"`
 	Bytes int64  `json:"bytes"`
-	Time  int64  `json:"zeit"` // Unix-Sekunden
+	Time  int64  `json:"time"` // Unix seconds
 }
 
-// CheckLine ist eine Zeile der Prüfung.
+// CheckLine is a line of the check.
 type CheckLine struct {
-	Kind string `json:"art"` // ok, fehler, hinweis, info, kopf
+	Kind string `json:"kind"` // ok, error, note, info, head
 	Text string `json:"text"`
 }
 
-// Backend ist alles, was die Oberfläche vom Rest braucht.
+// Backend is everything the interface needs from the rest.
 type Backend interface {
 	State(ctx context.Context) State
-	// Follow ruft emit bei jeder Änderung auf, bis ctx endet. Läuft der Dienst nicht, versucht es von selbst neu.
+	// Follow calls emit on every change until ctx ends. If the service is not running, it tries again by itself.
 	Follow(ctx context.Context, emit func(State))
 	Ping(ctx context.Context) map[string]float64
-	// Arrange liefert einen Hinweis, wenn die Anordnung hier gilt, der Nachbar sie aber erst später übernimmt.
+	// Arrange returns a note when the layout holds here but the neighbor takes it over only later.
 	Arrange(ctx context.Context, name, side, there string) (hint string, err error)
 	Unpair(ctx context.Context, name string) (Unpaired, error)
 	Find(ctx context.Context) ([]Found, error)
@@ -226,17 +224,17 @@ type Backend interface {
 	PairWaitView() PairView
 	PairWaitCancel()
 	PairJoin(ctx context.Context, r JoinReq) (Joined, error)
-	// Send schickt die Datei unter path; name ist der Name, mit dem sie drüben ankommt.
+	// Send sends the file at path; name is the name it arrives with over there.
 	Send(ctx context.Context, path, name, to string) (Sent, error)
 	Received() ([]Received, error)
 	OpenFolder() error
 	ToggleDictation(ctx context.Context) (string, error)
 	Lock(ctx context.Context) (locked, failed []string, err error)
 	SetEdge(ctx context.Context, what string) error
-	// SetPeerEdge gibt dem Übergang zu name einen eigenen Modus (nahtlos, halten, umschalten, gesperrt, standard).
+	// SetPeerEdge gives the transition to name its own mode (seamless, hold, toggle, locked, default).
 	SetPeerEdge(ctx context.Context, name, what string) error
-	// ApplyLayout stellt die Übergänge im ganzen Netz so, dass die Karte mit dieser Lage die Einstellung ist. moved
-	// nennt die Rechner, die ein Zug bewegt hat: Dann ändert sich nur, was sie berührt; leer stellt alles so.
+	// ApplyLayout sets the transitions in the whole network so that the map with this layout is the setting. moved
+	// names the machines a drag moved: then only what touches them changes; empty sets everything that way.
 	ApplyLayout(ctx context.Context, pos map[string]mesh.Pos, moved []string) (LayoutResult, error)
 	Settings() (config.Config, error)
 	SaveSettings(c config.Config) error
@@ -244,7 +242,7 @@ type Backend interface {
 	Check(ctx context.Context) ([]CheckLine, error)
 }
 
-// Server ist der Webserver der Oberfläche.
+// Server is the web server of the interface.
 type Server struct {
 	be     Backend
 	token  string
@@ -252,15 +250,15 @@ type Server struct {
 	tmpDir string
 
 	authMu   sync.Mutex
-	tickets  map[string]time.Time // Einmal-Ticket → gültig bis
-	sessions []string             // Sitzungsschlüssel, älteste zuerst
+	tickets  map[string]time.Time // one-time ticket → valid until
+	sessions []string             // session keys, oldest first
 
-	clients atomic.Int64 // offene Ereignis-Verbindungen
+	clients atomic.Int64 // open event connections
 	mu      sync.Mutex
-	last    time.Time // wann zuletzt eine Seite verbunden war
+	last    time.Time // when a page was last connected
 }
 
-// NewToken liefert einen frischen Zugangsschlüssel.
+// NewToken returns a fresh access key.
 func NewToken() (string, error) {
 	b := make([]byte, 24)
 	if _, err := rand.Read(b); err != nil {
@@ -269,7 +267,7 @@ func NewToken() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-// New baut den Server; addr ist die Adresse, auf der er lauscht (host:port), tmpDir der Ordner für Hochgeladenes.
+// New builds the server; addr is the address it listens on (host:port), tmpDir the folder for uploads.
 func New(be Backend, token, addr, tmpDir string) *Server {
 	_, port, _ := net.SplitHostPort(addr)
 	hosts := map[string]bool{}
@@ -279,7 +277,7 @@ func New(be Backend, token, addr, tmpDir string) *Server {
 	return &Server{be: be, token: token, hosts: hosts, tmpDir: tmpDir, last: time.Now(), tickets: map[string]time.Time{}}
 }
 
-// Ticket liefert ein frisches Einmal-Ticket zum Öffnen eines Fensters.
+// Ticket returns a fresh one-time ticket for opening a window.
 func (s *Server) Ticket() (string, error) {
 	t, err := NewToken()
 	if err != nil {
@@ -293,7 +291,7 @@ func (s *Server) Ticket() (string, error) {
 			delete(s.tickets, k)
 		}
 	}
-	for len(s.tickets) >= maxTickets { // beliebiges altes weg; ein Fenster öffnet man nicht sechzehnmal auf Vorrat
+	for len(s.tickets) >= maxTickets { // drop any old one; nobody opens a window sixteen times in advance
 		for k := range s.tickets {
 			delete(s.tickets, k)
 			break
@@ -303,7 +301,7 @@ func (s *Server) Ticket() (string, error) {
 	return t, nil
 }
 
-// takeTicket löst ein Ticket ein: gültig, unbenutzt und nicht abgelaufen. Danach gilt es nicht mehr.
+// takeTicket redeems a ticket: valid, unused and not expired. After that it no longer counts.
 func (s *Server) takeTicket(t string) bool {
 	s.authMu.Lock()
 	defer s.authMu.Unlock()
@@ -316,7 +314,7 @@ func (s *Server) takeTicket(t string) bool {
 	return false
 }
 
-// newSession legt einen Sitzungsschlüssel an; über maxSessions fällt der älteste weg.
+// newSession creates a session key; beyond maxSessions the oldest one goes.
 func (s *Server) newSession() (string, error) {
 	v, err := NewToken()
 	if err != nil {
@@ -344,10 +342,10 @@ func (s *Server) sessionOK(v string) bool {
 	return ok == 1
 }
 
-// Clients nennt die Zahl der verbundenen Seiten.
+// Clients names the number of connected pages.
 func (s *Server) Clients() int { return int(s.clients.Load()) }
 
-// LastSeen nennt, wann zuletzt eine Seite verbunden war (jetzt, solange eine verbunden ist).
+// LastSeen names when a page was last connected (now, as long as one is connected).
 func (s *Server) LastSeen() time.Time {
 	if s.clients.Load() > 0 {
 		return time.Now()
@@ -357,28 +355,28 @@ func (s *Server) LastSeen() time.Time {
 	return s.last
 }
 
-// URL liefert die Adresse, unter der man die Seite öffnet (mit Einmal-Ticket).
+// URL returns the address to open the page at (with a one-time ticket).
 func URL(addr, ticket string) string {
 	return "http://" + addr + "/?t=" + url.QueryEscape(ticket)
 }
 
-// Zeitgrenzen des HTTP-Servers: Kopf binnen readHeaderTimeout, und eine Keep-alive-Verbindung ohne neue Anfrage
-// schließt er nach idleTimeout – sonst hielte ein anderes Konto auf der Maschine mit abgewiesenen Anfragen beliebig
-// viele Verbindungen offen. Eine Lese- oder Schreibgrenze für die ganze Anfrage gibt es bewusst nicht: Hochladen
-// großer Dateien und der Ereignisstrom (/api/ereignisse) dauern beliebig lange.
+// Time limits of the HTTP server: the header within readHeaderTimeout, and it closes a keep-alive connection without a
+// new request after idleTimeout – otherwise another account on the machine could hold any number of connections open
+// with refused requests. There is deliberately no read or write limit for the whole request: uploading large files and
+// the event stream (/api/events) take as long as they take.
 const (
 	readHeaderTimeout = 10 * time.Second
 	idleTimeout       = 60 * time.Second
 )
 
-// HTTPServer liefert den HTTP-Server der Oberfläche mit Handler und Zeitgrenzen.
+// HTTPServer returns the HTTP server of the interface with handler and time limits.
 func (s *Server) HTTPServer() *http.Server { return s.httpServer(readHeaderTimeout, idleTimeout) }
 
 func (s *Server) httpServer(readHeader, idle time.Duration) *http.Server {
 	return &http.Server{Handler: s.Handler(), ReadHeaderTimeout: readHeader, IdleTimeout: idle}
 }
 
-// Handler liefert den Handler des Servers.
+// Handler returns the handler of the server.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	sub, _ := fs.Sub(webFS, "web")
@@ -386,46 +384,46 @@ func (s *Server) Handler() http.Handler {
 	api := func(method, path string, h func(w http.ResponseWriter, r *http.Request)) {
 		mux.HandleFunc(method+" /api/"+path, h)
 	}
-	api("GET", "zustand", s.state)
-	api("GET", "ereignisse", s.events)
-	api("GET", "pingen", s.ping)
-	api("POST", "anordnen", s.arrange)
-	api("POST", "karte", s.applyLayout)
-	api("POST", "entkoppeln", s.unpair)
-	api("GET", "finden", s.find)
-	api("POST", "koppeln/warten", s.pairWaitStart)
-	api("GET", "koppeln/warten", s.pairWaitView)
-	api("DELETE", "koppeln/warten", s.pairWaitCancel)
-	api("POST", "koppeln/beitreten", s.pairJoin)
-	api("POST", "senden", s.send)
-	api("GET", "empfangen", s.received)
-	api("POST", "ordner", s.openFolder)
-	api("POST", "diktat", s.dictation)
-	api("POST", "sperren", s.lock)
-	api("POST", "kante", s.edge)
-	api("GET", "einstellungen", s.settings)
-	api("PUT", "einstellungen", s.saveSettings)
-	api("POST", "dienst", s.service)
-	api("GET", "pruefen", s.check)
+	api("GET", "state", s.state)
+	api("GET", "events", s.events)
+	api("GET", "ping", s.ping)
+	api("POST", "arrange", s.arrange)
+	api("POST", "map", s.applyLayout)
+	api("POST", "unpair", s.unpair)
+	api("GET", "find", s.find)
+	api("POST", "pair/wait", s.pairWaitStart)
+	api("GET", "pair/wait", s.pairWaitView)
+	api("DELETE", "pair/wait", s.pairWaitCancel)
+	api("POST", "pair/join", s.pairJoin)
+	api("POST", "send", s.send)
+	api("GET", "received", s.received)
+	api("POST", "folder", s.openFolder)
+	api("POST", "dictation", s.dictation)
+	api("POST", "lock", s.lock)
+	api("POST", "edge", s.edge)
+	api("GET", "settings", s.settings)
+	api("PUT", "settings", s.saveSettings)
+	api("POST", "service", s.service)
+	api("GET", "check", s.check)
 	return s.guard(mux)
 }
 
-// guard prüft Host, Schlüssel und bei ändernden Anfragen Kopf und Origin.
+// guard checks host, key and, for changing requests, header and origin.
 func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Köpfe für jede Antwort, auch für Absagen: Cross-Origin-Resource-Policy hält fremde Webseiten davon ab, Seite,
-		// Skript oder Symbol als <img>/<script> einzubinden und am Laden zu erkennen, dass hier seamwalk läuft.
+		// Headers for every answer, refusals too: Cross-Origin-Resource-Policy keeps foreign web pages from embedding page,
+		// script or icon as <img>/<script> and telling from the load that seamwalk runs here.
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		if !s.hosts[r.Host] {
-			http.Error(w, "falscher Host", http.StatusForbidden)
+			http.Error(w, "wrong host", http.StatusForbidden)
 			return
 		}
 		api := strings.HasPrefix(r.URL.Path, "/api/")
-		if r.Method == http.MethodPost && r.URL.Path == "/api/ticket" { // nur `seamwalk gui` mit Beleg über den Dauer-Schlüssel
+		if r.Method == http.MethodPost && r.URL.Path == "/api/ticket" { // only `seamwalk gui` with a proof over the permanent key
 			s.issueTicket(w, r)
 			return
 		}
@@ -439,30 +437,30 @@ func (s *Server) guard(next http.Handler) http.Handler {
 				fail(w, http.StatusInternalServerError, err)
 				return
 			}
-			// Der Schlüssel steht im Fragment: Der Browser schickt es nie an einen Server, die Seite legt es in ihren
-			// Seitenspeicher (nur dieser Port) und entfernt es aus der Adresse.
+			// The key is in the fragment: the browser never sends it to a server, the page puts it into its session
+			// storage (this port only) and removes it from the address.
 			http.Redirect(w, r, "/#s="+v, http.StatusSeeOther)
 			return
 		}
-		if !api { // Seite, Skript, Stil und Symbol enthalten nichts Geheimes
+		if !api { // page, script, style and icon hold nothing secret
 			next.ServeHTTP(w, r)
 			return
 		}
 		v := r.Header.Get(SessionHeader)
-		if v == "" && r.Method == http.MethodGet && r.URL.Path == "/api/ereignisse" {
-			v = r.URL.Query().Get("s") // EventSource kann keine Köpfe setzen
+		if v == "" && r.Method == http.MethodGet && r.URL.Path == "/api/events" {
+			v = r.URL.Query().Get("s") // EventSource cannot set headers
 		}
 		if !s.sessionOK(v) {
-			fail(w, http.StatusForbidden, errors.New("kein gültiger Zugang – Fenster neu öffnen mit „seamwalk gui“"))
+			fail(w, http.StatusForbidden, errors.New("no valid access – open the window again with \"seamwalk gui\""))
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			if r.Header.Get("X-Seamwalk") != "1" {
-				http.Error(w, "Kopf X-Seamwalk fehlt", http.StatusForbidden)
+				http.Error(w, "header X-Seamwalk missing", http.StatusForbidden)
 				return
 			}
 			if o := r.Header.Get("Origin"); o != "" && o != "http://"+r.Host {
-				http.Error(w, "fremder Ursprung", http.StatusForbidden)
+				http.Error(w, "foreign origin", http.StatusForbidden)
 				return
 			}
 		}
@@ -470,17 +468,17 @@ func (s *Server) guard(next http.Handler) http.Handler {
 	})
 }
 
-// proofOK prüft den Beleg einer Ticket-Anfrage: gültige Nonce und HMAC mit dem eigenen Dauer-Schlüssel.
+// proofOK checks the proof of a ticket request: a valid nonce and an HMAC with the own permanent key.
 func (s *Server) proofOK(nonce, got string) bool {
 	return validNonce(nonce) && got != "" && hmac.Equal([]byte(got), []byte(TicketProof(s.token, nonce)))
 }
 
-// issueTicket gibt gegen einen Beleg über eine frische Nonce ein Einmal-Ticket aus und beweist mit derselben Nonce, dass
-// es der Server mit diesem Schlüssel ist.
+// issueTicket hands out a one-time ticket for a proof over a fresh nonce and proves with the same nonce that it is the
+// server with this key.
 func (s *Server) issueTicket(w http.ResponseWriter, r *http.Request) {
 	nonce := r.Header.Get(NonceHeader)
 	if !s.proofOK(nonce, r.Header.Get(ProofHeader)) {
-		fail(w, http.StatusForbidden, errors.New("falscher Beleg"))
+		fail(w, http.StatusForbidden, errors.New("wrong proof"))
 		return
 	}
 	t, err := s.Ticket()
@@ -488,14 +486,14 @@ func (s *Server) issueTicket(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	writeJSON(w, map[string]string{"ticket": t, "beweis": ServerProof(s.token, nonce)})
+	writeJSON(w, map[string]string{"ticket": t, "proof": ServerProof(s.token, nonce)})
 }
 
-// denyPage sagt im Browser, wie man die Oberfläche öffnet.
+// denyPage tells in the browser how to open the interface.
 func denyPage(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusForbidden)
-	io.WriteString(w, `<!doctype html><meta charset=utf-8><title>seamwalk</title><body style="font:16px system-ui;padding:3rem"><h1>Zugang nur über seamwalk</h1><p>Dieser Link galt nur einmal. Die Oberfläche öffnet man mit <code>seamwalk gui</code>.</p>`)
+	io.WriteString(w, `<!doctype html><meta charset=utf-8><title>seamwalk</title><body style="font:16px system-ui;padding:3rem"><h1>Open through seamwalk only</h1><p>This link worked only once. Open the interface with <code>seamwalk gui</code>.</p>`)
 }
 
 func (s *Server) static(fsys fs.FS) http.Handler {
@@ -516,7 +514,7 @@ func (s *Server) static(fsys fs.FS) http.Handler {
 	})
 }
 
-// ---- Antworten ----
+// ---- Answers ----
 
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -526,13 +524,13 @@ func writeJSON(w http.ResponseWriter, v any) {
 func fail(w http.ResponseWriter, code int, err error) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(map[string]string{"fehler": err.Error()})
+	json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		fail(w, http.StatusBadRequest, fmt.Errorf("unlesbare Anfrage: %w", err))
+		fail(w, http.StatusBadRequest, fmt.Errorf("unreadable request: %w", err))
 		return false
 	}
 	return true
@@ -542,7 +540,7 @@ func ctxTimeout(r *http.Request, d time.Duration) (context.Context, context.Canc
 	return context.WithTimeout(r.Context(), d)
 }
 
-// ---- Ereignisse ----
+// ---- Events ----
 
 func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := ctxTimeout(r, 5*time.Second)
@@ -556,11 +554,11 @@ func (s *Server) ping(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, s.be.Ping(ctx))
 }
 
-// events liefert den Zustand als Server-Sent-Events: sofort einmal, dann bei jeder Änderung.
+// events sends the state as server-sent events: once at once, then on every change.
 func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	fl, ok := w.(http.Flusher)
 	if !ok {
-		fail(w, http.StatusInternalServerError, errors.New("keine Datenströme möglich"))
+		fail(w, http.StatusInternalServerError, errors.New("no streaming possible"))
 		return
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -578,7 +576,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		select {
 		case out <- st:
 		case <-ctx.Done():
-		default: // langsamer Leser verpasst Zwischenstände
+		default: // a slow reader misses intermediate states
 		}
 	})
 	fmt.Fprint(w, "retry: 2000\n\n")
@@ -594,20 +592,20 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(w, "data: %s\n\n", b)
 			fl.Flush()
 		case <-beat.C:
-			fmt.Fprint(w, ": herzschlag\n\n")
+			fmt.Fprint(w, ": heartbeat\n\n")
 			fl.Flush()
 		}
 	}
 }
 
-// ---- Anordnung und Rechner ----
+// ---- Layout and machines ----
 
 func (s *Server) arrange(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Name string `json:"name"`
-		Side string `json:"seite"`
-		// There ist die Kante, an der dieser Rechner drüben steht; leer = gegenüber (über Eck sonst).
-		There string `json:"drueben"`
+		Side string `json:"side"`
+		// There is the edge at which this machine stands over there; empty = opposite (otherwise across a corner).
+		There string `json:"there"`
 	}
 	if !readJSON(w, r, &in) {
 		return
@@ -619,20 +617,20 @@ func (s *Server) arrange(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, map[string]any{"zustand": s.be.State(ctx), "hinweis": hint})
+	writeJSON(w, map[string]any{"state": s.be.State(ctx), "note": hint})
 }
 
-// applyLayout nimmt die neue Lage aller Rechner der Karte ({"lage": {"name": {"x":…, "y":…}}, "bewegt": ["name"]}).
+// applyLayout takes the new layout of all machines on the map ({"layout": {"name": {"x":…, "y":…}}, "moved": ["name"]}).
 func (s *Server) applyLayout(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Pos   map[string]mesh.Pos `json:"lage"`
-		Moved []string            `json:"bewegt"`
+		Pos   map[string]mesh.Pos `json:"layout"`
+		Moved []string            `json:"moved"`
 	}
 	if !readJSON(w, r, &in) {
 		return
 	}
 	if len(in.Pos) == 0 || len(in.Pos) > mesh.MaxEntries+mesh.MaxEntries*mesh.MaxLinks || len(in.Moved) > len(in.Pos) {
-		fail(w, http.StatusBadRequest, errors.New("ungültige Lage"))
+		fail(w, http.StatusBadRequest, errors.New("invalid layout"))
 		return
 	}
 	ctx, cancel := ctxTimeout(r, 60*time.Second)
@@ -642,7 +640,7 @@ func (s *Server) applyLayout(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, map[string]any{"zustand": s.be.State(ctx), "ergebnis": res})
+	writeJSON(w, map[string]any{"state": s.be.State(ctx), "result": res})
 }
 
 func (s *Server) unpair(w http.ResponseWriter, r *http.Request) {
@@ -667,9 +665,9 @@ func (s *Server) find(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	found, err := s.be.Find(ctx)
 	if err != nil {
-		// Kein Fehler der Oberfläche: Die Suche geht hier nur nicht (etwa ohne avahi). Die Seite sagt es und bietet die
-		// Adresse an; ein 500 stünde bei jedem Besuch von „Koppeln“ als Fehler in der Browser-Konsole.
-		writeJSON(w, map[string]string{"fehler": err.Error()})
+		// Not an error of the interface: searching just does not work here (without avahi, say). The page says so and
+		// offers the address; a 500 would show as an error in the browser console on every visit to "Pair".
+		writeJSON(w, map[string]string{"error": err.Error()})
 		return
 	}
 	if found == nil {
@@ -678,13 +676,13 @@ func (s *Server) find(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, found)
 }
 
-// ---- Koppeln ----
+// ---- Pairing ----
 
 func (s *Server) pairWaitStart(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Replace bool `json:"ersetzen"`
+		Replace bool `json:"replace"`
 	}
-	if r.ContentLength != 0 && !readJSON(w, r, &in) { // ohne Inhalt: ohne Ersetzen
+	if r.ContentLength != 0 && !readJSON(w, r, &in) { // no body: no replace
 		return
 	}
 	v, err := s.be.PairWaitStart(context.WithoutCancel(r.Context()), in.Replace)
@@ -719,14 +717,14 @@ func (s *Server) pairJoin(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, res)
 }
 
-// ---- Dateien ----
+// ---- Files ----
 
-// send nimmt eine Datei als multipart entgegen (Feld „datei“, optional „an“), legt sie kurz im Zwischenordner ab
-// und schickt sie.
+// send takes a file as multipart (field "file", optionally "to"), puts it briefly into the upload folder and sends
+// it.
 func (s *Server) send(w http.ResponseWriter, r *http.Request) {
 	mr, err := r.MultipartReader()
 	if err != nil {
-		fail(w, http.StatusBadRequest, errors.New("erwartet wird ein Formular mit einer Datei"))
+		fail(w, http.StatusBadRequest, errors.New("expected a form with a file"))
 		return
 	}
 	var to, tmpPath, name string
@@ -746,21 +744,21 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch part.FormName() {
-		case "an":
+		case "to":
 			b, _ := io.ReadAll(io.LimitReader(part, 256))
 			to = strings.TrimSpace(string(b))
-		case "datei":
+		case "file":
 			name = filepath.Base(part.FileName())
 			if name == "" || name == "." || name == ".." || name == string(filepath.Separator) {
-				fail(w, http.StatusBadRequest, errors.New("die Datei hat keinen Namen"))
+				fail(w, http.StatusBadRequest, errors.New("the file has no name"))
 				return
 			}
 			if err := os.MkdirAll(s.tmpDir, 0o700); err != nil {
 				fail(w, http.StatusInternalServerError, err)
 				return
 			}
-			// Eigener Ordner je Upload: Die Datei behält ihren Namen, so kommt sie drüben mit dem richtigen an.
-			if tmpRoot, err = os.MkdirTemp(s.tmpDir, "hoch-"); err != nil {
+			// A folder of its own per upload: the file keeps its name, so it arrives over there with the right one.
+			if tmpRoot, err = os.MkdirTemp(s.tmpDir, "up-"); err != nil {
 				fail(w, http.StatusInternalServerError, err)
 				return
 			}
@@ -773,17 +771,17 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request) {
 			_, err = io.Copy(f, part)
 			f.Close()
 			if err != nil {
-				fail(w, http.StatusBadRequest, fmt.Errorf("Hochladen abgebrochen: %w", err))
+				fail(w, http.StatusBadRequest, fmt.Errorf("upload aborted: %w", err))
 				return
 			}
 		}
-		// „an“ steht im Formular vor „datei“ (die Seite hält die Reihenfolge ein); nach der Datei ist Schluss.
+		// "to" comes before "file" in the form (the page keeps the order); after the file it stops.
 		if tmpPath != "" {
 			break
 		}
 	}
 	if tmpPath == "" {
-		fail(w, http.StatusBadRequest, errors.New("keine Datei im Formular"))
+		fail(w, http.StatusBadRequest, errors.New("no file in the form"))
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Minute)
@@ -816,7 +814,7 @@ func (s *Server) openFolder(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]bool{"ok": true})
 }
 
-// ---- Bedienung ----
+// ---- Controls ----
 
 func (s *Server) dictation(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := ctxTimeout(r, 60*time.Second)
@@ -837,7 +835,7 @@ func (s *Server) lock(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, map[string][]string{"gesperrt": nonNil(locked), "fehlgeschlagen": nonNil(failed)})
+	writeJSON(w, map[string][]string{"locked": nonNil(locked), "failed": nonNil(failed)})
 }
 
 func nonNil(s []string) []string {
@@ -849,8 +847,8 @@ func nonNil(s []string) []string {
 
 func (s *Server) edge(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		What string `json:"was"`
-		Peer string `json:"nachbar"` // gesetzt: nur der Übergang zu diesem Rechner
+		What string `json:"what"`
+		Peer string `json:"neighbor"` // set: only the transition to this machine
 	}
 	if !readJSON(w, r, &in) {
 		return
@@ -891,7 +889,7 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) service(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Action string `json:"aktion"`
+		Action string `json:"action"`
 	}
 	if !readJSON(w, r, &in) {
 		return
@@ -902,7 +900,7 @@ func (s *Server) service(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
-	time.Sleep(600 * time.Millisecond) // dem Dienst einen Augenblick geben, bevor die Seite den Zustand fragt
+	time.Sleep(600 * time.Millisecond) // give the service a moment before the page asks for the state
 	writeJSON(w, s.be.State(ctx))
 }
 

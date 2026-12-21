@@ -17,31 +17,31 @@ import (
 
 func TestParseCheckReadsMarkers(t *testing.T) {
 	out := `
-  ✓ Rechner rechner-a, Netz lan
-  ✗ Dienst läuft nicht – systemctl --user enable --now seamwalk
-  ! noch kein Rechner gekoppelt – seamwalk koppeln
-  · Notbremse beim Weitergeben: Pause
+  ✓ machine machine-a, network lan
+  ✗ service not running – systemctl --user enable --now seamwalk
+  ! no machine paired yet – seamwalk pair
+  · emergency brake while passing on: Pause
 
-  Grenzen
-  · Sway ist nicht erprobt
+  Limits
+  · Sway is not tried
 
-  1 Punkt offen
+  1 item open
 `
 	got := parseCheck(out)
 	want := []gui.CheckLine{
-		{Kind: "ok", Text: "Rechner rechner-a, Netz lan"},
-		{Kind: "fehler", Text: "Dienst läuft nicht – systemctl --user enable --now seamwalk"},
-		{Kind: "hinweis", Text: "noch kein Rechner gekoppelt – seamwalk koppeln"},
-		{Kind: "info", Text: "Notbremse beim Weitergeben: Pause"},
-		{Kind: "kopf", Text: "Grenzen"},
-		{Kind: "info", Text: "Sway ist nicht erprobt"},
+		{Kind: "ok", Text: "machine machine-a, network lan"},
+		{Kind: "error", Text: "service not running – systemctl --user enable --now seamwalk"},
+		{Kind: "note", Text: "no machine paired yet – seamwalk pair"},
+		{Kind: "info", Text: "emergency brake while passing on: Pause"},
+		{Kind: "head", Text: "Limits"},
+		{Kind: "info", Text: "Sway is not tried"},
 	}
 	if len(got) != len(want) {
-		t.Fatalf("%d Zeilen, erwartet %d: %+v", len(got), len(want), got)
+		t.Fatalf("%d lines, want %d: %+v", len(got), len(want), got)
 	}
 	for i := range want {
 		if got[i] != want[i] {
-			t.Errorf("Zeile %d: %+v, erwartet %+v", i, got[i], want[i])
+			t.Errorf("line %d: %+v, want %+v", i, got[i], want[i])
 		}
 	}
 }
@@ -54,10 +54,10 @@ func TestTrayLook(t *testing.T) {
 		rem  bool
 		tip  string
 	}{
-		{"Dienst aus", gui.State{Name: "a"}, true, false, "Dienst läuft nicht"},
-		{"Maus hier", gui.State{Running: true, Name: "a", Active: "a"}, false, false, "Maus ist hier"},
-		{"Maus noch unbekannt", gui.State{Running: true, Name: "a"}, false, false, "Maus ist hier"},
-		{"Maus dort", gui.State{Running: true, Name: "a", Active: "b"}, false, true, "Maus bei b"},
+		{"service off", gui.State{Name: "a"}, true, false, "Service not running"},
+		{"mouse here", gui.State{Running: true, Name: "a", Active: "a"}, false, false, "Mouse is here"},
+		{"mouse not known yet", gui.State{Running: true, Name: "a"}, false, false, "Mouse is here"},
+		{"mouse there", gui.State{Running: true, Name: "a", Active: "b"}, false, true, "Mouse on b"},
 	}
 	for _, c := range cases {
 		l := trayLook(c.s)
@@ -71,44 +71,44 @@ func TestTrayMenu(t *testing.T) {
 	be := &guiBackend{}
 	opened := 0
 	open := func() error { opened++; return nil }
-	run := gui.State{Running: true, Name: "a", Active: "b", Dictation: "bereit", Neighbours: []gui.Neighbour{
-		{Name: "b", Side: "links", Online: true}, {Name: "c", Side: "rechts"}}}
+	run := gui.State{Running: true, Name: "a", Active: "b", Dictation: node.DictReady, Neighbours: []gui.Neighbour{
+		{Name: "b", Side: "left", Online: true}, {Name: "c", Side: "right"}}}
 	items := trayMenu(run, open, be)
 	ids := map[int32]bool{}
 	var labels []string
 	for _, it := range items {
 		if ids[it.ID] || it.ID <= 0 {
-			t.Errorf("ID %d doppelt oder ungültig", it.ID)
+			t.Errorf("ID %d duplicate or invalid", it.ID)
 		}
 		ids[it.ID] = true
 		labels = append(labels, it.Label)
 	}
 	joined := strings.Join(labels, "|")
-	for _, want := range []string{"seamwalk öffnen", "Maus ist bei b", "● b · links", "○ c · rechts", "Diktat starten", "Andere Rechner sperren"} {
+	for _, want := range []string{"Open seamwalk", "Mouse is on b", "● b · left", "○ c · right", "Start dictation", "Lock other machines"} {
 		if !strings.Contains(joined, want) {
-			t.Errorf("Menü ohne %q: %s", want, joined)
+			t.Errorf("menu without %q: %s", want, joined)
 		}
 	}
 	for _, it := range items {
-		if strings.HasPrefix(it.Label, "●") || strings.HasPrefix(it.Label, "○") || strings.HasPrefix(it.Label, "Maus") {
+		if strings.HasPrefix(it.Label, "●") || strings.HasPrefix(it.Label, "○") || strings.HasPrefix(it.Label, "Mouse") {
 			if !it.Disabled {
-				t.Errorf("%q müsste ausgegraut sein", it.Label)
+				t.Errorf("%q should be grayed out", it.Label)
 			}
 		}
 	}
 	items[0].Run()
 	if opened != 1 {
-		t.Errorf("„öffnen“ ruft die Oberfläche nicht")
+		t.Errorf("\"Open\" does not call the interface")
 	}
 	rec := run
-	rec.Dictation = "nimmt auf"
-	if !strings.Contains(joinLabels(trayMenu(rec, open, be)), "Diktat beenden und einfügen") {
-		t.Errorf("Menü zeigt beim Aufnehmen nicht „beenden“")
+	rec.Dictation = node.DictRecording
+	if !strings.Contains(joinLabels(trayMenu(rec, open, be)), "Stop dictation and paste") {
+		t.Errorf("menu does not show \"Stop\" while recording")
 	}
 	down := gui.State{Name: "a"}
 	dj := joinLabels(trayMenu(down, open, be))
-	if !strings.Contains(dj, "Dienst läuft nicht") || !strings.Contains(dj, "Dienst starten") || strings.Contains(dj, "Diktat") || strings.Contains(dj, "sperren") {
-		t.Errorf("Menü bei aus: %s", dj)
+	if !strings.Contains(dj, "Service not running") || !strings.Contains(dj, "Start service") || strings.Contains(dj, "dictation") || strings.Contains(dj, "Lock") {
+		t.Errorf("menu when off: %s", dj)
 	}
 }
 
@@ -121,21 +121,21 @@ func joinLabels(items []tray.Item) string {
 }
 
 func TestTrayMenuKeyChangesWithWhatTheMenuShows(t *testing.T) {
-	base := gui.State{Running: true, Name: "a", Active: "a", Neighbours: []gui.Neighbour{{Name: "b", Side: "links", Online: true}}}
+	base := gui.State{Running: true, Name: "a", Active: "a", Neighbours: []gui.Neighbour{{Name: "b", Side: "left", Online: true}}}
 	if trayMenuKey(base) != trayMenuKey(base) {
-		t.Fatal("Schlüssel nicht stabil")
+		t.Fatal("key not stable")
 	}
 	for name, f := range map[string]func(s *gui.State){
-		"Maus wechselt":   func(s *gui.State) { s.Active = "b" },
-		"Dienst aus":      func(s *gui.State) { s.Running = false },
-		"Nachbar aus":     func(s *gui.State) { s.Neighbours = []gui.Neighbour{{Name: "b", Side: "links"}} },
-		"Nachbar wandert": func(s *gui.State) { s.Neighbours = []gui.Neighbour{{Name: "b", Side: "rechts", Online: true}} },
-		"Diktat":          func(s *gui.State) { s.Dictation = "nimmt auf" },
+		"mouse moves":    func(s *gui.State) { s.Active = "b" },
+		"service off":    func(s *gui.State) { s.Running = false },
+		"neighbor off":   func(s *gui.State) { s.Neighbours = []gui.Neighbour{{Name: "b", Side: "left"}} },
+		"neighbor moves": func(s *gui.State) { s.Neighbours = []gui.Neighbour{{Name: "b", Side: "right", Online: true}} },
+		"dictation":      func(s *gui.State) { s.Dictation = node.DictRecording },
 	} {
 		s := base
 		f(&s)
 		if trayMenuKey(s) == trayMenuKey(base) {
-			t.Errorf("%s: Menü-Schlüssel gleich", name)
+			t.Errorf("%s: menu key unchanged", name)
 		}
 	}
 }
@@ -144,7 +144,7 @@ func TestReadGUIInfoFindsOnlyLivingServers(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("SEAMWALK_HOME", dir)
 	if _, ok := readGUIInfo(); ok {
-		t.Fatal("ohne Datei gefunden")
+		t.Fatal("found without a file")
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -156,15 +156,15 @@ func TestReadGUIInfoFindsOnlyLivingServers(t *testing.T) {
 	os.WriteFile(path, b, 0o600)
 	gi, ok := readGUIInfo()
 	if !ok || gi.Token != "abc" {
-		t.Fatalf("lebender Server nicht gefunden: %+v %v", gi, ok)
+		t.Fatalf("living server not found: %+v %v", gi, ok)
 	}
-	ln.Close() // abgestürzt: die Datei bleibt, der Server ist weg
+	ln.Close() // crashed: the file stays, the server is gone
 	if _, ok := readGUIInfo(); ok {
-		t.Fatal("toter Server gefunden")
+		t.Fatal("dead server found")
 	}
-	os.WriteFile(path, []byte("{kaputt"), 0o600)
+	os.WriteFile(path, []byte("{broken"), 0o600)
 	if _, ok := readGUIInfo(); ok {
-		t.Fatal("kaputte Datei gelesen")
+		t.Fatal("broken file read")
 	}
 }
 
@@ -176,115 +176,115 @@ func TestWriteLauncherPutsEntryAndIconWhereLaunchersLook(t *testing.T) {
 		t.Fatal(err)
 	}
 	if apps != filepath.Join(dir, "applications", "seamwalk.desktop") || icon != filepath.Join(dir, "icons", "hicolor", "scalable", "apps", "seamwalk.svg") {
-		t.Fatalf("Orte: %s %s", apps, icon)
+		t.Fatalf("places: %s %s", apps, icon)
 	}
 	d, _ := os.ReadFile(apps)
 	if !strings.Contains(string(d), "\nExec=/opt/sw/seamwalk gui\n") || !strings.Contains(string(d), "\nIcon=seamwalk\n") {
-		t.Errorf("Starter-Eintrag: %s", d)
+		t.Errorf("launcher entry: %s", d)
 	}
 	ic, _ := os.ReadFile(icon)
 	if !strings.HasPrefix(strings.TrimSpace(string(ic)), "<svg") {
-		t.Errorf("Symbol ist kein SVG: %.40q", ic)
+		t.Errorf("icon is not SVG: %.40q", ic)
 	}
-	// Der Eintrag im Paket und der geschriebene unterscheiden sich nur im Programmpfad.
+	// The entry in the package and the written one differ only in the program path.
 	pkg, err := os.ReadFile("../../contrib/desktop/seamwalk.desktop")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Replace(string(d), "/opt/sw/seamwalk gui", "seamwalk gui", 1) != string(pkg) {
-		t.Errorf("Starter-Eintrag weicht vom Paket ab:\n%s\n---\n%s", d, pkg)
+		t.Errorf("launcher entry differs from the package:\n%s\n---\n%s", d, pkg)
 	}
 }
 
-// Der Browser bekommt nur den Pfad der Startseite; der Schlüssel steht in einer Datei, die nur der Eigentümer lesen kann.
+// The browser gets only the path of the start page; the key is in a file that only the owner can read.
 func TestLauncherKeepsTokenOutOfArgv(t *testing.T) {
 	t.Setenv("SEAMWALK_HOME", t.TempDir())
-	url := `http://127.0.0.1:4711/?t=geheim"<x>`
+	url := `http://127.0.0.1:4711/?t=secret"<x>`
 	p, err := launcherFile(url)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(p, "geheim") {
-		t.Fatalf("Schlüssel im Pfad: %s", p)
+	if strings.Contains(p, "secret") {
+		t.Fatalf("key in the path: %s", p)
 	}
 	fi, err := os.Stat(p)
 	if err != nil || fi.Mode().Perm() != 0o600 {
-		t.Fatalf("Startseite %v %v", fi.Mode(), err)
+		t.Fatalf("start page %v %v", fi.Mode(), err)
 	}
 	data, _ := os.ReadFile(p)
-	if !strings.Contains(string(data), "geheim&#34;&lt;x&gt;") || strings.Contains(string(data), `geheim"<x>`) {
-		t.Fatalf("Startseite: %s", data)
+	if !strings.Contains(string(data), "secret&#34;&lt;x&gt;") || strings.Contains(string(data), `secret"<x>`) {
+		t.Fatalf("start page: %s", data)
 	}
 }
 
 func TestSettingWordsMatchTheInterface(t *testing.T) {
-	for in, want := range map[string]string{"ziel": "Rechner mit der Maus", "": "Rechner mit der Maus", "platz": "Platz-Rechner", "rechner-b": "rechner-b"} {
+	for in, want := range map[string]string{"target": "machine with the mouse", "": "machine with the mouse", "seat": "seat machine", "machine-b": "machine-b"} {
 		if got := micWord(in); got != want {
-			t.Errorf("micWord(%q) = %q, erwartet %q", in, got, want)
+			t.Errorf("micWord(%q) = %q, want %q", in, got, want)
 		}
 	}
-	for in, want := range map[string]string{"lan": "Heimnetz", "": "Heimnetz", "tailscale": "Tailscale"} {
+	for in, want := range map[string]string{"lan": "home network", "": "home network", "tailscale": "Tailscale"} {
 		if got := netWord(in); got != want {
-			t.Errorf("netWord(%q) = %q, erwartet %q", in, got, want)
+			t.Errorf("netWord(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
 
-// Die GUI nennt beim nicht erreichbaren Ziel den Weg in der Oberfläche, keinen Terminal-Befehl in Backticks.
+// For an unreachable target the GUI names the way in the interface, not a terminal command in backticks.
 func TestGuiJoinErrSpeaksGUI(t *testing.T) {
 	_, err := net.Dial("tcp", "127.0.0.1:1")
 	if err == nil {
-		t.Skip("Port 1 ist offen")
+		t.Skip("port 1 is open")
 	}
-	msg := guiJoinErr(context.Background(), err, "rechner-b", "192.0.2.10:4244").Error()
-	if strings.Contains(msg, "`") || !strings.Contains(msg, "„Code anzeigen“") || !strings.Contains(msg, "4244/tcp") {
-		t.Fatalf("GUI-Fehler: %q", msg)
+	msg := guiJoinErr(context.Background(), err, "machine-b", "192.0.2.10:4244").Error()
+	if strings.Contains(msg, "`") || !strings.Contains(msg, `"Show code"`) || !strings.Contains(msg, "4244/tcp") {
+		t.Fatalf("GUI error: %q", msg)
 	}
 }
 
-// Der Grund, warum ein Nachbar nicht erreichbar ist, kommt vom Dienst bis in den Zustand der Seite.
+// The reason why a neighbor is unreachable travels from the service into the page's state.
 func TestStateCarriesUnreachableReason(t *testing.T) {
 	t.Setenv("SEAMWALK_HOME", t.TempDir())
-	st := &node.Status{Name: "rechner-a", Neighbours: []node.Neighbour{{Name: "rechner-b", Side: "links", Why: "Dienst läuft dort nicht", Drift: "rechner-b sieht die Anordnung anders"}}}
+	st := &node.Status{Name: "machine-a", Neighbours: []node.Neighbour{{Name: "machine-b", Side: "left", Why: "service not running there", Drift: "machine-b sees the layout differently"}}}
 	b, err := json.Marshal(stateFrom(st))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(b), `"grund":"Dienst läuft dort nicht"`) {
-		t.Fatalf("Grund fehlt im Zustand: %s", b)
+	if !strings.Contains(string(b), `"reason":"service not running there"`) {
+		t.Fatalf("reason missing from the state: %s", b)
 	}
-	if !strings.Contains(string(b), `"abgleich":"rechner-b sieht die Anordnung anders"`) {
-		t.Fatalf("Abgleich fehlt im Zustand: %s", b)
+	if !strings.Contains(string(b), `"drift":"machine-b sees the layout differently"`) {
+		t.Fatalf("drift missing from the state: %s", b)
 	}
 }
 
-// Das Ende eines Kopplungsversuchs bleibt nur kurz stehen: Wer das Fenster schließt und später wiederkommt, sieht
-// wieder „Code zeigen“ statt eines alten „Gekoppelt mit …“.
+// The end of a pairing attempt stays only briefly: whoever closes the window and comes back later sees "Show code"
+// again instead of an old "Paired with …".
 func TestFinishedPairingIsForgottenLater(t *testing.T) {
 	run := &pairRun{}
-	run.set(func(v *gui.PairView) { v.State = "wartet" })
+	run.set(func(v *gui.PairView) { v.State = "waiting" })
 	if run.stale(time.Now().Add(time.Hour)) {
-		t.Fatal("wartender Versuch verfällt")
+		t.Fatal("waiting attempt expires")
 	}
-	run.set(func(v *gui.PairView) { v.State, v.Peer = "gekoppelt", "rechner-c" })
+	run.set(func(v *gui.PairView) { v.State, v.Peer = "paired", "machine-c" })
 	if run.stale(time.Now()) {
-		t.Fatal("Erfolg sofort vergessen")
+		t.Fatal("success forgotten at once")
 	}
 	if !run.stale(time.Now().Add(pairShown + time.Second)) {
-		t.Fatal("Erfolg steht nach pairShown noch da")
+		t.Fatal("success still there after pairShown")
 	}
-	// Und die Seite bekommt ihn danach nicht mehr.
+	// And the page no longer gets it after that.
 	run.ended = time.Now().Add(-pairShown - time.Second)
 	b := &guiBackend{pair: run}
 	if v := b.PairWaitView(); v.State != "" || b.pair != nil {
-		t.Fatalf("alter Erfolg noch sichtbar: %+v", v)
+		t.Fatalf("old success still visible: %+v", v)
 	}
 }
 
-// `senden` druckt eigene und fremde Namen ohne Steuerzeichen.
+// `send` prints own and foreign names without control characters.
 func TestSentLineIsCleaned(t *testing.T) {
-	got := sentWhere(node.SendResult{File: "/tmp/a\x1b[2Jb.txt", To: "rechner-b", Remote: "/dl/c\x1b]0;x\x07.txt"})
-	if strings.ContainsAny(got, "\x1b\x07") || got != "a[2Jb.txt → rechner-b:/dl/c]0;x.txt" {
+	got := sentWhere(node.SendResult{File: "/tmp/a\x1b[2Jb.txt", To: "machine-b", Remote: "/dl/c\x1b]0;x\x07.txt"})
+	if strings.ContainsAny(got, "\x1b\x07") || got != "a[2Jb.txt → machine-b:/dl/c]0;x.txt" {
 		t.Fatalf("%q", got)
 	}
 }

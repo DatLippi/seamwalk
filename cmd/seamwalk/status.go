@@ -89,7 +89,7 @@ func cmdStatus(ctx context.Context, args []string) error {
 	}
 	// Bei --folgen: läuft der Dienst (noch) nicht, alle zwei Sekunden neu versuchen – Waybar startet oft früher.
 	for {
-		err := ctl.Stream(ctx, sock, ctl.Request{Cmd: "folgen"}, 0, func(d json.RawMessage) bool {
+		err := ctl.Stream(ctx, sock, ctl.Request{Cmd: "follow"}, 0, func(d json.RawMessage) bool {
 			var st node.Status
 			if json.Unmarshal(d, &st) == nil {
 				print(st)

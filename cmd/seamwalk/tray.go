@@ -1,4 +1,4 @@
-// Befehl tray: Symbol im Systembereich.
+// Command tray: icon in the system tray.
 
 package main
 
@@ -13,10 +13,11 @@ import (
 
 	"github.com/datlippi/seamwalk/internal/desktop"
 	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/node"
 	"github.com/datlippi/seamwalk/internal/tray"
 )
 
-// ---- Befehl tray ----
+// ---- Command tray ----
 
 func cmdTray(ctx context.Context, args []string) error {
 	fs := newFlags("tray", "")
@@ -28,15 +29,15 @@ func cmdTray(ctx context.Context, args []string) error {
 	})
 }
 
-// notify zeigt eine Meldung des Desktops (notify-send), wenn es sie gibt. Der Text stammt oft vom Dienst oder einem
-// Nachbarn (Transkript, Fehlertext): desktop.NotifyArgs säubert ihn, maskiert Markup und beendet die Optionen.
+// notify shows a desktop notification (notify-send) if there is one. The text often comes from the service or a
+// neighbor (transcript, error text): desktop.NotifyArgs cleans it, escapes markup and ends the options.
 func notify(title, body string) {
 	if p, err := exec.LookPath("notify-send"); err == nil {
 		exec.Command(p, desktop.NotifyArgs(title, body)...).Run()
 	}
 }
 
-// runTray hält das Symbol im Systemabschnitt auf dem Stand des Dienstes.
+// runTray keeps the icon in the system tray up to date with the service.
 func runTray(ctx context.Context, open func() error) {
 	be := &guiBackend{}
 	var cur gui.State
@@ -49,7 +50,7 @@ func runTray(ctx context.Context, open func() error) {
 	}
 	tr, err := tray.Start(ctx, tray.Options{Title: "seamwalk", OnActivate: func() { open() }, Menu: menu})
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "seamwalk tray: kein Symbol möglich: "+err.Error()+" – die Oberfläche läuft trotzdem (seamwalk gui)")
+		fmt.Fprintln(os.Stderr, "seamwalk tray: no icon possible: "+err.Error()+" – the interface runs anyway (seamwalk gui)")
 		return
 	}
 	be.Follow(ctx, func(s gui.State) {
@@ -68,16 +69,16 @@ func trayLook(s gui.State) tray.Look {
 	l := tray.Look{Down: !s.Running, Remote: s.Running && s.Active != "" && s.Active != s.Name}
 	switch {
 	case !s.Running:
-		l.Tooltip = "Dienst läuft nicht"
+		l.Tooltip = "Service not running"
 	case l.Remote:
-		l.Tooltip = "Maus bei " + s.Active
+		l.Tooltip = "Mouse on " + s.Active
 	default:
-		l.Tooltip = "Maus ist hier"
+		l.Tooltip = "Mouse is here"
 	}
 	return l
 }
 
-// trayMenuKey ändert sich genau dann, wenn das Menü anders aussieht.
+// trayMenuKey changes exactly when the menu looks different.
 func trayMenuKey(s gui.State) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%v|%s|%s|", s.Running, s.Active, s.Dictation)
@@ -88,13 +89,13 @@ func trayMenuKey(s gui.State) string {
 }
 
 func trayMenu(s gui.State, open func() error, be *guiBackend) []tray.Item {
-	items := []tray.Item{{ID: 1, Label: "seamwalk öffnen", Run: func() { open() }}, {ID: 2, Separator: true}}
-	where := "Maus ist hier"
+	items := []tray.Item{{ID: 1, Label: "Open seamwalk", Run: func() { open() }}, {ID: 2, Separator: true}}
+	where := "Mouse is here"
 	switch {
 	case !s.Running:
-		where = "Dienst läuft nicht"
+		where = "Service not running"
 	case s.Active != "" && s.Active != s.Name:
-		where = "Maus ist bei " + s.Active
+		where = "Mouse is on " + s.Active
 	}
 	items = append(items, tray.Item{ID: 3, Label: where, Disabled: true})
 	for i, n := range s.Neighbours {
@@ -106,9 +107,9 @@ func trayMenu(s gui.State, open func() error, be *guiBackend) []tray.Item {
 	}
 	items = append(items, tray.Item{ID: 4, Separator: true})
 	if s.Running {
-		label := "Diktat starten"
-		if s.Dictation == "nimmt auf" {
-			label = "Diktat beenden und einfügen"
+		label := "Start dictation"
+		if s.Dictation == node.DictRecording {
+			label = "Stop dictation and paste"
 		}
 		items = append(items,
 			tray.Item{ID: 20, Label: label, Run: func() {
@@ -118,27 +119,27 @@ func trayMenu(s gui.State, open func() error, be *guiBackend) []tray.Item {
 				if err != nil {
 					msg = err.Error()
 				}
-				notify("Diktat", msg)
+				notify("Dictation", msg)
 			}},
-			tray.Item{ID: 21, Label: "Andere Rechner sperren", Run: func() {
+			tray.Item{ID: 21, Label: "Lock other machines", Run: func() {
 				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 				defer cancel()
 				locked, failed, err := be.Lock(ctx)
 				switch {
 				case err != nil:
-					notify("Sperren", err.Error())
+					notify("Lock", err.Error())
 				case len(failed) > 0:
-					notify("Sperren", "nicht gesperrt: "+strings.Join(failed, ", "))
+					notify("Lock", "not locked: "+strings.Join(failed, ", "))
 				case len(locked) > 0:
-					notify("Sperren", "gesperrt: "+strings.Join(locked, ", "))
+					notify("Lock", "locked: "+strings.Join(locked, ", "))
 				}
 			}})
 	} else {
-		items = append(items, tray.Item{ID: 22, Label: "Dienst starten", Run: func() {
+		items = append(items, tray.Item{ID: 22, Label: "Start service", Run: func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
 			if err := be.Service(ctx, "start"); err != nil {
-				notify("Dienst", err.Error())
+				notify("Service", err.Error())
 			}
 		}})
 	}

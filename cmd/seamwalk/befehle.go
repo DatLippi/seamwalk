@@ -160,7 +160,7 @@ func arrangePeer(e *env, name string, side, there trust.Side) (note string, err 
 		if t := trust.ThereFor(side, there); t != "" {
 			args = append(args, string(t))
 		}
-		if err := callDaemon(ctl.Request{Cmd: "anordnen", Args: args}, 10*time.Second, nil); err != nil {
+		if err := callDaemon(ctl.Request{Cmd: "arrange", Args: args}, 10*time.Second, nil); err != nil {
 			if strings.Contains(err.Error(), "nothing changed") { // abgelehnt: nichts ist eingetragen
 				return "", err
 			}
@@ -231,7 +231,7 @@ func reloadDaemon() error {
 	if !daemonRunning() {
 		return nil
 	}
-	return callDaemon(ctl.Request{Cmd: "neuladen"}, 5*time.Second, nil)
+	return callDaemon(ctl.Request{Cmd: "reload"}, 5*time.Second, nil)
 }
 
 // unpairPeer vergisst den Nachbarn p und sagt es ihm, damit er uns auch vergisst (sonst bleibt er halb gekoppelt);
@@ -338,7 +338,7 @@ func cmdSend(ctx context.Context, args []string) error {
 	if daemonRunning() {
 		send = func(f string) (node.SendResult, error) {
 			var res []node.SendResult
-			if err := callDaemon(ctl.Request{Cmd: "senden", Args: []string{f}, To: *to}, 0, &res); err != nil {
+			if err := callDaemon(ctl.Request{Cmd: "send", Args: []string{f}, To: *to}, 0, &res); err != nil {
 				return node.SendResult{}, err
 			}
 			if len(res) == 0 {
@@ -391,7 +391,7 @@ func cmdDictation(ctx context.Context, args []string) error {
 		return errNoDaemon
 	}
 	var r node.DictationResult
-	if err := callDaemon(ctl.Request{Cmd: "diktat"}, 2*dictation.Timeout+time.Minute, &r); err != nil {
+	if err := callDaemon(ctl.Request{Cmd: "dictation"}, 2*dictation.Timeout+time.Minute, &r); err != nil {
 		return err
 	}
 	switch r.Phase {
@@ -455,7 +455,7 @@ func cmdEdge(ctx context.Context, args []string) error {
 		ui.OK(os.Stdout, "Kantenmodus %s gespeichert; gilt beim nächsten Start des Dienstes", what)
 		return nil
 	}
-	if err := callDaemon(ctl.Request{Cmd: "kante", Args: []string{what}}, 5*time.Second, nil); err != nil {
+	if err := callDaemon(ctl.Request{Cmd: "edge", Args: []string{what}}, 5*time.Second, nil); err != nil {
 		return err
 	}
 	if what != "press" && what != "release" {
@@ -497,7 +497,7 @@ func setPeerEdgeQuiet(name, what string) error {
 		return fmt.Errorf("unbekannt: %q – für einen Übergang: nahtlos, halten, umschalten, gesperrt, %s", what, node.PeerEdgeDefault)
 	}
 	if daemonRunning() {
-		if err := callDaemon(ctl.Request{Cmd: "kante", Args: []string{what, name}}, 5*time.Second, nil); err != nil {
+		if err := callDaemon(ctl.Request{Cmd: "edge", Args: []string{what, name}}, 5*time.Second, nil); err != nil {
 			return err
 		}
 	} else {
@@ -520,14 +520,14 @@ func cmdLock(ctx context.Context, args []string) error {
 		return errNoDaemon
 	}
 	var r map[string][]string
-	if err := callDaemon(ctl.Request{Cmd: "sperren"}, 10*time.Second, &r); err != nil {
+	if err := callDaemon(ctl.Request{Cmd: "lock"}, 10*time.Second, &r); err != nil {
 		return err
 	}
-	if len(r["gesperrt"]) > 0 {
-		ui.OK(os.Stdout, "mitgesperrt: %s", strings.Join(r["gesperrt"], ", "))
+	if len(r["locked"]) > 0 {
+		ui.OK(os.Stdout, "mitgesperrt: %s", strings.Join(r["locked"], ", "))
 	}
-	if len(r["fehlgeschlagen"]) > 0 {
-		ui.Warn(os.Stdout, "nicht gesperrt (aus, nicht erreichbar oder dort abgeschaltet): %s", strings.Join(r["fehlgeschlagen"], ", "))
+	if len(r["failed"]) > 0 {
+		ui.Warn(os.Stdout, "nicht gesperrt (aus, nicht erreichbar oder dort abgeschaltet): %s", strings.Join(r["failed"], ", "))
 		return errQuiet
 	}
 	return nil
@@ -559,7 +559,7 @@ func cmdRefuse(ctx context.Context, args []string) error {
 		return errNoDaemon
 	}
 	var r map[string]string
-	if err := callDaemon(ctl.Request{Cmd: "abweisen", Args: []string{name, strconv.Itoa(*minutes)}}, 5*time.Second, &r); err != nil {
+	if err := callDaemon(ctl.Request{Cmd: "refuse", Args: []string{name, strconv.Itoa(*minutes)}}, 5*time.Second, &r); err != nil {
 		return err
 	}
 	if until, err := time.Parse(time.RFC3339, r["bis"]); err == nil {

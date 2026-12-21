@@ -46,7 +46,7 @@ func init() {
 		{"edge", "MODUS|TASTE [--nachbar NAME]", "nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln · ein Übergang: auch gesperrt", cmdEdge},
 		{"lock", "", "die gekoppelten Rechner mitsperren (für hypridle: lock_cmd)", cmdLock},
 		{"refuse", "[NAME] [--minuten N]", "Besuch beenden und den Nachbarn eine Weile nicht hereinlassen (ohne NAME: wer gerade steuert)", cmdRefuse},
-		{"gui", "[--kein-fenster] [--bleiben]", "grafische Oberfläche: Anordnung, Koppeln, Dateien, Einstellungen, Prüfung", cmdGUI},
+		{"gui", "[--no-window] [--stay]", "graphical interface: layout, pairing, files, settings, check", cmdGUI},
 		{"tray", "", "Symbol im Systemabschnitt der Leiste: Maus-Stand, Menü, Klick öffnet die Oberfläche", cmdTray},
 		{"daemon", "", "den Dienst im Vordergrund starten (sonst per systemd)", cmdDaemon},
 		{"setup", "[--dienst]", "Firewall-Vorschlag, systemd-Unit, Tastenbindungen", cmdSetup},

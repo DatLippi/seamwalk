@@ -327,7 +327,7 @@ func finishPairing(e *env, p trust.Peer, replace bool) error {
 	ui.OK(os.Stdout, "gekoppelt mit %s %s", ui.Bold(p.Name), ui.Dim("("+p.Fingerprint[:11]+"…)"))
 	// Läuft der Dienst, übernimmt er den Nachbarn und setzt die Kanten.
 	sock, _ := config.ControlSocket()
-	if _, err := ctl.Call(sock, ctl.Request{Cmd: "neuladen"}, 5*time.Second); err == nil {
+	if _, err := ctl.Call(sock, ctl.Request{Cmd: "reload"}, 5*time.Second); err == nil {
 		ui.OK(os.Stdout, "Dienst hat %s übernommen", p.Name)
 	} else if !errors.Is(err, ctl.ErrNotRunning) {
 		ui.Warn(os.Stdout, "Dienst hat %s nicht übernommen (%v) – er holt es beim nächsten Neuladen nach", p.Name, shortErr(err))

@@ -1,4 +1,4 @@
-// Oberfläche: Diktat, Sperre, Kanten, Einstellungen, Dienst, Prüfung.
+// Interface: dictation, lock, edges, settings, service, check.
 
 package main
 
@@ -18,21 +18,21 @@ import (
 	"github.com/datlippi/seamwalk/internal/node"
 )
 
-// ---- Bedienung ----
+// ---- Controls ----
 
 func (b *guiBackend) ToggleDictation(ctx context.Context) (string, error) {
 	if !daemonRunning() {
 		return "", errNoDaemon
 	}
 	var r node.DictationResult
-	if err := callDaemon(ctl.Request{Cmd: "diktat"}, 5*time.Minute, &r); err != nil {
+	if err := callDaemon(ctl.Request{Cmd: "dictation"}, 5*time.Minute, &r); err != nil {
 		return "", err
 	}
 	switch {
 	case r.Phase == node.DictRecording:
-		return "Aufnahme läuft (Mikro: " + micWord(r.Mic) + ") – noch einmal drücken zum Beenden", nil
+		return "recording (mic: " + micWord(r.Mic) + ") – press again to stop", nil
 	case r.Text != "":
-		msg := fmt.Sprintf("%s: %q (transkribiert auf %s)", dictatedWord(r), r.Text, r.Server)
+		msg := fmt.Sprintf("%s: %q (transcribed on %s)", dictatedWord(r), r.Text, r.Server)
 		if r.Note != "" {
 			msg += " – " + r.Note
 		}
@@ -40,7 +40,7 @@ func (b *guiBackend) ToggleDictation(ctx context.Context) (string, error) {
 	case r.Note != "":
 		return r.Note, nil
 	}
-	return "Aufnahme beendet", nil
+	return "recording stopped", nil
 }
 
 func (b *guiBackend) Lock(ctx context.Context) ([]string, []string, error) {
@@ -48,10 +48,10 @@ func (b *guiBackend) Lock(ctx context.Context) ([]string, []string, error) {
 		return nil, nil, errNoDaemon
 	}
 	var r map[string][]string
-	if err := callDaemon(ctl.Request{Cmd: "sperren"}, 15*time.Second, &r); err != nil {
+	if err := callDaemon(ctl.Request{Cmd: "lock"}, 15*time.Second, &r); err != nil {
 		return nil, nil, err
 	}
-	return r["gesperrt"], r["fehlgeschlagen"], nil
+	return r["locked"], r["failed"], nil
 }
 
 func (b *guiBackend) SetPeerEdge(_ context.Context, name, what string) error {
@@ -71,18 +71,18 @@ func (b *guiBackend) SetEdge(ctx context.Context, what string) error {
 		}
 	case "press", "release", "switch":
 	default:
-		return fmt.Errorf("unbekannter Kantenmodus %q", what)
+		return fmt.Errorf("unknown edge mode %q", what)
 	}
 	if !daemonRunning() {
 		if what == "press" || what == "release" || what == "switch" {
 			return errNoDaemon
 		}
-		return nil // gespeichert; gilt beim nächsten Start
+		return nil // saved; applies at the next start
 	}
-	if err := callDaemon(ctl.Request{Cmd: "kante", Args: []string{what}}, 5*time.Second, nil); err != nil {
+	if err := callDaemon(ctl.Request{Cmd: "edge", Args: []string{what}}, 5*time.Second, nil); err != nil {
 		return err
 	}
-	if what == "switch" { // „wechseln“ aus nahtlos schaltet auf umschalten; das bleibt über den Neustart
+	if what == "switch" { // "switch" from seamless turns to toggle; that stays across the restart
 		var st node.Status
 		callDaemon(ctlReq("status"), 2*time.Second, &st)
 		if e, err := load(); err == nil && st.Edge != "" && e.cfg.Edge != st.Edge {
@@ -106,8 +106,8 @@ func (b *guiBackend) SaveSettings(c config.Config) error {
 	if err != nil {
 		return err
 	}
-	c.Name = e.cfg.Name // der Name steckt im Zertifikat; ihn zu ändern hieße neu koppeln
-	c.Edge = e.cfg.Edge // den Kantenmodus schaltet die Übersicht sofort; ein alter Stand der Seite überschreibt ihn nicht
+	c.Name = e.cfg.Name // the name is in the certificate; changing it would mean pairing again
+	c.Edge = e.cfg.Edge // the overview switches the edge mode at once; an old copy of the page does not overwrite it
 	return config.Save(e.dir, c)
 }
 
@@ -116,16 +116,16 @@ func (b *guiBackend) Service(ctx context.Context, action string) error {
 	switch action {
 	case "start", "stop", "restart":
 		args = []string{"--user", action, "seamwalk.service"}
-	case "aktivieren":
+	case "enable":
 		args = []string{"--user", "enable", "--now", "seamwalk.service"}
 	default:
-		return fmt.Errorf("unbekannte Aktion %q", action)
+		return fmt.Errorf("unknown action %q", action)
 	}
 	out, err := exec.CommandContext(ctx, "systemctl", args...).CombinedOutput()
 	if err != nil {
 		msg := strings.TrimSpace(string(out))
 		if strings.Contains(msg, "not found") || strings.Contains(msg, "does not exist") {
-			return errors.New("die Dienst-Einheit ist nicht eingerichtet – im Terminal `seamwalk einrichten --dienst`")
+			return errors.New("the service unit is not set up – in a terminal: `seamwalk setup --service`")
 		}
 		if msg == "" {
 			msg = err.Error()
@@ -135,15 +135,15 @@ func (b *guiBackend) Service(ctx context.Context, action string) error {
 	return nil
 }
 
-// Check lässt `seamwalk pruefen` laufen und liest die Zeilen: Die Prüfung gibt es nur an einer Stelle.
+// Check runs `seamwalk check` and reads the lines: the check exists in one place only.
 func (b *guiBackend) Check(ctx context.Context) ([]gui.CheckLine, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.CommandContext(ctx, exe, "pruefen")
+	cmd := exec.CommandContext(ctx, exe, "check")
 	cmd.Env = append(os.Environ(), "NO_COLOR=1")
-	out, _ := cmd.Output() // Ausgang 1 heißt „Punkte offen“, die Zeilen stehen trotzdem da
+	out, _ := cmd.Output() // exit code 1 means "items open", the lines are there anyway
 	return parseCheck(string(out)), nil
 }
 
@@ -156,21 +156,21 @@ func parseCheck(out string) []gui.CheckLine {
 		if t == "" {
 			continue
 		}
-		kind := "kopf"
+		kind := "head"
 		switch {
 		case strings.HasPrefix(t, "✓ "):
 			kind, t = "ok", strings.TrimPrefix(t, "✓ ")
 		case strings.HasPrefix(t, "✗ "):
-			kind, t = "fehler", strings.TrimPrefix(t, "✗ ")
+			kind, t = "error", strings.TrimPrefix(t, "✗ ")
 		case strings.HasPrefix(t, "! "):
-			kind, t = "hinweis", strings.TrimPrefix(t, "! ")
+			kind, t = "note", strings.TrimPrefix(t, "! ")
 		case strings.HasPrefix(t, "· "):
 			kind, t = "info", strings.TrimPrefix(t, "· ")
 		}
 		lines = append(lines, gui.CheckLine{Kind: kind, Text: t})
 	}
-	// Die Schlusszeile („alles bereit“, „1 Punkt offen“) zeigt die Seite schon oben als Schild.
-	if n := len(lines); n > 0 && lines[n-1].Kind == "kopf" {
+	// The page already shows the closing line ("all ready", "1 item open") as a badge at the top.
+	if n := len(lines); n > 0 && lines[n-1].Kind == "head" {
 		lines = lines[:n-1]
 	}
 	return lines

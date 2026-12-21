@@ -1,8 +1,7 @@
 package main
 
-// Tests zum Zugang von `seamwalk gui` zu einer laufenden Oberfläche: Der Dauer-Schlüssel aus gui.json verlässt den
-// Prozess nie, ein fremdes Programm auf dem Port einer abgestürzten Oberfläche bekommt kein Fenster, und SIGHUP räumt
-// gui.json auf.
+// Tests of how `seamwalk gui` reaches a running interface: the permanent key from gui.json never leaves the process,
+// a foreign program on the port of a crashed interface gets no window, and SIGHUP cleans up gui.json.
 
 import (
 	"bufio"
@@ -22,12 +21,12 @@ import (
 	"github.com/datlippi/seamwalk/internal/gui"
 )
 
-// guiTestToken ist ein fester Testschlüssel (48 Hex-Zeichen), zur Laufzeit gebaut, damit kein Secret-Scanner ihn meldet.
+// guiTestToken is a fixed test key (48 hex characters), built at run time so that no secret scanner reports it.
 var guiTestToken = strings.Repeat("0123456789abcdef", 3)
 
-// foreignServer lauscht wie ein fremdes Programm auf 127.0.0.1, merkt sich jede Anfrage roh und antwortet mit answer
-// (bekommt den Kopf X-Seamwalk-Beleg, falls einer kam).
-func foreignServer(t *testing.T, answer func(beleg string) string) (addr string, seen func() string) {
+// foreignServer listens like a foreign program on 127.0.0.1, keeps every request raw and answers with answer
+// (which gets the header X-Seamwalk-Proof, if one came).
+func foreignServer(t *testing.T, answer func(proof string) string) (addr string, seen func() string) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -62,33 +61,33 @@ func foreignServer(t *testing.T, answer func(beleg string) string) (addr string,
 	return ln.Addr().String(), func() string { mu.Lock(); defer mu.Unlock(); return raw.String() }
 }
 
-// Ein fremdes Programm auf dem Port aus einer liegengebliebenen gui.json sieht den Dauer-Schlüssel nie und bekommt
-// kein Fenster, gleich was es antwortet.
+// A foreign program on the port from a gui.json left behind never sees the permanent key and gets no window, whatever
+// it answers.
 func TestFetchTicketNeverHandsKeyToForeignServer(t *testing.T) {
 	answers := map[string]func(string) string{
-		"Ticket ohne Beweis": func(string) string { return `{"ticket":"vom-fremden"}` },
-		"Beleg als Beweis":   func(b string) string { return `{"ticket":"vom-fremden","beweis":"` + b + `"}` },
-		"erfundener Beweis":  func(string) string { return `{"ticket":"vom-fremden","beweis":"` + strings.Repeat("0", 64) + `"}` },
-		"Beweis zu anderem Schlüssel": func(string) string {
-			return `{"ticket":"vom-fremden","beweis":"` + gui.ServerProof("anderer", strings.Repeat("ab", 32)) + `"}`
+		"ticket without proof": func(string) string { return `{"ticket":"from-stranger"}` },
+		"own proof echoed":     func(b string) string { return `{"ticket":"from-stranger","proof":"` + b + `"}` },
+		"made-up proof":        func(string) string { return `{"ticket":"from-stranger","proof":"` + strings.Repeat("0", 64) + `"}` },
+		"proof for another key": func(string) string {
+			return `{"ticket":"from-stranger","proof":"` + gui.ServerProof("other", strings.Repeat("ab", 32)) + `"}`
 		},
 	}
 	for name, answer := range answers {
 		addr, seen := foreignServer(t, answer)
 		tk, err := fetchTicket(guiInfo{Addr: addr, Token: guiTestToken, PID: 1})
 		if err == nil {
-			t.Errorf("%s: fremder Server lieferte ein Ticket %q, `seamwalk gui` öffnete %s", name, tk, gui.URL(addr, tk))
+			t.Errorf("%s: foreign server delivered a ticket %q, `seamwalk gui` opened %s", name, tk, gui.URL(addr, tk))
 		}
 		if strings.Contains(seen(), guiTestToken) {
-			t.Errorf("%s: Dauer-Schlüssel ging an den fremden Server:\n%s", name, seen())
+			t.Errorf("%s: permanent key went to the foreign server:\n%s", name, seen())
 		}
 		if seen() == "" {
-			t.Errorf("%s: keine Anfrage beim Server angekommen", name)
+			t.Errorf("%s: no request reached the server", name)
 		}
 	}
 }
 
-// Die eigene Oberfläche beweist sich und gibt ein Ticket, das einmal ein Fenster öffnet.
+// The own interface proves itself and gives a ticket that opens a window once.
 func TestFetchTicketFromOwnServer(t *testing.T) {
 	ts := httptest.NewUnstartedServer(nil)
 	addr := ts.Listener.Addr().String()
@@ -106,17 +105,17 @@ func TestFetchTicketFromOwnServer(t *testing.T) {
 	}
 	res.Body.Close()
 	if res.StatusCode != http.StatusSeeOther {
-		t.Errorf("Ticket der eigenen Oberfläche: %d, erwartet 303", res.StatusCode)
+		t.Errorf("ticket of the own interface: %d, want 303", res.StatusCode)
 	}
-	if _, err := fetchTicket(guiInfo{Addr: addr, Token: "falsch"}); err == nil {
-		t.Error("falscher Schlüssel bekam ein Ticket")
+	if _, err := fetchTicket(guiInfo{Addr: addr, Token: "wrong"}); err == nil {
+		t.Error("wrong key got a ticket")
 	}
 }
 
-// Hilfsprozess für TestSIGHUPRemovesGUIJSON: eine Oberfläche ohne Fenster mit dem Signal-Kontext von main.
+// Helper process for TestSIGHUPRemovesGUIJSON: an interface without a window, with the signal context of main.
 func TestGUIHelperProcess(t *testing.T) {
-	if os.Getenv("SEAMWALK_GUI_HELFER") != "1" {
-		t.Skip("nur als Hilfsprozess")
+	if os.Getenv("SEAMWALK_GUI_HELPER") != "1" {
+		t.Skip("only as a helper process")
 	}
 	ctx, stop := signalContext()
 	defer stop()
@@ -125,12 +124,12 @@ func TestGUIHelperProcess(t *testing.T) {
 	}
 }
 
-// Schließt jemand das Terminal (SIGHUP), räumt die Oberfläche gui.json auf, statt einen Zeiger auf einen freien Port
-// liegen zu lassen.
+// When someone closes the terminal (SIGHUP), the interface cleans up gui.json instead of leaving a pointer to a free
+// port behind.
 func TestSIGHUPRemovesGUIJSON(t *testing.T) {
 	home := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestGUIHelperProcess$", "-test.count=1")
-	cmd.Env = append(os.Environ(), "SEAMWALK_GUI_HELFER=1", "SEAMWALK_HOME="+home)
+	cmd.Env = append(os.Environ(), "SEAMWALK_GUI_HELPER=1", "SEAMWALK_HOME="+home)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +142,7 @@ func TestSIGHUPRemovesGUIJSON(t *testing.T) {
 		time.Sleep(25 * time.Millisecond)
 	}
 	if _, err := os.Stat(path); err != nil {
-		t.Fatal("gui.json entstand nicht:", err)
+		t.Fatal("gui.json was not created:", err)
 	}
 	cmd.Process.Signal(syscall.SIGHUP)
 	done := make(chan error, 1)
@@ -151,26 +150,26 @@ func TestSIGHUPRemovesGUIJSON(t *testing.T) {
 	select {
 	case <-done:
 	case <-time.After(10 * time.Second):
-		t.Fatal("Oberfläche endete nach SIGHUP nicht")
+		t.Fatal("interface did not end after SIGHUP")
 	}
 	if _, err := os.Stat(path); err == nil {
-		t.Error("gui.json liegt nach SIGHUP noch da")
+		t.Error("gui.json still there after SIGHUP")
 	}
 }
 
-// Eine ältere Oberfläche löscht beim Beenden nicht die gui.json einer neueren, die sie inzwischen überschrieben hat.
+// An older interface does not delete, on exit, the gui.json of a newer one that has overwritten it in the meantime.
 func TestEndingGUIKeepsNewerGUIJSON(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "gui.json")
-	mine := []byte(`{"adresse":"127.0.0.1:1","schluessel":"alt","pid":1}`)
-	newer := []byte(`{"adresse":"127.0.0.1:2","schluessel":"neu","pid":2}`)
+	mine := []byte(`{"address":"127.0.0.1:1","key":"old","pid":1}`)
+	newer := []byte(`{"address":"127.0.0.1:2","key":"new","pid":2}`)
 	os.WriteFile(path, newer, 0o600)
 	removeIfUnchanged(path, mine)
 	if _, err := os.Stat(path); err != nil {
-		t.Fatal("gui.json der neueren Oberfläche gelöscht")
+		t.Fatal("gui.json of the newer interface deleted")
 	}
 	os.WriteFile(path, mine, 0o600)
 	removeIfUnchanged(path, mine)
 	if _, err := os.Stat(path); err == nil {
-		t.Error("eigene gui.json blieb liegen")
+		t.Error("own gui.json stayed behind")
 	}
 }

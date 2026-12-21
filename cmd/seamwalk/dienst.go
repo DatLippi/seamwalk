@@ -116,7 +116,7 @@ func handler(n *node.Node, e *env) ctl.Handler {
 		switch req.Cmd {
 		case "status":
 			return emit(n.Status())
-		case "folgen":
+		case "follow":
 			ch, cancel := n.Subscribe()
 			defer cancel()
 			for {
@@ -129,9 +129,9 @@ func handler(n *node.Node, e *env) ctl.Handler {
 					}
 				}
 			}
-		case "neuladen":
+		case "reload":
 			return n.Reload()
-		case "senden":
+		case "send":
 			var out []node.SendResult
 			for _, p := range req.Args {
 				r, err := n.SendFile(ctx, p, req.To)
@@ -141,18 +141,18 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				out = append(out, r)
 			}
 			return emit(out)
-		case "diktat":
+		case "dictation":
 			r, err := n.ToggleDictation(ctx)
 			if err != nil {
 				return err
 			}
 			return emit(r)
-		case "kante":
+		case "edge":
 			if arg(1) != "" { // seamwalk kante MODUS --nachbar NAME
 				return n.SetPeerEdge(arg(1), arg(0))
 			}
 			return n.EdgeCommand(arg(0))
-		case "anordnen":
+		case "arrange":
 			side, err := trust.ParseSide(arg(1))
 			if err != nil {
 				return err
@@ -164,7 +164,7 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				}
 			}
 			return n.Arrange(ctx, arg(0), side, there)
-		case "karte": // neue Lage aller Rechner der Karte als JSON {"name": {"x":…, "y":…}}, dazu die bewegten als ["name"]
+		case "map": // neue Lage aller Rechner der Karte als JSON {"name": {"x":…, "y":…}}, dazu die bewegten als ["name"]
 			var pos map[string]mesh.Pos
 			if err := json.Unmarshal([]byte(arg(0)), &pos); err != nil {
 				return fmt.Errorf("ungültige Lage: %w", err)
@@ -180,7 +180,7 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				return err
 			}
 			return emit(res)
-		case "abweisen": // seamwalk abweisen [NAME] [--minuten N]
+		case "refuse": // seamwalk abweisen [NAME] [--minuten N]
 			minutes, err := strconv.Atoi(arg(1))
 			if err != nil || minutes < 0 {
 				return fmt.Errorf("ungültige Dauer %q", arg(1))
@@ -194,10 +194,10 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				out["bis"] = until.Format(time.RFC3339)
 			}
 			return emit(out)
-		case "sperren":
+		case "lock":
 			locked, failed := n.LockOthers(ctx)
-			return emit(map[string][]string{"gesperrt": locked, "fehlgeschlagen": failed})
-		case "nachbarn":
+			return emit(map[string][]string{"locked": locked, "failed": failed})
+		case "neighbors":
 			res := n.PingAll(ctx)
 			ms := map[string]float64{}
 			for k, v := range res {

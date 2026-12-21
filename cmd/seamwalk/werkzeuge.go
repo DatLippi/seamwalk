@@ -473,7 +473,7 @@ func cmdDemo(ctx context.Context, args []string) error {
 	return nil
 }
 
-var reloadReq = ctlReq("neuladen")
+var reloadReq = ctlReq("reload")
 
 // LocalSubnets liefert die IPv4-Netze dieses Rechners (ohne Loopback, Docker, Bridges) als CIDR. Für Tests ersetzbar.
 var LocalSubnets = func() []string {
@@ -498,31 +498,31 @@ var LocalSubnets = func() []string {
 	return out
 }
 
-// keyName nennt eine Notbremse-Taste für Menschen: bekannte Namen, sonst den evdev-Code samt Hinweis, wie man ihn findet.
+// keyName names a brake key for people: known names, otherwise the evdev code with a hint how to find it.
 func keyName(code uint32) string {
 	switch code {
 	case 119:
 		return "Pause"
 	case 70:
-		return "Rollen (Scroll Lock)"
+		return "Scroll Lock"
 	}
-	return fmt.Sprintf("Taste mit dem evdev-Code %d", code)
+	return fmt.Sprintf("key with evdev code %d", code)
 }
 
-// BrakeText beschreibt die Notbremse in einem Satz (derselbe in `pruefen`, `einrichten` und der README). ok ist falsch,
-// wenn es gar keine gibt.
+// BrakeText describes the emergency brake in one sentence (the same in `check`, `setup` and the README). ok is false
+// when there is none at all.
 func BrakeText(c config.Config) (string, bool) {
 	var ways []string
 	if c.ReleaseKey != 0 {
 		ways = append(ways, keyName(c.ReleaseKey))
 	}
 	if c.ReleaseEsc {
-		ways = append(ways, "dreimal Esc binnen einer Sekunde")
+		ways = append(ways, "Esc three times within a second")
 	}
 	if len(ways) == 0 {
-		return "Keine Notbremse eingestellt: Ist drüben der Sperrbildschirm aktiv oder hält ein Programm den Zeiger fest, kommt die Maus nicht zurück (notbremse_taste oder notbremse_esc setzen)", false
+		return "No emergency brake set: if the lock screen is active over there or a program holds the pointer, the mouse does not come back (set brake_key or brake_esc)", false
 	}
-	return "Notbremse beim Weitergeben: " + strings.Join(ways, " oder ") + " holt die Maus sofort zurück", true
+	return "Emergency brake while passing the mouse on: " + strings.Join(ways, " or ") + " brings the mouse back at once", true
 }
 
 func brakeLine(c config.Config) string {
@@ -530,32 +530,32 @@ func brakeLine(c config.Config) string {
 	return t
 }
 
-// netWord nennt die Netz-Einstellung so, wie die Oberfläche sie zeigt.
+// netWord names the network setting the way the interface shows it.
 func netWord(n string) string {
 	switch n {
 	case "lan", "":
-		return "Heimnetz"
+		return "home network"
 	case "tailscale":
 		return "Tailscale"
 	}
 	return n
 }
 
-// dictatedWord sagt, wohin ein Diktat ging: getippt, oder in die Zwischenablage, weil das Werkzeug es nicht tippen konnte.
+// dictatedWord says where a dictation went: typed, or into the clipboard because the tool could not type it.
 func dictatedWord(r node.DictationResult) string {
 	if r.Clipboard {
-		return "in die Zwischenablage gelegt"
+		return "put into the clipboard"
 	}
-	return "eingefügt"
+	return "pasted"
 }
 
-// micWord nennt die Mikrofon-Einstellung in Worten statt mit ihrem Schlüssel (ziel, platz).
+// micWord names the mic setting in words instead of by its key (target, seat).
 func micWord(m string) string {
 	switch m {
-	case "ziel", "":
-		return "Rechner mit der Maus"
-	case "platz":
-		return "Platz-Rechner"
+	case config.MicTarget, "":
+		return "machine with the mouse"
+	case config.MicSeat:
+		return "seat machine"
 	}
 	return m
 }

@@ -59,16 +59,16 @@ func TestEveryCommandHasHelp(t *testing.T) {
 
 func TestBrakeText(t *testing.T) {
 	c := config.Default("a")
-	if txt, ok := BrakeText(c); !ok || !strings.Contains(txt, "Pause") || !strings.Contains(txt, "dreimal Esc") {
-		t.Fatalf("Standard: %q %v", txt, ok)
+	if txt, ok := BrakeText(c); !ok || !strings.Contains(txt, "Pause") || !strings.Contains(txt, "Esc three times") {
+		t.Fatalf("default: %q %v", txt, ok)
 	}
 	c.ReleaseEsc = false
 	if txt, _ := BrakeText(c); strings.Contains(txt, "Esc") {
-		t.Fatalf("Esc abgeschaltet, Text nennt es: %q", txt)
+		t.Fatalf("Esc switched off, the text names it: %q", txt)
 	}
 	c.ReleaseKey = 0
-	if txt, ok := BrakeText(c); ok || !strings.Contains(txt, "Keine Notbremse") {
-		t.Fatalf("ohne Notbremse: %q %v", txt, ok)
+	if txt, ok := BrakeText(c); ok || !strings.Contains(txt, "No emergency brake") {
+		t.Fatalf("without emergency brake: %q %v", txt, ok)
 	}
 }
 
@@ -93,12 +93,12 @@ func TestTrayNotifyEscapesAndEndsOptions(t *testing.T) {
 	}
 }
 
-// Liegt ein Diktat in der Zwischenablage statt getippt, sagt die Rückmeldung das, nicht „eingefügt“.
+// When a dictation lands in the clipboard instead of being typed, the feedback says so, not "pasted".
 func TestDictatedWordNamesClipboard(t *testing.T) {
-	if w := dictatedWord(node.DictationResult{Text: "Grüße", Clipboard: true}); w != "in die Zwischenablage gelegt" {
+	if w := dictatedWord(node.DictationResult{Text: "café", Clipboard: true}); w != "put into the clipboard" {
 		t.Fatal(w)
 	}
-	if w := dictatedWord(node.DictationResult{Text: "hallo"}); w != "eingefügt" {
+	if w := dictatedWord(node.DictationResult{Text: "hello"}); w != "pasted" {
 		t.Fatal(w)
 	}
 }

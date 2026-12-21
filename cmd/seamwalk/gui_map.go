@@ -1,7 +1,7 @@
-// Gemerkte Lage der Netzkarte: Wohin man einen Rechner zuletzt gezogen hat (relativ zu diesem Rechner), steht in
-// karte.json im Einstellungsordner. Die Karte legt lose Teile des Netzes (abseits oder unverbunden) dorthin, damit ein
-// Rechner auch neben einem liegen bleibt, mit dem er nicht gekoppelt ist. Fest angebundene Rechner folgen ihren
-// Übergängen; für sie ändert die Datei nichts.
+// Remembered layout of the network map: where a machine was last dragged to (relative to this machine) is in map.json
+// in the settings folder. The map puts loose parts of the network (away or unconnected) there, so that a machine
+// stays next to one it is not paired with. Machines tied in by links follow their links; for them the file changes
+// nothing.
 
 package main
 
@@ -17,7 +17,7 @@ import (
 
 const mapHintsFile = "map.json"
 
-// maxHints begrenzt, wie viele Rechner karte.json hält.
+// maxHints limits how many machines map.json holds.
 const maxHints = 64
 
 func mapHintsPath() (string, error) {
@@ -28,7 +28,7 @@ func mapHintsPath() (string, error) {
 	return filepath.Join(dir, mapHintsFile), nil
 }
 
-// loadMapHints liest die gemerkte Lage; fehlt die Datei oder ist sie unlesbar, gibt es keine.
+// loadMapHints reads the remembered layout; if the file is missing or unreadable, there is none.
 func loadMapHints() map[string]mesh.Pos {
 	p, err := mapHintsPath()
 	if err != nil {
@@ -51,7 +51,7 @@ func loadMapHints() map[string]mesh.Pos {
 	return out
 }
 
-// saveMapHints merkt sich die Lage pos relativ zu self (self liegt auf 0,0).
+// saveMapHints remembers the layout pos relative to self (self lies at 0,0).
 func saveMapHints(self string, pos map[string]mesh.Pos) error {
 	at, ok := pos[self]
 	if !ok {
@@ -68,7 +68,7 @@ func saveMapHints(self string, pos map[string]mesh.Pos) error {
 		return err
 	}
 	b, _ := json.MarshalIndent(rel, "", " ")
-	tmp := p + ".neu"
+	tmp := p + ".new"
 	if err := os.WriteFile(tmp, append(b, '\n'), 0o600); err != nil {
 		return err
 	}

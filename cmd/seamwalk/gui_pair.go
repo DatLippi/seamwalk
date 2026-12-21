@@ -1,4 +1,4 @@
-// Oberfläche: Koppeln (Code zeigen, Code eingeben).
+// Interface: pairing (show code, enter code).
 
 package main
 
@@ -19,19 +19,19 @@ import (
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
-// ---- Koppeln ----
+// ---- Pairing ----
 
-// maxAttemptLines begrenzt die Liste der Versuche auf der Kopplungskarte; ältere Zeilen fallen heraus.
+// maxAttemptLines limits the list of attempts on the pairing card; older lines drop out.
 const maxAttemptLines = 20
 
 func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairView, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.pair != nil && b.pair.view().State == "wartet" {
+	if b.pair != nil && b.pair.view().State == "waiting" {
 		if b.pair.view().Replace == replace {
 			return b.pair.view(), nil
 		}
-		b.pair.stop() // „Ersetzen“ umgeschaltet: neuer Code mit der neuen Einstellung
+		b.pair.stop() // "Replace" toggled: a new code with the new setting
 	}
 	e, err := load()
 	if err != nil {
@@ -49,9 +49,9 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(e.cfg.PairPort)))
 	if err != nil {
 		if errors.Is(err, syscall.EADDRINUSE) {
-			return gui.PairView{}, fmt.Errorf("Port %d ist belegt: Wartet schon ein Terminal-Fenster mit „seamwalk koppeln“? Dort abbrechen, dann noch einmal. Sonst in den Einstellungen einen anderen „Port zum Koppeln“ wählen", e.cfg.PairPort)
+			return gui.PairView{}, fmt.Errorf("port %d is in use: is a terminal window with \"seamwalk pair\" already waiting? Cancel it there, then try again. Otherwise choose another \"Pairing port\" in the settings", e.cfg.PairPort)
 		}
-		return gui.PairView{}, fmt.Errorf("Port %d gesperrt: %w", e.cfg.PairPort, err)
+		return gui.PairView{}, fmt.Errorf("port %d blocked: %w", e.cfg.PairPort, err)
 	}
 	var targets []string
 	for _, a := range localAddrs(e.cfg) {
@@ -63,7 +63,7 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 	if len(targets) == 0 {
 		targets = []string{e.cfg.Name}
 	}
-	run := &pairRun{done: make(chan struct{}), v: gui.PairView{State: "wartet", Code: sess.Code(), Targets: targets, Expires: sess.Expires().Unix(), Replace: replace}}
+	run := &pairRun{done: make(chan struct{}), v: gui.PairView{State: "waiting", Code: sess.Code(), Targets: targets, Expires: sess.Expires().Unix(), Replace: replace}}
 	pctx, cancel := context.WithCancel(context.Background())
 	run.cancel = cancel
 	b.pair = run
@@ -81,17 +81,17 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 				}
 				if strings.Contains(msg, sideClashMark) {
 					short, _, _ := strings.Cut(msg, " – "+sideClashMark)
-					msg = short + " – der Beitretende probiert eine andere Seite"
+					msg = short + " – the joining machine tries another side"
 				} else {
-					msg = "nicht gekoppelt: " + msg
+					msg = "not paired: " + msg
 				}
 			} else {
-				msg = fmt.Sprintf("Versuch von %s: %s (%d/%d)", hostOnly(remote), msg, sess.Failures(), pairing.MaxFailures)
+				msg = fmt.Sprintf("attempt from %s: %s (%d/%d)", hostOnly(remote), msg, sess.Failures(), pairing.MaxFailures)
 			}
 			run.set(func(v *gui.PairView) {
 				v.Attempts = append(v.Attempts, msg)
 				if len(v.Attempts) > maxAttemptLines {
-					v.Attempts = v.Attempts[len(v.Attempts)-maxAttemptLines:] // nur die letzten zeigen
+					v.Attempts = v.Attempts[len(v.Attempts)-maxAttemptLines:] // show only the last ones
 				}
 			})
 		})
@@ -99,22 +99,22 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 			run.set(func(v *gui.PairView) {
 				switch {
 				case errors.Is(err, context.Canceled):
-					v.State = "abgebrochen"
+					v.State = "cancelled"
 				case errors.Is(err, pairing.ErrExpired):
-					v.State = "abgelaufen" // normaler Ausgang, kein Fehler: die Seite bietet einen neuen Code an
+					v.State = "expired" // a normal end, not an error: the page offers a new code
 				default:
-					v.State, v.Err = "fehler", err.Error()
+					v.State, v.Err = "error", err.Error()
 				}
 			})
 			return
 		}
 		p := node.PeerFromPairing(res.Peer, res.RemoteAddr, waitingSide(e, res.Peer))
 		if err := storePeer(e, p, replace); err != nil {
-			run.set(func(v *gui.PairView) { v.State, v.Err = "fehler", err.Error() })
+			run.set(func(v *gui.PairView) { v.State, v.Err = "error", err.Error() })
 			return
 		}
-		callDaemon(ctlReq("neuladen"), 5*time.Second, nil)
-		run.set(func(v *gui.PairView) { v.State, v.Peer = "gekoppelt", p.Name })
+		callDaemon(ctlReq("reload"), 5*time.Second, nil)
+		run.set(func(v *gui.PairView) { v.State, v.Peer = "paired", p.Name })
 	}()
 	return run.view(), nil
 }
@@ -132,11 +132,11 @@ func (b *guiBackend) PairWaitView() gui.PairView {
 func (b *guiBackend) PairWaitCancel() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.pair != nil && b.pair.view().State == "wartet" {
+	if b.pair != nil && b.pair.view().State == "waiting" {
 		b.pair.stop()
 		return
 	}
-	b.pair = nil // ein beendeter Versuch (gekoppelt, abgelaufen, Fehler) ist vergessen; die Seite zeigt wieder den Start
+	b.pair = nil // a finished attempt (paired, expired, error) is forgotten; the page shows the start again
 }
 
 func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, error) {
@@ -147,7 +147,7 @@ func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, e
 	e.gui = true
 	target := strings.TrimSpace(r.Target)
 	if target == "" {
-		return gui.Joined{}, errors.New("welcher Rechner? Adresse oder Name des wartenden Rechners eintragen")
+		return gui.Joined{}, errors.New("which machine? Enter the address or name of the waiting machine")
 	}
 	code, err := normalizeCode(r.Code)
 	if err != nil {
@@ -176,16 +176,16 @@ func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, e
 	if err := storePeer(e, p, r.Replace); err != nil {
 		return gui.Joined{}, err
 	}
-	callDaemon(ctlReq("neuladen"), 5*time.Second, nil)
+	callDaemon(ctlReq("reload"), 5*time.Second, nil)
 	return gui.Joined{Peer: p.Name, Side: string(side)}, nil
 }
 
-// guiJoinErr ist joinErr in Worten der Oberfläche: Wer in der GUI beitritt, findet den Code auf dem anderen Rechner
-// unter Koppeln → „Code zeigen“, nicht im Terminal.
+// guiJoinErr is joinErr in the words of the interface: whoever joins in the GUI finds the code on the other machine
+// under Pair → "Show code", not in the terminal.
 func guiJoinErr(ctx context.Context, err error, target, addr string) error {
 	var ne net.Error
 	if ctx.Err() == nil && (errors.As(err, &ne) || strings.Contains(err.Error(), "cannot reach")) {
-		return fmt.Errorf("%s antwortet nicht. Dort unter Koppeln „Code anzeigen“ wählen und den Code hier eintragen. Antwortet er dann noch nicht, Port %s/tcp in der Firewall freigeben (seamwalk einrichten)", target, portOf(addr))
+		return fmt.Errorf("%s does not answer. Choose \"Show code\" under Pair there and enter the code here. If it still does not answer, open port %s/tcp in the firewall (seamwalk setup)", target, portOf(addr))
 	}
 	return joinErr(ctx, err, target, addr)
 }

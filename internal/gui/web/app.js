@@ -1,17 +1,17 @@
-/* seamwalk – Oberfläche. Reines JavaScript ohne Bausystem; alles Angezeigte kommt über textContent, nie über innerHTML. */
+/* seamwalk – interface. Plain JavaScript without a build system; everything shown goes through textContent, never innerHTML. */
 'use strict';
 
-// ---------- Zugang ----------
-// Der Sitzungsschlüssel kommt einmal im Fragment (#s=…) und bleibt im Seitenspeicher dieses Ports. Ein Cookie wäre
-// bequemer, aber Browser schicken Cookies an jeden Port derselben Adresse, also auch an fremde Programme auf 127.0.0.1.
+// ---------- Access ----------
+// The session key comes once in the fragment (#s=…) and stays in the session storage of this port. A cookie would be
+// easier, but browsers send cookies to every port of the same address, so also to foreign programs on 127.0.0.1.
 const SESSION = (() => {
-  // Optional dahinter eine Seite („#s=…&/koppeln“): so öffnet der Seitentest jede Seite direkt.
+  // Optionally a page after it ("#s=…&/pair"): that way the page test opens every page directly.
   const m = location.hash.match(/^#s=([0-9a-f]{16,128})(?:&(\/[a-z]*))?$/);
   let v = null;
   try {
-    if (m) sessionStorage.setItem('seamwalk-sitzung', m[1]);
-    v = sessionStorage.getItem('seamwalk-sitzung');
-  } catch { /* Seitenspeicher gesperrt: der Schlüssel gilt dann nur, bis die Seite neu lädt */ }
+    if (m) sessionStorage.setItem('seamwalk-session', m[1]);
+    v = sessionStorage.getItem('seamwalk-session');
+  } catch { /* session storage blocked: the key then holds only until the page reloads */ }
   if (m) {
     v = v || m[1];
     history.replaceState(null, '', location.pathname + '#' + (m[2] || '/'));
@@ -19,15 +19,15 @@ const SESSION = (() => {
   return v;
 })();
 
-// Fehler der Seite selbst stehen am Wurzelelement: der Seitentest (tests/seiten.sh) liest sie aus dem DOM.
-window.addEventListener('error', (e) => { document.documentElement.dataset.seitenfehler = String(e.message || e); });
-window.addEventListener('unhandledrejection', (e) => { document.documentElement.dataset.seitenfehler = String((e.reason && e.reason.message) || e.reason); });
+// Errors of the page itself go on the root element: the page test (tests/two-services.sh) reads them from the DOM.
+window.addEventListener('error', (e) => { document.documentElement.dataset.pageError = String(e.message || e); });
+window.addEventListener('unhandledrejection', (e) => { document.documentElement.dataset.pageError = String((e.reason && e.reason.message) || e.reason); });
 
-// ---------- Hilfen ----------
+// ---------- Helpers ----------
 const $ = (s, r = document) => r.querySelector(s);
 
-// replaceChildren und append schreiben null als Text „null“ in die Seite. Hier wie in h(): null, undefined und false
-// fallen weg, damit „bedingung ? element : null“ überall gefahrlos geht.
+// replaceChildren and append write null into the page as the text "null". Here as in h(): null, undefined and false
+// drop out, so that "condition ? element : null" is safe everywhere.
 for (const name of ['replaceChildren', 'append']) {
   const orig = Element.prototype[name];
   Element.prototype[name] = function (...kids) { return orig.apply(this, kids.filter((k) => k != null && k !== false)); };
@@ -49,29 +49,29 @@ function h(tag, props, ...kids) {
   return el;
 }
 
-// Symbole: feste, eigene SVG-Texte (nie Daten von außen).
+// Icons: fixed SVG texts of our own (never data from outside).
 const ICONS = {
-  uebersicht: '<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/><path d="M11.5 12h1" stroke-dasharray="1 2"/>',
-  abseits: '<circle cx="4.5" cy="12" r="2.5"/><circle cx="19.5" cy="12" r="2.5"/><path d="M8.5 12h1.5M12 12h0M14 12h1.5"/>',
-  koppeln: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-  dateien: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-5m0 0-2.5 2.5M12 12l2.5 2.5"/>',
-  einstellungen: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  pruefung: '<path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
-  maus: '<path d="M5 3l14 7-6 2-2 6z"/>',
-  mikro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
-  schloss: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  ordner: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  overview: '<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/><path d="M11.5 12h1" stroke-dasharray="1 2"/>',
+  away: '<circle cx="4.5" cy="12" r="2.5"/><circle cx="19.5" cy="12" r="2.5"/><path d="M8.5 12h1.5M12 12h0M14 12h1.5"/>',
+  pair: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  files: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-5m0 0-2.5 2.5M12 12l2.5 2.5"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  check: '<path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  mouse: '<path d="M5 3l14 7-6 2-2 6z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  mehr: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
-  neu: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/>',
-  fehler: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
-  hinweis: '<path d="M12 3 2 20h20z"/><path d="M12 10v4m0 3v.1"/>',
+  error: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+  note: '<path d="M12 3 2 20h20z"/><path d="M12 10v4m0 3v.1"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/>',
-  hoch: '<path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/>',
+  upload: '<path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/>',
   start: '<path d="M7 4l13 8-13 8z"/>',
-  eck: '<path d="M5 4v9a3 3 0 0 0 3 3h11"/><path d="m15 12 4 4-4 4"/>',
-  bildschirm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+  corner: '<path d="M5 4v9a3 3 0 0 0 3 3h11"/><path d="m15 12 4 4-4 4"/>',
+  screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
 };
 function icon(name) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -82,11 +82,11 @@ function icon(name) {
   s.setAttribute('stroke-linecap', 'round');
   s.setAttribute('stroke-linejoin', 'round');
   s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = ICONS[name] || ''; // nur die festen Texte oben
+  s.innerHTML = ICONS[name] || ''; // only the fixed texts above
   return s;
 }
 
-const dec = (x, digits) => x.toFixed(digits).replace('.', ','); // deutsche Schreibweise: 1,5 GB
+const dec = (x, digits) => x.toFixed(digits); // 1.5 GB
 function fmtBytes(n) {
   if (n < 1024) return n + ' B';
   if (n < 1 << 20) return dec(n / 1024, n < 10240 ? 1 : 0) + ' KB';
@@ -94,17 +94,17 @@ function fmtBytes(n) {
   return dec(n / (1 << 30), 1) + ' GB';
 }
 const fmtMs = (ms) => (ms < 1000 ? ms + ' ms' : dec(ms / 1000, 1) + ' s');
-const clock = (d = new Date()) => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const clock = (d = new Date()) => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 const ago = (unix) => {
   const s = Math.max(0, Math.round(Date.now() / 1000 - unix));
-  if (s < 60) return 'gerade eben';
-  if (s < 3600) return 'vor ' + Math.round(s / 60) + ' min';
-  if (s < 86400) return 'vor ' + Math.round(s / 3600) + ' h';
-  return 'vor ' + Math.round(s / 86400) + ' Tagen';
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  if (s < 86400) return Math.round(s / 3600) + ' h ago';
+  return Math.round(s / 86400) + ' days ago';
 };
 
 async function api(method, path, body) {
-  const opt = { method, headers: { 'X-Seamwalk': '1', 'X-Seamwalk-Sitzung': SESSION || '' } };
+  const opt = { method, headers: { 'X-Seamwalk': '1', 'X-Seamwalk-Session': SESSION || '' } };
   if (body instanceof FormData) opt.body = body;
   else if (body !== undefined) {
     opt.headers['Content-Type'] = 'application/json';
@@ -114,36 +114,36 @@ async function api(method, path, body) {
   try {
     r = await fetch('/api/' + path, opt);
   } catch {
-    throw new Error('seamwalk-Oberfläche nicht erreichbar – wurde sie beendet? Neu öffnen mit „seamwalk gui“.');
+    throw new Error('Can\'t reach the seamwalk interface – was it closed? Open it again with "seamwalk gui".');
   }
   let data = null;
-  try { data = await r.json(); } catch { /* leere Antwort */ }
-  if (!r.ok) throw new Error((data && data.fehler) || r.status + ' ' + r.statusText);
+  try { data = await r.json(); } catch { /* empty answer */ }
+  if (!r.ok) throw new Error((data && data.error) || r.status + ' ' + r.statusText);
   return data;
 }
 
-// Höchstens TOAST_MAX Meldungen zugleich: die neueste verdrängt die älteste, damit nichts die Bedienung zudeckt.
+// At most TOAST_MAX messages at once: the newest pushes out the oldest, so nothing covers the controls.
 const TOAST_MAX = 2;
-// key: eine neue Meldung mit demselben Schlüssel ersetzt die alte (etwa „Aufnahme läuft“ durch „eingefügt“).
-// Meldungen aus Dienst und Terminal in Worte der Seite: groß beginnen, deutsche Anführungszeichen, Terminal-Schalter
-// durch die Stelle auf der Seite ersetzt.
+// key: a new message with the same key replaces the old one ("recording" by "pasted", say).
+// Messages from the service and the terminal in the page's words: capital first letter, curly quotes, terminal flags
+// replaced by the place on the page.
 function human(msg) {
   let s = String(msg || '').trim();
-  s = s.replace(/ – mit --an NAME sagen, wohin/, ' – oben unter „Senden an“ einen Rechner wählen')
-    .replace(/"([^"]{1,80})"/g, '„$1“');
-  const names = state ? [state.rechner, ...(state.nachbarn || []).map((n) => n.name), ...mapNodes(state).map((n) => n.name)].filter(Boolean) : [];
-  if (names.some((n) => s.startsWith(n))) return s; // Rechnernamen bleiben, wie sie heißen
+  s = s.replace(/ – say where with --to NAME/, ' – choose a machine under "Send to" above')
+    .replace(/"([^"]{1,80})"/g, '“$1”');
+  const names = state ? [state.machine, ...(state.neighbors || []).map((n) => n.name), ...mapNodes(state).map((n) => n.name)].filter(Boolean) : [];
+  if (names.some((n) => s.startsWith(n))) return s; // machine names stay as they are
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function toast(msg, kind = 'good', ms = 4500, key) {
   msg = kind === 'good' || (msg && msg.nodeType) ? msg : human(msg);
-  // Meldungen zur Karte stehen über der Karte, nicht in der Ecke über Legende und Notbremse.
-  const box = (key === 'karte' && $('#net-note')) || $('#toasts');
+  // Messages about the map stand above the map, not in the corner over the legend and the brake.
+  const box = (key === 'map' && $('#net-note')) || $('#toasts');
   if (key) box.querySelectorAll('[data-key="' + key + '"]').forEach((o) => o.remove());
   const t = h('div', { class: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status', 'data-key': key || null }, msg);
-  // ms = 0: bleibt stehen, bis man sie schließt (für Meldungen mit einem Auftrag an anderer Stelle)
-  if (ms === 0) t.append(h('button', { class: 'toast-x', 'aria-label': 'Meldung schließen', onclick: () => t.remove() }, '×'));
+  // ms = 0: stays until closed (for messages that ask for something elsewhere)
+  if (ms === 0) t.append(h('button', { class: 'toast-x', 'aria-label': 'Close message', onclick: () => t.remove() }, '×'));
   box.append(t);
   while (box.children.length > TOAST_MAX) box.firstElementChild.remove();
   if (ms !== 0) setTimeout(() => t.remove(), kind === 'bad' ? Math.max(ms, 7000) : ms);
@@ -154,9 +154,9 @@ function confirmBox(title, text, okLabel, danger = true) {
     const d = h('dialog', {},
       h('h2', {}, title), h('p', { class: 'dim', style: 'margin-top:8px' }, text),
       h('div', { class: 'row' },
-        h('button', { class: 'btn', onclick: () => d.close('nein') }, 'Abbrechen'),
-        h('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), onclick: () => d.close('ja') }, okLabel)));
-    d.addEventListener('close', () => { resolve(d.returnValue === 'ja'); d.remove(); });
+        h('button', { class: 'btn', onclick: () => d.close('no') }, 'Cancel'),
+        h('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), onclick: () => d.close('yes') }, okLabel)));
+    d.addEventListener('close', () => { resolve(d.returnValue === 'yes'); d.remove(); });
     document.body.append(d);
     d.showModal();
   });
@@ -166,15 +166,15 @@ function sheet(title, items, note) {
   const d = h('dialog', { class: 'sheet' }, h('h2', {}, title),
     h('div', { class: 'stack', style: 'margin-top:14px' },
       items.map((it) => h('button', { class: 'btn ' + (it.danger ? 'danger' : '') + (it.current ? ' current' : ''), 'aria-pressed': it.current ? 'true' : null, disabled: it.blocked || null, onclick: () => { d.close(); it.run(); } },
-        it.icon ? icon(it.icon) : null, it.label, it.current ? h('span', { class: 'cur' }, 'aktuell') : null, it.blocked ? h('span', { class: 'cur' }, it.blocked) : null)),
+        it.icon ? icon(it.icon) : null, it.label, it.current ? h('span', { class: 'cur' }, 'current') : null, it.blocked ? h('span', { class: 'cur' }, it.blocked) : null)),
       note ? h('p', { class: 'dim small' }, note) : null,
-      h('button', { class: 'btn ghost', onclick: () => d.close() }, 'Schließen')));
+      h('button', { class: 'btn ghost', onclick: () => d.close() }, 'Close')));
   d.addEventListener('close', () => d.remove());
   document.body.append(d);
   d.showModal();
 }
 
-// Knopf, der während einer Aufgabe wartet und Fehler als Meldung zeigt.
+// Button that waits during a task and shows errors as a message.
 function action(label, fn, cls = 'btn', ic) {
   const b = h('button', { class: cls, type: 'button' }, ic ? icon(ic) : null, label);
   b.addEventListener('click', async () => {
@@ -186,12 +186,12 @@ function action(label, fn, cls = 'btn', ic) {
   return b;
 }
 
-const SIDES = ['links', 'rechts', 'oben', 'unten'];
-const SIDE_ARROW = { links: '←', rechts: '→', oben: '↑', unten: '↓' };
+const SIDES = ['left', 'right', 'top', 'bottom'];
+const SIDE_ARROW = { left: '←', right: '→', top: '↑', bottom: '↓' };
 
-// ---------- Zustand ----------
+// ---------- State ----------
 let state = null;
-let latency = {}; // Rechner → ms
+let latency = {}; // machine → ms
 let feed = [];
 let feedAll = false;
 const FEED_SHORT = 5;
@@ -207,25 +207,25 @@ function addFeed(text) {
 
 function diffFeed(a, b) {
   if (!a) return;
-  if (a.dienst !== b.dienst) addFeed(b.dienst ? 'Dienst läuft' : 'Dienst ist aus');
-  if (!b.dienst) return;
-  if (a.aktiv !== b.aktiv) addFeed(b.aktiv === b.rechner ? 'Maus ist zurück auf diesem Rechner' : 'Maus ist bei ' + b.aktiv);
-  const prev = Object.fromEntries((a.nachbarn || []).map((n) => [n.name, n]));
-  for (const n of b.nachbarn || []) {
+  if (a.service !== b.service) addFeed(b.service ? 'Service running' : 'Service stopped');
+  if (!b.service) return;
+  if (a.active !== b.active) addFeed(b.active === b.machine ? 'Mouse is back on this machine' : 'Mouse is on ' + b.active);
+  const prev = Object.fromEntries((a.neighbors || []).map((n) => [n.name, n]));
+  for (const n of b.neighbors || []) {
     const p = prev[n.name];
-    if (!p) addFeed(n.name + ' ist gekoppelt');
-    else if (p.erreichbar !== n.erreichbar) addFeed(n.name + (n.erreichbar ? ' ist erreichbar' : ' ist nicht erreichbar'));
-    else if (p.seite !== n.seite) addFeed(n.name + ' steht jetzt ' + n.seite);
-    if (p && (p.drueben || '') !== (n.drueben || '')) addFeed(n.drueben ? 'Über Eck: ' + cornerPhrase(n) : 'Über Eck zu ' + n.name + ' aufgehoben');
-    if (p && (p.kante || '') !== (n.kante || '')) addFeed('Übergang zu ' + n.name + ': ' + transitionWord(n));
+    if (!p) addFeed(n.name + ' is paired');
+    else if (p.online !== n.online) addFeed(n.name + (n.online ? ' is online' : ' is offline'));
+    else if (p.side !== n.side) addFeed(n.name + ' is now on the ' + n.side);
+    if (p && (p.there || '') !== (n.there || '')) addFeed(n.there ? 'Across a corner: ' + cornerPhrase(n) : 'No longer across a corner to ' + n.name);
+    if (p && (p.edge || '') !== (n.edge || '')) addFeed('Transition to ' + n.name + ': ' + transitionWord(n));
   }
-  const now = new Set((b.nachbarn || []).map((n) => n.name));
-  for (const n of a.nachbarn || []) if (!now.has(n.name)) addFeed(n.name + ' ist nicht mehr gekoppelt');
-  if (a.kante !== b.kante) addFeed('Kante: ' + b.kante);
-  else if (a.kante !== 'nahtlos' && a.kante_offen !== b.kante_offen) addFeed(b.kante_offen ? 'Kante offen' : 'Kante gesperrt');
-  if (b.zwischenablage_gesendet > a.zwischenablage_gesendet) addFeed('Zwischenablage gesendet');
-  if (b.zwischenablage_empfangen > a.zwischenablage_empfangen) addFeed('Zwischenablage empfangen');
-  if (a.diktat !== b.diktat) addFeed('Diktat: ' + b.diktat);
+  const now = new Set((b.neighbors || []).map((n) => n.name));
+  for (const n of a.neighbors || []) if (!now.has(n.name)) addFeed(n.name + ' is no longer paired');
+  if (a.edge !== b.edge) addFeed('Edge: ' + b.edge);
+  else if (a.edge !== 'seamless' && a.edge_open !== b.edge_open) addFeed(b.edge_open ? 'Edge open' : 'Edge locked');
+  if (b.clipboard_sent > a.clipboard_sent) addFeed('Clipboard sent');
+  if (b.clipboard_received > a.clipboard_received) addFeed('Clipboard received');
+  if (a.dictation !== b.dictation) addFeed('Dictation: ' + b.dictation);
 }
 
 function applyState(s) {
@@ -233,11 +233,11 @@ function applyState(s) {
   state = s;
   diffFeed(prev, s);
   $('#version').textContent = 'Version ' + (s.version || '');
-  document.title = s.dienst && s.aktiv && s.aktiv !== s.rechner ? 'seamwalk · Maus bei ' + s.aktiv : 'seamwalk';
+  document.title = s.service && s.active && s.active !== s.machine ? 'seamwalk · Mouse on ' + s.active : 'seamwalk';
   renderBanners();
-  if (currentPage === 'uebersicht' && !dragging) renderOverview();
-  else if (currentPage === 'uebersicht') pendingRender = true;
-  if (currentPage === 'koppeln') refreshTakenSides();
+  if (currentPage === 'overview' && !dragging) renderOverview();
+  else if (currentPage === 'overview') pendingRender = true;
+  if (currentPage === 'pair') refreshTakenSides();
 }
 let pendingRender = false;
 
@@ -245,15 +245,15 @@ let connected = true;
 function setConn(on) {
   if (connected !== on) {
     connected = on;
-    document.body.classList.toggle('gui-gone', !on); // ohne Verbindung zur Oberfläche ist jede Bedienung wirkungslos
+    document.body.classList.toggle('gui-gone', !on); // without a connection to the interface no control does anything
     renderBanners();
   }
   const c = $('#conn');
-  c.replaceChildren(h('span', { class: 'dot ' + (on ? 'good' : 'bad') }), on ? 'Oberfläche verbunden' : 'Oberfläche beendet');
+  c.replaceChildren(h('span', { class: 'dot ' + (on ? 'good' : 'bad') }), on ? 'Interface connected' : 'Interface closed');
 }
 
 function connect() {
-  const es = new EventSource('/api/ereignisse?s=' + encodeURIComponent(SESSION || ''));
+  const es = new EventSource('/api/events?s=' + encodeURIComponent(SESSION || ''));
   es.onmessage = (e) => { setConn(true); try { applyState(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   es.onerror = () => setConn(false);
 }
@@ -264,51 +264,51 @@ function renderBanners() {
   const out = [];
   const s = state;
   if (!connected) {
-    box.replaceChildren(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, h('strong', {}, 'Keine Verbindung zur Oberfläche. '),
-      'Die Oberfläche wurde beendet. Dieses Fenster schließen und mit „seamwalk gui“ neu öffnen (jeder Start bekommt eine neue Adresse).')));
+    box.replaceChildren(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, h('strong', {}, 'No connection to the interface. '),
+      'The interface was closed. Close this window and open it again with "seamwalk gui" (every start gets a new address).')));
     return;
   }
   if (s && s.problem) {
-    out.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, h('strong', {}, 'Einstellungen unlesbar: '), s.problem)));
+    out.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, h('strong', {}, 'Settings unreadable: '), s.problem)));
   }
-  if (s && !s.dienst && !s.problem) {
+  if (s && !s.service && !s.problem) {
     out.push(h('div', { class: 'banner warn' },
-      h('div', { class: 'msg' }, h('strong', {}, 'Der Dienst läuft nicht. '), 'Ohne ihn gibt es keine Maus über die Kante, keine Zwischenablage und keine Dateien.'),
-      action('Dienst starten', async () => {
-        await api('POST', 'dienst', { aktion: s.einheit === 'unbekannt' ? 'aktivieren' : 'start' });
-        toast('Dienst gestartet');
+      h('div', { class: 'msg' }, h('strong', {}, 'The service is not running. '), 'Without it there is no mouse across the edge, no clipboard and no files.'),
+      action('Start service', async () => {
+        await api('POST', 'service', { action: s.unit === 'unknown' ? 'enable' : 'start' });
+        toast('Service started');
       }, 'btn primary small', 'start')));
   }
-  if (restartPending && s && s.dienst) {
+  if (restartPending && s && s.service) {
     out.push(h('div', { class: 'banner warn' },
-      h('div', { class: 'msg' }, h('strong', {}, 'Gespeichert. '), 'Die Einstellungen gelten nach einem Neustart des Dienstes. Laufende Besuche enden dabei.'),
-      action('Dienst neu starten', async () => {
-        await api('POST', 'dienst', { aktion: 'restart' });
+      h('div', { class: 'msg' }, h('strong', {}, 'Saved. '), 'The settings apply after the service restarts. Running visits end then.'),
+      action('Restart service', async () => {
+        await api('POST', 'service', { action: 'restart' });
         restartPending = false;
-        toast('Dienst neu gestartet');
+        toast('Service restarted');
         renderBanners();
       }, 'btn primary small')));
   }
   box.replaceChildren(...out);
 }
 
-// ---------- Seiten ----------
+// ---------- Pages ----------
 const PAGES = [
-  { id: 'uebersicht', label: 'Übersicht', icon: 'uebersicht' },
-  { id: 'koppeln', label: 'Koppeln', icon: 'koppeln' },
-  { id: 'dateien', label: 'Dateien', icon: 'dateien' },
-  { id: 'einstellungen', label: 'Einstellungen', icon: 'einstellungen' },
-  { id: 'pruefung', label: 'Prüfung', icon: 'pruefung' },
+  { id: 'overview', label: 'Overview', icon: 'overview' },
+  { id: 'pair', label: 'Pair', icon: 'pair' },
+  { id: 'files', label: 'Files', icon: 'files' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
+  { id: 'check', label: 'Check', icon: 'check' },
 ];
 let currentPage = '';
 let routeQuery = new URLSearchParams();
 
 function renderNav() {
   $('#nav').replaceChildren(...PAGES.map((p) =>
-    h('a', { href: '#/' + (p.id === 'uebersicht' ? '' : p.id), 'aria-current': p.id === currentPage ? 'page' : null, 'aria-label': p.label, title: p.label }, icon(p.icon), h('span', {}, p.label))));
+    h('a', { href: '#/' + (p.id === 'overview' ? '' : p.id), 'aria-current': p.id === currentPage ? 'page' : null, 'aria-label': p.label, title: p.label }, icon(p.icon), h('span', {}, p.label))));
 }
 
-// leaveGuard: eine Seite mit ungespeicherten Änderungen fragt, bevor sie verlassen wird.
+// leaveGuard: a page with unsaved changes asks before it is left.
 let leaveGuard = null;
 let lastHash = location.hash;
 let skipHash = false;
@@ -316,7 +316,7 @@ async function guardedRoute() {
   if (skipHash) { skipHash = false; return; }
   if (leaveGuard && location.hash !== lastHash) {
     const target = location.hash;
-    if (!(await leaveGuard())) { // bleiben: zurück zur alten Adresse, ohne einen neuen Verlaufseintrag stehen zu lassen
+    if (!(await leaveGuard())) { // stay: back to the old address without leaving a new history entry behind
       skipHash = true;
       history.back();
       return;
@@ -330,17 +330,17 @@ async function guardedRoute() {
 
 function route() {
   leaveGuard = null;
-  leaveHooks.splice(0).forEach((f) => { try { f(); } catch { /* egal */ } });
+  leaveHooks.splice(0).forEach((f) => { try { f(); } catch { /* ignore */ } });
   const [path, q] = location.hash.replace(/^#\/?/, '').split('?');
   routeQuery = new URLSearchParams(q || '');
-  const id = PAGES.some((p) => p.id === path) ? path : 'uebersicht';
+  const id = PAGES.some((p) => p.id === path) ? path : 'overview';
   currentPage = id;
   mapSize = null;
   renderNav();
   dragging = false;
   const page = $('#page');
   page.replaceChildren();
-  ({ uebersicht: renderOverview, koppeln: renderPair, dateien: renderFiles, einstellungen: renderSettings, pruefung: renderCheck })[id]();
+  ({ overview: renderOverview, pair: renderPair, files: renderFiles, settings: renderSettings, check: renderCheck })[id]();
   window.scrollTo(0, 0);
 }
 
@@ -348,74 +348,74 @@ function head(title, sub, ...right) {
   return h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, title), sub ? h('p', { class: 'sub' }, sub) : null), h('div', { class: 'row' }, right));
 }
 
-// ----- Übersicht -----
+// ----- Overview -----
 let measuredAt = 0;
 function renderOverview() {
-  // Kommt man von einer anderen Seite her und es gibt noch keine Antwortzeiten: gleich messen statt bis zu 20 s warten
-  // (höchstens alle 5 s, damit ein leeres Ergebnis nicht bei jedem Neuzeichnen wieder misst).
-  if (state && state.dienst && Date.now() - measuredAt > 5000 && !Object.keys(latency).length && (state.nachbarn || []).some((n) => n.erreichbar)) {
+  // Coming from another page with no answer times yet: measure at once instead of waiting up to 20 s
+  // (at most every 5 s, so an empty result does not measure again on every redraw).
+  if (state && state.service && Date.now() - measuredAt > 5000 && !Object.keys(latency).length && (state.neighbors || []).some((n) => n.online)) {
     measuredAt = Date.now();
     measure().catch(() => {});
   }
   const page = $('#page');
   const s = state;
   if (!s) {
-    page.replaceChildren(head('Übersicht'), h('div', { class: 'stage' }, h('div', { class: 'skeleton', style: 'width:40%;height:22px' })));
+    page.replaceChildren(head('Overview'), h('div', { class: 'stage' }, h('div', { class: 'skeleton', style: 'width:40%;height:22px' })));
     return;
   }
-  // Noch nichts gekoppelt: statt leerer Plätze ein klarer erster Schritt.
-  const first = !(s.nachbarn || []).length ? h('div', { class: 'stage first-run' },
-    h('h2', {}, 'Zweiten Rechner koppeln'),
-    h('p', { class: 'dim' }, 'Einmal koppeln, dann geht die Maus über die Bildschirmkante hinüber, und Zwischenablage und Dateien wandern mit.'),
+  // Nothing paired yet: a clear first step instead of empty places.
+  const first = !(s.neighbors || []).length ? h('div', { class: 'stage first-run' },
+    h('h2', {}, 'Pair a second machine'),
+    h('p', { class: 'dim' }, 'Pair once, then the mouse moves across the screen edge, and the clipboard and files come along.'),
     h('ol', { class: 'steps' },
-      h('li', {}, 'Auf dem anderen Rechner seamwalk installieren und ', h('strong', {}, 'seamwalk gui'), ' öffnen.'),
-      h('li', {}, 'Ein Rechner zeigt einen sechsstelligen Code, der andere tritt mit diesem Code bei. Wer was macht, ist egal.'),
-      h('li', {}, 'Danach steht der andere Rechner hier auf der Karte; über ••• stellst du ihn auf die richtige Seite.')),
+      h('li', {}, 'Install seamwalk on the other machine and open ', h('strong', {}, 'seamwalk gui'), '.'),
+      h('li', {}, 'One machine shows a six-digit code, the other joins with that code. It does not matter which does which.'),
+      h('li', {}, 'Then the other machine shows up on the map here; use ••• to put it on the right side.')),
     h('div', { class: 'row', style: 'margin-top:14px' },
-      h('a', { class: 'btn primary', href: '#/koppeln?zeigen=1' }, icon('koppeln'), 'Hier den Code zeigen'),
-      h('a', { class: 'btn', href: '#/koppeln' }, 'Code vom anderen eintragen'))) : null;
+      h('a', { class: 'btn primary', href: '#/pair?show=1' }, icon('pair'), 'Show the code here'),
+      h('a', { class: 'btn', href: '#/pair' }, 'Enter a code'))) : null;
   const stage = first || mapStage(s);
 
-  // Verlauf zeigt die letzten FEED_SHORT Einträge, auf Wunsch alle; so schiebt er nichts aus dem Blick.
+  // The history shows the last FEED_SHORT entries, all on request; so it pushes nothing out of view.
   const shown = feedAll ? feed : feed.slice(0, FEED_SHORT);
-  const feedCard = h('div', { class: 'card feed-card' }, h('div', { class: 'row between' }, h('h2', {}, 'Verlauf'),
+  const feedCard = h('div', { class: 'card feed-card' }, h('div', { class: 'row between' }, h('h2', {}, 'History'),
     h('div', { class: 'row' },
-      feed.length > FEED_SHORT ? h('button', { class: 'btn ghost small', onclick: () => { feedAll = !feedAll; renderOverview(); } }, feedAll ? 'weniger' : 'alle ' + feed.length + ' zeigen') : null,
-      feed.length ? h('button', { class: 'btn ghost small', onclick: () => { feed = []; feedAll = false; renderOverview(); } }, 'Leeren') : null)),
+      feed.length > FEED_SHORT ? h('button', { class: 'btn ghost small', onclick: () => { feedAll = !feedAll; renderOverview(); } }, feedAll ? 'Show fewer' : 'Show all ' + feed.length) : null,
+      feed.length ? h('button', { class: 'btn ghost small', onclick: () => { feed = []; feedAll = false; renderOverview(); } }, 'Clear') : null)),
     feed.length ? h('ul', { class: 'feed', style: 'margin-top:10px' }, shown.map((f) => h('li', {}, h('time', {}, f.t), h('span', {}, f.text))))
-      : h('p', { class: 'dim', style: 'margin-top:8px' }, 'Hier erscheint, wohin die Maus wandert und was sich ändert.'));
+      : h('p', { class: 'dim', style: 'margin-top:8px' }, 'Where the mouse goes and what changes shows up here.'));
 
   const f = document.activeElement;
   const fkey = f && f !== document.body && page.contains(f) ? (f.getAttribute('aria-label') || f.textContent.trim()) : null;
-  const scrollY = window.scrollY; // Neuzeichnen lässt die Seite kurz schrumpfen; die Leseposition bleibt
+  const scrollY = window.scrollY; // redrawing makes the page shrink briefly; the reading position stays
   noteAnchor();
   page.replaceChildren(
-    head('Übersicht', s.dienst ? (s.aktiv === s.rechner ? 'Die Maus ist auf diesem Rechner.' : 'Die Maus ist auf ' + s.aktiv + '.') : null), // ohne Dienst sagt es das Banner
+    head('Overview', s.service ? (s.active === s.machine ? 'The mouse is on this machine.' : 'The mouse is on ' + s.active + '.') : null), // without the service the banner says so
     h('div', { class: 'stage-wrap' }, stage, controls(s, !!first), first ? null : feedCard));
   if (!first) drawMap();
   if (!mapAnchored && window.scrollY !== scrollY) window.scrollTo({ top: scrollY, behavior: 'instant' });
   mapAnchored = false;
-  if (fkey) { // Fokus bleibt beim Neuzeichnen, wo er war (Tastatur)
+  if (fkey) { // focus stays where it was when redrawing (keyboard)
     const again = [...page.querySelectorAll('button, a, [tabindex]')].find((x) => (x.getAttribute('aria-label') || x.textContent.trim()) === fkey);
     if (again) again.focus({ preventScroll: true });
   }
 }
 
-// ----- Netzkarte -----
-// Die Karte zeigt das ganze Netz, das die Dienste einander im Ping melden (state.karte, gelegt von netz.Layout). Sie ist
-// die Einstellung: Gekoppelte Rechner, die sich berühren, haben dort ihren Übergang; gekoppelte, die sich nicht
-// berühren, stehen abseits (Übergang zu). Ziehen (Maus, Finger) oder Pfeiltasten verschieben einen Rechner; die Seite
-// schickt die neue Lage aller Rechner (POST karte), der Dienst rechnet die Übergänge aus und stellt sie im ganzen Netz.
-const MAP_MIN_W = 136, MAP_MIN_W_SCHMAL = 76, MAP_MAX_W = 196, MAP_RATIO = 0.56, MAP_GAP = 30, MAP_GAP_SCHMAL = 16, MAP_SCALE_MIN = 0.75;
-let mapGeo = null;      // Maße der gezeichneten Karte
-let mapPending = null;  // { name, x, y } während eine neue Lage unterwegs ist
-let lastLayout = null;  // Lage vor dem letzten Umstellen (für „Rückgängig“)
+// ----- Network map -----
+// The map shows the whole network that the services report to each other in the ping (state.map, laid out by
+// mesh.Layout). It is the setting: paired machines that touch have their transition there; paired ones that do not touch are
+// away (transition closed). Dragging (mouse, finger) or the arrow keys move a machine; the page sends the new layout of all
+// machines (POST map), the service works out the links and sets them in the whole network.
+const MAP_MIN_W = 136, MAP_MIN_W_NARROW = 76, MAP_MAX_W = 196, MAP_RATIO = 0.56, MAP_GAP = 30, MAP_GAP_NARROW = 16, MAP_SCALE_MIN = 0.75;
+let mapGeo = null;      // dimensions of the drawn map
+let mapPending = null;  // { name, x, y } while a new layout is on its way
+let lastLayout = null;  // layout before the last change (for "Undo")
 
-const mapNodes = (s) => ((s.karte && s.karte.machines) || []);
-// mapEdges: die Übergänge der Karte. Eben erledigte Umstellungen (mapApplied) gelten schon, bevor die Netzmeldung
-// des entfernten Rechners eintrifft, höchstens FRESH_WATCH lang und nur, bis der Zustand sie selbst zeigt.
+const mapNodes = (s) => ((s.map && s.map.machines) || []);
+// mapEdges: the links of the map. Changes just applied (mapApplied) count before the mesh report of the remote machine
+// arrives, at most FRESH_WATCH long and only until the state shows them itself.
 const mapEdges = (s) => {
-  const raw = (s.karte && s.karte.links) || [];
+  const raw = (s.map && s.map.links) || [];
   if (!mapApplied.length || Date.now() > freshWatch) return raw;
   return raw.map((e) => {
     const op = mapApplied.find((o) => pairKeyOf(o.a, o.b) === pairKeyOf(e.a, e.b));
@@ -427,21 +427,21 @@ const mapEdges = (s) => {
   });
 };
 const pairKeyOf = (a, b) => (a < b ? a + '\u0000' + b : b + '\u0000' + a);
-const STEP = { links: [-1, 0], rechts: [1, 0], oben: [0, -1], unten: [0, 1] };
+const STEP = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
 function sideBetween(p, q) {
   for (const [side, [dx, dy]] of Object.entries(STEP)) if (p.x + dx === q.x && p.y + dy === q.y) return side;
   return null;
 }
-// settling: gleich nach einem Zug, solange die gezogene Lage gilt (mapHold).
+// settling: right after a drag, while the dragged layout holds (mapHold).
 const settling = () => !!mapHold && Date.now() < freshWatch;
 
 function positions(s) {
   let out = {};
   for (const n of mapNodes(s)) out[n.name] = { x: n.pos.x, y: n.pos.y };
-  // Nach einem Zug gilt die gezogene Lage, bis der Zustand sie selbst zeigt (entfernte Rechner melden sich erst mit
-  // der nächsten Netzmeldung), höchstens FRESH_WATCH lang. Verglichen wird relativ zu diesem Rechner.
+  // After a drag the dragged layout holds until the state shows it itself (remote machines report only with the next
+  // mesh report), at most FRESH_WATCH long. The comparison is relative to this machine.
   if (mapHold && Date.now() < freshWatch && Object.keys(mapHold).every((k) => out[k])) {
-    const o = out[s.rechner], q = mapHold[s.rechner];
+    const o = out[s.machine], q = mapHold[s.machine];
     const same = o && q && Object.keys(out).every((k) => mapHold[k] && out[k].x - o.x === mapHold[k].x - q.x && out[k].y - o.y === mapHold[k].y - q.y);
     if (same) mapHold = null;
     else out = { ...out, ...Object.fromEntries(Object.entries(mapHold).map(([k, v]) => [k, { ...v }])) };
@@ -454,59 +454,59 @@ function positions(s) {
   return out;
 }
 
-// Wie der Übergang zwischen zwei Rechnern gerade steht, in einem Wort und einer Klasse.
+// How the transition between two machines stands right now, in one word and one class.
 function seamState(s, e) {
-  if (e.clash && !settling()) return { cls: 'clash', word: 'passt nicht zur Karte' };
-  if (!e.online) return { cls: 'off', word: 'nicht erreichbar' };
-  const other = e.a === s.rechner ? e.b : e.b === s.rechner ? e.a : null;
-  const n = other && (s.nachbarn || []).find((x) => x.name === other);
-  if (n && s.dienst) {
-    const mode = n.kante || s.kante || 'nahtlos';
-    if (mode !== 'nahtlos' && !n.offen) return { cls: 'shut', word: transitionWord(n) };
+  if (e.clash && !settling()) return { cls: 'clash', word: 'does not fit the map' };
+  if (!e.online) return { cls: 'off', word: 'offline' };
+  const other = e.a === s.machine ? e.b : e.b === s.machine ? e.a : null;
+  const n = other && (s.neighbors || []).find((x) => x.name === other);
+  if (n && s.service) {
+    const mode = n.edge || s.edge || 'seamless';
+    if (mode !== 'seamless' && !n.open) return { cls: 'shut', word: transitionWord(n) };
   }
-  return { cls: 'on', word: 'offen' };
+  return { cls: 'on', word: 'open' };
 }
 
 let netNote = null;
-let mapHold = null; // Lage nach dem letzten Zug, bis der Zustand sie zeigt
-let mapApplied = []; // erledigte Aufträge des letzten Zugs (Netz.Op)
-let freshBase = null, freshWatch = 0, freshSeen = {}; // Aufleuchten: offene Übergänge vor dem Zug, Fenster, erstes Sehen
+let mapHold = null; // layout after the last drag, until the state shows it
+let mapApplied = []; // orders done by the last drag (mesh.Op)
+let freshBase = null, freshWatch = 0, freshSeen = {}; // light-up: open links before the drag, window, first seen
 const FRESH_WATCH = 10000, FRESH_MS = 2600;
-let mapSize = null; // { avail, w } der zuletzt gezeichneten Karte
+let mapSize = null; // { avail, w } of the map drawn last
 
 function mapStage(s) {
   const nodes = mapNodes(s);
   const edges = mapEdges(s);
-  // Gleich nach einem Zug ist der Zustand der entfernten Rechner noch alt; dann nicht gleich „passt nicht“ rufen.
+  // Right after a drag the state of the remote machines is still old; do not call out "does not fit" at once then.
   const messy = !settling() && (edges.some((e) => e.clash || e.drift) || nodes.some((n) => n.shifted));
-  const remote = nodes.filter((n) => n.name !== s.rechner && !(s.nachbarn || []).some((x) => x.name === n.name)).length;
+  const remote = nodes.filter((n) => n.name !== s.machine && !(s.neighbors || []).some((x) => x.name === n.name)).length;
   const coarse = matchMedia('(pointer: coarse)').matches;
   return h('div', { class: 'stage net-stage' },
     h('div', { class: 'net-head' },
       h('div', {},
-        h('h2', {}, 'Netz'),
-        h('p', { class: 'dim small' }, nodes.length + ' Rechner' + (remote ? ' · ' + remote + ' davon über andere verbunden' : '') + (s.anordnung_sperren ? ' · Umstellen von anderen Rechnern aus ist hier gesperrt' : ''))),
+        h('h2', {}, 'Network'),
+        h('p', { class: 'dim small' }, nodes.length + (nodes.length === 1 ? ' machine' : ' machines') + (remote ? ' · ' + remote + ' of them connected through others' : '') + (s.arrange_locked ? ' · Arranging from other machines is locked here' : ''))),
       h('div', { class: 'row' },
-        messy ? action('So übernehmen', () => applyLayout(positions(s), 'Karte übernommen', null, null), 'btn small primary', 'ok') : null,
-        action('Neu messen', measure, 'btn ghost small', 'neu'))),
-    messy ? h('p', { class: 'net-warn small' }, icon('hinweis'), 'Die Einstellung passt nicht überall zu dieser Karte (rot gestrichelt oder versetzt). „So übernehmen“ stellt alles so, wie es hier zu sehen ist – oder zieh die Rechner zurecht.') : null,
+        messy ? action('Apply as shown', () => applyLayout(positions(s), 'Map applied.', null, null), 'btn small primary', 'ok') : null,
+        action('Measure again', measure, 'btn ghost small', 'refresh'))),
+    messy ? h('p', { class: 'net-warn small' }, icon('note'), 'The setting does not match this map everywhere (red dashes or shifted cards). "Apply as shown" sets everything the way it looks here – or drag the machines into place.') : null,
     h('div', { class: 'net-wrap' },
-      h('div', { class: 'net-scroll' }, h('div', { class: 'net', id: 'net', role: 'application', 'aria-label': 'Netzkarte: Rechner mit der Maus ziehen oder auswählen und mit den Pfeiltasten verschieben' })),
+      h('div', { class: 'net-scroll' }, h('div', { class: 'net', id: 'net', role: 'application', 'aria-label': 'Network map: drag machines with the mouse, or select one and move it with the arrow keys' })),
       h('button', { class: 'net-more left', type: 'button', id: 'net-more-l' }),
       h('button', { class: 'net-more right', type: 'button', id: 'net-more-r' })),
     h('div', { class: 'net-foot' },
-      netNote || (netNote = h('div', { class: 'net-note', id: 'net-note', 'aria-live': 'polite' })), // bleibt beim Neuzeichnen samt Meldung stehen
-      h('p', { class: 'net-hint small', id: 'net-hint', 'aria-live': 'polite' }, coarse ? 'Rechner mit dem Finger auf ein anderes Feld ziehen. Berühren = Übergang, Abstand = abseits.' : 'Rechner auf ein anderes Feld ziehen oder auswählen und mit den Pfeiltasten schieben. Berühren = Übergang, Abstand = abseits.'),
+      netNote || (netNote = h('div', { class: 'net-note', id: 'net-note', 'aria-live': 'polite' })), // stays with its message when redrawing
+      h('p', { class: 'net-hint small', id: 'net-hint', 'aria-live': 'polite' }, coarse ? 'Drag a machine to another cell with your finger. Touching = transition, gap = away.' : 'Drag a machine to another cell, or select it and move it with the arrow keys. Touching = transition, gap = away.'),
       h('div', { class: 'net-legend small' },
-        h('span', {}, h('i', { class: 'lg on' }), 'Übergang offen'),
-        h('span', {}, h('i', { class: 'lg shut' }), 'nur mit Taste'),
-        h('span', { title: 'gekoppelt, liegen aber nicht nebeneinander: Übergang zu' }, h('span', { class: 'apart legend' }, icon('abseits')), 'abseits'),
-        h('span', {}, h('b', { class: 'seam-link legend' }, icon('koppeln')), 'nicht gekoppelt'))),
-    h('p', { class: 'brake-line small' + (s.notbremse_an ? '' : ' warn') }, h('strong', {}, 'Notbremse: '), (s.notbremse || '–').replace(/^Notbremse beim Weitergeben: /, ''),
-      h('span', { class: 'dim' }, ' · Zwischenablage ↑ ' + (s.zwischenablage_gesendet || 0) + ' ↓ ' + (s.zwischenablage_empfangen || 0))));
+        h('span', {}, h('i', { class: 'lg on' }), 'Transition open'),
+        h('span', {}, h('i', { class: 'lg shut' }), 'Key only'),
+        h('span', { title: 'paired, but not next to each other: transition closed' }, h('span', { class: 'apart legend' }, icon('away')), 'Away'),
+        h('span', {}, h('b', { class: 'seam-link legend' }, icon('pair')), 'Not paired'))),
+    h('p', { class: 'brake-line small' + (s.brake_on ? '' : ' warn') }, h('strong', {}, 'Emergency brake: '), (s.brake || '–').replace(/^Emergency brake while passing the mouse on: /, ''),
+      h('span', { class: 'dim' }, ' · Clipboard ↑ ' + (s.clipboard_sent || 0) + ' ↓ ' + (s.clipboard_received || 0))));
 }
 
-// drawMap zeichnet die Karte in #net, passend zur Breite des Kastens.
+// drawMap draws the map into #net, to fit the width of the box.
 function drawMap() {
   const box = $('#net');
   const s = state;
@@ -518,26 +518,26 @@ function drawMap() {
   const xs = names.map((n) => pos[n].x), ys = names.map((n) => pos[n].y);
   const avail = Math.max(260, box.parentElement.clientWidth - 4);
   let minX = Math.min(...xs) - 1, minY = Math.min(...ys) - 1, maxX = Math.max(...xs) + 1, maxY = Math.max(...ys) + 1;
-  // Nach einem Zug bleibt das Raster, wo es war: Es wächst bei Bedarf, rückt aber nicht neu in die Mitte (sonst springen
-  // alle Karten unter dem Zeiger). Neu ausgerichtet wird beim nächsten Öffnen der Seite oder bei anderer Fensterbreite.
+  // After a drag the grid stays where it was: it grows when needed but does not re-center (otherwise every card jumps
+  // under the pointer). It is aligned anew the next time the page opens or when the window width changes.
   const keep = mapSize && mapSize.avail === avail && mapSize.b;
   const narrow = avail < 640;
-  const g = narrow ? MAP_GAP_SCHMAL : MAP_GAP, EDGE = narrow ? 0.35 : 0.5; // der Rand (freie Felder außen) ist halb so breit wie ein Feld
+  const g = narrow ? MAP_GAP_NARROW : MAP_GAP, EDGE = narrow ? 0.35 : 0.5; // the margin (free cells outside) is half as wide as a cell
   if (keep) {
     const tight = { minX, maxX };
     ({ minX, minY, maxX, maxY } = { minX: Math.min(minX, keep.minX), minY: Math.min(minY, keep.minY), maxX: Math.max(maxX, keep.maxX), maxY: Math.max(maxY, keep.maxY) });
-    // Wächst das Raster zur einen Seite, während zur anderen nur noch leere Spalten von vorher stehen, und passt es so
-    // nicht mehr in den Kasten, fallen die leeren Spalten weg: sonst rollt die Karte und schneidet den eben abgelegten
-    // Rechner am Rand ab (Runde 1 des Richters, F4).
+    // If the grid grows to one side while only empty columns from before remain on the other, and it no longer fits
+    // the box that way, the empty columns go: otherwise the map scrolls and cuts off the machine just dropped at the
+    // edge (judge round 1, F4).
     const span = (a, z) => g * (z - a + 2) + mapSize.w * (z - a - 1 + 2 * EDGE);
     if (span(minX, maxX) > avail) ({ minX, maxX } = tight);
   }
   const cols = maxX - minX + 1, rows = maxY - minY + 1;
-  const minW = narrow ? MAP_MIN_W_SCHMAL : MAP_MIN_W; // schmal: kleinere Karten statt seitlich rollen
+  const minW = narrow ? MAP_MIN_W_NARROW : MAP_MIN_W; // narrow: smaller cards instead of scrolling sideways
   const fit = Math.max(minW, Math.min(MAP_MAX_W, Math.floor((avail - g * (cols + 1)) / (cols - 2 + 2 * EDGE))));
-  // Nach einem Zug bleiben die Karten so groß, wie sie waren (sonst wachsen sie unter dem Zeiger); größer werden sie
-  // erst beim nächsten Öffnen der Seite oder wenn sich die Fensterbreite ändert.
-  const w = keep ? mapSize.w : fit; // passt es nicht mehr, rollt die Karte seitlich, statt zu schrumpfen
+  // After a drag the cards stay as large as they were (otherwise they grow under the pointer); they get larger only
+  // the next time the page opens or when the window width changes.
+  const w = keep ? mapSize.w : fit; // if it no longer fits, the map scrolls sideways instead of shrinking
   mapSize = { avail, w, b: { minX, minY, maxX, maxY } };
   const ch = Math.max(w < 120 ? 62 : 84, Math.round(w * MAP_RATIO));
   box.classList.toggle('compact', w < 120);
@@ -547,7 +547,7 @@ function drawMap() {
   for (let x = minX, at = g; x <= maxX; at += W(x) + g, x++) colX[x] = at;
   for (let y = minY, at = g; y <= maxY; at += H(y) + g, y++) rowY[y] = at;
   const fullW = colX[maxX] + W(maxX) + g, fullH = rowY[maxY] + H(maxY) + g;
-  // Schmal und immer noch zu breit: bis auf MAP_SCALE_MIN verkleinern, erst darunter seitlich rollen.
+  // Narrow and still too wide: shrink down to MAP_SCALE_MIN, only below that scroll sideways.
   const k = narrow && fullW > avail ? Math.max(MAP_SCALE_MIN, avail / fullW) : 1;
   mapGeo = { minX, minY, maxX, maxY, cols, rows, w, h: ch, g, W, H, k, X: (x) => colX[x], Y: (y) => rowY[y] };
   const px = mapGeo.X, py = mapGeo.Y;
@@ -562,14 +562,14 @@ function drawMap() {
   box.style.setProperty('--ch', ch + 'px');
   const byName = Object.fromEntries(mapNodes(s).map((n) => [n.name, n]));
   const kids = [];
-  // Freie Felder: Ziele beim Ziehen (sonst kaum sichtbar).
+  // Free cells: targets when dragging (otherwise barely visible).
   const taken = new Set(names.map((n) => pos[n].x + ',' + pos[n].y));
   const near = (x, y) => Object.values(STEP).some(([dx, dy]) => taken.has((x + dx) + ',' + (y + dy)));
   for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
-    // Freie Felder direkt neben einem Rechner tragen ein leises Plus: hier kann einer hin.
+    // Free cells right next to a machine carry a faint plus: one can go here.
     if (!taken.has(x + ',' + y)) kids.push(h('div', { class: 'cell' + (near(x, y) ? ' near' : ''), 'data-x': x, 'data-y': y, style: 'left:' + px(x) + 'px;top:' + py(y) + 'px;width:' + mapGeo.W(x) + 'px;height:' + mapGeo.H(y) + 'px' }));
   }
-  // Abseits (gekoppelt, aber nicht nebeneinander) steht auf den Karten selbst, nicht als Linie quer über die Karte.
+  // Away (paired, but not next to each other) shows on the cards themselves, not as a line across the map.
   for (const e of mapEdges(s)) {
     const p = pos[e.a], q = pos[e.b];
     if (!p || !q) continue;
@@ -577,31 +577,31 @@ function drawMap() {
     if (e.away || !touch) continue;
     kids.push(seamEl(s, e, p, q, touch));
   }
-  // Nebeneinander, aber nicht gekoppelt: graue Fuge mit Schild; ein Klick sagt, wie daraus ein Übergang wird.
+  // Next to each other but not paired: a gray seam with a sign; a click tells how to make it a transition.
   const paired = new Set(mapEdges(s).map((e) => pairKeyOf(e.a, e.b)));
   for (const a of names) for (const b of names) {
     if (a >= b || paired.has(pairKeyOf(a, b))) continue;
     const side = sideBetween(pos[a], pos[b]);
     if (!side) continue;
-    kids.push(h('div', { class: 'mseam none ' + (side === 'links' || side === 'rechts' ? 'h' : 'v'), style: seamStyle(pos[a], pos[b], side) }, h('i'),
-      h('button', { class: 'seam-link', type: 'button', title: a + ' und ' + b + ' sind nicht gekoppelt – kein Übergang. Klicken: so wird einer daraus.', 'aria-label': a + ' und ' + b + ' sind nicht gekoppelt', onclick: () => unpairedMenu(a, b) }, icon('koppeln'))));
+    kids.push(h('div', { class: 'mseam none ' + (side === 'left' || side === 'right' ? 'h' : 'v'), style: seamStyle(pos[a], pos[b], side) }, h('i'),
+      h('button', { class: 'seam-link', type: 'button', title: a + ' and ' + b + ' are not paired – no transition. Click to see how to make one.', 'aria-label': a + ' and ' + b + ' are not paired', onclick: () => unpairedMenu(a, b) }, icon('pair'))));
   }
   for (const name of names) kids.push(nodeCard(s, byName[name] || { name }, pos[name], px, py));
   box.replaceChildren(...kids);
   if (keep && k === 1) holdAnchor(box);
   mapAnchorAt = null;
-  // Passt die Karte nicht in die Breite: beim ersten Zeichnen diesen Rechner in die Mitte rollen.
+  // If the map does not fit the width: on the first draw, scroll this machine into the middle.
   const sc = box.parentElement;
-  if (!sc.dataset.centred && sc.scrollWidth > sc.clientWidth && pos[s.rechner]) {
-    sc.scrollLeft = (px(pos[s.rechner].x) + w / 2) * k - sc.clientWidth / 2;
+  if (!sc.dataset.centred && sc.scrollWidth > sc.clientWidth && pos[s.machine]) {
+    sc.scrollLeft = (px(pos[s.machine].x) + w / 2) * k - sc.clientWidth / 2;
     sc.dataset.centred = '1';
   }
-  // Rollt die Karte seitlich, blendet sie am Rand aus, an dem noch etwas kommt: sonst sieht ein Rechner, der nur als
-  // Streifen am Rand steht, aus wie keiner (Richter Runde 2, F2).
+  // When the map scrolls sideways, it fades out at the edge where more comes: otherwise a machine that shows only as a
+  // strip at the edge looks like none (judge round 2, F2).
   const cue = () => {
     sc.classList.toggle('more-left', sc.scrollLeft > 2);
     sc.classList.toggle('more-right', sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 2);
-    // Rechner, die ganz oder halb hinter dem Rand stehen, als Knopf am Rand: „+1 ›“ rollt hin.
+    // Machines fully or half behind the edge, as a button at the edge: "+1 ›" scrolls there.
     const v = sc.getBoundingClientRect();
     const out = { l: [], r: [] };
     box.querySelectorAll('.mnode').forEach((el) => {
@@ -615,7 +615,7 @@ function drawMap() {
       b.classList.toggle('show', names.length > 0);
       b.textContent = side === 'l' ? '‹ +' + names.length : '+' + names.length + ' ›';
       b.title = names.join(', ');
-      b.setAttribute('aria-label', names.length + ' Rechner ' + (side === 'l' ? 'links' : 'rechts') + ' außerhalb: ' + names.join(', ') + '. Hinrollen');
+      b.setAttribute('aria-label', names.length + (names.length === 1 ? ' machine' : ' machines') + ' out of view on the ' + (side === 'l' ? 'left' : 'right') + ': ' + names.join(', ') + '. Scroll there');
       b.onclick = () => sc.scrollBy({ left: (side === 'l' ? -1 : 1) * sc.clientWidth * 0.7, behavior: 'smooth' });
     }
   };
@@ -623,28 +623,28 @@ function drawMap() {
   cue();
 }
 
-// nameParts trennt einen Rechnernamen vor dem letzten Bindestrich: Wird es eng, kürzt die Karte den Anfang und
-// behält das Ende, das die Rechner unterscheidet („rech…-a“ statt „rechner-“ / „a“ auf zwei Zeilen).
+// nameParts splits a machine name before the last hyphen: when space is tight, the card shortens the start and keeps
+// the end that tells the machines apart ("mach…-a" instead of "machine-" / "a" on two lines).
 function nameParts(name) {
   const i = name.lastIndexOf('-');
   if (i <= 0 || name.length - i > 9) return h('span', { class: 'nm', title: name }, name);
   return h('span', { class: 'nm split', title: name }, h('span', { class: 'pre' }, name.slice(0, i)), h('span', { class: 'suf' }, name.slice(i)));
 }
 
-// Anker: Nach einem Zug soll nichts unter dem Zeiger wandern. Vor dem Neuzeichnen merkt sich die Seite, wo eine Karte
-// steht, die sich nicht bewegt hat (dieser Rechner, oder ein anderer, wenn er selbst gezogen wurde), und schiebt die
-// neue Karte danach so, dass sie wieder genau dort steht.
+// Anchor: after a drag nothing should wander under the pointer. Before redrawing the page notes where a card stands
+// that did not move (this machine, or another one if this one was dragged), and then shifts the new map so that the
+// card stands exactly there again.
 let mapAnchorAt = null;
 function noteAnchor() {
   if (!state || mapAnchorAt) return;
-  const me = state.rechner;
+  const me = state.machine;
   const name = mapPending && mapPending.name === me ? mapNodes(state).map((n) => n.name).find((n) => n !== me) : me;
   const el = name && document.querySelector('.mnode[data-name="' + CSS.escape(name) + '"]');
   if (!el) return;
   const r = el.getBoundingClientRect();
   mapAnchorAt = { name, x: r.left, y: r.top };
 }
-let mapAnchored = false; // holdAnchor hat die Leseposition schon gesetzt
+let mapAnchored = false; // holdAnchor already set the reading position
 function holdAnchor(box) {
   const a = mapAnchorAt;
   const el = a && box.querySelector('.mnode[data-name="' + CSS.escape(a.name) + '"]');
@@ -657,14 +657,14 @@ function holdAnchor(box) {
     const ml = parseFloat(getComputedStyle(box).marginLeft) || 0;
     const want = ml - dx;
     box.style.marginLeft = Math.max(0, want) + 'px';
-    // Passt die Karte ganz in den Kasten, lässt sie sich nicht weiter nach links rücken: dann lieber mittig als links
-    // angeschlagen mit leerer rechter Hälfte.
+    // If the map fits the box entirely, it cannot move further left: then centered rather than flush left with an
+    // empty right half.
     if (want < 0 && box.offsetWidth <= sc.clientWidth) box.style.marginLeft = '';
     else if (want < 0) sc.scrollLeft += -want;
     sc.dataset.centred = '1';
   }
   if (Math.abs(dy) >= 1) window.scrollBy({ top: dy, behavior: 'instant' });
-  // Der eben abgelegte Rechner bleibt ganz zu sehen, auch wenn die Karte dafür seitlich rollen muss.
+  // The machine just dropped stays fully visible, even if the map has to scroll sideways for it.
   const mv = mapPending && box.querySelector('.mnode[data-name="' + CSS.escape(mapPending.name) + '"]');
   if (mv) {
     const sc = box.parentElement, m = mv.getBoundingClientRect(), v = sc.getBoundingClientRect();
@@ -673,12 +673,12 @@ function holdAnchor(box) {
   }
 }
 
-// seamStyle legt die Fuge zwischen den Feldern p und q (q liegt an side von p) in die Lücke dazwischen.
+// seamStyle puts the seam between cells p and q (q lies at side of p) into the gap between them.
 function seamStyle(p, q, side) {
   const { X, Y, W, H, g } = mapGeo;
-  const a = side === 'links' || side === 'oben' ? q : p; // linkes bzw. oberes Feld
+  const a = side === 'left' || side === 'top' ? q : p; // left or top cell
   const b = a === q ? p : q;
-  if (side === 'links' || side === 'rechts') {
+  if (side === 'left' || side === 'right') {
     const top = Math.max(Y(a.y), Y(b.y)), hh = Math.min(H(a.y), H(b.y));
     return 'left:' + (X(a.x) + W(a.x)) + 'px;top:' + top + 'px;width:' + g + 'px;height:' + hh + 'px';
   }
@@ -688,63 +688,63 @@ function seamStyle(p, q, side) {
 
 function seamEl(s, e, p, q, side) {
   const st = seamState(s, e);
-  const horiz = side === 'links' || side === 'rechts';
+  const horiz = side === 'left' || side === 'right';
   const style = seamStyle(p, q, side);
-  const geoA = sideBetween(p, q); // so sieht es die Karte von a aus
+  const geoA = sideBetween(p, q); // how the map sees it from a
   const corner = e.side_a !== geoA || e.side_b !== OPPOSITE[geoA];
-  const active = s.dienst && (s.aktiv === e.a || s.aktiv === e.b) && st.cls === 'on';
-  const title = 'Übergang ' + e.a + ' ↔ ' + e.b + ': ' + st.word + (corner ? ' · über Eck (' + e.a + ' ' + e.side_a + ' hinaus, bei ' + e.b + ' ' + e.side_b + ' hinein)' : '') + (e.drift ? ' · die beiden sehen es noch verschieden' : '');
+  const active = s.service && (s.active === e.a || s.active === e.b) && st.cls === 'on';
+  const title = 'Transition ' + e.a + ' ↔ ' + e.b + ': ' + st.word + (corner ? ' · across a corner (out of ' + e.a + ' on the ' + e.side_a + ', into ' + e.b + ' on the ' + e.side_b + ')' : '') + (e.drift ? ' · the two still see it differently' : '');
   const key = pairKeyOf(e.a, e.b), now = Date.now();
   if (st.cls === 'on' && freshBase && now < freshWatch && !freshBase.has(key) && !freshSeen[key]) freshSeen[key] = now;
   const age = freshSeen[key] ? now - freshSeen[key] : Infinity;
   const fresh = st.cls === 'on' && age < FRESH_MS;
   return h('div', { class: 'mseam ' + (horiz ? 'h ' : 'v ') + st.cls + (active ? ' live' : '') + (fresh ? ' fresh' : '') + (e.drift ? ' drift' : ''), style: style + (fresh ? ';--fd:' + -age + 'ms' : ''), title },
-    h('i'), st.cls === 'shut' ? h('b', { class: 'seam-lock' }, icon('schloss')) : corner ? h('b', { class: 'seam-lock seam-corner' }, icon('eck')) : null);
+    h('i'), st.cls === 'shut' ? h('b', { class: 'seam-lock' }, icon('lock')) : corner ? h('b', { class: 'seam-lock seam-corner' }, icon('corner')) : null);
 }
 
 function nodeCard(s, n, p, px, py) {
-  const me = n.name === s.rechner;
-  const nb = (s.nachbarn || []).find((x) => x.name === n.name);
-  const online = me ? s.dienst : nb ? nb.erreichbar : n.online;
-  const hasMouse = s.dienst && s.aktiv === n.name;
+  const me = n.name === s.machine;
+  const nb = (s.neighbors || []).find((x) => x.name === n.name);
+  const online = me ? s.service : nb ? nb.online : n.online;
+  const hasMouse = s.service && s.active === n.name;
   const pending = mapPending && mapPending.name === n.name;
   const mine = mapEdges(s).filter((e) => e.a === n.name || e.b === n.name);
   const pos = positions(s);
   const apart = mine.filter((e) => pos[e.a] && pos[e.b] && (e.away || !sideBetween(pos[e.a], pos[e.b])))
     .map((e) => ({ name: e.a === n.name ? e.b : e.a, clash: !e.away }));
   let sub, routeTitle = '';
-  if (me) sub = 'dieser Rechner';
-  else if (nb) sub = nb.erreichbar ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'gekoppelt') : (s.dienst ? 'nicht erreichbar' : 'gekoppelt');
+  if (me) sub = 'this machine';
+  else if (nb) sub = nb.online ? (latency[n.name] != null ? dec(latency[n.name], 1) + ' ms' : 'paired') : (s.service ? 'offline' : 'paired');
   else {
-    const way = routeTo(s, n.name); // Stationen zwischen diesem Rechner und n
-    sub = !n.known ? 'meldet sich nicht' : !way ? 'über das Netz' : 'über ' + way[way.length - 1]; // sein Nachbar auf dem Weg hierher
-    routeTitle = way ? 'Weg: ' + [s.rechner, ...way, n.name].join(' → ') : '';
+    const way = routeTo(s, n.name); // stations between this machine and n
+    sub = !n.known ? 'not reporting' : !way ? 'through the network' : 'via ' + way[way.length - 1]; // its neighbor on the way here
+    routeTitle = way ? 'Path: ' + [s.machine, ...way, n.name].join(' → ') : '';
   }
   const jAge = Math.min(...Object.entries(freshSeen).filter(([k]) => k.split('\u0000').includes(n.name)).map(([, t]) => Date.now() - t));
   const joined = jAge < FRESH_MS;
   const card = h('div', {
     class: 'mnode' + (joined ? ' joined' : '') + (me ? ' me' : '') + (hasMouse ? ' active' : '') + (!online ? ' offline' : '') + (n.shifted && !settling() ? ' off' : '') + (pending ? ' pending' : '') + (!me && !nb ? ' remote' : ''),
     style: 'left:' + px(p.x) + 'px;top:' + py(p.y) + 'px' + (joined ? ';--fd:' + -jAge + 'ms' : ''), tabindex: '0', role: 'button', 'data-name': n.name,
-    'aria-label': n.name + (me ? ', dieser Rechner' : '') + ', Spalte ' + (p.x - mapGeo.minX) + ', Zeile ' + (p.y - mapGeo.minY) + '. Pfeiltasten verschieben, Eingabe öffnet Aktionen',
+    'aria-label': n.name + (me ? ', this machine' : '') + ', column ' + (p.x - mapGeo.minX) + ', row ' + (p.y - mapGeo.minY) + '. Arrow keys move it, Enter opens actions',
   },
-  h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), nameParts(n.name), h('span', { class: 'dev' }, icon('bildschirm'))),
+  h('div', { class: 'name' }, h('span', { class: 'dot ' + (online ? 'good' : 'bad') }), nameParts(n.name), h('span', { class: 'dev' }, icon('screen'))),
   h('div', { class: 'meta' }, h('span', { title: routeTitle || sub }, sub)),
-  (me ? s.platz : n.seat) || hasMouse ? h('div', { class: 'foot' }, hasMouse ? h('span', { class: 'holder' }, icon('maus'), 'Maus') : null, (me ? s.platz : n.seat) ? h('span', { class: 'pill accent' }, 'Platz') : null) : null,
+  (me ? s.seat : n.seat) || hasMouse ? h('div', { class: 'foot' }, hasMouse ? h('span', { class: 'holder' }, icon('mouse'), 'Mouse') : null, (me ? s.seat : n.seat) ? h('span', { class: 'pill accent' }, 'Seat') : null) : null,
   apart.length ? h('div', { class: 'apart' + (apart.some((x) => x.clash) ? ' clash' : ''), title: apart.map((x) => x.clash
-    ? n.name + ' – ' + x.name + ': Übergang offen, liegen aber nicht nebeneinander. „So übernehmen“ oder daneben legen.'
-    : n.name + ' – ' + x.name + ': gekoppelt, Übergang zu (abseits). Daneben legen öffnet ihn.').join('\n') },
-  icon('abseits'), h('span', {}, apart.map((x) => x.name).join(', '))) : null,
-  n.shifted && !settling() ? h('div', { class: 'why small' }, 'Feld doppelt belegt – daneben gelegt') : null,
-  nb && !nb.erreichbar && s.dienst && nb.grund ? h('div', { class: 'why small', title: human(nb.grund) }, human(nb.grund.replace(/ – neu koppeln$/, ''))) : null);
+    ? n.name + ' – ' + x.name + ': transition open, but not next to each other. Use "Apply as shown" or place them side by side.'
+    : n.name + ' – ' + x.name + ': paired, transition closed (away). Placing them side by side opens it.').join('\n') },
+  icon('away'), h('span', {}, apart.map((x) => x.name).join(', '))) : null,
+  n.shifted && !settling() ? h('div', { class: 'why small' }, 'Cell taken twice – placed next to it') : null,
+  nb && !nb.online && s.service && nb.reason ? h('div', { class: 'why small', title: human(nb.reason) }, human(nb.reason.replace(/ – pair again$/, ''))) : null);
   wireDrag(card, n.name);
-  // Zeigen auf eine Karte hebt die Rechner hervor, mit denen sie abseits gekoppelt ist.
+  // Pointing at a card highlights the machines it is paired with away.
   const mark = (on) => apart.forEach((x) => { const o = document.querySelector('.mnode[data-name="' + CSS.escape(x.name) + '"]'); if (o) o.classList.toggle('partner', on); });
   card.addEventListener('pointerenter', () => mark(true));
   card.addEventListener('pointerleave', () => mark(false));
   card.addEventListener('focus', () => mark(true));
   card.addEventListener('blur', () => mark(false));
   card.addEventListener('keydown', (ev) => {
-    const dir = { ArrowLeft: 'links', ArrowRight: 'rechts', ArrowUp: 'oben', ArrowDown: 'unten' }[ev.key];
+    const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'top', ArrowDown: 'bottom' }[ev.key];
     if (dir) {
       ev.preventDefault();
       const cur = positions(state)[n.name];
@@ -757,7 +757,7 @@ function nodeCard(s, n, p, px, py) {
   return card;
 }
 
-// Ziehen mit Zeiger (Maus, Finger, Stift): erst ab ein paar Pixeln, sonst ist es ein Klick (Aktionen).
+// Dragging with a pointer (mouse, finger, pen): only after a few pixels, otherwise it is a click (actions).
 function wireDrag(card, name) {
   card.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0 || mapPending) return;
@@ -769,7 +769,7 @@ function wireDrag(card, name) {
     const cellAt = (cx, cy) => {
       const r = box.getBoundingClientRect();
       const { X, Y, W, H, g, minX, minY, maxX, maxY } = mapGeo;
-      const lx = (cx - r.left) / mapGeo.k, ly = (cy - r.top) / mapGeo.k; // r ist schon verkleinert
+      const lx = (cx - r.left) / mapGeo.k, ly = (cy - r.top) / mapGeo.k; // r is already scaled down
       let gx = null, gy = null;
       for (let x = minX; x <= maxX; x++) if (lx >= X(x) - g / 2 && lx < X(x) + W(x) + g / 2) gx = x;
       for (let y = minY; y <= maxY; y++) if (ly >= Y(y) - g / 2 && ly < Y(y) + H(y) + g / 2) gy = y;
@@ -807,8 +807,8 @@ function wireDrag(card, name) {
   });
 }
 
-// preview zeigt beim Ziehen, was am Zielfeld passiert: Übergänge zu gekoppelten Nachbarfeldern, „nicht gekoppelt“ zu
-// anderen, und welche bisherigen Übergänge abseits gehen.
+// preview shows while dragging what happens at the target cell: transitions to paired neighboring cells, "not paired"
+// to others, and which current transitions go away.
 function preview(name, origin, target) {
   const box = $('#net');
   const hint = $('#net-hint');
@@ -832,25 +832,25 @@ function preview(name, origin, target) {
     if (!side) continue;
     const ok = paired.has(pairKeyOf(name, k));
     (ok ? gain : none).push(k + ' (' + side + ')');
-    const horiz = side === 'links' || side === 'rechts';
+    const horiz = side === 'left' || side === 'right';
     const style = seamStyle(target, next[k], side);
-    box.append(h('div', { class: 'mseam pv ' + (horiz ? 'h ' : 'v ') + (ok ? 'on' : 'none'), style }, h('i'), ok ? null : h('b', { class: 'seam-link' }, icon('koppeln'))));
+    box.append(h('div', { class: 'mseam pv ' + (horiz ? 'h ' : 'v ') + (ok ? 'on' : 'none'), style }, h('i'), ok ? null : h('b', { class: 'seam-link' }, icon('pair'))));
   }
-  // Bisherige Übergänge des gezogenen Rechners, die das Ziel nicht mehr berührt, gehen abseits.
+  // Current transitions of the dragged machine that the target no longer touches go away.
   const leave = mapEdges(state).filter((e) => (e.a === name || e.b === name) && !e.away)
     .map((e) => (e.a === name ? e.b : e.a)).filter((k) => !sideBetween(target, next[k]));
   box.querySelectorAll('.mseam:not(.pv)').forEach((el) => el.classList.add('dim'));
   if (hint) {
     const parts = [];
-    if (gain.length) parts.push('Übergang zu ' + gain.join(', '));
-    if (none.length) parts.push('kein Übergang zu ' + none.join(', ') + ' – nicht gekoppelt');
-    if (leave.length) parts.push(leave.join(', ') + ' abseits');
-    if (swapWith) parts.push('tauscht mit ' + swapWith);
-    hint.textContent = 'Loslassen: ' + (parts.join(' · ') || 'kein Übergang, alles abseits');
+    if (gain.length) parts.push('transition to ' + gain.join(', '));
+    if (none.length) parts.push('no transition to ' + none.join(', ') + ' – not paired');
+    if (leave.length) parts.push(leave.join(', ') + ' away');
+    if (swapWith) parts.push('swaps with ' + swapWith);
+    hint.textContent = 'Drop: ' + (parts.join(' · ') || 'no transition, everything away');
   }
 }
 
-// moveOnMap legt name auf das Feld (x, y); liegt dort einer, tauschen beide.
+// moveOnMap puts name on the cell (x, y); if one is there, the two swap.
 function moveOnMap(name, x, y) {
   if (mapPending) return;
   const pos = positions(state);
@@ -864,98 +864,98 @@ function moveOnMap(name, x, y) {
   drawMap();
   applyLayout(next, null, pos, other ? [name, other] : [name]).finally(() => {
     mapPending = null;
-    if (currentPage === 'uebersicht') renderOverview();
+    if (currentPage === 'overview') renderOverview();
     const again = document.querySelector('.mnode[data-name="' + CSS.escape(name) + '"]');
     if (again && document.activeElement === document.body) again.focus({ preventScroll: true });
   });
 }
 
-// openSeams: die Paare, deren Übergang auf der Karte gerade offen ist (gekoppelt, nebeneinander, nicht abseits).
+// openSeams: the pairs whose transition on the map is open right now (paired, side by side, not away).
 function openSeams(s) {
   const pos = positions(s);
   return new Set(mapEdges(s).filter((e) => !e.away && pos[e.a] && pos[e.b] && sideBetween(pos[e.a], pos[e.b])).map((e) => pairKeyOf(e.a, e.b)));
 }
 
-// applyLayout schickt eine Lage aller Rechner an den Dienst. prev: Lage davor (für „Rückgängig“). moved: die Rechner,
-// die der Zug bewegt hat; der Dienst stellt dann nur um, was sie berührt. null („So übernehmen“) stellt alles so.
+// applyLayout sends a layout of all machines to the service. prev: the layout before (for "Undo"). moved: the machines
+// the drag moved; the service then changes only what touches them. null ("Apply as shown") sets everything that way.
 async function applyLayout(next, okText, prev, moved) {
-  // Rückgängig stellt die Lage vor diesem Zug wieder her (nur bei einem Zug, nicht beim Zurückstellen selbst).
-  const undoButton = () => (prev ? h('button', { class: 'toast-act', type: 'button', 'aria-label': 'Zug rückgängig machen', onclick: (e) => { e.target.closest('.toast').remove(); applyLayout(prev, 'Zurückgestellt.', null, moved); } }, 'Rückgängig') : null);
+  // Undo restores the layout before this drag (only for a drag, not for undoing itself).
+  const undoButton = () => (prev ? h('button', { class: 'toast-act', type: 'button', 'aria-label': 'Undo the move', onclick: (e) => { e.target.closest('.toast').remove(); applyLayout(prev, 'Undone.', null, moved); } }, 'Undo') : null);
   try {
     const before = openSeams(state);
-    const r = await api('POST', 'karte', moved && moved.length ? { lage: next, bewegt: moved } : { lage: next });
-    if (r.zustand) state = r.zustand;
-    // Neu geöffnete Übergänge leuchten kurz auf: das ist der Augenblick, in dem die Karte zur Einstellung wird. Über
-    // entfernte Rechner erfährt diese Karte es erst mit der nächsten Netzmeldung, deshalb ein Fenster von FRESH_WATCH.
-    mapApplied = (r.ergebnis && r.ergebnis.umgestellt) || [];
-    mapHold = (r.ergebnis && !(r.ergebnis.fehler || []).length) ? next : null;
+    const r = await api('POST', 'map', moved && moved.length ? { layout: next, moved } : { layout: next });
+    if (r.state) state = r.state;
+    // Newly opened transitions light up briefly: that is the moment the map becomes the setting. About remote machines
+    // this map learns it only with the next mesh report, hence a window of FRESH_WATCH.
+    mapApplied = (r.result && r.result.applied) || [];
+    mapHold = (r.result && !(r.result.errors || []).length) ? next : null;
     freshBase = before;
     freshWatch = Date.now() + FRESH_WATCH;
     freshSeen = {};
-    const res = r.ergebnis || {};
-    const done = res.erledigt || [], fail = res.fehler || [], notes = res.hinweise || [];
-    if (fail.length) toast(fail.join(' · '), 'bad', 9000, 'karte');
-    else if (notes.length) toast(notes.join(' · '), 'warn', 8000, 'karte');
+    const res = r.result || {};
+    const done = res.done || [], fail = res.errors || [], notes = res.notes || [];
+    if (fail.length) toast(fail.join(' · '), 'bad', 9000, 'map');
+    else if (notes.length) toast(notes.join(' · '), 'warn', 8000, 'map');
     else if (done.length) {
-      // Mehrere Umstellungen: die ersten vier beim Namen, der Rest als Zahl; der Verlauf bekommt alle.
+      // Several changes: the first four by name, the rest as a number; the history gets all of them.
       const list = done.map(human);
-      const text = okText || (list.length === 1 ? list[0] + '.' : list.length + ' Übergänge umgestellt: ' + list.slice(0, 4).join(' · ') + (list.length > 4 ? ' · +' + (list.length - 4) : '') + '.');
-      toast(h('span', { class: 'toast-body' }, text + ' ', undoButton()), 'good', 7000, 'karte');
-      addFeed(okText || (list.length === 1 ? list[0] + '.' : list.length + ' Übergänge umgestellt: ' + list.join(' · ') + '.'));
-    } else if (okText) toast(okText, 'good', 4500, 'karte');
+      const text = okText || (list.length === 1 ? list[0] + '.' : list.length + ' transitions changed: ' + list.slice(0, 4).join(' · ') + (list.length > 4 ? ' · +' + (list.length - 4) : '') + '.');
+      toast(h('span', { class: 'toast-body' }, text + ' ', undoButton()), 'good', 7000, 'map');
+      addFeed(okText || (list.length === 1 ? list[0] + '.' : list.length + ' transitions changed: ' + list.join(' · ') + '.'));
+    } else if (okText) toast(okText, 'good', 4500, 'map');
     else {
-      // Nichts umgestellt: Liegt der Rechner jetzt neben einem, mit dem er nicht gekoppelt ist, das sagen.
+      // Nothing changed: if the machine now lies next to one it is not paired with, say so.
       const moved = mapPending && mapPending.name;
       const paired = new Set(mapEdges(state).map((e) => pairKeyOf(e.a, e.b)));
       const lone = moved ? Object.keys(next).filter((k) => k !== moved && sideBetween(next[moved], next[k]) && !paired.has(pairKeyOf(moved, k))) : [];
-      if (lone.length) toast(h('span', { class: 'toast-body' }, moved + ' liegt jetzt neben ' + lone.join(', ') + ', aber die beiden sind nicht gekoppelt – kein Übergang. Erst koppeln.', undoButton()), 'warn', 8000, 'karte');
-      else toast(h('span', { class: 'toast-body' }, 'Verschoben. An den Übergängen ändert sich nichts.', undoButton()), 'good', 5000, 'karte');
+      if (lone.length) toast(h('span', { class: 'toast-body' }, moved + ' is now next to ' + lone.join(', ') + ', but they are not paired – no transition. Pair them first.', undoButton()), 'warn', 8000, 'map');
+      else toast(h('span', { class: 'toast-body' }, 'Moved. The transitions stay as they are.', undoButton()), 'good', 5000, 'map');
     }
     lastLayout = prev || null;
   } catch (e) {
-    toast(e.message, 'bad', 8000, 'karte');
+    toast(e.message, 'bad', 8000, 'map');
   }
 }
 
-// unpairedMenu: zwei Rechner liegen nebeneinander, sind aber nicht gekoppelt.
+// unpairedMenu: two machines lie next to each other but are not paired.
 function unpairedMenu(a, b) {
-  const me = state.rechner;
+  const me = state.machine;
   const other = a === me ? b : b === me ? a : null;
-  sheet(a + ' und ' + b + ' sind nicht gekoppelt', other ? [
-    { label: 'Mit ' + other + ' koppeln', icon: 'koppeln', run: () => { location.hash = '#/koppeln?zeigen=1'; } },
-  ] : [], other ? 'Nach dem Koppeln steht ' + other + ' genau hier, und die Maus geht an dieser Kante hinüber.'
-    : 'Koppeln geht nur zwischen den beiden selbst: auf ' + a + ' oder ' + b + ' seamwalk öffnen und unter „Koppeln“ den Code zeigen, auf dem anderen eintragen. Danach geht die Maus an dieser Kante hinüber.');
+  sheet(a + ' and ' + b + ' are not paired', other ? [
+    { label: 'Pair with ' + other, icon: 'pair', run: () => { location.hash = '#/pair?show=1'; } },
+  ] : [], other ? 'After pairing, ' + other + ' stands right here, and the mouse crosses at this edge.'
+    : 'Only the two machines themselves can pair: open seamwalk on ' + a + ' or ' + b + ', show the code under "Pair" and enter it on the other. Then the mouse crosses at this edge.');
 }
 
-// nodeMenu: Aktionen für einen Rechner der Karte.
+// nodeMenu: actions for a machine on the map.
 function nodeMenu(name) {
   const s = state;
-  const nb = (s.nachbarn || []).find((x) => x.name === name);
+  const nb = (s.neighbors || []).find((x) => x.name === name);
   if (nb) { neighbourMenu(nb); return; }
   const links = mapEdges(s).filter((e) => e.a === name || e.b === name).map((e) => (e.a === name ? e.b : e.a));
-  if (name === s.rechner) {
-    sheet(name + ' (dieser Rechner)', [
-      { label: 'Weiteren Rechner koppeln', icon: 'koppeln', run: () => { location.hash = '#/koppeln?zeigen=1'; } },
-      { label: 'Einstellungen', icon: 'einstellungen', run: () => { location.hash = '#/einstellungen'; } },
-    ], links.length ? 'Gekoppelt mit ' + links.join(', ') + '. Zieh diesen Rechner auf ein anderes Feld, um die Übergänge zu ändern.' : 'Noch mit niemandem gekoppelt.');
+  if (name === s.machine) {
+    sheet(name + ' (this machine)', [
+      { label: 'Pair another machine', icon: 'pair', run: () => { location.hash = '#/pair?show=1'; } },
+      { label: 'Settings', icon: 'settings', run: () => { location.hash = '#/settings'; } },
+    ], links.length ? 'Paired with ' + links.join(', ') + '. Drag this machine to another cell to change the transitions.' : 'Not paired with anyone yet.');
     return;
   }
   sheet(name, [
-    { label: 'Mit ' + s.rechner + ' koppeln', icon: 'koppeln', run: () => { location.hash = '#/koppeln?zeigen=1'; } },
-  ], (links.length ? name + ' ist gekoppelt mit ' + links.join(', ') + '. Liegt er neben einem davon, geht die Maus dort hinüber. ' : '')
-    + 'Mit ' + s.rechner + ' ist er nicht direkt gekoppelt; daneben legen allein öffnet keinen Übergang.');
+    { label: 'Pair with ' + s.machine, icon: 'pair', run: () => { location.hash = '#/pair?show=1'; } },
+  ], (links.length ? name + ' is paired with ' + links.join(', ') + '. Placed next to one of them, the mouse crosses there. ' : '')
+    + 'It is not paired with ' + s.machine + ' directly; placing it next to it alone opens no transition.');
 }
 
-// routeTo: die Stationen auf dem kürzesten Weg über Kopplungen von diesem Rechner zu name (ohne beide Enden);
-// null, wenn kein Weg bekannt ist. So nimmt ein Auftrag der Karte seinen Weg (nextHop im Dienst).
+// routeTo: the stations on the shortest path over pairings from this machine to name (without either end);
+// null when no path is known. That is the way an order of the map takes (nextHop in the service).
 function routeTo(s, name) {
   const adj = {};
   for (const e of mapEdges(s)) {
     (adj[e.a] = adj[e.a] || []).push(e.b);
     (adj[e.b] = adj[e.b] || []).push(e.a);
   }
-  const prev = { [s.rechner]: null };
-  const queue = [s.rechner];
+  const prev = { [s.machine]: null };
+  const queue = [s.machine];
   while (queue.length) {
     const cur = queue.shift();
     if (cur === name) break;
@@ -963,54 +963,54 @@ function routeTo(s, name) {
   }
   if (!(name in prev)) return null;
   const way = [];
-  for (let at = prev[name]; at && at !== s.rechner; at = prev[at]) way.unshift(at);
+  for (let at = prev[name]; at && at !== s.machine; at = prev[at]) way.unshift(at);
   return way;
 }
 
-// Über Eck in Worten: wo die Maus hier hinausgeht und wo sie drüben ankommt.
-function cornerPhrase(n, side = n.seite, there = n.drueben) {
-  return 'hier ' + side + ' hinaus, bei ' + n.name + ' ' + there + ' hinein';
+// Across a corner in words: where the mouse leaves here and where it arrives over there.
+function cornerPhrase(n, side = n.side, there = n.there) {
+  return 'out on the ' + side + ' here, in on the ' + there + ' of ' + n.name;
 }
 
 async function moveTo(name, side, there) {
-  const before = ((state && state.nachbarn) || []).find((x) => x.name === name);
+  const before = ((state && state.neighbors) || []).find((x) => x.name === name);
   try {
-    const r = await api('POST', 'anordnen', { name, seite: side, drueben: there || '' });
-    let msg = there ? 'Die Maus geht jetzt ' + cornerPhrase({ name }, side, there) + '.' : name + ' steht jetzt ' + side + '.';
-    if (!there && before && before.drueben) msg += ' Über Eck aufgehoben.';
-    if (r && r.hinweis) toast(r.hinweis, 'warn', 7000, 'nachbar-' + name);
-    else toast(msg, 'good', 4500, 'nachbar-' + name);
+    const r = await api('POST', 'arrange', { name, side, there: there || '' });
+    let msg = there ? 'The mouse now goes ' + cornerPhrase({ name }, side, there) + '.' : name + ' is now on the ' + side + '.';
+    if (!there && before && before.there) msg += ' No longer across a corner.';
+    if (r && r.note) toast(r.note, 'warn', 7000, 'neighbor-' + name);
+    else toast(msg, 'good', 4500, 'neighbor-' + name);
   } catch (e) {
-    // Belegt drüben: gleich den Weg zeigen, der geht (über Eck).
-    const m = /bei (\S+) steht (\S+) schon (\S+);/.exec(e.message);
+    // Taken over there: show the way that works at once (across a corner).
+    const m = /on (\S+), (\S+) is already on side (\S+);/.exec(e.message);
     if (!there && before && m) {
-      toast('Bei ' + m[1] + ' ist ' + m[3] + ' schon ' + m[2] + '. Wähle dort eine andere Kante.', 'bad', 9000, 'nachbar-' + name);
-      cornerMenu({ ...before, seite: side, drueben: '' }, m[3]);
+      toast('On ' + m[1] + ', the ' + m[3] + ' side is already taken by ' + m[2] + '. Choose another edge there.', 'bad', 9000, 'neighbor-' + name);
+      cornerMenu({ ...before, side, there: '' }, m[3]);
       return;
     }
-    toast(e.message, 'bad', 7000, 'nachbar-' + name);
+    toast(e.message, 'bad', 7000, 'neighbor-' + name);
   }
 }
 
-// driftText kürzt den Abgleich-Hinweis des Dienstes auf den ersten Satz, ohne den Terminal-Befehl dahinter.
+// driftText cuts the service's drift note down to its first sentence, without the terminal command after it.
 function driftText(t) {
-  const first = t.includes(' konnte ') ? t.slice(0, t.indexOf(').') + 2) : t.split(' – ')[0] + '.';
-  return human(first) + ' Über ••• neu stellen.';
+  const first = t.includes(' could not ') ? t.slice(0, t.indexOf(').') + 2) : t.split(' – ')[0] + '.';
+  return human(first) + ' Set it again with •••.';
 }
 
 function neighbourMenu(n) {
-  const taken = new Set((state.nachbarn || []).map((x) => x.seite));
-  const items = [{ label: 'Übergang: ' + transitionWord(n) + ' …', icon: 'schloss', run: () => transitionMenu(n) }];
-  items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Nach ' + x + ' stellen ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
-  items.push({ label: 'Über Eck …', run: () => cornerMenu(n) });
+  const taken = new Set((state.neighbors || []).map((x) => x.side));
+  const items = [{ label: 'Transition: ' + transitionWord(n) + ' …', icon: 'lock', run: () => transitionMenu(n) }];
+  items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Move to the ' + x + ' ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
+  items.push({ label: 'Across a corner …', run: () => cornerMenu(n) });
   items.push({
-    label: n.name + ' entkoppeln …', danger: true, run: async () => {
-      if (!(await confirmBox(n.name + ' entkoppeln?', 'Beide Rechner vergessen sich. Danach muss neu gekoppelt werden, bevor Maus, Zwischenablage und Dateien wieder gehen.', 'Entkoppeln'))) return;
+    label: 'Unpair ' + n.name + ' …', danger: true, run: async () => {
+      if (!(await confirmBox('Unpair ' + n.name + '?', 'Both machines forget each other. You have to pair again before the mouse, clipboard and files work again.', 'Unpair'))) return;
       try {
-        const r = await api('POST', 'entkoppeln', { name: n.name });
-        if (r.gemeldet) toast(n.name + ' ist entkoppelt und vergisst uns auch.');
+        const r = await api('POST', 'unpair', { name: n.name });
+        if (r.told) toast(n.name + ' is unpaired and forgets us too.');
         else {
-          const msg = n.name + ' ist hier vergessen, war aber aus. Auf ' + n.name + ' danach in seamwalk unter ••• auch „' + state.rechner + ' entkoppeln“ wählen.';
+          const msg = n.name + ' is forgotten here but was off. On ' + n.name + ', also choose "Unpair ' + state.machine + '" under ••• in seamwalk.';
           toast(msg, 'warn', 0);
           addFeed(msg);
         }
@@ -1020,222 +1020,222 @@ function neighbourMenu(n) {
   sheet(n.name, items);
 }
 
-// Über Eck: Die Maus verlässt diesen Rechner an der Seite des Nachbarn und kommt drüben an einer anderen Kante an als
-// gegenüber (etwa hier links hinaus, drüben unten hinein). Beide Rechner brauchen dafür seamwalk mit „über Eck“.
-const OPPOSITE = { links: 'rechts', rechts: 'links', oben: 'unten', unten: 'oben' };
-// blocked: Kante drüben, an der schon ein anderer Rechner steht (aus einer Ablehnung); sie ist nicht wählbar.
+// Across a corner: the mouse leaves this machine at the neighbor's side and arrives over there at another edge than
+// the opposite one (out on the left here, in at the bottom there, say). Both machines need a seamwalk with corners.
+const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
+// blocked: the edge over there where another machine already stands (from a refusal); it cannot be chosen.
 function cornerMenu(n, blocked) {
-  const opp = OPPOSITE[n.seite];
-  const now = blocked ? null : n.drueben || opp;
-  const why = (x) => (x === blocked ? 'belegt' : null);
-  const items = [{ label: 'Gegenüber: bei ' + n.name + ' ' + opp + ' hinein', current: now === opp, blocked: why(opp), run: () => moveTo(n.name, n.seite) }];
-  items.push(...SIDES.filter((x) => x !== opp).map((x) => ({ label: 'Bei ' + n.name + ' ' + x + ' hinein', current: now === x, blocked: why(x), run: () => moveTo(n.name, n.seite, x) })));
-  sheet('Über Eck zu ' + n.name, items, 'Die Maus geht hier ' + n.seite + ' hinaus. An welcher Kante von ' + n.name + ' soll sie ankommen?');
+  const opp = OPPOSITE[n.side];
+  const now = blocked ? null : n.there || opp;
+  const why = (x) => (x === blocked ? 'taken' : null);
+  const items = [{ label: 'Opposite: in on the ' + opp + ' of ' + n.name, current: now === opp, blocked: why(opp), run: () => moveTo(n.name, n.side) }];
+  items.push(...SIDES.filter((x) => x !== opp).map((x) => ({ label: 'In on the ' + x + ' of ' + n.name, current: now === x, blocked: why(x), run: () => moveTo(n.name, n.side, x) })));
+  sheet('Across a corner to ' + n.name, items, 'The mouse leaves here on the ' + n.side + '. At which edge of ' + n.name + ' should it arrive?');
 }
 
-// Übergang von hier zu einem Nachbarn: eigener Modus oder wie alle Kanten.
-const TRANSITION = { nahtlos: 'nahtlos', halten: 'nur mit Taste (halten)', umschalten: 'nur mit Taste (umschalten)', gesperrt: 'gesperrt' };
+// Transition from here to a neighbor: its own mode or like all edges.
+const TRANSITION = { seamless: 'seamless', hold: 'key only (hold)', toggle: 'key only (toggle)', locked: 'locked' };
 function transitionWord(n) {
-  return n.kante ? TRANSITION[n.kante] || n.kante : 'wie alle (' + ((state && state.kante) || 'nahtlos') + ')';
+  return n.edge ? TRANSITION[n.edge] || n.edge : 'like all (' + ((state && state.edge) || 'seamless') + ')';
 }
 
 function transitionMenu(n) {
-  const set = async (was) => {
+  const set = async (what) => {
     try {
-      state = await api('POST', 'kante', { was, nachbar: n.name });
-      const now = (state.nachbarn || []).find((x) => x.name === n.name) || { kante: was === 'standard' ? '' : was };
-      toast('Übergang zu ' + n.name + ': ' + transitionWord(now) + '.', 'good', undefined, 'uebergang-' + n.name);
-      if (currentPage === 'uebersicht') renderOverview();
+      state = await api('POST', 'edge', { what, neighbor: n.name });
+      const now = (state.neighbors || []).find((x) => x.name === n.name) || { edge: what === 'default' ? '' : what };
+      toast('Transition to ' + n.name + ': ' + transitionWord(now) + '.', 'good', undefined, 'transition-' + n.name);
+      if (currentPage === 'overview') renderOverview();
     } catch (e) { toast(e.message, 'bad'); }
   };
-  const opt = (was, label) => ({ label, current: (n.kante || 'standard') === was, run: () => set(was) });
-  const note = 'Gilt für den Weg von diesem Rechner zu ' + n.name + '; steuert ' + n.name + ' gerade diesen Rechner, bleibt der Weg zurück offen. Die übrigen Kanten bleiben, wie sie sind. „Nur mit Taste“ nutzt die Kanten-Taste aus „seamwalk einrichten“ (die Prüfung nennt sie).';
-  sheet('Übergang zu ' + n.name, [
-    opt('standard', 'Wie alle Kanten (' + ((state && state.kante) || 'nahtlos') + ')'),
-    opt('nahtlos', 'Nahtlos'),
-    opt('halten', 'Nur mit Taste: gedrückt halten'),
-    opt('umschalten', 'Nur mit Taste: umschalten'),
-    opt('gesperrt', 'Gesperrt, auch mit Taste'),
+  const opt = (what, label) => ({ label, current: (n.edge || 'default') === what, run: () => set(what) });
+  const note = 'Applies to the way from this machine to ' + n.name + '; while ' + n.name + ' controls this machine, the way back stays open. The other edges stay as they are. "Key only" uses the edge key from "seamwalk setup" (the check names it).';
+  sheet('Transition to ' + n.name, [
+    opt('default', 'Like all edges (' + ((state && state.edge) || 'seamless') + ')'),
+    opt('seamless', 'Seamless'),
+    opt('hold', 'Key only: hold it down'),
+    opt('toggle', 'Key only: toggle'),
+    opt('locked', 'Locked, even with the key'),
   ], note);
 }
 
 async function measure(btn) {
-  if (!state || !state.dienst) { toast('Messen geht nur bei laufendem Dienst.', 'warn'); return; }
-  latency = (await api('GET', 'pingen')) || {};
-  if (currentPage === 'uebersicht') renderOverview();
+  if (!state || !state.service) { toast('Measuring needs the running service.', 'warn'); return; }
+  latency = (await api('GET', 'ping')) || {};
+  if (currentPage === 'overview') renderOverview();
 }
 
-// alone: noch kein Nachbar – nur das Diktat (geht auch allein), Kante, Sperre und Notbremse kommen mit dem ersten Koppeln.
+// alone: no neighbor yet – only dictation (works alone too); edge, lock and brake come with the first pairing.
 function controls(s, alone) {
-  const modes = [['nahtlos', 'nahtlos'], ['halten', 'halten'], ['umschalten', 'umschalten']];
-  const own = (s.nachbarn || []).filter((n) => n.kante);
-  const edgeHint = ({ nahtlos: 'Die Maus geht über jede Kante mit Nachbar.', halten: 'Die Kante ist zu, solange du die Kanten-Taste nicht gedrückt hältst. Die Taste legt „seamwalk einrichten“ an; die Prüfung nennt sie.', umschalten: 'Die Kante ist zu, bis du sie mit der Kanten-Taste oder hier freigibst; noch einmal sperrt sie wieder. Die Taste legt „seamwalk einrichten“ an; die Prüfung nennt sie.' }[s.kante] || '')
-    + (own.length ? ' Außer: ' + own.map((n) => 'Übergang zu ' + n.name.replace(/-/g, '\u2011') + ' ' + (TRANSITION[n.kante] || n.kante)).join(', ') + '.' : '');
+  const modes = [['seamless', 'Seamless'], ['hold', 'Hold'], ['toggle', 'Toggle']];
+  const own = (s.neighbors || []).filter((n) => n.edge);
+  const edgeHint = ({ seamless: 'The mouse crosses every edge that has a neighbor.', hold: 'The edge is closed unless you hold down the edge key. "seamwalk setup" binds the key; the check names it.', toggle: 'The edge is closed until you open it with the edge key or here; once more locks it again. "seamwalk setup" binds the key; the check names it.' }[s.edge] || '')
+    + (own.length ? ' Except: ' + own.map((n) => 'to ' + n.name.replace(/-/g, '\u2011') + ' ' + (TRANSITION[n.edge] || n.edge)).join(', ') + '.' : '');
   const edgeExtra = [];
-  if (s.kante === 'halten' && matchMedia('(pointer: coarse)').matches) { // mit der Maus hält man die Taste, nicht diesen Knopf
-    const b = h('button', { class: 'btn big-btn hold-btn', type: 'button', disabled: !s.dienst }, 'Gedrückt halten = Kante offen');
-    const down = async () => { b.classList.add('on'); try { await api('POST', 'kante', { was: 'druecken' }); } catch (e) { toast(e.message, 'bad'); } };
-    const up = async () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); try { await api('POST', 'kante', { was: 'loslassen' }); } catch (e) { toast(e.message, 'bad'); } };
+  if (s.edge === 'hold' && matchMedia('(pointer: coarse)').matches) { // with a mouse one holds the key, not this button
+    const b = h('button', { class: 'btn big-btn hold-btn', type: 'button', disabled: !s.service }, 'Hold down = edge open');
+    const down = async () => { b.classList.add('on'); try { await api('POST', 'edge', { what: 'press' }); } catch (e) { toast(e.message, 'bad'); } };
+    const up = async () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); try { await api('POST', 'edge', { what: 'release' }); } catch (e) { toast(e.message, 'bad'); } };
     b.addEventListener('pointerdown', down);
     ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, up));
     edgeExtra.push(b);
-  } else if (s.kante === 'umschalten') {
-    edgeExtra.push(action(s.kante_offen ? 'Kante sperren' : 'Kante öffnen', async () => { await api('POST', 'kante', { was: 'wechseln' }); }, 'btn big-btn' + (s.kante_offen ? ' primary' : '')));
+  } else if (s.edge === 'toggle') {
+    edgeExtra.push(action(s.edge_open ? 'Lock edge' : 'Open edge', async () => { await api('POST', 'edge', { what: 'switch' }); }, 'btn big-btn' + (s.edge_open ? ' primary' : '')));
   }
   const edgeCard = h('div', { class: 'card ctl' },
-    h('h3', {}, 'Kante'),
-    h('div', { class: 'seg', role: 'group', 'aria-label': 'Kantenmodus' }, modes.map(([m, l]) =>
-      h('button', { type: 'button', 'aria-pressed': String(s.kante === m), onclick: async () => { try { await api('POST', 'kante', { was: m }); } catch (e) { toast(e.message, 'bad'); } } }, l))),
+    h('h3', {}, 'Edge'),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Edge mode' }, modes.map(([m, l]) =>
+      h('button', { type: 'button', 'aria-pressed': String(s.edge === m), onclick: async () => { try { await api('POST', 'edge', { what: m }); } catch (e) { toast(e.message, 'bad'); } } }, l))),
     h('p', { class: 'dim small' }, edgeHint), edgeExtra);
 
-  const rec = s.diktat === 'nimmt auf';
-  const busyDict = s.diktat === 'transkribiert';
-  const micName = s.mikro === 'ziel' ? 'Rechner mit der Maus' : s.mikro === 'platz' ? 'Platz-Rechner' : s.mikro;
+  const rec = s.dictation === 'recording';
+  const busyDict = s.dictation === 'transcribing';
+  const micName = s.mic === 'target' ? 'machine with the mouse' : s.mic === 'seat' ? 'seat machine' : s.mic;
   const dictCard = h('div', { class: 'card ctl' },
-    h('h3', {}, 'Diktat'),
-    action(rec ? 'Aufnahme beenden und einfügen' : busyDict ? 'transkribiert …' : 'Aufnahme starten', async () => {
-      const r = await api('POST', 'diktat');
-      toast(human(r.text), 'good', 7000, 'diktat');
-    }, 'btn big-btn' + (rec ? ' danger' : ''), 'mikro'),
-    h('div', { class: 'row small dim' }, rec ? h('span', { class: 'mic-wave', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')) : null, 'Mikro: ' + micName));
-  dictCard.querySelector('button').disabled = !s.dienst || busyDict;
+    h('h3', {}, 'Dictation'),
+    action(rec ? 'Stop and paste' : busyDict ? 'Transcribing …' : 'Start recording', async () => {
+      const r = await api('POST', 'dictation');
+      toast(human(r.text), 'good', 7000, 'dictation');
+    }, 'btn big-btn' + (rec ? ' danger' : ''), 'mic'),
+    h('div', { class: 'row small dim' }, rec ? h('span', { class: 'mic-wave', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')) : null, 'Mic: ' + micName));
+  dictCard.querySelector('button').disabled = !s.service || busyDict;
 
   const lockCard = h('div', { class: 'card ctl' },
-    h('h3', {}, 'Sperre'),
-    action('Andere Rechner sperren', async () => {
-      const r = await api('POST', 'sperren');
-      if (r.gesperrt.length) { toast('Gesperrt: ' + r.gesperrt.join(', ')); addFeed('Gesperrt: ' + r.gesperrt.join(', ')); renderOverview(); }
-      if (r.fehlgeschlagen.length) toast('Nicht gesperrt (aus oder nicht erreichbar): ' + r.fehlgeschlagen.join(', '), 'warn');
-      if (!r.gesperrt.length && !r.fehlgeschlagen.length) toast('Kein anderer Rechner gekoppelt.', 'warn');
-    }, 'btn big-btn', 'schloss'));
-  lockCard.querySelector('button').disabled = !s.dienst;
+    h('h3', {}, 'Lock'),
+    action('Lock other machines', async () => {
+      const r = await api('POST', 'lock');
+      if (r.locked.length) { toast('Locked: ' + r.locked.join(', ')); addFeed('Locked: ' + r.locked.join(', ')); renderOverview(); }
+      if (r.failed.length) toast('Not locked (off or offline): ' + r.failed.join(', '), 'warn');
+      if (!r.locked.length && !r.failed.length) toast('No other machine paired.', 'warn');
+    }, 'btn big-btn', 'lock'));
+  lockCard.querySelector('button').disabled = !s.service;
 
   return alone ? h('div', { class: 'side-col' }, dictCard) : h('div', { class: 'side-col' }, edgeCard, dictCard, lockCard);
 }
 
-// ----- Koppeln -----
+// ----- Pair -----
 let takenSides = new Set();
 function refreshTakenSides() {
-  takenSides = new Set(((state && state.nachbarn) || []).map((n) => n.seite));
+  takenSides = new Set(((state && state.neighbors) || []).map((n) => n.side));
   document.querySelectorAll('[data-side-btn]').forEach((b) => { b.disabled = takenSides.has(b.dataset.sideBtn); });
 }
 
-// ownWait merkt sich im Tab (sessionStorage), dass dieser Tab gerade einen Code zeigt; nur er bekommt das Ergebnis zu sehen.
+// ownWait remembers in the tab (sessionStorage) that this tab is showing a code right now; only it gets to see the result.
 function ownWait(set) {
   try {
-    if (set === true) sessionStorage.setItem('seamwalk-wartet', '1');
-    else if (set === false) sessionStorage.removeItem('seamwalk-wartet');
-    return sessionStorage.getItem('seamwalk-wartet') === '1';
-  } catch { return set === true; } // Seitenspeicher gesperrt: das Ergebnis zeigt nur die laufende Abfrage
+    if (set === true) sessionStorage.setItem('seamwalk-waiting', '1');
+    else if (set === false) sessionStorage.removeItem('seamwalk-waiting');
+    return sessionStorage.getItem('seamwalk-waiting') === '1';
+  } catch { return set === true; } // session storage blocked: only the running poll shows the result
 }
 
 function renderPair() {
   const page = $('#page');
-  let joinSide = routeQuery.get('seite') && SIDES.includes(routeQuery.get('seite')) ? routeQuery.get('seite') : '';
+  let joinSide = routeQuery.get('side') && SIDES.includes(routeQuery.get('side')) ? routeQuery.get('side') : '';
   const pw = h('div', { class: 'card stack' });
   const joinCard = h('div', { class: 'card stack' });
 
-  // -- Code zeigen --
+  // -- Show code --
   let timer = null;
   let placed = false;
-  let resultShown = false; // die Karte zeigt gerade „Gekoppelt mit …“
+  let resultShown = false; // the card shows "Paired with …" right now
   const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
   onLeave(stopTimer);
   async function drawWait(v) {
     if (!v) {
       try {
-        v = await api('GET', 'koppeln/warten');
-        // Das Ende eines Versuchs (gekoppelt, abgelaufen, Fehler, abgebrochen) sieht nur der Tab, der den Code gezeigt
-        // hat. Neu geladen, ein zweites Fenster oder ein Versuch aus dem Terminal: wieder bei „Code zeigen“ beginnen.
-        if (v.zustand && v.zustand !== 'wartet' && !ownWait()) v = await api('DELETE', 'koppeln/warten');
-      } catch (e) { // Oberfläche beendet: sagen, statt eine leere Karte zu zeigen
+        v = await api('GET', 'pair/wait');
+        // Only the tab that showed the code sees the end of an attempt (paired, expired, error, cancelled). Reloaded,
+        // a second window or an attempt from the terminal: start at "Show code" again.
+        if (v.state && v.state !== 'waiting' && !ownWait()) v = await api('DELETE', 'pair/wait');
+      } catch (e) { // interface closed: say so instead of showing an empty card
         stopTimer();
-        pw.replaceChildren(h('h2', {}, 'Code zeigen'), h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message)));
+        pw.replaceChildren(h('h2', {}, 'Show code'), h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message)));
         return;
       }
     }
     resultShown = false;
-    if (v.zustand === 'wartet') ownWait(true);
-    else if (v.zustand) ownWait(false); // das Ende ist gezeigt: nach Neuladen beginnt die Karte von vorn
-    const kids = [h('h2', {}, 'Code zeigen')];
-    if (!v.zustand || v.zustand === 'wartet') kids.push(h('p', { class: 'dim' }, 'Dieser Rechner wartet, ein anderer tritt mit dem Code bei.'));
-    if (v.zustand === 'wartet') {
+    if (v.state === 'waiting') ownWait(true);
+    else if (v.state) ownWait(false); // the end is shown: after a reload the card starts over
+    const kids = [h('h2', {}, 'Show code')];
+    if (!v.state || v.state === 'waiting') kids.push(h('p', { class: 'dim' }, 'This machine waits; another one joins with the code.'));
+    if (v.state === 'waiting') {
       const digits = v.code.split('').map((d) => h('div', { class: 'digit' }, d));
       const bar = h('i');
       const left = h('span', { class: 'small dim' });
-      kids.push(h('div', { class: 'code-box', 'aria-label': 'Kopplungs-Code ' + v.code.slice(0, 3) + ' ' + v.code.slice(3) },
+      kids.push(h('div', { class: 'code-box', 'aria-label': 'Pairing code ' + v.code.slice(0, 3) + ' ' + v.code.slice(3) },
         h('div', { class: 'grp' }, digits.slice(0, 3)), h('div', { class: 'gap' }), h('div', { class: 'grp' }, digits.slice(3))));
       kids.push(h('div', { class: 'progress timer' }, bar), left);
       kids.push(h('ol', { class: 'steps' },
-        h('li', {}, 'Auf dem anderen Rechner ', h('strong', {}, 'seamwalk gui'), ' öffnen, ', h('strong', {}, 'Koppeln'), ' wählen.'),
-        h('li', {}, 'Unter „Beitreten“ eintragen: ', h('code', {}, v.adressen[0]), v.adressen.length > 1 ? h('span', { class: 'dim' }, ' (oder ' + v.adressen.slice(1).join(', ') + ')') : null),
-        h('li', {}, 'Den Code eintippen. Oder im Terminal: ', h('code', {}, 'seamwalk koppeln ' + v.adressen[0]))));
-      if (v.ersetzen) kids.push(h('p', { class: 'small dim' }, 'Ersetzt einen gleichnamigen, früher gekoppelten Rechner.'));
-      // Versuche, aus Sicht dieses Rechners gesagt: „auf rechner-a ist schon …“ heißt hier „Hier ist schon …“.
+        h('li', {}, 'On the other machine, open ', h('strong', {}, 'seamwalk gui'), ' and choose ', h('strong', {}, 'Pair'), '.'),
+        h('li', {}, 'Under "Join", enter: ', h('code', {}, v.addresses[0]), v.addresses.length > 1 ? h('span', { class: 'dim' }, ' (or ' + v.addresses.slice(1).join(', ') + ')') : null),
+        h('li', {}, 'Type in the code. Or in a terminal: ', h('code', {}, 'seamwalk pair ' + v.addresses[0]))));
+      if (v.replace) kids.push(h('p', { class: 'small dim' }, 'Replaces a machine of the same name that was paired before.'));
+      // Attempts, told from this machine's view: "on machine-a another … is already paired" reads "Here …" here.
       const attempt = (a) => {
-        const m = /ist schon ein anderer Rechner namens "([^"]+)" gekoppelt/.exec(a);
-        return m ? 'Hier ist schon ein anderer „' + m[1] + '“ gekoppelt. Neu installiert? Dann:' : human(a);
+        const m = /another machine named "([^"]+)" is already paired/.exec(a);
+        return m ? 'Another “' + m[1] + '” is already paired here. Newly installed? Then:' : human(a);
       };
-      if (v.versuche && v.versuche.length) kids.push(h('ul', { class: 'check' }, v.versuche.map((a) => h('li', {}, h('span', { class: 'ic hinweis' }, icon('hinweis')), h('span', { class: 'txt' }, attempt(a))))));
-      const clash = !v.ersetzen && (v.versuche || []).some((a) => a.includes('„Ersetzen“'));
+      if (v.attempts && v.attempts.length) kids.push(h('ul', { class: 'check' }, v.attempts.map((a) => h('li', {}, h('span', { class: 'ic note' }, icon('note')), h('span', { class: 'txt' }, attempt(a))))));
+      const clash = !v.replace && (v.attempts || []).some((a) => a.includes('"Replace"'));
       kids.push(h('div', { class: 'row' },
-        clash ? action('Neuer Code mit „Ersetzen“', () => startWait(true), 'btn primary', 'koppeln') : null,
-        action('Abbrechen', async () => { await api('DELETE', 'koppeln/warten'); drawWait(); }, 'btn')));
-      const total = Math.max(1, v.gueltig_bis - Math.floor(Date.now() / 1000));
+        clash ? action('New code with "Replace"', () => startWait(true), 'btn primary', 'pair') : null,
+        action('Cancel', async () => { await api('DELETE', 'pair/wait'); drawWait(); }, 'btn')));
+      const total = Math.max(1, v.valid_until - Math.floor(Date.now() / 1000));
       const tick = () => {
-        const rest = v.gueltig_bis - Math.floor(Date.now() / 1000);
+        const rest = v.valid_until - Math.floor(Date.now() / 1000);
         bar.style.width = Math.max(0, Math.min(100, (rest / total) * 100)) + '%';
-        left.textContent = rest > 0 ? 'gilt noch ' + Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') + ' min · höchstens 3 Fehlversuche' : 'Der Code ist abgelaufen.';
+        left.textContent = rest > 0 ? 'valid for ' + Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') + ' min · at most 3 wrong tries' : 'The code has expired.';
       };
       tick();
       stopTimer();
       timer = setInterval(async () => {
         tick();
         try {
-          const nv = await api('GET', 'koppeln/warten');
-          if (nv.zustand !== 'wartet' || (nv.versuche || []).length !== (v.versuche || []).length) { stopTimer(); drawWait(nv); }
-        } catch { /* nächster Takt */ }
+          const nv = await api('GET', 'pair/wait');
+          if (nv.state !== 'waiting' || (nv.attempts || []).length !== (v.attempts || []).length) { stopTimer(); drawWait(nv); }
+        } catch { /* next tick */ }
       }, 1000);
-    } else if (v.zustand === 'gekoppelt') {
+    } else if (v.state === 'paired') {
       stopTimer();
-      kids.push(h('div', { class: 'banner', style: 'border-color:var(--good)' }, h('span', { class: 'dot good' }), h('div', { class: 'msg' }, h('strong', {}, 'Gekoppelt mit ' + v.rechner + '.'))));
-      // Kam man über einen freien Platz der Karte, steht der neue Rechner dort, sofern der Platz noch frei ist.
+      kids.push(h('div', { class: 'banner', style: 'border-color:var(--good)' }, h('span', { class: 'dot good' }), h('div', { class: 'msg' }, h('strong', {}, 'Paired with ' + v.machine + '.'))));
+      // Coming from a free place on the map, the new machine stands there if the place is still free.
       if (joinSide && !placed) {
         placed = true;
-        const n = ((state && state.nachbarn) || []).find((x) => x.name === v.rechner);
-        const free = !((state && state.nachbarn) || []).some((x) => x.seite === joinSide && x.name !== v.rechner);
-        if (free && (!n || n.seite !== joinSide)) moveTo(v.rechner, joinSide);
+        const n = ((state && state.neighbors) || []).find((x) => x.name === v.machine);
+        const free = !((state && state.neighbors) || []).some((x) => x.side === joinSide && x.name !== v.machine);
+        if (free && (!n || n.side !== joinSide)) moveTo(v.machine, joinSide);
       }
-      kids.push(h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/' }, 'Zur Übersicht'), action('Weiteren Rechner koppeln', async () => { await api('DELETE', 'koppeln/warten'); drawWait(); })));
+      kids.push(h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/' }, 'Go to overview'), action('Pair another machine', async () => { await api('DELETE', 'pair/wait'); drawWait(); })));
       resultShown = true;
-      // Der Erfolg gilt nur, solange man ihn sieht; ein danach gestarteter neuer Code bleibt beim Verlassen stehen.
-      onLeave(() => { if (resultShown) api('DELETE', 'koppeln/warten').catch(() => {}); });
+      // The success counts only while it is shown; a new code started after it stays when leaving.
+      onLeave(() => { if (resultShown) api('DELETE', 'pair/wait').catch(() => {}); });
     } else {
       stopTimer();
-      if (v.zustand === 'fehler') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, human(v.fehler))));
-      if (v.zustand === 'abgebrochen') kids.push(h('p', { class: 'dim' }, 'Abgebrochen.'));
-      if (v.zustand === 'abgelaufen') kids.push(h('p', { class: 'dim' }, 'Der Code ist abgelaufen. Für einen neuen Versuch einfach einen neuen Code anzeigen.'));
+      if (v.state === 'error') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, human(v.error))));
+      if (v.state === 'cancelled') kids.push(h('p', { class: 'dim' }, 'Cancelled.'));
+      if (v.state === 'expired') kids.push(h('p', { class: 'dim' }, 'The code has expired. To try again, just show a new code.'));
       const waitReplace = h('input', { type: 'checkbox', id: 'wait-replace' });
-      kids.push(h('label', { class: 'switch' }, waitReplace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'einen gleichnamigen, früher gekoppelten Rechner ersetzen (nach Neuinstallation)')));
-      kids.push(h('div', { class: 'row' }, action(v.zustand === 'abgelaufen' ? 'Neuen Code anzeigen' : 'Code anzeigen', () => startWait(waitReplace.checked), 'btn primary', 'koppeln')));
+      kids.push(h('label', { class: 'switch' }, waitReplace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'Replace a machine of the same name paired before (after a reinstall)')));
+      kids.push(h('div', { class: 'row' }, action(v.state === 'expired' ? 'Show new code' : 'Show code', () => startWait(waitReplace.checked), 'btn primary', 'pair')));
     }
     pw.replaceChildren(...kids);
   }
-  async function startWait(replace = false) { drawWait(await api('POST', 'koppeln/warten', { ersetzen: replace })); }
+  async function startWait(replace = false) { drawWait(await api('POST', 'pair/wait', { replace })); }
 
-  // -- Beitreten --
-  const target = h('input', { type: 'text', id: 'join-target', placeholder: 'z. B. 192.0.2.10 oder rechner-b', autocomplete: 'off', spellcheck: 'false' });
+  // -- Join --
+  const target = h('input', { type: 'text', id: 'join-target', placeholder: 'e.g. 192.0.2.10 or machine-b', autocomplete: 'off', spellcheck: 'false' });
   const code = h('input', { type: 'text', id: 'join-code', class: 'mono', inputmode: 'numeric', placeholder: '000 000', autocomplete: 'off', maxlength: '9', style: 'font-size:1.5rem;letter-spacing:.15em;text-align:center;font-weight:600' });
   code.addEventListener('input', () => {
     const d = code.value.replace(/\D/g, '').slice(0, 6);
     code.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d;
   });
   const replace = h('input', { type: 'checkbox', id: 'join-replace' });
-  const sideRow = h('div', { class: 'seg tight side-seg', role: 'group', 'aria-label': 'Wo steht der andere Rechner' });
+  const sideRow = h('div', { class: 'seg tight side-seg', role: 'group', 'aria-label': 'Where the other machine stands' });
   function drawSides() {
-    sideRow.replaceChildren(h('button', { type: 'button', 'aria-pressed': String(joinSide === ''), onclick: () => { joinSide = ''; drawSides(); } }, 'automatisch'),
-      ...SIDES.map((s) => h('button', { type: 'button', 'data-side-btn': s, 'aria-pressed': String(joinSide === s), disabled: takenSides.has(s), title: takenSides.has(s) ? 'dort steht schon ein Rechner' : null, onclick: () => { joinSide = s; drawSides(); } },
-        SIDE_ARROW[s] + ' ' + s, takenSides.has(s) ? h('small', { class: 'taken' }, 'belegt') : null)));
+    sideRow.replaceChildren(h('button', { type: 'button', 'aria-pressed': String(joinSide === ''), onclick: () => { joinSide = ''; drawSides(); } }, 'Automatic'),
+      ...SIDES.map((s) => h('button', { type: 'button', 'data-side-btn': s, 'aria-pressed': String(joinSide === s), disabled: takenSides.has(s), title: takenSides.has(s) ? 'a machine already stands there' : null, onclick: () => { joinSide = s; drawSides(); } },
+        SIDE_ARROW[s] + ' ' + s, takenSides.has(s) ? h('small', { class: 'taken' }, 'taken') : null)));
   }
   refreshTakenSides();
   drawSides();
@@ -1247,83 +1247,83 @@ function renderPair() {
   const errFor = (input) => (input === target ? targetErr : codeErr);
   const fieldError = (input, msg) => { errFor(input).textContent = msg; input.setAttribute('aria-invalid', 'true'); input.focus(); };
   [target, code].forEach((i) => i.addEventListener('input', () => { i.removeAttribute('aria-invalid'); errFor(i).textContent = ''; joinErr.textContent = ''; }));
-  const joinBtn = action('Koppeln', async () => {
+  const joinBtn = action('Pair', async () => {
     joinErr.textContent = ''; targetErr.textContent = ''; codeErr.textContent = '';
-    if (!target.value.trim()) { fieldError(target, 'Adresse oder Name des wartenden Rechners eintragen – oder oben bei „Im Netz gefunden“ auf „Beitreten“ klicken.'); return; }
-    if (code.value.replace(/\D/g, '').length !== 6) { fieldError(code, 'Der Code hat sechs Ziffern; er steht auf dem anderen Rechner unter „Code zeigen“.'); return; }
+    if (!target.value.trim()) { fieldError(target, 'Enter the address or name of the waiting machine – or click "Join" under "On the network" above.'); return; }
+    if (code.value.replace(/\D/g, '').length !== 6) { fieldError(code, 'The code has six digits; it is on the other machine under "Show code".'); return; }
     let r;
     try {
-      r = await api('POST', 'koppeln/beitreten', { ziel: target.value, code: code.value, seite: joinSide, ersetzen: replace.checked });
+      r = await api('POST', 'pair/join', { target: target.value, code: code.value, side: joinSide, replace: replace.checked });
     } catch (e) {
       const m = human(e.message);
-      if (/code/i.test(e.message) && /falsch|ungültig|gesperrt|abgelaufen/i.test(e.message)) { fieldError(code, m); code.select(); }
-      else if (/antwortet nicht|erreich|verbind|refused|keine Antwort/i.test(e.message)) { fieldError(target, m); target.select(); }
+      if (/code/i.test(e.message) && /wrong|invalid|expired|too many|already been used/i.test(e.message)) { fieldError(code, m); code.select(); }
+      else if (/does not answer|cannot reach|no answer|refused|connect/i.test(e.message)) { fieldError(target, m); target.select(); }
       else joinErr.textContent = m;
       return;
     }
-    toast('Gekoppelt mit ' + r.rechner + ' (' + r.seite + ').');
+    toast('Paired with ' + r.machine + ' (' + r.side + ').');
     location.hash = '#/';
-  }, 'btn primary', 'koppeln');
+  }, 'btn primary', 'pair');
   code.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinBtn.click(); });
   target.addEventListener('keydown', (e) => { if (e.key === 'Enter') code.focus(); });
   const found = h('div', { class: 'found-box' });
-  joinCard.replaceChildren(h('h2', {}, 'Beitreten'), h('p', { class: 'dim' }, 'Der andere Rechner zeigt einen Code. Rechner aus der Liste wählen oder die Adresse eintragen, dann den Code.'),
+  joinCard.replaceChildren(h('h2', {}, 'Join'), h('p', { class: 'dim' }, 'The other machine shows a code. Pick the machine from the list or enter its address, then the code.'),
     found,
-    h('label', { class: 'field' }, h('span', {}, 'Adresse oder Name des wartenden Rechners'), target), targetErr,
+    h('label', { class: 'field' }, h('span', {}, 'Address or name of the waiting machine'), target), targetErr,
     h('label', { class: 'field' }, h('span', {}, 'Code'), code), codeErr,
-    h('div', { class: 'field' }, h('span', { class: 'dim small', style: 'font-weight:560' }, 'Wo steht der andere Rechner von hier aus?'), sideRow),
-    h('label', { class: 'switch' }, replace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'einen gleichnamigen, früher gekoppelten Rechner ersetzen (nach Neuinstallation)')),
+    h('div', { class: 'field' }, h('span', { class: 'dim small', style: 'font-weight:560' }, 'Where is the other machine, seen from here?'), sideRow),
+    h('label', { class: 'switch' }, replace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'Replace a machine of the same name paired before (after a reinstall)')),
     joinErr, h('div', { class: 'row' }, joinBtn));
 
-  // -- Gefunden (oben in „Beitreten“) --
+  // -- On the network (at the top of "Join") --
   async function search() {
-    found.replaceChildren(h('div', { class: 'row between' }, h('h3', {}, 'Im Netz gefunden')), h('div', { class: 'stack', style: 'margin-top:10px' }, h('div', { class: 'skeleton', style: 'width:60%' })));
+    found.replaceChildren(h('div', { class: 'row between' }, h('h3', {}, 'On the network')), h('div', { class: 'stack', style: 'margin-top:10px' }, h('div', { class: 'skeleton', style: 'width:60%' })));
     let list = [];
     let err = '';
-    try { list = await api('GET', 'finden'); } catch (e) { err = e.message; }
-    if (list && !Array.isArray(list)) { err = list.fehler || 'unbekannt'; list = []; }
-    if (currentPage !== 'koppeln') return;
+    try { list = await api('GET', 'find'); } catch (e) { err = e.message; }
+    if (list && !Array.isArray(list)) { err = list.error || 'unknown'; list = []; }
+    if (currentPage !== 'pair') return;
     found.replaceChildren(
-      h('div', { class: 'row between' }, h('h3', {}, 'Im Netz gefunden'), action('Neu suchen', search, 'btn ghost small', 'neu')),
-      err ? h('p', { class: 'dim small', style: 'margin-top:6px' }, /avahi/.test(err) ? 'Suche im Netz geht hier nicht (avahi läuft nicht). Adresse unten eintragen.' : 'Suche im Netz geht gerade nicht (' + human(err) + '). Adresse unten eintragen.')
+      h('div', { class: 'row between' }, h('h3', {}, 'On the network'), action('Search again', search, 'btn ghost small', 'refresh')),
+      err ? h('p', { class: 'dim small', style: 'margin-top:6px' }, /avahi/.test(err) ? 'Searching the network does not work here (avahi is not running). Enter the address below.' : 'Searching the network does not work right now (' + human(err) + '). Enter the address below.')
         : list.length ? h('div', { class: 'found', style: 'margin-top:6px' }, list.map((f) =>
           h('div', { class: 'found-row' },
-            h('span', { class: 'dot ' + (f.erreichbar ? 'good' : 'bad') }),
-            h('div', { class: 'who' }, h('strong', {}, f.name), h('div', { class: 'small dim mono' }, f.adresse)),
-            f.gekoppelt ? h('span', { class: 'pill good' }, 'gekoppelt') : h('button', { class: 'btn small', onclick: () => { target.value = f.adresse + (f.kopplungs_port && f.kopplungs_port !== 4244 ? ':' + f.kopplungs_port : ''); target.removeAttribute('aria-invalid'); targetErr.textContent = ''; joinErr.textContent = ''; code.focus(); } }, 'Beitreten'))))
-          : h('p', { class: 'dim small', style: 'margin-top:6px' }, 'Kein anderer seamwalk-Rechner gefunden. Auf dem anderen Rechner muss der Dienst laufen (oder dort „Code zeigen“ und hier die Adresse eintragen).'));
+            h('span', { class: 'dot ' + (f.online ? 'good' : 'bad') }),
+            h('div', { class: 'who' }, h('strong', {}, f.name), h('div', { class: 'small dim mono' }, f.address)),
+            f.paired ? h('span', { class: 'pill good' }, 'paired') : h('button', { class: 'btn small', onclick: () => { target.value = f.address + (f.pair_port && f.pair_port !== 4244 ? ':' + f.pair_port : ''); target.removeAttribute('aria-invalid'); targetErr.textContent = ''; joinErr.textContent = ''; code.focus(); } }, 'Join'))))
+          : h('p', { class: 'dim small', style: 'margin-top:6px' }, 'No other seamwalk machine found. The service has to run on the other machine (or choose "Show code" there and enter the address here).'));
   }
 
-  // Ein Rechner hat höchstens vier Nachbarn, einen je Kante.
-  const full = ((state && state.nachbarn) || []).length >= SIDES.length && SIDES.every((x) => (state.nachbarn || []).some((n) => n.seite === x));
-  page.replaceChildren(head('Koppeln', 'Einmal koppeln, danach reden die Rechner verschlüsselt miteinander.'),
+  // A machine has at most four neighbors, one per edge.
+  const full = ((state && state.neighbors) || []).length >= SIDES.length && SIDES.every((x) => (state.neighbors || []).some((n) => n.side === x));
+  page.replaceChildren(head('Pair', 'Pair once; after that the machines talk to each other encrypted.'),
     full ? h('div', { class: 'banner', style: 'margin-bottom:16px' }, h('span', { class: 'dot warn' }), h('div', { class: 'msg' },
-      h('strong', {}, 'Alle vier Seiten sind belegt.'), ' An jeder Kante steht schon ein Rechner; erst einen auf der Übersicht über ••• entkoppeln, dann ist hier wieder Platz.')) : null,
+      h('strong', {}, 'All four sides are taken.'), ' A machine already stands at every edge; unpair one on the overview with ••• first, then there is room here again.')) : null,
     h('div', { class: 'grid cols-2' }, pw, joinCard));
-  if (routeQuery.get('zeigen')) startWait(); else drawWait();
+  if (routeQuery.get('show')) startWait(); else drawWait();
   search();
-  if (routeQuery.get('seite')) target.focus();
+  if (routeQuery.get('side')) target.focus();
 }
 
-// ----- Dateien -----
+// ----- Files -----
 function renderFiles() {
   const page = $('#page');
-  const targetSel = h('select', { id: 'file-target', 'aria-label': 'Zielrechner', style: 'width:100%' });
+  const targetSel = h('select', { id: 'file-target', 'aria-label': 'Target machine', style: 'width:100%' });
   const fillTargets = () => {
     const v = targetSel.value;
-    const ns = (state && state.nachbarn) || [];
-    // „automatisch“ nur, wenn es ein Ziel ergibt: Maus drüben oder genau ein Nachbar. Sonst ist der erste erreichbare
-    // Nachbar vorgewählt.
-    const auto = state && (state.aktiv !== state.rechner || ns.length === 1);
-    targetSel.replaceChildren(auto ? h('option', { value: '' }, 'automatisch (wo die Maus zuletzt war)') : null, ...ns.map((n) => h('option', { value: n.name }, n.name + (n.erreichbar ? '' : ' (nicht erreichbar)'))));
-    const first = ns.find((n) => n.erreichbar) || ns[0];
+    const ns = (state && state.neighbors) || [];
+    // "automatic" only when it yields a target: the mouse over there or exactly one neighbor. Otherwise the first online
+    // neighbor is preselected.
+    const auto = state && (state.active !== state.machine || ns.length === 1);
+    targetSel.replaceChildren(auto ? h('option', { value: '' }, 'Automatic (where the mouse was last)') : null, ...ns.map((n) => h('option', { value: n.name }, n.name + (n.online ? '' : ' (offline)'))));
+    const first = ns.find((n) => n.online) || ns[0];
     targetSel.value = v && [...targetSel.options].some((o) => o.value === v) ? v : (auto ? '' : (first ? first.name : ''));
   };
   fillTargets();
   const list = h('ul', { class: 'files' });
   const input = h('input', { type: 'file', multiple: true, class: 'hidden' });
-  const drop = h('div', { class: 'drop', tabindex: '0', role: 'button', 'aria-label': 'Dateien auswählen oder hierher ziehen' },
-    icon('hoch'), h('div', { class: 'big' }, 'Dateien hierher ziehen'), h('div', { class: 'dim' }, 'oder klicken, um sie auszuwählen. Ordner erst packen (z. B. als .tar.gz).'));
+  const drop = h('div', { class: 'drop', tabindex: '0', role: 'button', 'aria-label': 'Choose files or drag them here' },
+    icon('upload'), h('div', { class: 'big' }, 'Drag files here'), h('div', { class: 'dim' }, 'or click to choose them. Pack folders first (as .tar.gz, say).'));
   drop.addEventListener('click', () => input.click());
   drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
   ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
@@ -1334,7 +1334,7 @@ function renderFiles() {
     const files = [];
     items.forEach((it, i) => {
       const entry = it.webkitGetAsEntry && it.webkitGetAsEntry();
-      if (entry && entry.isDirectory) toast('„' + entry.name + '“ ist ein Ordner – Ordner erst packen.', 'warn');
+      if (entry && entry.isDirectory) toast('“' + entry.name + '” is a folder – pack folders first.', 'warn');
       else if (it.kind === 'file') files.push(e.dataTransfer.files[i] || it.getAsFile());
     });
     enqueue(files.filter(Boolean));
@@ -1344,11 +1344,11 @@ function renderFiles() {
   let busy = Promise.resolve();
   function enqueue(files) {
     if (!files.length) return;
-    if (!state || !state.dienst) toast('Der Dienst läuft nicht – gesendet wird trotzdem direkt, aber ohne den Dienst gibt es keine Empfangsseite hier.', 'warn');
+    if (!state || !state.service) toast('The service is not running – files are still sent directly, but without the service nothing is received here.', 'warn');
     for (const f of files) {
-      const stat = h('span', { class: 'fstat' }, 'wartet …');
+      const stat = h('span', { class: 'fstat' }, 'waiting …');
       const bar = h('div', { class: 'progress', style: 'width:100%' }, h('i'));
-      const row = h('li', {}, icon('dateien'), h('span', { class: 'fname' }, f.name, h('span', { class: 'dim small' }, '  ' + fmtBytes(f.size))), stat, bar);
+      const row = h('li', {}, icon('files'), h('span', { class: 'fname' }, f.name, h('span', { class: 'dim small' }, '  ' + fmtBytes(f.size))), stat, bar);
       row.firstChild.style.cssText = 'width:20px;height:20px;color:var(--dim)';
       list.prepend(row);
       busy = busy.then(() => upload(f, targetSel.value, stat, bar));
@@ -1357,31 +1357,31 @@ function renderFiles() {
   function upload(file, to, stat, bar) {
     return new Promise((resolve) => {
       const fd = new FormData();
-      fd.append('an', to);
-      fd.append('datei', file, file.name);
+      fd.append('to', to);
+      fd.append('file', file, file.name);
       const x = new XMLHttpRequest();
-      x.open('POST', '/api/senden');
+      x.open('POST', '/api/send');
       x.setRequestHeader('X-Seamwalk', '1');
-      x.setRequestHeader('X-Seamwalk-Sitzung', SESSION || '');
-      stat.textContent = 'lädt …';
+      x.setRequestHeader('X-Seamwalk-Session', SESSION || '');
+      stat.textContent = 'uploading …';
       x.upload.onprogress = (e) => { if (e.lengthComputable) bar.firstChild.style.width = (e.loaded / e.total) * 100 + '%'; };
-      x.upload.onload = () => { stat.textContent = 'wird übertragen …'; bar.firstChild.style.width = '100%'; };
+      x.upload.onload = () => { stat.textContent = 'sending …'; bar.firstChild.style.width = '100%'; };
       x.onload = () => {
         let d = {};
-        try { d = JSON.parse(x.responseText); } catch { /* leer */ }
+        try { d = JSON.parse(x.responseText); } catch { /* empty */ }
         bar.remove();
         if (x.status === 200) {
           stat.className = 'fstat ok';
-          stat.textContent = '✓ an ' + d.an + ' · ' + fmtBytes(d.bytes) + ' in ' + fmtMs(d.ms);
-          addFeed(file.name + ' an ' + d.an + ' gesendet');
+          stat.textContent = '✓ to ' + d.to + ' · ' + fmtBytes(d.bytes) + ' in ' + fmtMs(d.ms);
+          addFeed(file.name + ' sent to ' + d.to);
         } else {
           stat.className = 'fstat bad';
-          stat.textContent = '✗ ' + human(d.fehler || x.status + ' ' + x.statusText);
-          if (!to && /--an NAME|Senden an/.test(d.fehler || '')) targetSel.focus();
+          stat.textContent = '✗ ' + human(d.error || x.status + ' ' + x.statusText);
+          if (!to && /--to NAME|Send to/.test(d.error || '')) targetSel.focus();
         }
         resolve();
       };
-      x.onerror = () => { bar.remove(); stat.className = 'fstat bad'; stat.textContent = '✗ Verbindung zur Oberfläche abgebrochen'; resolve(); };
+      x.onerror = () => { bar.remove(); stat.className = 'fstat bad'; stat.textContent = '✗ connection to the interface lost'; resolve(); };
       x.send(fd);
     });
   }
@@ -1390,38 +1390,38 @@ function renderFiles() {
   async function loadRecv() {
     let rec = [];
     let err = '';
-    try { rec = await api('GET', 'empfangen'); } catch (e) { err = e.message; }
-    if (currentPage !== 'dateien') return;
+    try { rec = await api('GET', 'received'); } catch (e) { err = e.message; }
+    if (currentPage !== 'files') return;
     recv.replaceChildren(
-      h('div', { class: 'row between' }, h('div', {}, h('h2', {}, 'Empfangen'), h('p', { class: 'dim small' }, 'Dateien, die andere Rechner hierher geschickt haben.')), action('Ordner öffnen', async () => { await api('POST', 'ordner'); }, 'btn small', 'ordner')),
+      h('div', { class: 'row between' }, h('div', {}, h('h2', {}, 'Received'), h('p', { class: 'dim small' }, 'Files other machines sent here.')), action('Open folder', async () => { await api('POST', 'folder'); }, 'btn small', 'folder')),
       err ? h('p', { style: 'color:var(--bad);margin-top:10px' }, err)
-        : rec.length ? h('ul', { class: 'files', style: 'margin-top:8px' }, rec.map((r) => h('li', {}, h('span', { class: 'fname' }, r.name), h('span', { class: 'fstat' }, fmtBytes(r.bytes) + ' · ' + ago(r.zeit)))))
-          : h('p', { class: 'dim', style: 'margin-top:10px' }, 'Noch nichts empfangen.'));
+        : rec.length ? h('ul', { class: 'files', style: 'margin-top:8px' }, rec.map((r) => h('li', {}, h('span', { class: 'fname' }, r.name), h('span', { class: 'fstat' }, fmtBytes(r.bytes) + ' · ' + ago(r.time)))))
+          : h('p', { class: 'dim', style: 'margin-top:10px' }, 'Nothing received yet.'));
   }
   loadRecv();
   const iv = setInterval(loadRecv, 5000);
   onLeave(() => clearInterval(iv));
 
-  page.replaceChildren(head('Dateien', 'Von hier zu einem anderen Rechner – verschlüsselt, ohne Cloud.'),
+  page.replaceChildren(head('Files', 'From here to another machine – encrypted, no cloud.'),
     h('div', { class: 'stack' },
-      h('div', { class: 'card stack' }, h('label', { class: 'field', style: 'max-width:min(100%, 480px)' }, h('span', {}, 'Senden an'), targetSel), drop, input, list),
+      h('div', { class: 'card stack' }, h('label', { class: 'field', style: 'max-width:min(100%, 480px)' }, h('span', {}, 'Send to'), targetSel), drop, input, list),
       recv));
 }
 
-// ----- Einstellungen -----
-const BRAKE_KEYS = [[119, 'Pause'], [70, 'Rollen (Scroll Lock)'], [127, 'Menü'], [99, 'Druck'], [0, 'keine Taste (nur dreimal Esc)']];
+// ----- Settings -----
+const BRAKE_KEYS = [[119, 'Pause'], [70, 'Scroll Lock'], [127, 'Menu'], [99, 'Print Screen'], [0, 'No key (only Esc three times)']];
 
 async function renderSettings() {
   const page = $('#page');
-  page.replaceChildren(head('Einstellungen'), h('div', { class: 'card' }, h('div', { class: 'skeleton', style: 'width:50%' })));
+  page.replaceChildren(head('Settings'), h('div', { class: 'card' }, h('div', { class: 'skeleton', style: 'width:50%' })));
   let cfg;
-  try { cfg = await api('GET', 'einstellungen'); } catch (e) {
-    page.replaceChildren(head('Einstellungen'), h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message)));
+  try { cfg = await api('GET', 'settings'); } catch (e) {
+    page.replaceChildren(head('Settings'), h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message)));
     return;
   }
-  if (currentPage !== 'einstellungen') return;
+  if (currentPage !== 'settings') return;
   const orig = JSON.stringify(cfg);
-  // Felder mit Regel: Fehler steht unter dem Feld, in Worten der Seite; solange einer offen ist, speichert nichts.
+  // Fields with a rule: the error stands below the field, in the page's words; while one is open, nothing saves.
   const checks = [];
   const validated = (input, check) => {
     const err = h('p', { class: 'field-err', role: 'alert' });
@@ -1433,32 +1433,32 @@ async function renderSettings() {
     });
     return h('div', { class: 'ctl-field' }, input, err);
   };
-  const save = action('Speichern', async () => {
+  const save = action('Save', async () => {
     if (!checks.map((c) => c()).every(Boolean)) return;
-    await api('PUT', 'einstellungen', cfg);
+    await api('PUT', 'settings', cfg);
     restartPending = true;
     renderBanners();
-    toast('Gespeichert. Gilt nach Neustart des Dienstes.');
+    toast('Saved. Applies after the service restarts.');
     savebar.classList.add('hidden');
-    cfg = await api('GET', 'einstellungen');
+    cfg = await api('GET', 'settings');
     snapshot = JSON.stringify(cfg);
   }, 'btn primary');
-  const discard = h('button', { class: 'btn', type: 'button', onclick: () => renderSettings() }, 'Verwerfen');
-  const savebar = h('div', { class: 'savebar hidden' }, h('span', { class: 'dot accent' }), h('span', { class: 'spacer' }, 'Ungespeicherte Änderungen'), discard, save);
+  const discard = h('button', { class: 'btn', type: 'button', onclick: () => renderSettings() }, 'Discard');
+  const savebar = h('div', { class: 'savebar hidden' }, h('span', { class: 'dot accent' }), h('span', { class: 'spacer' }, 'Unsaved changes'), discard, save);
   let snapshot = orig;
   const savebarText = savebar.querySelector('.spacer');
-  // Die Leiste klebt unten: das bearbeitete Feld samt Fehler bleibt darüber sichtbar (scroll-padding in app.css),
-  // und ein Klick auf „… ungültig“ springt zum ersten ungültigen Feld.
+  // The bar sticks to the bottom: the edited field and its error stay visible above it (scroll-padding in app.css),
+  // and a click on "… invalid" jumps to the first invalid field.
   const firstInvalid = () => page.querySelector('[aria-invalid="true"]');
   savebarText.addEventListener('click', () => {
     const f = firstInvalid();
     if (f) { f.closest('.ctl-field').scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); }
   });
   leaveGuard = () => (savebar.classList.contains('hidden') ? Promise.resolve(true)
-    : confirmBox('Änderungen verwerfen?', 'Die Einstellungen sind noch nicht gespeichert.', 'Verwerfen'));
+    : confirmBox('Discard changes?', 'The settings are not saved yet.', 'Discard'));
   const touch = () => {
     const bad = checks.map((c) => c()).filter((ok) => !ok).length;
-    savebarText.textContent = bad ? (bad === 1 ? 'Ein Feld ist ungültig – zeigen' : bad + ' Felder sind ungültig – zeigen') : 'Ungespeicherte Änderungen';
+    savebarText.textContent = bad ? (bad === 1 ? 'One field is invalid – show it' : bad + ' fields are invalid – show them') : 'Unsaved changes';
     savebarText.classList.toggle('jump', bad > 0);
     save.disabled = bad > 0;
     savebar.classList.toggle('hidden', JSON.stringify(cfg) === snapshot);
@@ -1495,7 +1495,7 @@ async function renderSettings() {
   const number = (get, set, min, max, extra) => {
     const i = h('input', { type: 'number', min, max });
     i.value = get();
-    // Leer, keine ganze Zahl oder außerhalb der Grenzen: Fehler unter dem Feld (config.Validate prüft noch einmal).
+    // Empty, not a whole number or out of bounds: an error below the field (config.Validate checks again).
     i.addEventListener('input', () => {
       const v = i.value.trim() === '' ? NaN : Number(i.value);
       set(Number.isNaN(v) ? 0 : v);
@@ -1503,84 +1503,84 @@ async function renderSettings() {
     });
     return validated(i, () => {
       const v = i.value.trim() === '' ? NaN : Number(i.value);
-      if (!(Number.isInteger(v) && v >= min && v <= max)) return 'Bitte eine ganze Zahl von ' + min + ' bis ' + max + ' eintragen.';
+      if (!(Number.isInteger(v) && v >= min && v <= max)) return 'Enter a whole number from ' + min + ' to ' + max + '.';
       return extra ? extra(v) : '';
     });
   };
   const group = (title, ...rows) => h('div', { class: 'card' }, h('h2', {}, title), h('div', { class: 'set-group', style: 'margin-top:6px' }, rows));
-  const neighbours = ((state && state.nachbarn) || []).map((n) => n.name);
-  cfg.diktat = cfg.diktat || {};
+  const neighbours = ((state && state.neighbors) || []).map((n) => n.name);
+  cfg.dictation = cfg.dictation || {};
 
   page.replaceChildren(
-    head('Einstellungen', 'Gespeichert in config.json; die meisten Änderungen gelten nach einem Neustart des Dienstes.'),
+    head('Settings', 'Saved in config.json; most changes apply after the service restarts.'),
     h('div', { class: 'stack' },
-      group('Dieser Rechner',
-        row('Name', 'Steckt im Zertifikat und lässt sich hier nicht ändern.', h('input', { type: 'text', value: cfg.name, disabled: true })),
-        row('Platz-Rechner', 'Hier sitzt du: Die Maus gilt beim Start als hier, und hier wird für „Mikrofon des Platz-Rechners“ aufgenommen, solange du die anderen von hier steuerst.', toggle(() => cfg.platz, (v) => (cfg.platz = v))),
-        row('Desktop', 'Meist erkennt seamwalk ihn selbst.', select([['', 'automatisch erkennen'], ['hyprland', 'Hyprland'], ['wlroots', 'Sway / wlroots'], ['kde', 'KDE'], ['gnome', 'GNOME'], ['x11', 'X11']], () => cfg.desktop || '', (v) => (cfg.desktop = v)))),
-      group('Netz',
-        row('Netz', 'Heimnetz findet Rechner per mDNS; Tailscale nutzt das Tailnet.', segment([['lan', 'Heimnetz'], ['tailscale', 'Tailscale']], () => cfg.netz, (v) => (cfg.netz = v))),
-        row('Im Netz sichtbar', 'Andere Rechner finden diesen per mDNS (nur Heimnetz).', toggle(() => cfg.im_netz_melden, (v) => (cfg.im_netz_melden = v)))),
-      group('Kante und Notbremse',
-        row('Kante', 'Kantenmodus und einzelne Übergänge stellst du auf der Übersicht ein; das gilt sofort.', h('a', { class: 'btn small', href: '#/' }, 'Zur Übersicht')),
-        row('Umstellen über andere Karten', 'An: Andere Rechner dürfen die Übergänge dieses Rechners über ihre Karte umstellen. Aus: nur hier auf der eigenen Karte. Gilt nach einem Neustart des Dienstes.', toggle(() => !cfg.anordnung_sperren, (v) => (cfg.anordnung_sperren = !v))),
-        row('Notbremse-Taste', 'Beendet beim Weitergeben den Besuch und holt die Maus zurück.', select(BRAKE_KEYS, () => cfg.notbremse_taste, (v) => (cfg.notbremse_taste = Number(v)))),
-        row('Dreimal Esc', 'Beendet den Besuch wie die Notbremse-Taste – für Tastaturen ohne Pause.', toggle(() => cfg.notbremse_esc, (v) => (cfg.notbremse_esc = v)))),
-      group('Zwischenablage und Dateien',
-        row('Zwischenablage teilen', 'Text und Bilder gehen zum Nachbarn mit.', toggle(() => cfg.zwischenablage, (v) => (cfg.zwischenablage = v))),
-        row('Größte Kopie (MB)', null, number(() => Math.round(cfg.zwischenablage_max_bytes / 1048576), (v) => (cfg.zwischenablage_max_bytes = Math.round(v * 1048576)), 1, 1024)),
-        row('Ordner für empfangene Dateien', 'Leer: ~/Downloads/seamwalk', text(() => cfg.downloads, (v) => (cfg.downloads = v), '~/Downloads/seamwalk')),
-        row('Sperre gemeinsam', 'Sperrt ein Nachbar, sperrt dieser Rechner mit.', toggle(() => cfg.sperre_gemeinsam, (v) => (cfg.sperre_gemeinsam = v)))),
-      group('Diktat',
-        row('Programm', 'whisper.cpp ist offen; Superwhisper ist ein Zusatz.', select([['whisper', 'whisper.cpp'], ['superwhisper', 'Superwhisper']], () => cfg.diktat.backend || 'whisper', (v) => (cfg.diktat.backend = v))),
-        row('Transkribiert auf', 'Der Rechner mit der GPU; fällt er aus, übernimmt dieser.', select([['', 'diesem Rechner'], ...neighbours.map((n) => [n, n])], () => cfg.diktat.server || '', (v) => (cfg.diktat.server = v))),
-        row('Mikrofon', null, select([['ziel', 'des Rechners mit der Maus'], ['platz', 'des Platz-Rechners'], ...neighbours.map((n) => [n, n])], () => cfg.diktat.mikro || 'ziel', (v) => (cfg.diktat.mikro = v))),
-        row('Sprache', 'Kürzel wie de oder en, auto für automatisch.', (() => {
-          const t = text(() => cfg.diktat.sprache, (v) => (cfg.diktat.sprache = v), 'de');
-          return validated(t, () => (/^(|auto|[a-z]{2,3})$/.test(t.value.trim()) ? '' : 'Zwei oder drei Kleinbuchstaben wie de oder en, oder auto.'));
+      group('This machine',
+        row('Name', 'It is in the certificate and cannot be changed here.', h('input', { type: 'text', value: cfg.name, disabled: true })),
+        row('Seat machine', 'You sit here: at start the mouse counts as here, and this machine records for "mic of the seat machine" while you control the others from here.', toggle(() => cfg.seat, (v) => (cfg.seat = v))),
+        row('Desktop', 'seamwalk usually detects it by itself.', select([['', 'Detect automatically'], ['hyprland', 'Hyprland'], ['wlroots', 'Sway / wlroots'], ['kde', 'KDE'], ['gnome', 'GNOME'], ['x11', 'X11']], () => cfg.desktop || '', (v) => (cfg.desktop = v)))),
+      group('Network',
+        row('Network', 'Home network finds machines by mDNS; Tailscale uses the tailnet.', segment([['lan', 'Home network'], ['tailscale', 'Tailscale']], () => cfg.network, (v) => (cfg.network = v))),
+        row('Visible on the network', 'Other machines find this one by mDNS (home network only).', toggle(() => cfg.announce, (v) => (cfg.announce = v)))),
+      group('Edge and emergency brake',
+        row('Edge', 'You set the edge mode and single transitions on the overview; that applies at once.', h('a', { class: 'btn small', href: '#/' }, 'Go to overview')),
+        row('Arranging from other maps', 'On: other machines may change this machine\'s transitions through their map. Off: only here on its own map. Applies after the service restarts.', toggle(() => !cfg.arrange_locked, (v) => (cfg.arrange_locked = !v))),
+        row('Brake key', 'Ends the visit while passing the mouse on and brings the mouse back.', select(BRAKE_KEYS, () => cfg.brake_key, (v) => (cfg.brake_key = Number(v)))),
+        row('Esc three times', 'Ends the visit like the brake key – for keyboards without Pause.', toggle(() => cfg.brake_esc, (v) => (cfg.brake_esc = v)))),
+      group('Clipboard and files',
+        row('Share clipboard', 'Text and images go along to the neighbor.', toggle(() => cfg.clipboard, (v) => (cfg.clipboard = v))),
+        row('Largest copy (MB)', null, number(() => Math.round(cfg.clipboard_max_bytes / 1048576), (v) => (cfg.clipboard_max_bytes = Math.round(v * 1048576)), 1, 1024)),
+        row('Folder for received files', 'Empty: ~/Downloads/seamwalk', text(() => cfg.downloads, (v) => (cfg.downloads = v), '~/Downloads/seamwalk')),
+        row('Shared lock', 'When a neighbor locks, this machine locks too.', toggle(() => cfg.shared_lock, (v) => (cfg.shared_lock = v)))),
+      group('Dictation',
+        row('Program', 'whisper.cpp is open source; Superwhisper is an add-on.', select([['whisper', 'whisper.cpp'], ['superwhisper', 'Superwhisper']], () => cfg.dictation.backend || 'whisper', (v) => (cfg.dictation.backend = v))),
+        row('Transcribes on', 'The machine with the GPU; if it is down, this one takes over.', select([['', 'This machine'], ...neighbours.map((n) => [n, n])], () => cfg.dictation.server || '', (v) => (cfg.dictation.server = v))),
+        row('Microphone', null, select([['target', 'Of the machine with the mouse'], ['seat', 'Of the seat machine'], ...neighbours.map((n) => [n, n])], () => cfg.dictation.mic || 'target', (v) => (cfg.dictation.mic = v))),
+        row('Language', 'A code like en or de, auto for automatic.', (() => {
+          const t = text(() => cfg.dictation.language, (v) => (cfg.dictation.language = v), 'en');
+          return validated(t, () => (/^(|auto|[a-z]{2,3})$/.test(t.value.trim()) ? '' : 'Two or three lowercase letters like en or de, or auto.'));
         })()),
-        row('Modell', 'Pfad zum whisper.cpp-Modell; leer: Standard.', text(() => cfg.diktat.modell, (v) => (cfg.diktat.modell = v), '/pfad/zum/modell.bin'))),
-      group('Erweitert',
-        row('Port des Kanals', 'TCP-Port für alles außer dem Koppeln. In der Firewall freigeben.', number(() => cfg.port, (v) => (cfg.port = v), 1, 65535)),
-        row('Port zum Koppeln', null, number(() => cfg.kopplungs_port, (v) => (cfg.kopplungs_port = v), 1, 65535,
-          (v) => (v === cfg.port ? 'Muss sich vom Port des Kanals unterscheiden.' : ''))))),
+        row('Model', 'Path to the whisper.cpp model; empty: default.', text(() => cfg.dictation.model, (v) => (cfg.dictation.model = v), '/path/to/model.bin'))),
+      group('Advanced',
+        row('Channel port', 'TCP port for everything except pairing. Open it in the firewall.', number(() => cfg.port, (v) => (cfg.port = v), 1, 65535)),
+        row('Pairing port', null, number(() => cfg.pair_port, (v) => (cfg.pair_port = v), 1, 65535,
+          (v) => (v === cfg.port ? 'Must differ from the channel port.' : ''))))),
     savebar);
 }
 
-// ----- Prüfung -----
+// ----- Check -----
 function renderCheck() {
   const page = $('#page');
   const body = h('div', { class: 'card' });
   async function run() {
     body.replaceChildren(h('div', { class: 'stack' }, [70, 55, 62, 40].map((w) => h('div', { class: 'skeleton', style: 'width:' + w + '%' }))));
     let lines = [];
-    try { lines = await api('GET', 'pruefen'); } catch (e) { body.replaceChildren(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message))); return; }
-    if (currentPage !== 'pruefung') return;
-    const bad = lines.filter((l) => l.art === 'fehler').length;
-    const warn = lines.filter((l) => l.art === 'hinweis').length;
+    try { lines = await api('GET', 'check'); } catch (e) { body.replaceChildren(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, e.message))); return; }
+    if (currentPage !== 'check') return;
+    const bad = lines.filter((l) => l.kind === 'error').length;
+    const warn = lines.filter((l) => l.kind === 'note').length;
     body.replaceChildren(
       h('div', { class: 'row between' },
-        h('div', { class: 'row' }, h('span', { class: 'pill ' + (bad ? 'bad' : warn ? 'accent' : 'good') }, bad ? bad + (bad === 1 ? ' Punkt offen' : ' Punkte offen') : warn ? warn + (warn === 1 ? ' Hinweis' : ' Hinweise') : 'alles bereit')),
-        action('Erneut prüfen', run, 'btn small', 'neu')),
-      h('ul', { class: 'check' }, lines.map((l) => l.art === 'kopf'
-        ? h('li', { class: 'kopf' }, h('span', {}, l.text))
-        : h('li', {}, h('span', { class: 'ic ' + l.art }, icon(l.art === 'ok' ? 'ok' : l.art === 'fehler' ? 'fehler' : l.art === 'hinweis' ? 'hinweis' : 'info')), h('span', { class: 'txt' }, l.text)))));
+        h('div', { class: 'row' }, h('span', { class: 'pill ' + (bad ? 'bad' : warn ? 'accent' : 'good') }, bad ? bad + (bad === 1 ? ' item open' : ' items open') : warn ? warn + (warn === 1 ? ' note' : ' notes') : 'All ready')),
+        action('Check again', run, 'btn small', 'refresh')),
+      h('ul', { class: 'check' }, lines.map((l) => l.kind === 'head'
+        ? h('li', { class: 'head' }, h('span', {}, l.text))
+        : h('li', {}, h('span', { class: 'ic ' + l.kind }, icon(l.kind === 'ok' ? 'ok' : l.kind === 'error' ? 'error' : l.kind === 'note' ? 'note' : 'info')), h('span', { class: 'txt' }, l.text)))));
   }
-  page.replaceChildren(head('Prüfung', 'Dieselbe Prüfung wie „seamwalk pruefen“ im Terminal.'), body);
+  page.replaceChildren(head('Check', 'The same check as "seamwalk check" in a terminal.'), body);
   run();
 }
 
 // ---------- Start ----------
 if (!SESSION) {
   document.body.replaceChildren(h('main', { class: 'deny' },
-    h('h1', {}, 'Zugang nur über seamwalk'),
-    h('p', { class: 'dim' }, 'Die Oberfläche öffnet man mit „seamwalk gui“ oder über das Symbol in der Leiste.')));
+    h('h1', {}, 'Open through seamwalk only'),
+    h('p', { class: 'dim' }, 'Open the interface with "seamwalk gui" or from the icon in the bar.')));
 } else {
   window.addEventListener('hashchange', guardedRoute);
-  window.addEventListener('resize', () => { if (currentPage === 'uebersicht' && !dragging) drawMap(); });
-  $('#conn').replaceChildren(h('span', { class: 'dot' }), 'verbinde …');
-  api('GET', 'zustand').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
-  const measureNow = () => { if (state && state.dienst && currentPage === 'uebersicht' && !dragging) measure().catch(() => {}); };
-  setTimeout(measureNow, 1500); // gleich einmal messen, sonst steht bis zu 20 s nur „erreichbar“
+  window.addEventListener('resize', () => { if (currentPage === 'overview' && !dragging) drawMap(); });
+  $('#conn').replaceChildren(h('span', { class: 'dot' }), 'connecting …');
+  api('GET', 'state').then(applyState).catch((e) => toast(e.message, 'bad')).finally(() => { route(); connect(); });
+  const measureNow = () => { if (state && state.service && currentPage === 'overview' && !dragging) measure().catch(() => {}); };
+  setTimeout(measureNow, 1500); // measure once at once, otherwise only "online" shows for up to 20 s
   setInterval(measureNow, 20000);
 }

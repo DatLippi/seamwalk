@@ -1,4 +1,4 @@
-// Oberfläche: Backend-Zustand, Anordnung, Entkoppeln und Suchen.
+// Interface: backend state, layout, unpairing and searching.
 
 package main
 
@@ -31,22 +31,22 @@ type guiBackend struct {
 
 type pairRun struct {
 	cancel context.CancelFunc
-	done   chan struct{} // zu, sobald der Versuch zu Ende ist (auch nach dem Speichern)
+	done   chan struct{} // closed once the attempt is over (also after saving)
 	mu     sync.Mutex
 	v      gui.PairView
-	ended  time.Time // wann der Versuch endete (gekoppelt, abgelaufen, Fehler)
+	ended  time.Time // when the attempt ended (paired, expired, error)
 }
 
-// pairShown ist, wie lange die Seite das Ende eines Versuchs noch zeigt. Danach beginnt sie wieder bei „Code zeigen“,
-// auch wenn man das Fenster geschlossen hat, statt über die Seite zu gehen.
+// pairShown is how long the page still shows the end of an attempt. After that it starts at "Show code" again, also
+// when the window was closed instead of leaving through the page.
 const pairShown = 2 * time.Minute
 
-// pairStopWait begrenzt, wie lange „Abbrechen“ auf das Ende des Versuchs wartet. ServeCheck schließt dabei die
-// laufende Verbindung; länger dauert nur ein Versuch, der schon gelungen war und gerade speichert.
+// pairStopWait limits how long "Cancel" waits for the end of the attempt. ServeCheck closes the running connection
+// meanwhile; only an attempt that already succeeded and is saving right now takes longer.
 const pairStopWait = 3 * time.Second
 
-// stop bricht den Versuch ab und wartet, bis er zu Ende ist: Danach koppelt er nicht mehr, und die Antwort zeigt
-// schon den Endzustand.
+// stop cancels the attempt and waits until it is over: after that it pairs no more, and the answer already shows the
+// final state.
 func (p *pairRun) stop() {
 	p.cancel()
 	if p.done == nil {
@@ -62,12 +62,12 @@ func (p *pairRun) set(f func(v *gui.PairView)) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	f(&p.v)
-	if p.v.State != "wartet" && p.ended.IsZero() {
+	if p.v.State != "waiting" && p.ended.IsZero() {
 		p.ended = time.Now()
 	}
 }
 
-// stale sagt, ob das Ende des Versuchs länger als pairShown zurückliegt.
+// stale says whether the end of the attempt lies more than pairShown back.
 func (p *pairRun) stale(now time.Time) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -82,8 +82,8 @@ func (p *pairRun) view() gui.PairView {
 	return v
 }
 
-// stateFrom baut den Zustand der Seite aus dem, was der Dienst meldet (st, nur wenn running), und dem, was
-// gespeichert ist.
+// stateFrom builds the page's state from what the service reports (st, only when running) and from what is
+// stored.
 func stateFrom(st *node.Status) gui.State {
 	out := gui.State{Version: Version, Now: time.Now().Unix(), Unit: unitState(), Neighbours: []gui.Neighbour{}}
 	e, lerr := load()
@@ -110,7 +110,7 @@ func stateFrom(st *node.Status) gui.State {
 			p := peers[n]
 			out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port, Edge: p.Edge, There: string(p.SideThere), Away: p.Away})
 		}
-		if out.Name != "" { // ohne Dienst: nur dieser Rechner und seine Nachbarn aus peers.json
+		if out.Name != "" { // without the service: only this machine and its neighbors from peers.json
 			own := mesh.Entry{Origin: out.Name, Seat: out.Seat, Links: []mesh.Link{}}
 			for _, n := range names {
 				p := peers[n]
@@ -140,19 +140,19 @@ func stateFrom(st *node.Status) gui.State {
 	return out
 }
 
-// unitState fragt systemd, ob die Dienst-Einheit läuft.
+// unitState asks systemd whether the service unit runs.
 func unitState() string {
 	if _, err := exec.LookPath("systemctl"); err != nil {
-		return "unbekannt"
+		return "unknown"
 	}
 	out, _ := exec.Command("systemctl", "--user", "is-active", "seamwalk.service").Output()
 	switch strings.TrimSpace(string(out)) {
 	case "active", "activating":
-		return "aktiv"
+		return "active"
 	case "inactive", "failed", "deactivating":
-		return "inaktiv"
+		return "inactive"
 	}
-	return "unbekannt"
+	return "unknown"
 }
 
 func (b *guiBackend) State(ctx context.Context) gui.State {
@@ -171,7 +171,7 @@ func (b *guiBackend) Follow(ctx context.Context, emit func(gui.State)) {
 	}
 	down := false
 	for ctx.Err() == nil {
-		err := ctl.Stream(ctx, sock, ctl.Request{Cmd: "folgen"}, 0, func(d json.RawMessage) bool {
+		err := ctl.Stream(ctx, sock, ctl.Request{Cmd: "follow"}, 0, func(d json.RawMessage) bool {
 			var st node.Status
 			if json.Unmarshal(d, &st) == nil {
 				down = false
@@ -183,7 +183,7 @@ func (b *guiBackend) Follow(ctx context.Context, emit func(gui.State)) {
 			return
 		}
 		if !down || err != nil {
-			emit(stateFrom(nil)) // Dienst weg: einmal melden, dann in Ruhe weiter versuchen
+			emit(stateFrom(nil)) // service gone: report once, then keep trying quietly
 			down = true
 		}
 		select {
@@ -196,7 +196,7 @@ func (b *guiBackend) Follow(ctx context.Context, emit func(gui.State)) {
 
 func (b *guiBackend) Ping(ctx context.Context) map[string]float64 {
 	ms := map[string]float64{}
-	callDaemon(ctl.Request{Cmd: "nachbarn"}, 6*time.Second, &ms)
+	callDaemon(ctl.Request{Cmd: "neighbors"}, 6*time.Second, &ms)
 	return ms
 }
 
@@ -220,7 +220,7 @@ func (b *guiBackend) Arrange(ctx context.Context, name, side, there string) (str
 
 func (b *guiBackend) ApplyLayout(ctx context.Context, pos map[string]mesh.Pos, moved []string) (gui.LayoutResult, error) {
 	if !daemonRunning() {
-		return gui.LayoutResult{}, errors.New("Umstellen über die Karte geht nur bei laufendem Dienst – erst den Dienst starten")
+		return gui.LayoutResult{}, errors.New("changing the layout on the map needs the running service – start the service first")
 	}
 	arg, err := json.Marshal(pos)
 	if err != nil {
@@ -231,11 +231,11 @@ func (b *guiBackend) ApplyLayout(ctx context.Context, pos map[string]mesh.Pos, m
 		return gui.LayoutResult{}, err
 	}
 	var res gui.LayoutResult
-	if err := callDaemon(ctl.Request{Cmd: "karte", Args: []string{string(arg), string(mv)}}, 55*time.Second, &res); err != nil {
+	if err := callDaemon(ctl.Request{Cmd: "map", Args: []string{string(arg), string(mv)}}, 55*time.Second, &res); err != nil {
 		return gui.LayoutResult{}, err
 	}
 	if e, err := load(); err == nil {
-		saveMapHints(e.cfg.Name, pos) // die Karte legt lose Rechner beim nächsten Mal dorthin
+		saveMapHints(e.cfg.Name, pos) // next time the map puts loose machines there
 	}
 	return res, nil
 }
@@ -247,7 +247,7 @@ func (b *guiBackend) Unpair(ctx context.Context, name string) (gui.Unpaired, err
 	}
 	p, ok := e.store.Get(name)
 	if !ok {
-		return gui.Unpaired{}, fmt.Errorf("%q ist nicht gekoppelt", name)
+		return gui.Unpaired{}, fmt.Errorf("%q is not paired", name)
 	}
 	told, err := unpairPeer(ctx, e, p)
 	return gui.Unpaired{Told: told}, err
