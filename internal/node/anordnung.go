@@ -62,7 +62,7 @@ func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.S
 		return fmt.Errorf("%q ist nicht gekoppelt", name)
 	}
 	now := time.Now().UnixMilli()
-	if err := n.store.SetLink(name, side, there, now, away); err != nil {
+	if err := n.store.SetLink(name, side, there, now, away, viaMap); err != nil {
 		var taken *trust.SideTakenError
 		if errors.As(err, &taken) {
 			return fmt.Errorf("%v; nichts geändert", err)
@@ -86,7 +86,7 @@ func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.S
 	var refused *channel.RemoteError
 	if errors.As(err, &refused) { // der Nachbar hat abgelehnt (etwa: dort steht schon einer): hier zurücknehmen
 		n.store.Update(name, func(x *trust.Peer) {
-			x.Side, x.SideThere, x.SideSet, x.Away = before.Side, before.SideThere, before.SideSet, before.Away
+			x.Side, x.SideThere, x.SideSet, x.Away, x.SideByMap = before.Side, before.SideThere, before.SideSet, before.Away, before.SideByMap
 		})
 		n.refreshEdges()
 		n.publish()
@@ -162,7 +162,7 @@ func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Resp
 	if r.Meta["karte"] == "ja" && n.cfg.ArrangeLocked {
 		return channel.Response{Err: fmt.Errorf("auf %s ist das Umstellen über die Karte abgeschaltet (Einstellung „Anordnung sperren“)", n.cfg.Name)}
 	}
-	if err := n.store.SetLink(r.From.Name, side, there, at, r.Meta["abseits"] == "ja"); err != nil {
+	if err := n.store.SetLink(r.From.Name, side, there, at, r.Meta["abseits"] == "ja", r.Meta["karte"] == "ja"); err != nil {
 		var taken *trust.SideTakenError
 		if errors.As(err, &taken) {
 			err = fmt.Errorf("bei %s steht %s schon %s; über Eck kann die Maus dort an einer anderen Kante ankommen", n.cfg.Name, taken.Holder, side)

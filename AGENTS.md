@@ -374,7 +374,11 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `seamwalk anordnen`; it never pairs. Brakes: 24 orders per 10 s per sender, and per
   (sender, origin) for executing (`von` is only what the station claims, so it cannot use up another origin's share). A machine with
   `anordnung_sperren` (GUI: „Umstellen über andere Karten“ off) refuses orders and `karte=ja` arranges; its own map and
-  `seamwalk anordnen` still work. `noteSideDrift` also adopts a newer `abseits` when the sides are equal.
+  `seamwalk anordnen` still work. `noteSideDrift` also adopts a newer `abseits` when the sides are equal. A side set by a
+  map is marked (`trust.Peer.SideByMap`, `seite_von_karte`; ping answer `seite_karte=ja`), so a locked machine that was
+  off while a third one moved it does not adopt it through `noteSideDrift` either: it keeps its side, notes the drift
+  „nicht übernommen“ and answers `seite_abgelehnt=ja` (`TestArrangeLockedIgnoresMapDriftFromNeighbour`). A local
+  `seamwalk anordnen` clears the mark; an older neighbor that sends no `seite_karte` is adopted as before.
 - Map in the GUI: POST `/api/karte {lage: {name: {x,y}}, bewegt: [name]}` → `{zustand, ergebnis{erledigt, umgestellt, hinweise,
   fehler}}` (ctl `karte`, 55 s). The page shows `umgestellt` at once (`mapApplied`) and keeps the dragged layout
   (`mapHold`) until the state shows it, at most 10 s, because remote machines report only with the next ping; without

@@ -50,7 +50,9 @@ nicht gekoppelt ist. Das ist die Wahl „Ganzes Netz“. Begrenzt wird es so:
 
 - Nur Übergänge zwischen zwei Rechnern, die miteinander gekoppelt sind; nie Koppeln oder Entkoppeln.
 - Jeder Rechner kann es für sich abschalten: Einstellung „Umstellen über andere Karten“ (`anordnung_sperren`); die
-  eigene Karte und `seamwalk anordnen` bleiben.
+  eigene Karte und `seamwalk anordnen` bleiben. Das gilt auch für den Seitenabgleich: Eine Seite, die von einer Karte
+  kam, ist markiert (`seite_von_karte`, im Ping `seite_karte=ja`), und ein gesperrter Rechner, der beim Umstellen aus
+  war, übernimmt sie nicht (O831, 2026-12-21).
 - Der Ursprung reist mit (`von`) und steht im Protokoll; er ist eine Angabe der Zwischenstation, keine Beglaubigung.
   Die Bremse je Ursprung zählt deshalb je Station und Ursprung: Eine Station verbraucht nie den Anteil eines anderen.
 - Eine Karte nach der anderen: `ApplyLayout` läuft je Rechner nacheinander, ein zweiter Zug plant auf der Sicht nach

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:6c8e2375639f -->
+<!-- translated-from: README.md sha256:aaade35d2190 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -141,7 +141,7 @@ O servidor escuta apenas em `127.0.0.1` (porta aleatória) e está dentro do bin
 | `im_netz_melden` | `true` | visível via mDNS |
 | `platz` | `false` | aqui é onde a pessoa se senta: o mouse começa aqui, e vizinhos com `diktat.mikro` = `platz` gravam aqui enquanto você os controla daqui (os vizinhos ficam sabendo de uma mudança no próximo ping) |
 | `kante` | `nahtlos` | `nahtlos`, `halten`, `umschalten` |
-| `anordnung_sperren` | `false` | `true`: os mapas de outras máquinas não podem reorganizar esta máquina (ordens e reorganizações vindas de um mapa são recusadas); o próprio mapa e `seamwalk anordnen` continuam funcionando. Na interface: Configurações, „Umstellen über andere Karten“ |
+| `anordnung_sperren` | `false` | `true`: os mapas de outras máquinas não podem reorganizar esta máquina (ordens e reorganizações vindas de um mapa são recusadas, também quando chegam depois pelo ajuste de lados porque esta máquina estava desligada); o próprio mapa e `seamwalk anordnen` continuam funcionando. Na interface: Configurações, „Umstellen über andere Karten“ |
 | `zwischenablage`, `zwischenablage_max_bytes` | `true`, 20 MB | área de transferência compartilhada ligada/desligada, limite |
 | `diktat.server` | vazio | máquina que transcreve; vazio = esta |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, modelo `ggml-*.bin`), `superwhisper`, `fake` |

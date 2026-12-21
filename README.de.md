@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:6c8e2375639f -->
+<!-- translated-from: README.md sha256:aaade35d2190 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -192,7 +192,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `im_netz_melden` | `true` | per mDNS sichtbar sein |
 | `platz` | `false` | hier sitzt man: die Maus beginnt hier, und Nachbarn mit `diktat.mikro` = `platz` nehmen hier auf, solange man sie von hier steuert (die Nachbarn erfahren eine Änderung beim nächsten Ping) |
 | `kante` | `nahtlos` | `nahtlos`, `halten`, `umschalten` |
-| `anordnung_sperren` | `false` | `true`: Karten anderer Rechner können diesen Rechner nicht umstellen (Aufträge und Anordnen von einer Karte werden abgewiesen); die eigene Karte und `seamwalk anordnen` gehen weiter. In der Oberfläche: Einstellungen, „Umstellen über andere Karten“ |
+| `anordnung_sperren` | `false` | `true`: Karten anderer Rechner können diesen Rechner nicht umstellen (Aufträge und Anordnen von einer Karte werden abgewiesen, auch wenn sie später über den Seitenabgleich kommen, weil dieser Rechner aus war); die eigene Karte und `seamwalk anordnen` gehen weiter. In der Oberfläche: Einstellungen, „Umstellen über andere Karten“ |
 | `zwischenablage`, `zwischenablage_max_bytes` | `true`, 20 MB | gemeinsame Zwischenablage an/aus, Grenze |
 | `diktat.server` | leer | Rechner, der transkribiert; leer = dieser |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, Modell `ggml-*.bin`), `superwhisper`, `fake` |
