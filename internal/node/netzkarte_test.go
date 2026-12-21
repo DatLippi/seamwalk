@@ -125,6 +125,25 @@ func TestArrangeLockedRefusesOrders(t *testing.T) {
 	}
 }
 
+// Auch wenn der Rechner mit der Karte selbst ein Ende ist, kommt die Änderung „von der Karte“: Ein gesperrter
+// Nachbar lehnt sie ab, und hier bleibt nichts halb geändert.
+func TestArrangeLockedRefusesMapOfDirectNeighbour(t *testing.T) {
+	a, b, _ := chain(t, func(c *config.Config) { c.ArrangeLocked = true })
+	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 0, Y: 1}, "rechner-c": {X: 1, Y: 1}}, []string{"rechner-b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Failed) == 0 || !strings.Contains(strings.Join(res.Failed, " "), "abgeschaltet") {
+		t.Fatalf("nicht abgelehnt: %+v", res)
+	}
+	if p, _ := b.n.store.Get("rechner-a"); p.Side != trust.Left {
+		t.Fatalf("b trotz Sperre umgestellt: %+v", p)
+	}
+	if p, _ := a.n.store.Get("rechner-b"); p.Side != trust.Right {
+		t.Fatalf("a hat seine Änderung nicht zurückgenommen: %+v", p)
+	}
+}
+
 func TestOrderNeedsPairedPartnerAndValidInput(t *testing.T) {
 	a, b, _ := chain(t, nil)
 	pb, _ := a.n.store.Get("rechner-b")
@@ -311,6 +330,24 @@ func TestOrderToOffMachineSaysSo(t *testing.T) {
 		t.Fatalf("kein Hinweis auf den ausgeschalteten Rechner: %+v", res)
 	}
 	if p, _ := b.n.store.Get("rechner-c"); p.Side != trust.Bottom {
+		t.Fatalf("b hat den Auftrag nicht eingetragen: %+v", p)
+	}
+}
+
+// Hardware-Test O830: Ist das erste Ende des Auftrags aus (hier a, Auftrag über b), trägt das andere Ende ihn ein,
+// und die Karte bekommt den gelben Hinweis statt des Fehlers „a ist von b aus nicht erreichbar“.
+func TestOrderWhoseFirstEndIsOffSaysSo(t *testing.T) {
+	a, b, c := chain(t, nil)
+	a.stop()
+	time.Sleep(200 * time.Millisecond)
+	res, err := c.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 1, Y: 1}, "rechner-b": {X: 1}, "rechner-c": {X: 2}}, []string{"rechner-a"})
+	if err != nil || len(res.Failed) != 0 {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	if len(res.Notes) != 1 || !strings.Contains(res.Notes[0], "Auf rechner-b eingetragen") || !strings.Contains(res.Notes[0], "rechner-a ist gerade nicht erreichbar") {
+		t.Fatalf("kein Hinweis auf den ausgeschalteten Rechner: %+v", res)
+	}
+	if p, _ := b.n.store.Get("rechner-a"); p.Side != trust.Bottom {
 		t.Fatalf("b hat den Auftrag nicht eingetragen: %+v", p)
 	}
 }

@@ -391,7 +391,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   machine's dot follows what its neighbors report about it (`netz.Layout`: any link online wins, otherwise off),
   not its own entry, which lives on for up to 2 min after it stops. An order whose far end is off is still entered
   at the reachable end, which answers `nicht_erreicht`/`grund`/`eingetragen`; the page shows it as a yellow hint
-  (`NotReached.At`), not as success. The card line „über X“ names the machine's neighbor on the shortest path over
+  (`NotReached.At`), not as success. `runOp` tries end A first and end B second; a `NotReached` from either end is the hint, never the
+  error of the first try (`TestOrderWhoseFirstEndIsOffSaysSo`, found on real hardware). The card line „über X“ names the machine's neighbor on the shortest path over
   pairings from here (`routeTo`), the full path is in its title. The
   dragged positions are saved relative to this machine in `karte.json` (0600, at most 64), so loose and `abseits` parts
   stay where they were dropped (`netz.LayoutHinted`). Only the dark design exists; there is no light theme.

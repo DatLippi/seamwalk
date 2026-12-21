@@ -1,12 +1,10 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|ArrangeLockedIgnoresMapDriftFromNeighbour|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo)$' ./internal/node/
-# defect: internal/node/ping.go:272 logic: && becomes ||
+# command: go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|ArrangeLockedIgnoresMapDriftFromNeighbour|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo|OrderWhoseFirstEndIsOffSaysSo|ArrangeLockedRefusesMapOfDirectNeighbour)$' ./internal/node/
+# defect: internal/node/netzkarte.go:214 arithmetic: * becomes /
 # exit: 1
-# digest: f099013e932c3c85
-FAIL  netzauftrag. a planted defect made the check fail at internal/node/ping.go:272: logic: && becomes || (exit 1)
---- FAIL: TestArrangeLockedIgnoresMapDriftFromNeighbour (0.02s)
-    --- FAIL: TestArrangeLockedIgnoresMapDriftFromNeighbour/abseits (0.01s)
-        netzkarte_test.go:343: das andere Ende erfährt die Ablehnung nicht: ""
-FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	1.492s
+# digest: aa1e774868c32462
+FAIL  netzauftrag. a planted defect made the check fail at internal/node/netzkarte.go:214: arithmetic: * becomes / (exit 1)
+# github.com/datlippi/seamwalk/internal/node [github.com/datlippi/seamwalk/internal/node.test]
+internal/node/netzkarte.go:214:9: syntax error: unexpected / in parameter list; possibly missing comma or )
+FAIL	github.com/datlippi/seamwalk/internal/node [build failed]
 FAIL
