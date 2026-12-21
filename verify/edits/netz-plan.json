@@ -1,84 +1,84 @@
 [
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\tif o, dup := cells[p]; dup {",
   "replace": "\t\tif o, dup := cells[p]; dup && false {",
   "why": "zwei Rechner auf einem Feld erlaubt"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\tif abs(p.X) > MaxCoord || abs(p.Y) > MaxCoord {",
   "replace": "\t\tif abs(p.X) > 10*MaxCoord {",
   "why": "Feld außerhalb der Karte erlaubt"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\taway := !touch\n",
   "replace": "\t\taway := !touch && false\n",
   "why": "nicht berührende bleiben offen"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\tw := &want{a: s, b: s.Opposite()}",
   "replace": "\t\tw := &want{a: s, b: s}",
   "why": "falsche Gegenseite"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\tif free(e.B, e.SideB) && !geo[e.B][e.SideB] {",
   "replace": "\t\tif true {",
   "why": "über Eck belegt eine geometrische oder doppelte Kante"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\tif cur != \"\" && free(m, cur) {",
   "replace": "\t\tif cur != \"\" {",
   "why": "abseits behält eine belegte Kante"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\tif w.a == e.SideA && w.b == e.SideB && away == e.Away && !e.Drift {",
   "replace": "\t\tif w.a == e.SideA && w.b == e.SideB && !e.Drift {",
   "why": "abseits-Wechsel ohne Auftrag"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\treturn append(closing, rest...), nil",
   "replace": "\treturn append(rest, closing...), nil",
   "why": "schließende Aufträge zuletzt"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\tfor grew := true; grew; {",
   "replace": "\tfor grew := false; grew; {",
   "why": "Focus zieht Kanten, die ein Auftrag braucht, nicht nach"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\tif isMoved[o.A] || isMoved[o.B] {",
   "replace": "\t\tif isMoved[o.A] && isMoved[o.B] {",
   "why": "Focus behält nur Übergänge zwischen zwei bewegten"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\tif keep[i] {\n\t\t\tout = append(out, o)\n\t\t}",
   "replace": "\t\t_ = keep[i]\n\t\tout = append(out, o)",
   "why": "Focus behält alle Aufträge (Zug stellt Unberührtes um)"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "ok && p != e.other(m) {",
   "replace": "ok && p == e.other(m) {",
   "why": "Focus erkennt keine belegte Kante"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\tif len(moved) == 0 {\n\t\treturn ops\n\t}",
   "replace": "\tif len(moved) == 0 {\n\t\treturn nil\n\t}",
   "why": "So übernehmen stellt nichts mehr um"
  },
  {
-  "file": "internal/netz/karte.go",
+  "file": "internal/mesh/map.go",
   "find": "\t\tif reported[n] && n != self {",
   "replace": "\t\tif false && reported[n] && n != self {",
   "why": "eigener Eintrag zählt vor dem Wort der Nachbarn (ausgeschalteter Rechner bleibt grün)"

@@ -9,7 +9,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/channel"
 	"github.com/datlippi/seamwalk/internal/config"
 	"github.com/datlippi/seamwalk/internal/input"
-	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/mesh"
 	"github.com/datlippi/seamwalk/internal/trust"
 	"github.com/datlippi/seamwalk/internal/wire"
 )
@@ -35,8 +35,8 @@ func gossip(ns ...*testNode) {
 	}
 }
 
-func posOf(m netz.Map) map[string]netz.Pos {
-	out := map[string]netz.Pos{}
+func posOf(m mesh.Map) map[string]mesh.Pos {
+	out := map[string]mesh.Pos{}
 	for _, n := range m.Nodes {
 		out[n.Name] = n.Pos
 	}
@@ -45,8 +45,8 @@ func posOf(m netz.Map) map[string]netz.Pos {
 
 func TestNetSeesMachineBehindNeighbour(t *testing.T) {
 	a, _, _ := chain(t, nil)
-	p := posOf(netz.Layout("rechner-a", a.n.NetEntries()))
-	if p["rechner-c"] != (netz.Pos{X: 2, Y: 0}) {
+	p := posOf(mesh.Layout("rechner-a", a.n.NetEntries()))
+	if p["rechner-c"] != (mesh.Pos{X: 2, Y: 0}) {
 		t.Fatalf("a sieht c nicht hinter b: %+v", p)
 	}
 	st := a.n.Status()
@@ -58,7 +58,7 @@ func TestNetSeesMachineBehindNeighbour(t *testing.T) {
 func TestMoveOtherMachineOverMap(t *testing.T) {
 	a, b, c := chain(t, nil)
 	// a stellt c unter b: ein Übergang, an dem a nicht beteiligt ist; der Auftrag geht über b.
-	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}, nil)
+	res, err := a.n.ApplyLayout(context.Background(), map[string]mesh.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}, nil)
 	if err != nil || len(res.Failed) != 0 || len(res.Done) != 1 {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -69,7 +69,7 @@ func TestMoveOtherMachineOverMap(t *testing.T) {
 		t.Fatalf("c sieht b: %+v", p)
 	}
 	gossip(a, b, c)
-	if err := netz.Fits(a.n.NetEntries(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}); err != nil {
+	if err := mesh.Fits(a.n.NetEntries(), map[string]mesh.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}); err != nil {
 		t.Fatalf("a sieht danach nicht die neue Lage: %v", err)
 	}
 }
@@ -81,7 +81,7 @@ func TestMoveAwayParksTransition(t *testing.T) {
 		t.Fatal("vorher: Übergang b → c sollte offen sein")
 	}
 	// c zwei Felder weiter rechts: berührt b nicht mehr, die Kopplung bleibt, der Übergang ist zu.
-	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 3}}, nil)
+	res, err := a.n.ApplyLayout(context.Background(), map[string]mesh.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 3}}, nil)
 	if err != nil || len(res.Failed) != 0 {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -94,7 +94,7 @@ func TestMoveAwayParksTransition(t *testing.T) {
 		t.Fatal("abseits, aber der Übergang ist offen")
 	}
 	// Zurückziehen öffnet ihn wieder.
-	if res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 2}}, nil); err != nil || len(res.Failed) != 0 {
+	if res, err := a.n.ApplyLayout(context.Background(), map[string]mesh.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 2}}, nil); err != nil || len(res.Failed) != 0 {
 		t.Fatalf("zurück: res=%+v err=%v", res, err)
 	}
 	if p, _ := b.n.store.Get("rechner-c"); p.Away {
@@ -106,7 +106,7 @@ func TestArrangeLockedRefusesOrders(t *testing.T) {
 	a, b, c := chain(t, func(c *config.Config) { c.ArrangeLocked = true })
 	// Ob der Auftrag an b selbst geht oder über c (das andere Ende, das b dann „anordnen“ schickt): b lehnt ab, und c
 	// nimmt seine Änderung zurück.
-	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}, nil)
+	res, err := a.n.ApplyLayout(context.Background(), map[string]mesh.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestArrangeLockedRefusesOrders(t *testing.T) {
 // Nachbar lehnt sie ab, und hier bleibt nichts halb geändert.
 func TestArrangeLockedRefusesMapOfDirectNeighbour(t *testing.T) {
 	a, b, _ := chain(t, func(c *config.Config) { c.ArrangeLocked = true })
-	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 0, Y: 1}, "rechner-c": {X: 1, Y: 1}}, []string{"rechner-b"})
+	res, err := a.n.ApplyLayout(context.Background(), map[string]mesh.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 0, Y: 1}, "rechner-c": {X: 1, Y: 1}}, []string{"rechner-b"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +322,7 @@ func TestOrderToOffMachineSaysSo(t *testing.T) {
 	a, b, c := chain(t, nil)
 	c.stop()
 	time.Sleep(200 * time.Millisecond)
-	res, err := a.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}, []string{"rechner-c"})
+	res, err := a.n.ApplyLayout(context.Background(), map[string]mesh.Pos{"rechner-a": {X: 0}, "rechner-b": {X: 1}, "rechner-c": {X: 1, Y: 1}}, []string{"rechner-c"})
 	if err != nil || len(res.Failed) != 0 {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -340,7 +340,7 @@ func TestOrderWhoseFirstEndIsOffSaysSo(t *testing.T) {
 	a, b, c := chain(t, nil)
 	a.stop()
 	time.Sleep(200 * time.Millisecond)
-	res, err := c.n.ApplyLayout(context.Background(), map[string]netz.Pos{"rechner-a": {X: 1, Y: 1}, "rechner-b": {X: 1}, "rechner-c": {X: 2}}, []string{"rechner-a"})
+	res, err := c.n.ApplyLayout(context.Background(), map[string]mesh.Pos{"rechner-a": {X: 1, Y: 1}, "rechner-b": {X: 1}, "rechner-c": {X: 2}}, []string{"rechner-a"})
 	if err != nil || len(res.Failed) != 0 {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}

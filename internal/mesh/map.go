@@ -1,10 +1,10 @@
-// Karte und Plan: Die Karte legt jeden Rechner auf ein Feld eines Rasters, so dass gekoppelte Rechner mit offenem
-// Übergang nebeneinander liegen. Je Übergang gilt für die Karte die Seite beim Rechner A (dem nach Namen kleineren);
-// über Eck darf B eine andere Kante als die Gegenseite haben. Plan rechnet aus einer neuen Lage der Karte die Übergänge aus: Die Karte ist die
-// Einstellung. Zwei gekoppelte Rechner, die sich berühren, haben den Übergang an dieser Seite; zwei gekoppelte, die
-// sich nicht berühren, stehen abseits (Übergang zu). Rechner, die nicht gekoppelt sind, haben nie einen Übergang.
+// Map and plan: the map puts every machine on a cell of a grid, so that paired machines with an open link lie next to
+// each other. Per link the map follows the side at machine A (the smaller one by name); across a corner B may have an
+// edge other than the opposite side. Plan works out the links from a new layout of the map: the map is the setting.
+// Two paired machines that touch have the link on that side; two paired ones that do not touch are away (link
+// closed). Machines that are not paired never have a link.
 
-package netz
+package mesh
 
 import (
 	"fmt"
@@ -13,18 +13,18 @@ import (
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
-// Pos ist ein Feld des Rasters; x wächst nach rechts, y nach unten.
+// Pos is a cell of the grid; x grows to the right, y downward.
 type Pos struct {
 	X int `json:"x"`
 	Y int `json:"y"`
 }
 
-// MaxCoord begrenzt die Felder, die eine neue Lage nennen darf.
+// MaxCoord limits the cells a new layout may name.
 const MaxCoord = 64
 
 var sideOrder = []trust.Side{trust.Left, trust.Right, trust.Top, trust.Bottom}
 
-// Step ist der Schritt zum Nachbarfeld an side.
+// Step is the step to the neighboring cell at side.
 func Step(side trust.Side) Pos {
 	switch side {
 	case trust.Left:
@@ -41,7 +41,7 @@ func Step(side trust.Side) Pos {
 
 func (p Pos) add(q Pos) Pos { return Pos{p.X + q.X, p.Y + q.Y} }
 
-// SideTo sagt, an welcher Seite von a das Feld b liegt; ok ist false, wenn sie sich nicht berühren.
+// SideTo says on which side of a the cell b lies; ok is false if they do not touch.
 func SideTo(a, b Pos) (trust.Side, bool) {
 	for _, s := range sideOrder {
 		if a.add(Step(s)) == b {
@@ -51,16 +51,16 @@ func SideTo(a, b Pos) (trust.Side, bool) {
 	return "", false
 }
 
-// Edge ist ein Übergang zwischen zwei gekoppelten Rechnern (A < B nach Namen).
+// Edge is a link between two paired machines (A < B by name).
 type Edge struct {
 	A      string     `json:"a"`
 	B      string     `json:"b"`
-	SideA  trust.Side `json:"seite_a"` // wo B von A aus steht
-	SideB  trust.Side `json:"seite_b"` // wo A von B aus steht
-	Away   bool       `json:"abseits,omitempty"`
-	Drift  bool       `json:"abweichung,omitempty"`  // A und B melden ihn verschieden (gleicht sich beim Ping ab)
-	Clash  bool       `json:"widerspruch,omitempty"` // passt nicht zur Lage auf der Karte (Ring, doppelt belegtes Feld)
-	Online bool       `json:"erreichbar,omitempty"`
+	SideA  trust.Side `json:"side_a"` // where B stands as seen from A
+	SideB  trust.Side `json:"side_b"` // where A stands as seen from B
+	Away   bool       `json:"away,omitempty"`
+	Drift  bool       `json:"drift,omitempty"` // A and B report it differently (settles at the ping)
+	Clash  bool       `json:"clash,omitempty"` // does not fit the layout on the map (ring, cell taken twice)
+	Online bool       `json:"online,omitempty"`
 }
 
 func (e Edge) sideAt(m string) trust.Side {
@@ -70,8 +70,8 @@ func (e Edge) sideAt(m string) trust.Side {
 	return e.SideB
 }
 
-// stepFrom ist der Schritt auf der Karte von m zum anderen Ende. Die Karte folgt immer der Seite bei A: Über Eck
-// melden die beiden Enden verschiedene Seiten, und nur eine kann zur Karte passen.
+// stepFrom is the step on the map from m to the other end. The map always follows the side at A: across a corner the
+// two ends report different sides, and only one can fit the map.
 func (e Edge) stepFrom(m string) Pos {
 	if m == e.A {
 		return Step(e.SideA)
@@ -86,24 +86,24 @@ func (e Edge) other(m string) string {
 	return e.A
 }
 
-// Node ist ein Rechner auf der Karte.
+// Node is a machine on the map.
 type Node struct {
 	Name  string `json:"name"`
-	Pos   Pos    `json:"lage"`
-	Known bool   `json:"bekannt"` // er hat selbst einen Eintrag gemeldet (sonst nur als Nachbar genannt)
-	Seat  bool   `json:"platz,omitempty"`
-	Off   bool   `json:"versetzt,omitempty"` // sein Feld war belegt; er liegt daneben
-	// Online: er meldet gerade selbst (Einträge verfallen nach Expiry), oder ein Nachbar hat ihn zuletzt erreicht.
-	Online bool `json:"erreichbar"`
+	Pos   Pos    `json:"pos"`
+	Known bool   `json:"known"` // it reported an entry itself (otherwise only named as a neighbor)
+	Seat  bool   `json:"seat,omitempty"`
+	Off   bool   `json:"shifted,omitempty"` // its cell was taken; it lies next to it
+	// Online: it is reporting itself right now (entries expire after Expiry), or a neighbor reached it last.
+	Online bool `json:"online"`
 }
 
-// Map ist die Karte des Netzes.
+// Map is the map of the network.
 type Map struct {
-	Nodes []Node `json:"rechner"`
-	Edges []Edge `json:"uebergaenge"`
+	Nodes []Node `json:"machines"`
+	Edges []Edge `json:"links"`
 }
 
-// graph sammelt Rechner und Übergänge aus den Einträgen.
+// graph collects machines and links from the entries.
 type graph struct {
 	entries map[string]Entry
 	names   []string
@@ -137,7 +137,7 @@ func build(es []Entry) graph {
 		add(e.Origin)
 	}
 	for _, e := range es {
-		if g.entries[e.Origin].Stand != e.Stand || e.Check() != nil {
+		if g.entries[e.Origin].Stamp != e.Stamp || e.Check() != nil {
 			continue
 		}
 		for _, l := range e.Links {
@@ -155,7 +155,7 @@ func build(es []Entry) graph {
 				ed.Away, ed.Online = l.Away, l.Online
 				continue
 			}
-			// Der zweite Bericht: Die eigene Seite jedes Rechners kommt aus seinem eigenen Eintrag.
+			// The second report: each machine's own side comes from its own entry.
 			mineA := e.Origin == ed.A
 			if (mineA && (ed.SideA != l.Side || ed.SideB != l.ThereSide())) || (!mineA && (ed.SideB != l.Side || ed.SideA != l.ThereSide())) || ed.Away != l.Away {
 				ed.Drift = true
@@ -173,7 +173,7 @@ func build(es []Entry) graph {
 	return g
 }
 
-// sortedEdges liefert die Übergänge nach Namen sortiert.
+// sortedEdges returns the links sorted by name.
 func (g graph) sortedEdges() []*Edge {
 	out := make([]*Edge, 0, len(g.edges))
 	for _, e := range g.edges {
@@ -188,7 +188,7 @@ func (g graph) sortedEdges() []*Edge {
 	return out
 }
 
-// edgesOf liefert die Übergänge von m, nach der Seite bei m geordnet (links, rechts, oben, unten), dann nach Namen.
+// edgesOf returns the links of m, ordered by the side at m (left, right, top, bottom), then by name.
 func (g graph) edgesOf(m string) []*Edge {
 	var out []*Edge
 	for _, e := range g.sortedEdges() {
@@ -201,7 +201,7 @@ func (g graph) edgesOf(m string) []*Edge {
 	return out
 }
 
-// nearestFree liefert das freie Feld, das from am nächsten liegt (Manhattan-Abstand, dann feste Reihenfolge).
+// nearestFree returns the free cell closest to from (Manhattan distance, then a fixed order).
 func nearestFree(from Pos, taken map[Pos]string) Pos {
 	if _, ok := taken[from]; !ok {
 		return from
@@ -222,7 +222,7 @@ func nearestFree(from Pos, taken map[Pos]string) Pos {
 	}
 }
 
-// pairedWith liefert alle Rechner, mit denen m gekoppelt ist.
+// pairedWith returns all machines m is paired with.
 func (g graph) pairedWith(m string) map[string]bool {
 	out := map[string]bool{}
 	for _, e := range g.edges {
@@ -242,15 +242,15 @@ func abs(x int) int {
 	return x
 }
 
-// Layout legt die Karte: self auf (0,0), seine Nachbarn mit offenem Übergang an ihre Seite, deren Nachbarn weiter
-// außen und so fort (Breitensuche). Ist ein Feld belegt (Ring, Widerspruch), liegt der Rechner auf dem nächsten freien
-// Feld und gilt als versetzt. Teile des Netzes, die nur abseits angebunden sind, liegen als Ganzes mit Abstand neben
-// ihrem Nachbarn, so dass kein Rechner einen berührt, mit dem er abseits gekoppelt ist; ganz unverbundene rechts.
+// Layout lays out the map: self at (0,0), its neighbors with an open link at their side, their neighbors further out
+// and so on (breadth-first search). If a cell is taken (ring, clash), the machine lies on the nearest free cell and
+// counts as shifted. Parts of the network that hang on only through away links lie as a whole with a gap next to their
+// neighbor, so that no machine touches one it is paired with as away; completely unconnected ones go to the right.
 func Layout(self string, es []Entry) Map { return LayoutHinted(self, es, nil) }
 
-// LayoutHinted ist Layout mit gemerkten Feldern (hints, relativ zu self): Ein Teil des Netzes, das nicht fest an self
-// hängt (abseits oder gar nicht verbunden), liegt dort, wo man es zuletzt hingezogen hat, solange es dort passt.
-// So bleibt ein Rechner auch neben einem liegen, mit dem er nicht gekoppelt ist.
+// LayoutHinted is Layout with remembered cells (hints, relative to self): a part of the network that does not hang
+// firmly on self (away or not connected at all) lies where it was last dragged, as long as it fits there. So a
+// machine also stays next to one it is not paired with.
 func LayoutHinted(self string, es []Entry, hints map[string]Pos) Map {
 	g := build(es)
 	if !contains(g.names, self) {
@@ -261,7 +261,7 @@ func LayoutHinted(self string, es []Entry, hints map[string]Pos) Map {
 	taken := map[Pos]string{}
 	off := map[string]bool{}
 	placed := map[string]bool{}
-	// shape legt das Teil um root (offene Übergänge) relativ zu root.
+	// shape lays out the part around root (open links) relative to root.
 	shape := func(root string) map[string]Pos {
 		rel := map[string]Pos{root: {}}
 		used := map[Pos]string{{}: root}
@@ -294,7 +294,7 @@ func LayoutHinted(self string, es []Entry, hints map[string]Pos) Map {
 			paired := g.pairedWith(n)
 			for _, sd := range sideOrder {
 				if o, t := taken[p.add(Step(sd))]; t && paired[o] {
-					return false // würde einen abseits gekoppelten Rechner berühren
+					return false // would touch a machine paired as away
 				}
 			}
 		}
@@ -327,7 +327,7 @@ func LayoutHinted(self string, es []Entry, hints map[string]Pos) Map {
 	}
 	put(shape(self), Pos{})
 	for {
-		// Ein Teil, das abseits an einem gelegten Rechner hängt: mit einem Feld Abstand in dessen Richtung.
+		// A part that hangs away on a placed machine: one cell apart in its direction.
 		var next *Edge
 		for _, e := range g.sortedEdges() {
 			if placed[e.A] != placed[e.B] {
@@ -371,8 +371,8 @@ func LayoutHinted(self string, es []Entry, hints map[string]Pos) Map {
 		put(shape(rest), want)
 	}
 	m := Map{Nodes: []Node{}, Edges: []Edge{}}
-	// Erreichbar: Was seine Nachbarn über ihn melden, zählt vor seinem eigenen Eintrag. Der lebt nach dem Ausschalten
-	// noch bis Expiry weiter, die Nachbarn merken es nach zwei Pings (Richter Runde 2, F1).
+	// Online: what its neighbors report about it counts before its own entry. That lives on after shutdown until
+	// Expiry, the neighbors notice it after two pings (judge round 2, F1).
 	reached, reported := map[string]bool{}, map[string]bool{}
 	for _, e := range es {
 		for _, l := range e.Links {
@@ -392,7 +392,7 @@ func LayoutHinted(self string, es []Entry, hints map[string]Pos) Map {
 		ed := *e
 		s, touch := SideTo(pos[e.A], pos[e.B])
 		if (!ed.Away && (!touch || s != ed.SideA)) || (ed.Away && touch) {
-			ed.Clash = true // passt nicht zur Karte: offen, aber nicht benachbart, oder benachbart, aber abseits
+			ed.Clash = true // does not fit the map: open but not adjacent, or adjacent but away
 		}
 		m.Edges = append(m.Edges, ed)
 	}
@@ -408,39 +408,39 @@ func contains(xs []string, x string) bool {
 	return false
 }
 
-// Op ist ein Auftrag für einen Übergang: A stellt B an Side, A steht dann bei B an There, Away schließt ihn.
+// Op is an order for a link: A puts B at Side, A then stands at There at B, Away closes it.
 type Op struct {
 	A     string     `json:"a"`
 	B     string     `json:"b"`
-	Side  trust.Side `json:"seite"`
-	There trust.Side `json:"drueben"`
-	Away  bool       `json:"abseits,omitempty"`
+	Side  trust.Side `json:"side"`
+	There trust.Side `json:"there"`
+	Away  bool       `json:"away,omitempty"`
 }
 
-// Swap liefert denselben Auftrag von B aus gesehen.
+// Swap returns the same order as seen from B.
 func (o Op) Swap() Op { return Op{A: o.B, B: o.A, Side: o.There, There: o.Side, Away: o.Away} }
 
-// Plan rechnet aus einer neuen Lage aller Rechner die Aufträge aus, nach denen die Karte die Einstellung ist. pos muss
-// jeden Rechner der Karte nennen, keinen anderen, und jedes Feld höchstens einmal. Aufträge, die einen Übergang
-// schließen, kommen zuerst: Sie machen Kanten frei, die andere brauchen.
+// Plan works out, from a new layout of all machines, the orders after which the map is the setting. pos must name
+// every machine of the map, no other, and every cell at most once. Orders that close a link come first: they free
+// edges that others need.
 func Plan(es []Entry, pos map[string]Pos) ([]Op, error) {
 	g := build(es)
 	cells := map[Pos]string{}
 	for n, p := range pos {
 		if !contains(g.names, n) {
-			return nil, fmt.Errorf("%q ist nicht auf der Karte", n)
+			return nil, fmt.Errorf("%q is not on the map", n)
 		}
 		if abs(p.X) > MaxCoord || abs(p.Y) > MaxCoord {
-			return nil, fmt.Errorf("Feld von %s liegt außerhalb der Karte", n)
+			return nil, fmt.Errorf("cell of %s lies outside the map", n)
 		}
 		if o, dup := cells[p]; dup {
-			return nil, fmt.Errorf("%s und %s liegen auf demselben Feld", o, n)
+			return nil, fmt.Errorf("%s and %s lie on the same cell", o, n)
 		}
 		cells[p] = n
 	}
 	for _, n := range g.names {
 		if _, ok := pos[n]; !ok {
-			return nil, fmt.Errorf("Lage von %s fehlt", n)
+			return nil, fmt.Errorf("position of %s missing", n)
 		}
 	}
 	type want struct{ a, b trust.Side }
@@ -454,10 +454,10 @@ func Plan(es []Entry, pos map[string]Pos) ([]Op, error) {
 	}
 	free := func(m string, s trust.Side) bool { return !used[m][s] }
 	edges := g.sortedEdges()
-	// 1. Übergänge zwischen Rechnern, die sich berühren: an der Seite der Karte. Über Eck (die Seite bei A passt zur
-	// Karte, die Seite bei B ist nicht die Gegenseite) bleibt die Kante bei B, wenn sie dort frei bleibt.
+	// 1. Links between machines that touch: on the side of the map. Across a corner (the side at A fits the map, the
+	// side at B is not the opposite side) the edge at B stays if it stays free there.
 	var corners []*Edge
-	geo := map[string]map[trust.Side]bool{} // Seiten, an denen auf der Karte ein Nachbar liegt: nie für über Eck
+	geo := map[string]map[trust.Side]bool{} // sides where a neighbor lies on the map: never for across a corner
 	for _, e := range edges {
 		if s, touch := SideTo(pos[e.A], pos[e.B]); touch {
 			for m, x := range map[string]trust.Side{e.A: s, e.B: s.Opposite()} {
@@ -488,11 +488,11 @@ func Plan(es []Entry, pos map[string]Pos) ([]Op, error) {
 			w.b = e.SideB
 		}
 		if !free(e.B, w.b) {
-			return nil, fmt.Errorf("bei %s ist die Kante %s doppelt belegt", e.B, w.b)
+			return nil, fmt.Errorf("at %s the edge %s is taken twice", e.B, w.b)
 		}
 		use(e.B, w.b)
 	}
-	// 2. Abseits: gekoppelt, aber nicht benachbart. Die bisherige Kante bleibt, wenn sie frei ist, sonst die erste freie.
+	// 2. Away: paired but not adjacent. The previous edge stays if it is free, otherwise the first free one.
 	pick := func(m string, cur trust.Side) (trust.Side, error) {
 		if cur != "" && free(m, cur) {
 			use(m, cur)
@@ -504,7 +504,7 @@ func Plan(es []Entry, pos map[string]Pos) ([]Op, error) {
 				return s, nil
 			}
 		}
-		return "", fmt.Errorf("%s hat mehr als %d Übergänge", m, MaxLinks)
+		return "", fmt.Errorf("%s has more than %d links", m, MaxLinks)
 	}
 	for _, e := range edges {
 		if wanted[pairKey(e.A, e.B)] != nil {
@@ -538,10 +538,10 @@ func Plan(es []Entry, pos map[string]Pos) ([]Op, error) {
 	return append(closing, rest...), nil
 }
 
-// Focus behält von den Aufträgen eines Plans nur die, die ein Zug wirklich braucht: jeden Übergang eines bewegten
-// Rechners und jeden, dessen jetzige Kante ein behaltener Auftrag belegt (bis nichts mehr dazukommt). Alles andere
-// bleibt, wie es ist, auch was schon vorher nicht zur Karte passte (Ring, über Eck, Abweichung): Das stellt nur
-// „So übernehmen“ (ohne moved) gerade. Ohne moved bleibt der ganze Plan.
+// Focus keeps of a plan's orders only those a drag really needs: every link of a moved machine and every one whose
+// current edge a kept order takes (until nothing more is added). Everything else stays as it is, including what did
+// not fit the map before (ring, across a corner, drift): only "Apply as shown" (without moved) straightens that.
+// Without moved the whole plan stays.
 func Focus(es []Entry, ops []Op, moved []string) []Op {
 	if len(moved) == 0 {
 		return ops
@@ -556,7 +556,7 @@ func Focus(es []Entry, ops []Op, moved []string) []Op {
 		isMoved[m] = true
 	}
 	keep := make([]bool, len(ops))
-	taken := map[string]map[trust.Side]string{} // Rechner → Kante → Partner eines behaltenen Auftrags
+	taken := map[string]map[trust.Side]string{} // machine → edge → partner of a kept order
 	take := func(o Op) {
 		for m, x := range map[string][2]string{o.A: {string(o.Side), o.B}, o.B: {string(o.There), o.A}} {
 			if taken[m] == nil {
@@ -601,13 +601,13 @@ func Focus(es []Entry, ops []Op, moved []string) []Op {
 	return out
 }
 
-// Apply führt Aufträge auf Einträgen aus, wie es die Rechner täten (für Tests und die Vorschau): Bei A und bei B steht
-// danach der Übergang so, wie der Auftrag sagt. Rechner ohne Eintrag bleiben ohne.
+// Apply runs orders on entries the way the machines would (for tests and the preview): at A and at B the link then
+// stands as the order says. Machines without an entry stay without.
 func Apply(es []Entry, ops []Op) []Entry {
 	out := make([]Entry, len(es))
 	idx := map[string]int{}
 	for i, e := range es {
-		out[i] = Entry{Origin: e.Origin, Stand: e.Stand, Seat: e.Seat, Links: append([]Link(nil), e.Links...)}
+		out[i] = Entry{Origin: e.Origin, Stamp: e.Stamp, Seat: e.Seat, Links: append([]Link(nil), e.Links...)}
 		idx[e.Origin] = i
 	}
 	set := func(m, peer string, side, there trust.Side, away bool) {
@@ -628,9 +628,9 @@ func Apply(es []Entry, ops []Op) []Entry {
 	return out
 }
 
-// Fits prüft, ob die Einträge zur Lage passen: Gekoppelte Rechner, die sich berühren, haben den Übergang offen und bei
-// A an der Seite der Karte (über Eck darf B eine andere Kante haben); gekoppelte, die sich nicht berühren, stehen abseits; beide
-// Enden melden dasselbe; je Rechner und Kante höchstens ein Übergang.
+// Fits checks whether the entries fit the layout: paired machines that touch have the link open and at A on the side
+// of the map (across a corner B may have another edge); paired ones that do not touch are away; both ends report the
+// same; at most one link per machine and edge.
 func Fits(es []Entry, pos map[string]Pos) error {
 	for _, e := range es {
 		if err := e.Check(); err != nil {
@@ -642,18 +642,18 @@ func Fits(es []Entry, pos map[string]Pos) error {
 		p, okA := pos[e.A]
 		q, okB := pos[e.B]
 		if !okA || !okB {
-			return fmt.Errorf("Lage von %s oder %s fehlt", e.A, e.B)
+			return fmt.Errorf("position of %s or %s missing", e.A, e.B)
 		}
 		s, touch := SideTo(p, q)
 		switch {
 		case e.Drift:
-			return fmt.Errorf("%s und %s melden den Übergang verschieden", e.A, e.B)
+			return fmt.Errorf("%s and %s report the link differently", e.A, e.B)
 		case touch && e.Away:
-			return fmt.Errorf("%s und %s berühren sich, der Übergang ist aber zu", e.A, e.B)
+			return fmt.Errorf("%s and %s touch, but the link is closed", e.A, e.B)
 		case touch && e.SideA != s:
-			return fmt.Errorf("%s sieht %s %s, auf der Karte liegt er %s", e.A, e.B, e.SideA, s)
+			return fmt.Errorf("%s sees %s %s, on the map it lies %s", e.A, e.B, e.SideA, s)
 		case !touch && !e.Away:
-			return fmt.Errorf("%s und %s berühren sich nicht, der Übergang ist aber offen", e.A, e.B)
+			return fmt.Errorf("%s and %s do not touch, but the link is open", e.A, e.B)
 		}
 	}
 	return nil

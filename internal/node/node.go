@@ -29,7 +29,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/edge"
 	"github.com/datlippi/seamwalk/internal/identity"
 	"github.com/datlippi/seamwalk/internal/input"
-	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/mesh"
 	"github.com/datlippi/seamwalk/internal/trust"
 	"github.com/datlippi/seamwalk/internal/visit"
 )
@@ -83,7 +83,7 @@ type Node struct {
 	pingEvery time.Duration // Takt von pingLoop (PingEvery; Tests setzen ihn vor Run kürzer)
 	brakes    *brakes       // Ratenbegrenzung je Nachbar und gedrosselte Protokollzeilen (bremse.go)
 	layoutMu  sync.Mutex    // eine Karte nach der anderen: zwei Züge zugleich planten auf derselben alten Sicht
-	net       *netz.View    // das ganze Netz: Einträge, die andere Rechner im Ping melden (netzkarte.go)
+	net       *mesh.View    // das ganze Netz: Einträge, die andere Rechner im Ping melden (netzkarte.go)
 	netStand  int64         // letzter Stand des eigenen Eintrags (Unix-Millisekunden, steigt immer)
 	netKick   chan struct{} // eine sichtbare Änderung im Netz: pingLoop pingt gleich (höchstens alle netKickEvery)
 
@@ -187,7 +187,7 @@ func New(o Options) (*Node, error) {
 		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1), transcribeBy: map[string]bool{},
 		incoming:  map[*incomingFile]bool{},
 		pingEvery: PingEvery, brakes: newBrakes(),
-		net:     netz.NewView(o.Cfg.Name),
+		net:     mesh.NewView(o.Cfg.Name),
 		netKick: make(chan struct{}, 1),
 	}
 	n.net.SetDirect(func(name string) bool { _, ok := n.store.Get(name); return ok })

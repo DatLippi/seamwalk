@@ -25,8 +25,8 @@
  },
  {
   "file": "internal/tray/tray.go",
-  "find": "\tif l.Down { // roter Punkt unten rechts",
-  "replace": "\tif false { // roter Punkt unten rechts",
+  "find": "\tif l.Down { // red dot at the bottom right",
+  "replace": "\tif false { // red dot at the bottom right",
   "why": "kein roter Punkt bei ausgefallenem Dienst"
  },
  {

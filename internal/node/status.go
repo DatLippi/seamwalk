@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/datlippi/seamwalk/internal/channel"
-	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/mesh"
 )
 
 // ---- Status ----
@@ -58,7 +58,7 @@ type Status struct {
 	Neighbours []Neighbour  `json:"nachbarn"`
 	ClipSent   int          `json:"zwischenablage_gesendet"`
 	ClipRecv   int          `json:"zwischenablage_empfangen"`
-	Net        []netz.Entry `json:"netz"` // eigener Eintrag zuerst, dann die gehörten (das ganze Netz)
+	Net        []mesh.Entry `json:"netz"` // eigener Eintrag zuerst, dann die gehörten (das ganze Netz)
 }
 
 // Status liefert den aktuellen Zustand.
@@ -73,7 +73,7 @@ func (n *Node) Status() Status {
 	if n.desk != nil {
 		st.Desktop = n.desk.Name
 	}
-	st.Net = append([]netz.Entry{n.ownEntryLocked(false)}, n.net.Entries()...)
+	st.Net = append([]mesh.Entry{n.ownEntryLocked(false)}, n.net.Entries()...)
 	for _, p := range n.store.List() {
 		st.Neighbours = append(st.Neighbours, Neighbour{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: n.online[p.Name], Seat: p.Seat,
 			Edge: p.Edge, Open: n.edge.Allowed(p, n.visPrev.ReceivingFrom), Why: n.why[p.Name], Drift: n.drift[p.Name], Away: p.Away})

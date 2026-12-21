@@ -1,14 +1,14 @@
 [
  {
   "file": "internal/visit/visit.go",
-  "find": "\t\tif e.State == 1 {\n\t\t\tc.endSend(s, \"Notbremse\", s.last)\n\t\t}",
+  "find": "\t\tif e.State == 1 {\n\t\t\tc.endSend(s, \"emergency brake\", s.last)\n\t\t}",
   "replace": "\t\tif e.State == 1 {\n\t\t}",
   "why": "Notbremse-Taste beendet den Besuch nicht"
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\t\tc.cfg.Backend.Ungrab(s.side, frac)\n\t\tc.logf(\"Besuch bei %s beendet: %s\", s.peer, why)",
-  "replace": "\t\tc.logf(\"Besuch bei %s beendet: %s\", s.peer, why)",
+  "find": "\t\tc.cfg.Backend.Ungrab(s.side, frac)\n\t\tc.logf(\"visit to %s ended: %s\", s.peer, why)",
+  "replace": "\t\tc.logf(\"visit to %s ended: %s\", s.peer, why)",
   "why": "der Zeiger wird beim Besuchsende nicht freigegeben"
  },
  {
@@ -25,19 +25,19 @@
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\t\tc.endSend(s, \"nicht erreichbar\", enter.Frac)",
+  "find": "\t\tc.endSend(s, \"unreachable\", enter.Frac)",
   "replace": "",
   "why": "keine Freigabe bei Dial-Fehler"
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\t\tif s != nil {\n\t\t\tc.endSend(s, \"Abfangen vom Desktop beendet\", s.last)\n\t\t}",
+  "find": "\t\tif s != nil {\n\t\t\tc.endSend(s, \"grab ended by the desktop\", s.last)\n\t\t}",
   "replace": "\t\t_ = s",
   "why": "verlorenes Abfangen beendet den Besuch nicht"
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\t\tif e.Kind != input.Move {\n\t\t\tgo c.endSend(s, \"Leitung hängt\", s.last)\n\t\t}",
+  "find": "\t\tif e.Kind != input.Move {\n\t\t\tgo c.endSend(s, \"line stuck\", s.last)\n\t\t}",
   "replace": "\t\tif e.Kind != input.Move {\n\t\t\tselect {\n\t\t\tcase s.out <- f:\n\t\t\tcase <-s.done:\n\t\t\t}\n\t\t}",
   "why": "volle Warteschlange blockiert die Ereignisschleife, die Notbremse wirkt nicht"
  },
@@ -49,7 +49,7 @@
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\t\tif next != nil {\n\t\t\tc.endSend(next, \"Vorgänger weg\", next.last)\n\t\t}\n",
+  "find": "\t\tif next != nil {\n\t\t\tc.endSend(next, \"predecessor gone\", next.last)\n\t\t}\n",
   "replace": "",
   "why": "Kette: Weitersenden auf B bleibt nach Ende des Besuchs von A bestehen"
  },
@@ -67,8 +67,8 @@
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\tif !current { // der Besuch ist schon vorbei oder ersetzt",
-  "replace": "\tif false { // der Besuch ist schon vorbei oder ersetzt",
+  "find": "\tif !current { // the visit is already over or replaced",
+  "replace": "\tif false { // the visit is already over or replaced",
   "why": "ein ersetzter Besuch spielt seine Belegung noch ein"
  },
  {

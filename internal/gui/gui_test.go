@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/datlippi/seamwalk/internal/config"
-	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/mesh"
 )
 
 // fake ist ein Backend, das jeden Aufruf zählt.
@@ -112,7 +112,7 @@ func (f *fake) SetPeerEdge(_ context.Context, n, w string) error {
 	f.edge = n + ":" + w
 	return nil
 }
-func (f *fake) ApplyLayout(_ context.Context, pos map[string]netz.Pos, _ []string) (LayoutResult, error) {
+func (f *fake) ApplyLayout(_ context.Context, pos map[string]mesh.Pos, _ []string) (LayoutResult, error) {
 	f.hit()
 	if _, ok := pos["rechner-x"]; ok {
 		return LayoutResult{}, errors.New("\"rechner-x\" ist nicht auf der Karte")

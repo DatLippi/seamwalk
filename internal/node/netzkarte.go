@@ -1,8 +1,8 @@
 // Das ganze Netz: Jeder Dienst meldet im Ping (Schlüssel „netz“) seinen eigenen Eintrag und die Einträge, die er von
-// anderen gehört hat (netz.View). Daraus zeigt die Oberfläche alle Rechner, auch die, mit denen dieser Rechner nicht
+// anderen gehört hat (mesh.View). Daraus zeigt die Oberfläche alle Rechner, auch die, mit denen dieser Rechner nicht
 // direkt gekoppelt ist.
 //
-// Umstellen über die Karte: ApplyLayout rechnet aus einer neuen Lage die Aufträge aus (netz.Plan) und führt sie aus.
+// Umstellen über die Karte: ApplyLayout rechnet aus einer neuen Lage die Aufträge aus (mesh.Plan) und führt sie aus.
 // Ein Auftrag für einen Übergang, an dem dieser Rechner nicht beteiligt ist, geht als „netzauftrag“ an eines seiner
 // Enden, über gekoppelte Zwischenstationen (höchstens orderTTL), und dort durch arrangeLink wie ein eigenes
 // `seamwalk anordnen`. Ein Rechner mit „anordnung_sperren“ lehnt solche Aufträge ab; jeder Nachbar bremst Aufträge
@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/datlippi/seamwalk/internal/channel"
-	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/mesh"
 	"github.com/datlippi/seamwalk/internal/trust"
 	"github.com/datlippi/seamwalk/internal/ui"
 )
@@ -35,7 +35,7 @@ const (
 
 // ownEntryLocked baut den eigenen Eintrag (n.mu gehalten). bump zählt den Stand weiter, wie es ein Bericht braucht.
 // Stehen in einer alten peers.json zwei Nachbarn an einer Kante, meldet er nur den ersten nach Namen (wie sidePeers).
-func (n *Node) ownEntryLocked(bump bool) netz.Entry {
+func (n *Node) ownEntryLocked(bump bool) mesh.Entry {
 	stand := n.netStand
 	if bump {
 		stand = time.Now().UnixMilli()
@@ -44,19 +44,19 @@ func (n *Node) ownEntryLocked(bump bool) netz.Entry {
 		}
 		n.netStand = stand
 	}
-	e := netz.Entry{Origin: n.cfg.Name, Stand: stand, Seat: n.cfg.Seat, Links: []netz.Link{}}
+	e := mesh.Entry{Origin: n.cfg.Name, Stamp: stand, Seat: n.cfg.Seat, Links: []mesh.Link{}}
 	used := map[trust.Side]bool{}
 	for _, p := range n.store.List() {
-		if used[p.Side] || len(e.Links) == netz.MaxLinks {
+		if used[p.Side] || len(e.Links) == mesh.MaxLinks {
 			continue
 		}
 		used[p.Side] = true
-		e.Links = append(e.Links, netz.Link{Peer: p.Name, Side: p.Side, There: p.SideThere, Away: p.Away, Online: n.online[p.Name]})
+		e.Links = append(e.Links, mesh.Link{Peer: p.Name, Side: p.Side, There: p.SideThere, Away: p.Away, Online: n.online[p.Name]})
 	}
 	return e
 }
 
-func (n *Node) ownEntry() netz.Entry {
+func (n *Node) ownEntry() mesh.Entry {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return n.ownEntryLocked(true)
@@ -82,14 +82,14 @@ func (n *Node) learnNet(from, report string) {
 }
 
 // NetEntries liefert den eigenen Eintrag und alle gehörten, für Karte und Status.
-func (n *Node) NetEntries() []netz.Entry {
+func (n *Node) NetEntries() []mesh.Entry {
 	own := n.ownEntry()
-	return append([]netz.Entry{own}, n.net.Entries()...)
+	return append([]mesh.Entry{own}, n.net.Entries()...)
 }
 
 // LayoutResult ist das Ergebnis von ApplyLayout.
 type LayoutResult struct {
-	Applied []netz.Op `json:"umgestellt,omitempty"` // die erledigten Aufträge, damit die Karte sie sofort zeigt
+	Applied []mesh.Op `json:"umgestellt,omitempty"` // die erledigten Aufträge, damit die Karte sie sofort zeigt
 	Done    []string  `json:"erledigt"`
 	Notes   []string  `json:"hinweise,omitempty"`
 	Failed  []string  `json:"fehler,omitempty"`
@@ -99,20 +99,20 @@ type LayoutResult struct {
 // Karte. Aufträge, deren Kante noch belegt ist (ein anderer Auftrag macht sie erst frei), versucht es in weiteren Runden
 // noch einmal. Blockieren sie sich gegenseitig (zwei Nachbarn tauschen die Seiten), stellt es einen davon kurz auf eine
 // freie Kante abseits (Zwischenschritt) und macht dann weiter.
-func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved []string) (LayoutResult, error) {
+func (n *Node) ApplyLayout(ctx context.Context, pos map[string]mesh.Pos, moved []string) (LayoutResult, error) {
 	n.layoutMu.Lock() // ein zweiter Zug plant erst auf der Sicht nach dem ersten
 	defer n.layoutMu.Unlock()
 	res := LayoutResult{Done: []string{}}
 	sim := n.NetEntries() // was dieser Rechner vom Netz weiß, nach jedem erledigten Auftrag nachgeführt
-	ops, err := netz.Plan(sim, pos)
+	ops, err := mesh.Plan(sim, pos)
 	if err != nil {
 		return res, err
 	}
-	ops = netz.Focus(sim, ops, moved) // ein Zug stellt nur um, was er berührt
+	ops = mesh.Focus(sim, ops, moved) // ein Zug stellt nur um, was er berührt
 	pending := ops
 	stashed := map[[2]string]bool{}
 	for round := 1; round <= planRounds && len(pending) > 0; round++ {
-		var again []netz.Op
+		var again []mesh.Op
 		var last []string
 		for _, op := range pending {
 			err := n.runOp(ctx, op)
@@ -121,12 +121,12 @@ func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved [
 			case err == nil:
 				res.Done = append(res.Done, opText(op))
 				res.Applied = append(res.Applied, op)
-				sim = netz.Apply(sim, []netz.Op{op})
+				sim = mesh.Apply(sim, []mesh.Op{op})
 			case errors.As(err, &nr):
 				res.Done = append(res.Done, opText(op))
 				res.Applied = append(res.Applied, op)
 				res.Notes = append(res.Notes, err.Error())
-				sim = netz.Apply(sim, []netz.Op{op})
+				sim = mesh.Apply(sim, []mesh.Op{op})
 			case sideTakenText(err) && round < planRounds:
 				again = append(again, op)
 				last = append(last, err.Error())
@@ -148,12 +148,12 @@ func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved [
 				if !okA || !okB {
 					continue
 				}
-				tmp := netz.Op{A: op.A, B: op.B, Side: fa, There: fb, Away: true}
+				tmp := mesh.Op{A: op.A, B: op.B, Side: fa, There: fb, Away: true}
 				if err := n.runOp(ctx, tmp); err != nil {
 					continue
 				}
 				stashed[k] = true
-				sim = netz.Apply(sim, []netz.Op{tmp})
+				sim = mesh.Apply(sim, []mesh.Op{tmp})
 				unblocked = true
 				break
 			}
@@ -175,7 +175,7 @@ func (n *Node) ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved [
 
 // freeSide sucht beim Rechner m eine Kante, an der laut sim kein Übergang steht und die nicht want ist (die braucht
 // der eigentliche Auftrag gleich).
-func freeSide(sim []netz.Entry, m string, want trust.Side) (trust.Side, bool) {
+func freeSide(sim []mesh.Entry, m string, want trust.Side) (trust.Side, bool) {
 	for _, e := range sim {
 		if e.Origin != m {
 			continue
@@ -203,7 +203,7 @@ func sideTakenText(err error) bool {
 }
 
 // opText sagt einen Auftrag in Worten.
-func opText(o netz.Op) string {
+func opText(o mesh.Op) string {
 	if o.Away {
 		return o.A + " und " + o.B + " stehen abseits (Übergang zu)"
 	}
@@ -211,7 +211,7 @@ func opText(o netz.Op) string {
 }
 
 // runOp führt einen Auftrag aus: selbst, wenn dieser Rechner ein Ende ist, sonst über ein Ende (erst A, dann B).
-func (n *Node) runOp(ctx context.Context, op netz.Op) error {
+func (n *Node) runOp(ctx context.Context, op mesh.Op) error {
 	switch n.cfg.Name {
 	case op.A:
 		return n.arrangeLink(ctx, op.B, op.Side, op.There, op.Away, true)
@@ -236,7 +236,7 @@ func (n *Node) runOp(ctx context.Context, op netz.Op) error {
 // sendOrder schickt den Auftrag op an op.A, über den nächsten gekoppelten Rechner auf dem Weg dorthin (nicht über
 // exclude, von dem er kam). origin ist der Rechner, auf dem jemand die Karte umgestellt hat; er reist mit, damit der
 // ausführende Rechner ihn bremsen und ins Protokoll schreiben kann (Angabe der Zwischenstation, nicht beglaubigt).
-func (n *Node) sendOrder(ctx context.Context, op netz.Op, ttl int, exclude, origin string) error {
+func (n *Node) sendOrder(ctx context.Context, op mesh.Op, ttl int, exclude, origin string) error {
 	hop, ok := n.nextHop(op.A, exclude)
 	if !ok {
 		return fmt.Errorf("%s ist von %s aus nicht erreichbar", op.A, n.cfg.Name)
@@ -350,7 +350,7 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 		if ttl <= 1 {
 			return channel.Response{Err: fmt.Errorf("Auftrag für %s: zu viele Stationen", target)}
 		}
-		err := n.sendOrder(ctx, netz.Op{A: target, B: with, Side: side, There: there, Away: away}, ttl-1, r.From.Name, origin)
+		err := n.sendOrder(ctx, mesh.Op{A: target, B: with, Side: side, There: there, Away: away}, ttl-1, r.From.Name, origin)
 		var nr *NotReached
 		if errors.As(err, &nr) {
 			return notReachedAnswer(nr)
@@ -378,7 +378,7 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 	if err != nil && !errors.As(err, &nr) {
 		return channel.Response{Err: err}
 	}
-	n.log.Printf("über die Karte umgestellt (Auftrag von %s über %s): %s", origin, r.From.Name, opText(netz.Op{A: n.cfg.Name, B: with, Side: side, There: there, Away: away}))
+	n.log.Printf("über die Karte umgestellt (Auftrag von %s über %s): %s", origin, r.From.Name, opText(mesh.Op{A: n.cfg.Name, B: with, Side: side, There: there, Away: away}))
 	if nr != nil {
 		nr.At = n.cfg.Name
 		return notReachedAnswer(nr)

@@ -17,7 +17,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/ctl"
 	"github.com/datlippi/seamwalk/internal/discovery"
 	"github.com/datlippi/seamwalk/internal/gui"
-	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/mesh"
 	"github.com/datlippi/seamwalk/internal/node"
 	"github.com/datlippi/seamwalk/internal/trust"
 )
@@ -111,12 +111,12 @@ func stateFrom(st *node.Status) gui.State {
 			out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port, Edge: p.Edge, There: string(p.SideThere), Away: p.Away})
 		}
 		if out.Name != "" { // ohne Dienst: nur dieser Rechner und seine Nachbarn aus peers.json
-			own := netz.Entry{Origin: out.Name, Seat: out.Seat, Links: []netz.Link{}}
+			own := mesh.Entry{Origin: out.Name, Seat: out.Seat, Links: []mesh.Link{}}
 			for _, n := range names {
 				p := peers[n]
-				own.Links = append(own.Links, netz.Link{Peer: p.Name, Side: p.Side, There: p.SideThere, Away: p.Away})
+				own.Links = append(own.Links, mesh.Link{Peer: p.Name, Side: p.Side, There: p.SideThere, Away: p.Away})
 			}
-			m := netz.LayoutHinted(out.Name, []netz.Entry{own}, loadMapHints())
+			m := mesh.LayoutHinted(out.Name, []mesh.Entry{own}, loadMapHints())
 			out.Map = &m
 		}
 		return out
@@ -134,7 +134,7 @@ func stateFrom(st *node.Status) gui.State {
 			Edge: n.Edge, Open: n.Open, Why: n.Why, Drift: n.Drift, Away: p.Away})
 	}
 	if len(st.Net) > 0 {
-		m := netz.LayoutHinted(st.Name, st.Net, loadMapHints())
+		m := mesh.LayoutHinted(st.Name, st.Net, loadMapHints())
 		out.Map = &m
 	}
 	return out
@@ -218,7 +218,7 @@ func (b *guiBackend) Arrange(ctx context.Context, name, side, there string) (str
 	return arrangePeer(e, name, s, t)
 }
 
-func (b *guiBackend) ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved []string) (gui.LayoutResult, error) {
+func (b *guiBackend) ApplyLayout(ctx context.Context, pos map[string]mesh.Pos, moved []string) (gui.LayoutResult, error) {
 	if !daemonRunning() {
 		return gui.LayoutResult{}, errors.New("Umstellen über die Karte geht nur bei laufendem Dienst – erst den Dienst starten")
 	}

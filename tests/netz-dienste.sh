@@ -94,10 +94,10 @@ LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "$URL"); SITZ=${LOC##*#s=}
 G() { curl -fsS -H "X-Seamwalk-Sitzung: $SITZ" -H 'X-Seamwalk: 1' "$@"; }
 G "$BASE/api/zustand" | python3 -c '
 import json,sys
-s=json.load(sys.stdin); k=s["karte"]; pos={n["name"]:(n["lage"]["x"],n["lage"]["y"]) for n in k["rechner"]}
+s=json.load(sys.stdin); k=s["karte"]; pos={n["name"]:(n["pos"]["x"],n["pos"]["y"]) for n in k["machines"]}
 assert pos=={"rechner-a":(0,0),"rechner-b":(1,0),"rechner-c":(1,1),"rechner-d":(0,1),"rechner-e":pos["rechner-e"]}, pos
-assert any(e["abseits"] for e in k["uebergaenge"] if {e["a"],e["b"]}=={"rechner-c","rechner-e"}), k
-assert not any(e.get("widerspruch") for e in k["uebergaenge"]), k'
+assert any(e["away"] for e in k["links"] if {e["a"],e["b"]}=={"rechner-c","rechner-e"}), k
+assert not any(e.get("clash") for e in k["links"]), k'
 ok "Karte von rechner-a: Quadrat a b / d c, e abseits an c"
 S rechner-c nachbarn | grep 'rechner-e' | grep -q 'abseits' || { S rechner-c nachbarn; echo "nachbarn zeigt e nicht als abseits"; exit 1; }
 S rechner-c pruefen 2>&1 | grep 'rechner-e' | grep -q 'abseits' || { S rechner-c pruefen; echo "pruefen zeigt e nicht als abseits"; exit 1; }

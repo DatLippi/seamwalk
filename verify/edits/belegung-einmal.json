@@ -19,8 +19,8 @@
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\tr.kmShut = true\n\tif err != nil {\n\t\tc.logf(\"Belegung von %s verworfen: %v\", r.peer, err)",
-  "replace": "\tif err != nil {\n\t\tc.logf(\"Belegung von %s verworfen: %v\", r.peer, err)",
+  "find": "\tr.kmShut = true\n\tif err != nil {\n\t\tc.logf(\"keymap from %s dropped: %v\", r.peer, err)",
+  "replace": "\tif err != nil {\n\t\tc.logf(\"keymap from %s dropped: %v\", r.peer, err)",
   "why": "zweite Belegung im selben Besuch wird angenommen"
  }
 ]

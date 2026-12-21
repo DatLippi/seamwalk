@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 
 	"github.com/datlippi/seamwalk/internal/config"
-	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/mesh"
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
@@ -29,7 +29,7 @@ func mapHintsPath() (string, error) {
 }
 
 // loadMapHints liest die gemerkte Lage; fehlt die Datei oder ist sie unlesbar, gibt es keine.
-func loadMapHints() map[string]netz.Pos {
+func loadMapHints() map[string]mesh.Pos {
 	p, err := mapHintsPath()
 	if err != nil {
 		return nil
@@ -38,13 +38,13 @@ func loadMapHints() map[string]netz.Pos {
 	if err != nil || len(b) > 64<<10 {
 		return nil
 	}
-	var m map[string]netz.Pos
+	var m map[string]mesh.Pos
 	if json.Unmarshal(b, &m) != nil {
 		return nil
 	}
-	out := map[string]netz.Pos{}
+	out := map[string]mesh.Pos{}
 	for k, v := range m {
-		if trust.ValidName(k) && len(out) < maxHints && abs(v.X) <= netz.MaxCoord && abs(v.Y) <= netz.MaxCoord {
+		if trust.ValidName(k) && len(out) < maxHints && abs(v.X) <= mesh.MaxCoord && abs(v.Y) <= mesh.MaxCoord {
 			out[k] = v
 		}
 	}
@@ -52,15 +52,15 @@ func loadMapHints() map[string]netz.Pos {
 }
 
 // saveMapHints merkt sich die Lage pos relativ zu self (self liegt auf 0,0).
-func saveMapHints(self string, pos map[string]netz.Pos) error {
+func saveMapHints(self string, pos map[string]mesh.Pos) error {
 	at, ok := pos[self]
 	if !ok {
 		return nil
 	}
-	rel := map[string]netz.Pos{}
+	rel := map[string]mesh.Pos{}
 	for k, v := range pos {
 		if k != self && len(rel) < maxHints {
-			rel[k] = netz.Pos{X: v.X - at.X, Y: v.Y - at.Y}
+			rel[k] = mesh.Pos{X: v.X - at.X, Y: v.Y - at.Y}
 		}
 	}
 	p, err := mapHintsPath()

@@ -1,19 +1,18 @@
-// Package visit führt den Zeiger über die Kante zu einem Nachbarn und zurück.
+// Package visit carries the pointer across the edge to a neighbor and back.
 //
-// Ein Besuch ist ein Strom zwischen zwei Rechnern. Der Sender fängt Maus und Tastatur ab (Backend, Kante im Modus
-// EdgeGrab) und schickt die Ereignisse; der Empfänger setzt den Zeiger an die Eintrittskante und spielt sie ein. Der
-// Empfänger hat an der Eintrittskante einen Wächterstreifen (EdgeWatch): Erreicht der Zeiger ihn, schickt der Empfänger
-// "Rückweg", und der Sender gibt frei. Wer die Maus hat, steht damit an genau einer Stelle: im Besuch, nicht in
-// zwei Zählern auf zwei Rechnern.
+// A visit is a stream between two machines. The sender grabs mouse and keyboard (backend, edge in mode EdgeGrab) and
+// sends the events; the receiver puts the pointer at the entry edge and injects them. The receiver has a watch strip
+// at the entry edge (EdgeWatch): when the pointer reaches it, the receiver sends "return", and the sender lets go. So
+// who has the mouse is kept in exactly one place: in the visit, not in two counters on two machines.
 //
-// Die Rückrufe Neighbors und Allowed laufen unter einer internen Sperre und dürfen den Controller nicht aufrufen.
+// The callbacks Neighbors and Allowed run under an internal lock and must not call the controller.
 //
-// Ein Rechner kann gleichzeitig Empfänger (von A) und Sender (an C) sein: Die eingespielte Bewegung trifft auf den
-// Streifen zu C, das Backend fängt sie ab und der Controller reicht sie weiter.
+// A machine can be receiver (from A) and sender (to C) at the same time: the injected motion hits the strip toward C,
+// the backend grabs it and the controller passes it on.
 //
-// Der Empfänger kann einen Nachbarn abweisen (Refuse): Der laufende Besuch von dort endet, und Accept nimmt bis zum
-// genannten Zeitpunkt keinen neuen an. Der Rückweg allein sperrt nichts, denn am Empfänger lässt sich die eingespielte
-// Bewegung des Besuchers nicht von der eigenen Maus unterscheiden.
+// The receiver can refuse a neighbor (Refuse): the running visit from there ends, and Accept takes no new one until
+// the given time. The way back alone refuses nothing, because on the receiver the visitor's injected motion cannot be
+// told apart from the own mouse.
 package visit
 
 import (
@@ -27,46 +26,46 @@ import (
 	"github.com/datlippi/seamwalk/internal/wire"
 )
 
-// Zeiten des Besuchs.
+// Timings of a visit.
 const (
 	pingEvery   = 500 * time.Millisecond
-	deadAfter   = 2 * time.Second         // ohne Lebenszeichen so lange: Besuch zu Ende, Maus und Tasten zurück
-	dialTimeout = 1500 * time.Millisecond // so lange darf der Verbindungsaufbau beim Hinübergehen dauern
-	writeWait   = deadAfter               // so lange darf ein Schreiben des Empfängers zum Sender hängen
+	deadAfter   = 2 * time.Second         // this long without a sign of life: visit over, mouse and keys back
+	dialTimeout = 1500 * time.Millisecond // how long connecting may take when crossing over
+	writeWait   = deadAfter               // how long a write from the receiver to the sender may hang
 )
 
-// Config verbindet den Controller mit dem Rest.
+// Config connects the controller to the rest.
 type Config struct {
 	Backend input.Backend
-	// Neighbors liefert den Nachbarn je Kante (Name), wie angeordnet.
+	// Neighbors returns the neighbor per edge (name), as arranged.
 	Neighbors func() map[input.Side]string
-	// Allowed sagt, ob die Kante gerade offen ist (Kantenmodus samt Taste).
+	// Allowed says whether the edge is open right now (edge mode including the key).
 	Allowed func(side input.Side) bool
-	// Dial öffnet den Strom zum Nachbarn.
+	// Dial opens the stream to the neighbor.
 	Dial func(ctx context.Context, name string) (net.Conn, error)
-	// Log darf nil sein.
+	// Log may be nil.
 	Log func(format string, args ...any)
-	// Notify wird nach jeder Änderung des Besuchsstands aufgerufen (ohne gehaltene Sperre). Darf nil sein.
+	// Notify is called after every change of the visit state (without the lock held). May be nil.
 	Notify func(State)
-	// ReleaseKey ist ein evdev-Code, der beim Senden nicht weitergereicht wird, sondern den Besuch beendet
-	// (Notbremse, wenn drüben etwas hängt). 0 = aus.
+	// ReleaseKey is an evdev code that is not passed on while sending but ends the visit (emergency brake, when
+	// something hangs over there). 0 = off.
 	ReleaseKey uint32
-	// ReleaseEsc: dreimal Esc binnen einer Sekunde beendet den Besuch ebenfalls.
+	// ReleaseEsc: three Esc within one second end the visit too.
 	ReleaseEsc bool
-	// SendKeymap sagt, ob der Nachbar die Tastaturbelegung annimmt (Ping „belegung=ja“). Nur dann schickt der Sender
-	// sie direkt nach dem Eintritt mit; ältere Empfänger würden den Strom an der unbekannten Rahmenart beenden. Darf nil sein.
+	// SendKeymap says whether the neighbor takes the keymap (ping "keymap=yes"). Only then does the sender send it right
+	// after entry; older receivers would end the stream at the unknown frame kind. May be nil.
 	SendKeymap func(peer string) bool
 }
 
-// State beschreibt, wo die Maus gerade ist.
+// State describes where the mouse is right now.
 type State struct {
-	SendingTo     string     // Nachbar, zu dem diese Maus gerade abgefangen und gesendet wird; "" = hier
-	Via           input.Side // Kante, über die gesendet wird
-	ReceivingFrom string     // Nachbar, der diesen Rechner gerade steuert; "" = niemand
-	Entry         input.Side // Kante, an der er eingetreten ist
+	SendingTo     string     // neighbor this mouse is being grabbed and sent to right now; "" = here
+	Via           input.Side // edge it is sent across
+	ReceivingFrom string     // neighbor controlling this machine right now; "" = nobody
+	Entry         input.Side // edge it entered at
 }
 
-// Dreimal Esc als zweite Notbremse (evdev-Code und Zeitfenster).
+// Three Esc as the second emergency brake (evdev code and time window).
 const (
 	keyEsc    = 1
 	escWindow = time.Second
@@ -77,8 +76,8 @@ type sender struct {
 	peer string
 	conn net.Conn
 	out  chan wire.Frame
-	last float64     // letzter bekannter Anteil an der Kante
-	esc  []time.Time // Zeitpunkte der letzten Esc-Drücke (nur die Eingabeschleife liest und schreibt sie)
+	last float64     // last known share along the edge
+	esc  []time.Time // times of the last Esc presses (only the input loop reads and writes them)
 	once sync.Once
 	done chan struct{}
 }
@@ -91,29 +90,29 @@ type receiver struct {
 	kmu     sync.Mutex
 	keys    map[uint32]bool
 	buttons map[uint32]bool
-	// ended: endReceive hat die Tasten losgelassen; unter kmu. Danach spielt inject nichts mehr ein, sonst bliebe eine
-	// Taste gedrückt, die zwischen Prüfung und Einspielen noch durchkam.
+	// ended: endReceive released the keys; under kmu. After that inject injects nothing more, otherwise a key that got
+	// through between the check and the injection would stay down.
 	ended bool
 	once  sync.Once
-	asm   wire.KeymapAssembler // nur die Leseschleife in Accept benutzt ihn
-	// kmShut: Die Belegung dieses Besuchs ist durch (eingespielt, verworfen oder nicht gekommen); nur die Leseschleife.
+	asm   wire.KeymapAssembler // only the read loop in Accept uses it
+	// kmShut: the keymap of this visit is settled (applied, dropped or never came); only the read loop.
 	kmShut bool
 }
 
-// Controller steuert Kanten, Besuche und die Rückkehr.
+// Controller runs edges, visits and the return.
 type Controller struct {
 	cfg Config
 	mu  sync.Mutex
 	snd *sender
 	rcv *receiver
-	// kmMu ordnet alle Belegungswechsel; foreign: eine fremde Belegung ist eingespielt. Reihenfolge: kmMu vor mu.
+	// kmMu orders all keymap changes; foreign: a foreign keymap is applied. Lock order: kmMu before mu.
 	kmMu    sync.Mutex
 	foreign bool
-	// refused: Nachbarn, deren Besuche bis zum Zeitpunkt abgewiesen werden (Refuse); unter mu.
+	// refused: neighbors whose visits are refused until the given time (Refuse); under mu.
 	refused map[string]time.Time
 }
 
-// New baut einen Controller.
+// New builds a controller.
 func New(cfg Config) *Controller { return &Controller{cfg: cfg} }
 
 func (c *Controller) logf(f string, a ...any) {
@@ -128,7 +127,7 @@ func (c *Controller) notify() {
 	}
 }
 
-// State liefert den aktuellen Stand.
+// State returns the current state.
 func (c *Controller) State() State {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -142,7 +141,7 @@ func (c *Controller) State() State {
 	return s
 }
 
-// Refresh setzt die Randstreifen nach Nachbarn, Kantenmodus und Besuch neu. Aufrufen, wenn sich eines davon ändert.
+// Refresh sets the edge strips anew from neighbors, edge mode and visit. Call it when one of those changes.
 func (c *Controller) Refresh() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -156,16 +155,16 @@ func (c *Controller) refreshLocked() error {
 			kinds[side] = input.EdgeGrab
 		}
 	}
-	if c.snd != nil { // laufendes Abfangen bleibt an seiner Kante
+	if c.snd != nil { // a running grab stays at its edge
 		kinds[c.snd.side] = input.EdgeGrab
 	}
-	if c.rcv != nil { // Rückweg ist nie gesperrt
+	if c.rcv != nil { // the way back is never locked
 		kinds[c.rcv.side] = input.EdgeWatch
 	}
 	return c.cfg.Backend.SetEdges(kinds)
 }
 
-// Run verarbeitet Ereignisse des Backends, bis ctx endet oder das Backend schließt.
+// Run handles the backend's events until ctx ends or the backend closes.
 func (c *Controller) Run(ctx context.Context) error {
 	if err := c.Refresh(); err != nil {
 		return err
@@ -173,12 +172,12 @@ func (c *Controller) Run(ctx context.Context) error {
 	for {
 		select {
 		case <-ctx.Done():
-			c.ReleaseAll("beendet")
+			c.ReleaseAll("stopped")
 			return nil
 		case e, ok := <-c.cfg.Backend.Events():
 			if !ok {
-				c.ReleaseAll("Eingabe geschlossen")
-				return errors.New("Eingabe-Backend beendet")
+				c.ReleaseAll("input closed")
+				return errors.New("input backend stopped")
 			}
 			c.handle(ctx, e)
 		}
@@ -194,7 +193,7 @@ func (c *Controller) handle(ctx context.Context, e input.Event) {
 		s := c.snd
 		c.mu.Unlock()
 		if s != nil {
-			c.endSend(s, "Abfangen vom Desktop beendet", s.last)
+			c.endSend(s, "grab ended by the desktop", s.last)
 		}
 	default:
 		c.forward(e)
@@ -206,10 +205,10 @@ func (c *Controller) onCross(ctx context.Context, e input.Event) {
 	r, s := c.rcv, c.snd
 	if r != nil && e.Side == r.side {
 		c.mu.Unlock()
-		c.sendReturn(r, e.Frac) // Rückweg zum Sender; wartet nie auf die Leitung
+		c.sendReturn(r, e.Frac) // way back to the sender; never waits for the line
 		return
 	}
-	if s != nil { // schon unterwegs: zweite Berührung ignorieren
+	if s != nil { // already on the way: ignore a second touch
 		c.mu.Unlock()
 		return
 	}
@@ -228,7 +227,7 @@ func (c *Controller) onCross(ctx context.Context, e input.Event) {
 	go c.runSender(ctx, ns, e)
 }
 
-// forward reicht ein Eingabeereignis an den Nachbarn weiter.
+// forward passes an input event on to the neighbor.
 func (c *Controller) forward(e input.Event) {
 	c.mu.Lock()
 	s := c.snd
@@ -238,12 +237,12 @@ func (c *Controller) forward(e input.Event) {
 	}
 	if e.Kind == input.Key && c.cfg.ReleaseKey != 0 && e.Code == c.cfg.ReleaseKey {
 		if e.State == 1 {
-			c.endSend(s, "Notbremse", s.last)
+			c.endSend(s, "emergency brake", s.last)
 		}
 		return
 	}
-	// Zweite Notbremse für Tastaturen ohne Pause-Taste: dreimal Esc binnen einer Sekunde. Die ersten beiden Drücke
-	// gehen normal weiter, der dritte beendet den Besuch.
+	// Second emergency brake for keyboards without a Pause key: three Esc within one second. The first two presses
+	// go through as usual, the third ends the visit.
 	if e.Kind == input.Key && e.Code == keyEsc && e.State == 1 && c.cfg.ReleaseEsc {
 		now := time.Now()
 		s.esc = append(s.esc, now)
@@ -251,7 +250,7 @@ func (c *Controller) forward(e input.Event) {
 			s.esc = s.esc[1:]
 		}
 		if len(s.esc) >= 3 {
-			c.endSend(s, "Notbremse (dreimal Esc)", s.last)
+			c.endSend(s, "emergency brake (three Esc)", s.last)
 			return
 		}
 	}
@@ -262,10 +261,10 @@ func (c *Controller) forward(e input.Event) {
 	select {
 	case s.out <- f:
 	default:
-		// Strom zu langsam. Bewegung verwerfen wir; bei allem anderen ist die Leitung hängengeblieben: Besuch beenden,
-		// nie auf die Leitung warten, sonst erreicht die Notbremse-Taste die Schleife nicht mehr.
+		// Stream too slow. Motion we drop; for anything else the line is stuck: end the visit, never wait for the
+		// line, otherwise the brake key no longer reaches the loop.
 		if e.Kind != input.Move {
-			go c.endSend(s, "Leitung hängt", s.last)
+			go c.endSend(s, "line stuck", s.last)
 		}
 	}
 }
@@ -275,12 +274,12 @@ func (c *Controller) runSender(ctx context.Context, s *sender, enter input.Event
 	defer cancel()
 	conn, err := c.cfg.Dial(dctx, s.peer)
 	if err != nil {
-		c.logf("%s nicht erreichbar: %v", s.peer, err)
-		c.endSend(s, "nicht erreichbar", enter.Frac)
+		c.logf("%s unreachable: %v", s.peer, err)
+		c.endSend(s, "unreachable", enter.Frac)
 		return
 	}
 	select {
-	case <-s.done: // zwischendurch beendet (Notbremse, Verlust)
+	case <-s.done: // ended in the meantime (emergency brake, loss)
 		conn.Close()
 		return
 	default:
@@ -289,14 +288,14 @@ func (c *Controller) runSender(ctx context.Context, s *sender, enter input.Event
 	s.conn = conn
 	c.mu.Unlock()
 	if err := wire.Write(conn, wire.Frame{Type: wire.TEnter, Event: input.Event{Side: enter.Side.Opposite(), Frac: enter.Frac}}); err != nil {
-		c.endSend(s, "Eintritt nicht gesendet", enter.Frac)
+		c.endSend(s, "entry not sent", enter.Frac)
 		return
 	}
 	if err := c.sendKeymap(conn, s.peer); err != nil {
-		c.endSend(s, "Belegung nicht gesendet", enter.Frac)
+		c.endSend(s, "keymap not sent", enter.Frac)
 		return
 	}
-	c.logf("Zeiger zu %s (%s, %.0f %%)", s.peer, enter.Side, enter.Frac*100)
+	c.logf("pointer to %s (%s, %.0f %%)", s.peer, enter.Side, enter.Frac*100)
 	go c.readSender(s, conn)
 	tick := time.NewTicker(pingEvery)
 	defer tick.Stop()
@@ -305,7 +304,7 @@ func (c *Controller) runSender(ctx context.Context, s *sender, enter input.Event
 		case <-s.done:
 			return
 		case <-ctx.Done():
-			c.endSend(s, "beendet", s.last)
+			c.endSend(s, "stopped", s.last)
 			return
 		case <-tick.C:
 			if wire.Write(conn, wire.Frame{Type: wire.TPing}) != nil {
@@ -321,8 +320,8 @@ func (c *Controller) runSender(ctx context.Context, s *sender, enter input.Event
 	}
 }
 
-// sendKeymap schickt die eigene Tastaturbelegung, wenn der Nachbar sie annimmt und das Backend sie kennt. Ohne sie tippt
-// drüben die Belegung des Empfängers.
+// sendKeymap sends the own keymap if the neighbor takes it and the backend knows it. Without it, the receiver's
+// keymap types over there.
 func (c *Controller) sendKeymap(conn net.Conn, peer string) error {
 	km, ok := c.cfg.Backend.(input.Keymapper)
 	if !ok || c.cfg.SendKeymap == nil || !c.cfg.SendKeymap(peer) {
@@ -334,7 +333,7 @@ func (c *Controller) sendKeymap(conn net.Conn, peer string) error {
 	}
 	fs, err := wire.KeymapFrames(own)
 	if err != nil {
-		c.logf("Belegung nicht mitgeschickt: %v", err)
+		c.logf("keymap not sent along: %v", err)
 		return nil
 	}
 	for _, f := range fs {
@@ -345,7 +344,7 @@ func (c *Controller) sendKeymap(conn net.Conn, peer string) error {
 	return nil
 }
 
-// sideOf sucht die Kante, an der name steht.
+// sideOf finds the edge name stands at.
 func sideOf(m map[input.Side]string, name string) (input.Side, bool) {
 	for s, n := range m {
 		if n == name {
@@ -364,13 +363,13 @@ func (c *Controller) readSender(s *sender, conn net.Conn) {
 			return
 		}
 		if f.Type == wire.TReturn {
-			c.endSend(s, "zurück", f.Event.Frac)
+			c.endSend(s, "back", f.Event.Frac)
 			return
 		}
 	}
 }
 
-// endSend beendet den Besuch auf der Senderseite und gibt Maus und Tastatur an dieser Seite frei.
+// endSend ends the visit on the sender's side and releases mouse and keyboard on this side.
 func (c *Controller) endSend(s *sender, why string, frac float64) {
 	s.once.Do(func() {
 		close(s.done)
@@ -384,13 +383,13 @@ func (c *Controller) endSend(s *sender, why string, frac float64) {
 			conn.Close()
 		}
 		c.cfg.Backend.Ungrab(s.side, frac)
-		c.logf("Besuch bei %s beendet: %s", s.peer, why)
+		c.logf("visit to %s ended: %s", s.peer, why)
 		c.Refresh()
 		c.notify()
 	})
 }
 
-// ReleaseAll beendet alle Besuche (Notbremse, Beenden).
+// ReleaseAll ends all visits (emergency brake, shutdown).
 func (c *Controller) ReleaseAll(why string) {
 	c.mu.Lock()
 	s, r := c.snd, c.rcv
@@ -403,23 +402,23 @@ func (c *Controller) ReleaseAll(why string) {
 	}
 }
 
-// Drop beendet jeden Besuch mit peer, zum Beispiel nach dem Entkoppeln: Der Empfang von dort endet sofort (Verbindung
-// zu, gedrückte Tasten losgelassen), das Senden dorthin auch.
+// Drop ends every visit with peer, for example after unpairing: receiving from there ends at once (connection closed,
+// pressed keys released), and so does sending there.
 func (c *Controller) Drop(peer, why string) {
 	c.mu.Lock()
 	s, r := c.snd, c.rcv
 	c.mu.Unlock()
 	if r != nil && r.peer == peer {
 		c.endReceive(r, why)
-		r.conn.Close() // nicht erst nach einer Sekunde: der Nachbar ist nicht mehr gekoppelt
+		r.conn.Close() // not only after a second: the neighbor is no longer paired
 	}
 	if s != nil && s.peer == peer {
 		c.endSend(s, why, s.last)
 	}
 }
 
-// Refuse weist Besuche von peer bis until ab und beendet einen laufenden Besuch von dort sofort (Verbindung zu, Tasten
-// losgelassen). Ein Zeitpunkt, der nicht in der Zukunft liegt, hebt die Abweisung auf. Liefert, ob ein Besuch endete.
+// Refuse refuses visits from peer until until and ends a running visit from there at once (connection closed, keys
+// released). A time that is not in the future lifts the refusal. Returns whether a visit ended.
 func (c *Controller) Refuse(peer string, until time.Time) bool {
 	c.mu.Lock()
 	if c.refused == nil {
@@ -436,12 +435,12 @@ func (c *Controller) Refuse(peer string, until time.Time) bool {
 	if !refuse || r == nil || r.peer != peer {
 		return false
 	}
-	c.endReceive(r, "abgewiesen")
+	c.endReceive(r, "refused")
 	r.conn.Close()
 	return true
 }
 
-// RefusedUntil sagt, bis wann Besuche von peer abgewiesen werden; der Nullwert heißt: gerade nicht.
+// RefusedUntil says until when visits from peer are refused; the zero value means: not right now.
 func (c *Controller) RefusedUntil(peer string) time.Time {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -451,7 +450,7 @@ func (c *Controller) RefusedUntil(peer string) time.Time {
 	return time.Time{}
 }
 
-// Accept bedient einen eingehenden Strom von from (Handler für channel.Server.HandleStream).
+// Accept serves an incoming stream from from (handler for channel.Server.HandleStream).
 func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	defer conn.Close()
 	conn.SetReadDeadline(time.Now().Add(deadAfter))
@@ -459,26 +458,26 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	if err != nil || f.Type != wire.TEnter {
 		return
 	}
-	// Eintreten an der Kante, an der dieser Rechner den Sender selbst angeordnet hat. Der Sender schickt die Gegenseite
-	// seiner Austrittskante; über Eck (dort links hinaus, hier unten hinein) weicht die eigene Anordnung davon ab.
+	// Enter at the edge where this machine itself arranged the sender. The sender sends the opposite side of its exit
+	// edge; across a corner (out on the left there, in at the bottom here) the own layout differs from that.
 	side := f.Event.Side
 	c.mu.Lock()
 	if s, ok := sideOf(c.cfg.Neighbors(), from); ok {
 		side = s
 	}
-	if c.cfg.Neighbors()[side] != from { // der Nachbar steht nicht an dieser Kante
+	if c.cfg.Neighbors()[side] != from { // the neighbor does not stand at this edge
 		c.mu.Unlock()
-		c.logf("Besuch von %s abgewiesen: steht nicht an der Kante %s", from, side)
+		c.logf("visit from %s refused: not at the edge %s", from, side)
 		return
 	}
 	if until, ok := c.refused[from]; ok && time.Now().Before(until) {
 		c.mu.Unlock()
-		c.logf("Besuch von %s abgewiesen: hier abgewiesen bis %s", from, until.Format("15:04:05"))
+		c.logf("visit from %s refused: refused here until %s", from, until.Format("15:04:05"))
 		return
 	}
-	if c.snd != nil && c.rcv == nil { // die eigene Maus ist unterwegs
+	if c.snd != nil && c.rcv == nil { // the own mouse is away
 		c.mu.Unlock()
-		c.logf("Besuch von %s abgewiesen: die Maus ist gerade woanders", from)
+		c.logf("visit from %s refused: the mouse is somewhere else right now", from)
 		return
 	}
 	old := c.rcv
@@ -487,25 +486,25 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	err = c.refreshLocked()
 	c.mu.Unlock()
 	if old != nil {
-		c.endReceive(old, "ersetzt")
+		c.endReceive(old, "replaced")
 	}
-	// Ein neuer Besuch beginnt mit der eigenen Belegung; bringt er eine mit, kommt sie gleich nach dem Eintritt.
+	// A new visit starts with the own keymap; if it brings one, that comes right after the entry.
 	c.resetKeymap(func() bool { return true })
 	if err != nil {
-		c.logf("Kanten nicht gesetzt: %v", err)
+		c.logf("edges not set: %v", err)
 	}
 	if err := c.cfg.Backend.Warp(side, f.Event.Frac); err != nil {
-		c.endReceive(r, "Zeiger nicht gesetzt")
+		c.endReceive(r, "pointer not placed")
 		return
 	}
-	c.logf("Zeiger von %s an der Kante %s (%.0f %%)", from, side, f.Event.Frac*100)
+	c.logf("pointer from %s at the %s edge (%.0f %%)", from, side, f.Event.Frac*100)
 	c.notify()
 	go c.pingReceiver(ctx, r)
 	for {
 		conn.SetReadDeadline(time.Now().Add(deadAfter))
 		f, err := wire.Read(conn)
 		if err != nil {
-			c.endReceive(r, "Verbindung beendet")
+			c.endReceive(r, "connection ended")
 			return
 		}
 		c.mu.Lock()
@@ -515,8 +514,8 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 		if !current {
 			return
 		}
-		if !still { // entkoppelt oder umgestellt: der Strom hat keine Berechtigung mehr
-			c.endReceive(r, "steht nicht mehr an der Kante")
+		if !still { // unpaired or rearranged: the stream is no longer authorized
+			c.endReceive(r, "no longer at the edge")
 			return
 		}
 		switch f.Type {
@@ -531,8 +530,8 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 	}
 }
 
-// inject spielt ein Ereignis des Besuchers ein. Merken und Einspielen laufen unter derselben Sperre wie das Loslassen in
-// endReceive: Ist der Besuch zu Ende, kommt nichts mehr durch, und was durchkam, lässt endReceive danach los.
+// inject injects an event of the visitor. Recording and injecting run under the same lock as the release in
+// endReceive: once the visit is over nothing gets through, and what got through endReceive releases afterwards.
 func (c *Controller) inject(r *receiver, e input.Event) {
 	r.kmu.Lock()
 	defer r.kmu.Unlock()
@@ -548,10 +547,9 @@ func (c *Controller) inject(r *receiver, e input.Event) {
 	c.cfg.Backend.Inject(e)
 }
 
-// takeKeymap sammelt die Belegung des Senders und spielt sie ein, sobald sie vollständig ist. Je Besuch gilt eine
-// Belegung, und nur direkt nach dem Eintritt (der Sender schickt sie vor allem anderen): Ist sie durch oder kam schon
-// ein anderer Rahmen, bleiben weitere Belegungsrahmen ohne Wirkung. Eine kaputte Belegung beendet den Besuch nicht:
-// Dann tippt eben die eigene.
+// takeKeymap collects the sender's keymap and applies it once it is complete. One keymap counts per visit, and only
+// right after the entry (the sender sends it before anything else): once it is settled or another frame came first,
+// further keymap frames have no effect. A broken keymap does not end the visit: then the own one types.
 func (c *Controller) takeKeymap(r *receiver, f wire.Frame) {
 	if r.kmShut {
 		return
@@ -562,7 +560,7 @@ func (c *Controller) takeKeymap(r *receiver, f wire.Frame) {
 	}
 	r.kmShut = true
 	if err != nil {
-		c.logf("Belegung von %s verworfen: %v", r.peer, err)
+		c.logf("keymap from %s dropped: %v", r.peer, err)
 		return
 	}
 	kmr, ok := c.cfg.Backend.(input.Keymapper)
@@ -574,17 +572,17 @@ func (c *Controller) takeKeymap(r *receiver, f wire.Frame) {
 	c.mu.Lock()
 	current := c.rcv == r
 	c.mu.Unlock()
-	if !current { // der Besuch ist schon vorbei oder ersetzt: seine Belegung gilt nicht mehr
+	if !current { // the visit is already over or replaced: its keymap no longer counts
 		return
 	}
 	if err := kmr.UseKeymap(km); err != nil {
-		c.logf("Belegung von %s nicht eingespielt: %v", r.peer, err)
+		c.logf("keymap from %s not applied: %v", r.peer, err)
 		return
 	}
 	c.foreign = true
 }
 
-// resetKeymap spielt die eigene Belegung zurück, wenn eine fremde eingespielt ist und when() unter kmMu zustimmt.
+// resetKeymap restores the own keymap if a foreign one is applied and when() agrees under kmMu.
 func (c *Controller) resetKeymap(when func() bool) {
 	kmr, ok := c.cfg.Backend.(input.Keymapper)
 	if !ok {
@@ -596,7 +594,7 @@ func (c *Controller) resetKeymap(when func() bool) {
 		return
 	}
 	if err := kmr.UseKeymap(nil); err != nil {
-		c.logf("eigene Belegung nicht zurückgesetzt: %v", err)
+		c.logf("own keymap not restored: %v", err)
 		return
 	}
 	c.foreign = false
@@ -624,8 +622,8 @@ func (c *Controller) pingReceiver(ctx context.Context, r *receiver) {
 	}
 }
 
-// writeReceiver schreibt einen Rahmen zum Sender, mit Frist: Ein Sender, der nicht liest, hält die Leitung höchstens
-// writeWait lang auf.
+// writeReceiver writes a frame to the sender, with a deadline: a sender that does not read holds up the line for at
+// most writeWait.
 func (c *Controller) writeReceiver(r *receiver, f wire.Frame) error {
 	r.wmu.Lock()
 	defer r.wmu.Unlock()
@@ -633,12 +631,12 @@ func (c *Controller) writeReceiver(r *receiver, f wire.Frame) error {
 	return wire.Write(r.conn, f)
 }
 
-// sendReturn schickt den Rückweg zum Sender und beendet den Besuch hier. Das Schreiben läuft nebenher: Die Run-Schleife
-// wartet nie auf einen Sender, der nicht liest (sonst blieben Rückweg, Notbremse und alle Ereignisse des Backends liegen).
-// endReceive schließt die Leitung erst nach einer Sekunde, der Rahmen kommt also vorher an, wenn der Sender liest.
+// sendReturn sends the way back to the sender and ends the visit here. The write runs on the side: the Run loop never
+// waits for a sender that does not read (otherwise the way back, the emergency brake and all backend events would
+// stall). endReceive closes the line only after one second, so the frame arrives before that if the sender reads.
 func (c *Controller) sendReturn(r *receiver, frac float64) {
 	go c.writeReceiver(r, wire.Frame{Type: wire.TReturn, Event: input.Event{Side: r.side, Frac: frac}})
-	c.endReceive(r, "Zeiger zurückgegeben")
+	c.endReceive(r, "pointer handed back")
 }
 
 func (c *Controller) endReceive(r *receiver, why string) {
@@ -649,12 +647,12 @@ func (c *Controller) endReceive(r *receiver, why string) {
 		}
 		next := c.snd
 		c.mu.Unlock()
-		// Kette A → B → C: Ist der Besuch von A hier zu Ende, hat auch das Weitersenden nach C keinen Sinn mehr, sonst
-		// bliebe die Maus an B hängen und A käme nie wieder nach B.
+		// Chain A → B → C: once the visit from A is over here, forwarding to C makes no sense either, otherwise the
+		// mouse would stay hooked to B and A would never get back to B.
 		if next != nil {
-			c.endSend(next, "Vorgänger weg", next.last)
+			c.endSend(next, "predecessor gone", next.last)
 		}
-		// Hängende Tasten und Maustasten loslassen, damit drüben nichts gedrückt bleibt; danach spielt inject nichts mehr ein.
+		// Release stuck keys and mouse buttons so nothing stays pressed over there; after that inject injects nothing more.
 		r.kmu.Lock()
 		r.ended = true
 		for code, down := range r.keys {
@@ -669,14 +667,14 @@ func (c *Controller) endReceive(r *receiver, why string) {
 		}
 		r.kmu.Unlock()
 		c.cfg.Backend.Inject(input.Event{Kind: input.Mods})
-		// Eigene Belegung zurück, wenn kein Besuch mehr läuft. Einen neueren Besuch setzt Accept selbst zurück.
+		// Own keymap back when no visit runs any more. Accept resets a newer visit itself.
 		c.resetKeymap(func() bool {
 			c.mu.Lock()
 			defer c.mu.Unlock()
 			return c.rcv == nil
 		})
-		time.AfterFunc(time.Second, func() { r.conn.Close() }) // dem Sender Zeit geben, den Rückweg zu lesen
-		c.logf("Besuch von %s beendet: %s", r.peer, why)
+		time.AfterFunc(time.Second, func() { r.conn.Close() }) // give the sender time to read the way back
+		c.logf("visit from %s ended: %s", r.peer, why)
 		c.Refresh()
 		c.notify()
 	})

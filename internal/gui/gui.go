@@ -42,7 +42,7 @@ import (
 	"time"
 
 	"github.com/datlippi/seamwalk/internal/config"
-	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/mesh"
 )
 
 //go:embed web
@@ -138,14 +138,14 @@ type State struct {
 	BrakeOn    bool        `json:"notbremse_an"`      // ist eine Notbremse eingestellt
 	Problem    string      `json:"problem,omitempty"` // etwa kaputte config.json
 	Now        int64       `json:"jetzt"`             // Unix-Sekunden, für die Anzeige „vor … Sekunden“
-	// Map ist die Karte des ganzen Netzes (netz.Layout): alle Rechner, die die Pings melden, mit Lage und Übergängen.
-	Map           *netz.Map `json:"karte,omitempty"`
+	// Map ist die Karte des ganzen Netzes (mesh.Layout): alle Rechner, die die Pings melden, mit Lage und Übergängen.
+	Map           *mesh.Map `json:"karte,omitempty"`
 	ArrangeLocked bool      `json:"anordnung_sperren,omitempty"` // andere dürfen die Übergänge hier nicht über die Karte umstellen
 }
 
 // LayoutResult ist das Ergebnis einer neuen Lage auf der Karte (POST /api/karte).
 type LayoutResult struct {
-	Applied []netz.Op `json:"umgestellt,omitempty"` // erledigte Aufträge; die Seite zeigt sie, bis die Netzmeldung sie bringt
+	Applied []mesh.Op `json:"umgestellt,omitempty"` // erledigte Aufträge; die Seite zeigt sie, bis die Netzmeldung sie bringt
 	Done    []string  `json:"erledigt"`
 	Notes   []string  `json:"hinweise,omitempty"`
 	Failed  []string  `json:"fehler,omitempty"`
@@ -237,7 +237,7 @@ type Backend interface {
 	SetPeerEdge(ctx context.Context, name, what string) error
 	// ApplyLayout stellt die Übergänge im ganzen Netz so, dass die Karte mit dieser Lage die Einstellung ist. moved
 	// nennt die Rechner, die ein Zug bewegt hat: Dann ändert sich nur, was sie berührt; leer stellt alles so.
-	ApplyLayout(ctx context.Context, pos map[string]netz.Pos, moved []string) (LayoutResult, error)
+	ApplyLayout(ctx context.Context, pos map[string]mesh.Pos, moved []string) (LayoutResult, error)
 	Settings() (config.Config, error)
 	SaveSettings(c config.Config) error
 	Service(ctx context.Context, action string) error
@@ -625,13 +625,13 @@ func (s *Server) arrange(w http.ResponseWriter, r *http.Request) {
 // applyLayout nimmt die neue Lage aller Rechner der Karte ({"lage": {"name": {"x":…, "y":…}}, "bewegt": ["name"]}).
 func (s *Server) applyLayout(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Pos   map[string]netz.Pos `json:"lage"`
+		Pos   map[string]mesh.Pos `json:"lage"`
 		Moved []string            `json:"bewegt"`
 	}
 	if !readJSON(w, r, &in) {
 		return
 	}
-	if len(in.Pos) == 0 || len(in.Pos) > netz.MaxEntries+netz.MaxEntries*netz.MaxLinks || len(in.Moved) > len(in.Pos) {
+	if len(in.Pos) == 0 || len(in.Pos) > mesh.MaxEntries+mesh.MaxEntries*mesh.MaxLinks || len(in.Moved) > len(in.Pos) {
 		fail(w, http.StatusBadRequest, errors.New("ungültige Lage"))
 		return
 	}
