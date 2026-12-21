@@ -1,0 +1,12 @@
+{
+  "files": {
+    "docs/media/film/film.py": {
+      "name": "Bild des Films",
+      "description": "Zeichnet jedes Bild des Films mit Skia: drei nachgebaute Bildschirme, der Zeiger über die Naht, Tippen, Kopieren, Senden, Koppeln und am Ende das Logo."
+    },
+    "docs/media/film/audio.py": {
+      "name": "Ton des Films",
+      "description": "Erzeugt Musik und Geräusche des Films selbst (keine fremden Aufnahmen) und legt sie mit Lautheitsausgleich unter das Bild."
+    }
+  }
+}

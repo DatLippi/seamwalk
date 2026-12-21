@@ -6,6 +6,10 @@
 **English** · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md)
 <!-- languages:end -->
 
+<p align="center">
+  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: the mouse walks across the seam to the next Linux machine; keyboard, clipboard and files follow" width="800"></a>
+</p>
+
 Mouse, keyboard, clipboard, files and dictation across several Linux machines – set up with a 6-digit code, as easy as „Mouse without Borders“.
 
 The program itself (commands, messages, interface) speaks German.
