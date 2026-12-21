@@ -767,7 +767,7 @@ function nodeCard(s, n, p, px, py) {
   apart.length ? h('div', { class: 'apart' + (apart.some((x) => x.clash) ? ' clash' : ''), title: apart.map((x) => x.clash
     ? n.name + ' – ' + x.name + ': edge open, but not next to each other. Use "Apply as shown" or place them side by side.'
     : n.name + ' – ' + x.name + ': paired, edge closed (away). Placing them side by side opens it.').join('\n') },
-  icon('away'), h('span', {}, apart.map((x) => x.name).join(', '))) : null,
+  icon('away'), h('span', { class: 'ap-names' }, apart.map((x) => x.name).join(', ')), h('span', { class: 'ap-count' }, String(apart.length))) : null,
   n.shifted && !settling() ? h('div', { class: 'why small' }, 'Cell taken twice – placed next to it') : null,
   nb && !nb.online && s.service && nb.reason ? h('div', { class: 'why small', title: human(nb.reason) }, human(nb.reason.replace(/ – pair again$/, ''))) : null,
   me ? null : moreButton(n.name));

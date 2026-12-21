@@ -488,7 +488,7 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 @media (pointer: coarse) { .seam-link { width: 32px; height: 32px; } .seam-link svg { width: 15px; height: 15px; } }
 .net.compact .mnode { padding: 7px 6px; }
 .net.compact .mnode .name { gap: 4px; }
-.net.compact .mnode .name { font-size: .76rem; }
+.net.compact .mnode .name { font-size: .72rem; letter-spacing: -.01em; }
 .mnode .nm.split { display: flex; min-width: 0; }
 .mnode .nm.split .pre { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mnode .nm.split .suf { flex: none; }
@@ -549,7 +549,7 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .net.compact .mnode .name { position: relative; padding-right: 5px; }
 .net.compact .mnode .name .dot { position: absolute; right: -4px; top: 50%; margin-top: -3px; width: 6px; height: 6px; }
 .net.compact .mnode .apart { flex-wrap: wrap; row-gap: 0; }
-.net.compact .mnode .apart > span { flex-basis: 100%; overflow: visible; }
+.net.compact .mnode .apart > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Actions of a machine: a real "•••" button in the bottom right corner of every card but this machine's. */
 .mmore { position: absolute; right: 5px; bottom: 5px; display: grid; place-items: center; width: 30px; height: 24px; padding: 0;
   border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--dim); cursor: pointer; z-index: 3; }
@@ -558,6 +558,10 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .mnode.has-more .foot, .mnode.has-more .why, .mnode.has-more .apart { padding-right: 32px; }
 .net.compact .mmore { right: 3px; bottom: 3px; width: 26px; height: 20px; }
 .net.compact .mnode.has-more .apart { padding-right: 26px; }
+/* Compact cards name away partners by count; the names stay in the title and light up on focus */
+.mnode .apart .ap-count { display: none; }
+.net.compact .mnode .apart .ap-names { display: none; }
+.net.compact .mnode .apart .ap-count { display: inline; }
 /* Narrow cards: no device icon, a little less padding, so "machine-b" keeps its name */
 .net.tight .mnode .dev, .net.tight .mnode .why { display: none; }
 .net.tight:not(.compact) .mnode { padding-inline: 9px; }
