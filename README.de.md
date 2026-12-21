@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:926e52517477 -->
+<!-- translated-from: README.md sha256:87dc27b7784d -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -135,6 +135,7 @@ Version 0.7.0 spricht überall Englisch: Befehle, Meldungen, Oberfläche, Einste
 - **Alle Rechner aktualisieren:** Rechner mit 0.6 und 0.7 arbeiten nicht zusammen – weder Maus, Zwischenablage, Dateien noch Koppeln. Ein Rechner mit 0.7 nennt einen Nachbarn mit 0.6 oder älter „runs seamwalk 0.6 or older – update it“ (in `neighbors`, `check` und der Oberfläche), und ein Rechner mit 0.6 bekommt ebenfalls den Hinweis, zu aktualisieren.
 - **Units:** `seamwalk setup --service` noch einmal aufrufen, damit die installierten Units `seamwalk daemon` aufrufen (das Arch-Paket bringt die neuen Units mit); `seamwalk check` nennt eine Unit, die noch den alten Namen aufruft.
 - **Alte Befehlsnamen** (`koppeln`, `dienst`, `kante wechseln`, `--seite` …) gehen in 0.7.x weiter, mit einem Hinweis auf stderr, und fallen in 0.8.0 weg. Tastenbindungen, `lock_cmd` von hypridle und Skripte auf die neuen Namen umstellen (siehe „Befehle“).
+- **Skripte, die `status --json` lesen:** Alle Schlüssel und Werte sind jetzt englisch (`machine`, `active`, `mic`, `edge`, `neighbors`, `mesh` …; Werte wie `seamless`, `locked`, `left`). Die Felder, die ein Skript liest, mit `seamwalk status --json` abgleichen.
 - **Waybar:** Das Modul ruft jetzt `seamwalk status --follow --waybar` auf, seine Klicks `seamwalk edge switch` und `seamwalk dictation toggle`, und die CSS-Klassen (und die Schlüssel von `format-icons`) heißen anders: `hier` → `here`, `dort` → `there`, `gesperrt` → `locked`, `diktat` → `dictation`, `aus` → `off`, `fehler` → `error`. `contrib/waybar/config.jsonc` und `style.css` neu übernehmen.
 
 ## Oberfläche

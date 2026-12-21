@@ -14,3 +14,4 @@ work/
 .env
 .env.*
 .100x/
+__pycache__/

@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"syscall"
 	"time"
 )
 
@@ -98,9 +99,15 @@ func Pending(dir string) bool {
 		}
 	}
 	for _, r := range renames {
-		if _, err := os.Lstat(filepath.Join(dir, r.old)); err == nil {
-			return true
+		if _, err := os.Lstat(filepath.Join(dir, r.old)); err != nil {
+			continue
 		}
+		if r.cur != "" {
+			if _, err := os.Lstat(filepath.Join(dir, r.cur)); err == nil {
+				continue // Migrate keeps the old file when the current one exists; it is nothing left to do
+			}
+		}
+		return true
 	}
 	return false
 }
@@ -118,8 +125,18 @@ func OldServiceRunning(runtimeDir string) bool {
 
 // Migrate upgrades the settings folder dir in place and returns what it changed, one line per file, sorted.
 // A folder without old files returns nothing. A file it cannot read as JSON stays untouched and is reported in the
-// error, so loading it later names the problem as before.
+// error, so loading it later names the problem as before. It holds an flock on dir while it works: after an update
+// the service, the tray and a command often start at once, and the one that comes second finds nothing left to do.
 func Migrate(dir string) ([]string, error) {
+	d, err := os.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer d.Close()
+	if err := syscall.Flock(int(d.Fd()), syscall.LOCK_EX); err != nil {
+		return nil, err
+	}
+	defer syscall.Flock(int(d.Fd()), syscall.LOCK_UN)
 	var done []string
 	var errs []error
 	if ok, err := rewrite(filepath.Join(dir, "config.json"), migrateConfig); err != nil {

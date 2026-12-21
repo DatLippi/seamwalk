@@ -1,11 +1,11 @@
 $ go test -count=1 -run 'TestMigrate|TestPending' ./internal/legacy/
 mutate settings-migration
 files internal/legacy/legacy.go
-planted 12 edits from the list you wrote.
-killed    12. The check failed on a planted defect.
+planted 14 edits from the list you wrote.
+killed    14. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     12 of 12 caught of the defects that ran, 100%.
+score     14 of 14 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,15 +13,17 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/legacy/legacy.go:57  edit: a peer's side there is dropped. exit 1
-  killed    internal/legacy/legacy.go:58  edit: away keeps its old key. exit 1
-  killed    internal/legacy/legacy.go:63  edit: a locked transition opens up. exit 1
-  killed    internal/legacy/legacy.go:66  edit: lend mic off becomes all. exit 1
-  killed    internal/legacy/legacy.go:261  edit: an old key overwrites a current one. exit 1
-  killed    internal/legacy/legacy.go:197  edit: no backup of the original. exit 1
-  killed    internal/legacy/legacy.go:189  edit: a current file is rewritten too. exit 1
-  killed    internal/legacy/legacy.go:210  edit: peers.json becomes world-readable. exit 1
-  killed    internal/legacy/legacy.go:148  edit: an old map file replaces a current one. exit 1
-  killed    internal/legacy/legacy.go:96  edit: Pending misses old keys. exit 1
-  killed    internal/legacy/legacy.go:175  edit: a symlinked config.json is replaced by a plain file and the link is lost. exit 1
-  killed    internal/legacy/legacy.go:158  edit: removed lock files go unmentioned. exit 1
+  killed    internal/legacy/legacy.go:58  edit: a peer's side there is dropped. exit 1
+  killed    internal/legacy/legacy.go:59  edit: away keeps its old key. exit 1
+  killed    internal/legacy/legacy.go:64  edit: a locked transition opens up. exit 1
+  killed    internal/legacy/legacy.go:67  edit: lend mic off becomes all. exit 1
+  killed    internal/legacy/legacy.go:278  edit: an old key overwrites a current one. exit 1
+  killed    internal/legacy/legacy.go:214  edit: no backup of the original. exit 1
+  killed    internal/legacy/legacy.go:206  edit: a current file is rewritten too. exit 1
+  killed    internal/legacy/legacy.go:227  edit: peers.json becomes world-readable. exit 1
+  killed    internal/legacy/legacy.go:165  edit: an old map file replaces a current one. exit 1
+  killed    internal/legacy/legacy.go:97  edit: Pending misses old keys. exit 1
+  killed    internal/legacy/legacy.go:192  edit: a symlinked config.json is replaced by a plain file and the link is lost. exit 1
+  killed    internal/legacy/legacy.go:175  edit: removed lock files go unmentioned. exit 1
+  killed    internal/legacy/legacy.go:136  edit: two processes migrate the same folder at once without the lock. exit 1
+  killed    internal/legacy/legacy.go:107  edit: an old map file next to the current one keeps the folder pending forever. exit 1

@@ -1894,3 +1894,11 @@ ts	id	event	commit	hash	note	result
 2026-12-21T10:58:38Z	gui-access	mutate	a425857	42093559c9e4f513	killed 23, survived 0, invalid 0. 23 planted. Report in verify/mutation/gui-access.txt	killed 23 of 23
 2026-12-21T10:58:55Z	refuse-visit	mutate	a425857	59e4bd3c2ad49883	killed 6, survived 1, invalid 0. 7 planted. Report in verify/mutation/refuse-visit.txt	killed 6 of 7
 2026-12-21T10:58:58Z	mesh-view	mutate	a425857	153c9c69896ca949	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/mesh-view.txt	killed 8 of 8
+2026-12-21T11:14:49Z	settings-migration	mutate	8be9490	5bd841026d4a34af	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/settings-migration.txt	killed 14 of 14
+2026-12-21T11:14:55Z	settings-migration-waits	run	8be9490	f99245d11e41a087	exit 0, 0.8 s	holds
+2026-12-21T11:14:56Z	settings-migration-waits	sync	8be9490	f99245d11e41a087	Migrate now holds an flock on the folder; the wait for an old service is unchanged	holds
+2026-12-21T11:15:02Z	units-hardened	mutate	8be9490	0e6ac32001b7e323	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/units-hardened.txt	killed 7 of 7
+2026-12-21T11:15:05Z	settings-migration	run	8be9490	5bd841026d4a34af	exit 0, 0.3 s	holds
+2026-12-21T11:15:06Z	settings-migration	sync	8be9490	5bd841026d4a34af	flock against concurrent first starts and a quiet Pending next to map.json; 14/14 mutations	holds
+2026-12-21T11:15:09Z	units-hardened	run	8be9490	0e6ac32001b7e323	exit 0, 0.4 s	holds
+2026-12-21T11:15:10Z	units-hardened	sync	8be9490	0e6ac32001b7e323	mutation text uses the current flag --stay; 7/7	holds

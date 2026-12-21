@@ -26,7 +26,7 @@
   {
     "file": "contrib/systemd/seamwalk-tray.service",
     "find": "ExecStart=/usr/bin/seamwalk tray\n",
-    "replace": "ExecStart=/usr/bin/seamwalk tray --bleiben\n",
+    "replace": "ExecStart=/usr/bin/seamwalk tray --stay\n",
     "why": "package unit of the icon differs from the code"
   },
   {

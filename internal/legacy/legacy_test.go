@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/datlippi/seamwalk/internal/config"
@@ -336,5 +337,52 @@ func TestMigrateFollowsSymlink(t *testing.T) {
 	}
 	if legacy.Pending(dir) {
 		t.Fatal("still pending after migrating through the links")
+	}
+}
+
+// After an update the service, the tray and a command run Migrate on the same folder at once; none may fail and
+// exactly one reports the rewrite.
+func TestMigrateConcurrently(t *testing.T) {
+	for round := 0; round < 20; round++ {
+		dir := copyFixture(t)
+		const n = 8
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		reported := 0
+		for i := 0; i < n; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				done, err := legacy.Migrate(dir)
+				if err != nil {
+					t.Errorf("round %d: %v", round, err)
+				}
+				mu.Lock()
+				if len(done) > 0 {
+					reported++
+				}
+				mu.Unlock()
+			}()
+		}
+		wg.Wait()
+		if reported != 1 {
+			t.Fatalf("round %d: %d of %d runs reported a rewrite, want 1", round, reported, n)
+		}
+		if legacy.Pending(dir) {
+			t.Fatalf("round %d: still pending after the runs", round)
+		}
+	}
+}
+
+// A karte.json left next to an existing map.json is kept for the owner, but it leaves nothing pending.
+func TestPendingIgnoresOldMapNextToCurrent(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"karte.json", "map.json"} { // german-ok: old 0.6 file name
+		if err := os.WriteFile(filepath.Join(dir, f), []byte("{}\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if legacy.Pending(dir) {
+		t.Fatal("pending with a current map.json next to the old one")
 	}
 }

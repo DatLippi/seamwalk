@@ -262,7 +262,7 @@ var userUnitDir = func() (string, error) {
 }
 
 // oldUnits names the units in dir written by `setup --service` of 0.6.0 or older: their ExecStart still calls an old
-// command name ("seamwalk dienst"). 0.7 still understands it through renamedCommands; 0.8.0 will not.
+// command name ("seamwalk dienst"). 0.7 still understands it through renamedCommands; 0.8.0 will not. // german-ok: old 0.6 command
 func oldUnits(dir string) []string {
 	var out []string
 	for _, name := range []string{"seamwalk.service", "seamwalk-tray.service"} {

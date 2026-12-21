@@ -104,7 +104,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   command except help and version: `legacy.Pending` looks for anything old without writing, `legacy.OldServiceRunning`
   dials the old control socket, and while a 0.6 service answers there the command fails with
   `errOldServiceRunning` ("restart it once: systemctl --user restart seamwalk"), because that service would write the
-  old keys again. Otherwise `legacy.Migrate` rewrites `config.json` and `peers.json` atomically with the original's
+  old keys again. Otherwise `legacy.Migrate` (under an flock on the settings folder, because service, tray and a command often start at once after the update; `TestMigrateConcurrently`) rewrites `config.json` and `peers.json` atomically with the original's
   permissions, keeps each original once as `*.v0.6` (`legacy.BackupSuffix`), renames `karte.json` to `map.json` (an <!-- german-ok: old 0.6 file names -->
   existing `map.json` wins), removes the empty old lock files and prints one line naming what it changed (the lock files as one entry,
   `legacy.LocksRemoved`); an error is wrapped as "cannot upgrade the settings from 0.6: …". A symlinked `config.json`
