@@ -224,8 +224,11 @@ func (n *Node) runOp(ctx context.Context, op netz.Op) error {
 	if err == nil || errors.As(err, &nr) || sideTakenText(err) || strings.Contains(err.Error(), "abgeschaltet") {
 		return err
 	}
-	if err2 := n.sendOrder(ctx, op.Swap(), orderTTL, "", n.cfg.Name); err2 == nil {
-		return nil
+	// Das erste Ende war nicht zu erreichen: über das andere. Trägt es den Auftrag ein, obwohl das erste Ende aus ist
+	// (NotReached), gilt dessen gelber Hinweis, nicht der erste Fehler.
+	err2 := n.sendOrder(ctx, op.Swap(), orderTTL, "", n.cfg.Name)
+	if err2 == nil || errors.As(err2, &nr) {
+		return err2
 	}
 	return err
 }

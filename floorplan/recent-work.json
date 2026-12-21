@@ -1,14 +1,12 @@
 {
   "tasks": [
     {
-      "title": "Sperre gilt auch im Abgleich",
-      "request": "O831: gesperrter Rechner übernimmt eine Kartenänderung noch über den Seitenabgleich",
-      "summary": "Eine Seite, die von einer Karte kam, ist jetzt markiert. Ein Rechner mit „Umstellen über andere Karten“ aus übernimmt sie nicht mehr, wenn er beim Umstellen aus war, und das andere Ende sieht einen Hinweis.",
+      "title": "Netzkarte an echter Hardware",
+      "request": "O830: Netzkarte auf echter Hardware prüfen, Lippi Schritt für Schritt anleiten",
+      "summary": "Test mit drei Rechnern: Ziehen, Tausch, abseits und Wiedereinschalten funktionieren. Ein ausgeschalteter Rechner brachte einen roten Fehler statt des gelben Hinweises; das ist behoben.",
       "items": [
-        {"ref": "internal/node/ping.go", "change": "changed", "note": "Der Seitenabgleich prüft jetzt, ob die neuere Anordnung von einer Karte kam; ein gesperrter Rechner behält dann seine Seite und meldet die Ablehnung zurück."},
-        {"ref": "internal/trust/store.go", "change": "changed", "note": "Jeder Nachbar merkt sich, ob seine Seite von einer Karte gesetzt wurde, damit der Abgleich das weitersagen kann."},
-        {"ref": "internal/node/anordnung.go", "change": "changed", "note": "Anordnen über die Karte setzt die Markierung, ein Befehl löscht sie."},
-        {"ref": "internal/node/netzkarte_test.go", "change": "changed", "note": "Neuer Test: Kartenänderung, während der gesperrte Rechner aus war, wird nicht übernommen; ein Befehl schon."}
+        {"ref": "internal/node/netzkarte.go", "change": "changed", "note": "Ist der erste Rechner eines Umstell-Auftrags aus, zählt jetzt der Hinweis des zweiten, der den Auftrag eingetragen hat, statt eines roten Fehlers."},
+        {"ref": "internal/node/netzkarte_test.go", "change": "changed", "note": "Zwei neue Tests: ausgeschaltetes erstes Ende und ein gesperrter direkter Nachbar."}
       ]
     }
   ]

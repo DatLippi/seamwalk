@@ -1,20 +1,17 @@
-$ go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|ArrangeLockedIgnoresMapDriftFromNeighbour|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo)$' ./internal/node/
+$ go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|ArrangeLockedIgnoresMapDriftFromNeighbour|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo|OrderWhoseFirstEndIsOffSaysSo|ArrangeLockedRefusesMapOfDirectNeighbour)$' ./internal/node/
 mutate netzauftrag
-files internal/node/ping.go (lines 267 to 297)
-planted 12 of 44 possible edits (sampled, seed 1, at most 12).
-killed    5. The check failed on a planted defect.
-survived  7. The check passed with the defect in place.
+files internal/node/netzkarte.go (lines 214 to 236)
+planted 10 edits, every one this command can make here.
+killed    6. The check failed on a planted defect.
+survived  4. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     5 of 12 caught of the defects that ran, 41.7%.
+score     6 of 10 caught of the defects that ran, 60%.
 
 survivors. Each is a defect the check did not notice.
-  internal/node/ping.go:275  word: "abseits" becomes "offen"
-  internal/node/ping.go:275  word: "offen" becomes "abseits"
-  internal/node/ping.go:276  compare: == becomes !=
-  internal/node/ping.go:281  word: "abseits" becomes "offen"
-  internal/node/ping.go:281  word: "offen" becomes "ja"
-  internal/node/ping.go:290  compare: > becomes >=
-  internal/node/ping.go:295  compare: == becomes !=
+  internal/node/netzkarte.go:220  boolean: true becomes false
+  internal/node/netzkarte.go:224  logic: || becomes &&
+  internal/node/netzkarte.go:224  logic: || becomes &&
+  internal/node/netzkarte.go:230  compare: == becomes !=
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
@@ -24,15 +21,13 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/node/ping.go:272  logic: && becomes ||. exit 1
-  survived  internal/node/ping.go:275  word: "abseits" becomes "offen"
-  survived  internal/node/ping.go:275  word: "offen" becomes "abseits"
-  survived  internal/node/ping.go:276  compare: == becomes !=
-  killed    internal/node/ping.go:280  compare: != becomes ==. exit 1
-  killed    internal/node/ping.go:280  word: "ja" becomes "abseits". exit 1
-  killed    internal/node/ping.go:280  word: "ja" becomes "offen". exit 1
-  survived  internal/node/ping.go:281  word: "abseits" becomes "offen"
-  survived  internal/node/ping.go:281  word: "offen" becomes "ja"
-  killed    internal/node/ping.go:282  logic: && becomes ||. exit 1
-  survived  internal/node/ping.go:290  compare: > becomes >=
-  survived  internal/node/ping.go:295  compare: == becomes !=
+  killed    internal/node/netzkarte.go:214  arithmetic: * becomes /. exit 1
+  killed    internal/node/netzkarte.go:217  boolean: true becomes false. exit 1
+  survived  internal/node/netzkarte.go:220  boolean: true becomes false
+  killed    internal/node/netzkarte.go:223  arithmetic: * becomes /. exit 1
+  killed    internal/node/netzkarte.go:224  compare: == becomes !=. exit 1
+  killed    internal/node/netzkarte.go:224  logic: || becomes &&. exit 1
+  survived  internal/node/netzkarte.go:224  logic: || becomes &&
+  survived  internal/node/netzkarte.go:224  logic: || becomes &&
+  survived  internal/node/netzkarte.go:230  compare: == becomes !=
+  killed    internal/node/netzkarte.go:230  logic: || becomes &&. exit 1
