@@ -181,7 +181,15 @@ func TestResetAfterFirstMessageStaysBounded(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		c := dialFrom(t, "127.0.0.2", sv.addr)
+		d := net.Dialer{LocalAddr: &net.TCPAddr{IP: net.ParseIP("127.0.0.2")}, Timeout: DialTimeout}
+		c, err := d.Dial("tcp", sv.addr)
+		if err != nil {
+			// Zwischen der Abfrage des Zustands und dem Wählen kann die Sitzung gesperrt und der Port zu sein.
+			if s.State() != Waiting {
+				break
+			}
+			t.Fatal(err)
+		}
 		writeFrame(c, msgA)
 		c.(*net.TCPConn).SetLinger(0) // Schließen schickt RST
 		c.Close()
