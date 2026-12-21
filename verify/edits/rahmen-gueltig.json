@@ -31,7 +31,7 @@
  },
  {
   "file": "internal/wire/wire.go",
-  "find": "\t\treturn f, fmt.Errorf(\"wire: unbekannte Art %d\", f.Type)",
+  "find": "\t\treturn f, fmt.Errorf(\"wire: unknown kind %d\", f.Type)",
   "replace": "\t\treturn f, nil",
   "why": "unbekannte Art wird angenommen"
  },

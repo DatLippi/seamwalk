@@ -199,7 +199,7 @@ func freeSide(sim []netz.Entry, m string, want trust.Side) (trust.Side, bool) {
 // die Ablehnung aus handleArrange „bei X steht Y schon SEITE“). Über das Netz kommt nur der Text an.
 func sideTakenText(err error) bool {
 	s := err.Error()
-	return strings.Contains(s, "steht schon") || (strings.Contains(s, " steht ") && strings.Contains(s, " schon "))
+	return strings.Contains(s, "already on side") || strings.Contains(s, "steht schon") || (strings.Contains(s, " steht ") && strings.Contains(s, " schon "))
 }
 
 // opText sagt einen Auftrag in Worten.

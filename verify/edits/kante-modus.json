@@ -79,7 +79,7 @@
  },
  {
   "file": "internal/edge/edge.go",
-  "find": "\tif peer.Away {\n\t\treturn false // abseits: auf der Karte nicht benachbart\n\t}",
+  "find": "\tif peer.Away {\n\t\treturn false // away: not next to each other on the map\n\t}",
   "replace": "",
   "why": "abseits öffnet den Übergang"
  },

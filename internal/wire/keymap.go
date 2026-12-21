@@ -10,14 +10,14 @@ import (
 	"github.com/datlippi/seamwalk/internal/input"
 )
 
-// Die Tastaturbelegung (XKB-Text, etwa 60 KB) reist gepackt in Stücken: So tippt die Tastatur drüben genau wie hier,
-// auch wenn die Rechner verschiedene Belegungen haben (AltGr, Layout-Wechsel, ctrl:nocaps).
+// The keymap (XKB text, about 60 KB) travels packed in pieces: so the keyboard types over there exactly as it does here,
+// even when the machines have different keymaps (AltGr, layout switching, ctrl:nocaps).
 const (
-	MaxKeymapPacked = 256 << 10 // gepackt höchstens so groß
-	MaxKeymap       = 1 << 20   // entpackt höchstens so groß
+	MaxKeymapPacked = 256 << 10 // at most this large packed
+	MaxKeymap       = 1 << 20   // at most this large unpacked
 )
 
-// KeymapFrames packt eine Belegung und teilt sie in Rahmen: TKeymap-Stücke, zum Schluss TKeymapEnd.
+// KeymapFrames packs a keymap and splits it into frames: TKeymap pieces, TKeymapEnd at the end.
 func KeymapFrames(km []byte) ([]Frame, error) {
 	if err := CheckKeymap(km); err != nil {
 		return nil, err
@@ -30,7 +30,7 @@ func KeymapFrames(km []byte) ([]Frame, error) {
 	}
 	packed := b.Bytes()
 	if len(packed) > MaxKeymapPacked {
-		return nil, fmt.Errorf("wire: Belegung gepackt %d Bytes, erlaubt %d", len(packed), MaxKeymapPacked)
+		return nil, fmt.Errorf("wire: keymap packed %d bytes, allowed %d", len(packed), MaxKeymapPacked)
 	}
 	var fs []Frame
 	for len(packed) > 0 {
@@ -42,67 +42,67 @@ func KeymapFrames(km []byte) ([]Frame, error) {
 	return fs, nil
 }
 
-// KeymapAssembler setzt die Stücke wieder zusammen. Der Nullwert ist bereit.
+// KeymapAssembler puts the pieces back together. The zero value is ready.
 type KeymapAssembler struct {
 	buf bytes.Buffer
 }
 
-// Add nimmt einen TKeymap- oder TKeymapEnd-Rahmen. Bei TKeymapEnd liefert es die entpackte, geprüfte Belegung
-// (done = true) und ist danach wieder leer.
+// Add takes a TKeymap or TKeymapEnd frame. On TKeymapEnd it returns the unpacked, checked keymap (done = true) and is
+// empty again afterwards.
 func (a *KeymapAssembler) Add(f Frame) (km []byte, done bool, err error) {
 	switch f.Type {
 	case TKeymap:
 		if a.buf.Len()+len(f.Data) > MaxKeymapPacked {
 			a.buf.Reset()
-			return nil, false, errors.New("wire: Belegung zu groß")
+			return nil, false, errors.New("wire: keymap too large")
 		}
 		a.buf.Write(f.Data)
 		return nil, false, nil
 	case TKeymapEnd:
 		defer a.buf.Reset()
 		if uint32(a.buf.Len()) != f.Event.Code {
-			return nil, true, fmt.Errorf("wire: Belegung unvollständig (%d von %d Bytes)", a.buf.Len(), f.Event.Code)
+			return nil, true, fmt.Errorf("wire: keymap incomplete (%d of %d bytes)", a.buf.Len(), f.Event.Code)
 		}
 		zr, err := gzip.NewReader(bytes.NewReader(a.buf.Bytes()))
 		if err != nil {
-			return nil, true, fmt.Errorf("wire: Belegung nicht lesbar: %w", err)
+			return nil, true, fmt.Errorf("wire: keymap unreadable: %w", err)
 		}
 		km, err := io.ReadAll(io.LimitReader(zr, MaxKeymap+1))
 		if err != nil {
-			return nil, true, fmt.Errorf("wire: Belegung nicht lesbar: %w", err)
+			return nil, true, fmt.Errorf("wire: keymap unreadable: %w", err)
 		}
 		if err := CheckKeymap(km); err != nil {
 			return nil, true, err
 		}
 		return km, true, nil
 	}
-	return nil, false, fmt.Errorf("wire: Art %d ist kein Belegungsrahmen", f.Type)
+	return nil, false, fmt.Errorf("wire: kind %d is not a keymap frame", f.Type)
 }
 
-// CheckKeymap lässt nur etwas durch, das wie eine fertig übersetzte XKB-Belegung aussieht: Anfang „xkb_keymap“, kein
-// Nullbyte, nicht zu groß und keine Anweisung, die Dateien nachlädt (siehe fileKeywords).
+// CheckKeymap lets through only what looks like a fully compiled XKB keymap: starts with "xkb_keymap", no null byte,
+// not too large and no statement that loads further files (see fileKeywords).
 func CheckKeymap(km []byte) error {
 	switch {
 	case len(km) == 0 || len(km) > MaxKeymap:
-		return fmt.Errorf("wire: Belegung mit %d Bytes", len(km))
+		return fmt.Errorf("wire: keymap with %d bytes", len(km))
 	case !bytes.HasPrefix(bytes.TrimLeft(km, " \t\r\n"), []byte("xkb_keymap")):
-		return errors.New("wire: das ist keine XKB-Belegung")
+		return errors.New("wire: this is not an XKB keymap")
 	case bytes.IndexByte(km, 0) >= 0:
-		return errors.New("wire: Belegung enthält ein Nullbyte")
+		return errors.New("wire: keymap contains a null byte")
 	case hasFileKeyword(km):
-		return errors.New("wire: Belegung lädt Dateien nach (include)")
+		return errors.New("wire: keymap loads further files (include)")
 	}
 	return nil
 }
 
-// fileKeywords leiten in XKB eine Include-Anweisung ein (etwa „include "pc+us"“, „override "/pfad"“): libxkbcommon
-// öffnet dann Dateien, auch über absolute Pfade, und der Compositor übersetzt in seiner Hauptschleife. Eine Belegung,
-// wie sie ein Compositor ausgibt (xkb_keymap_get_as_string), ist fertig übersetzt und enthält keines dieser Wörter.
-// Gesucht wird im ganzen Text, auch in Zeichenketten und Kommentaren, ohne Groß- und Kleinschreibung (wie libxkbcommon).
+// fileKeywords start an include statement in XKB (such as `include "pc+us"`, `override "/path"`): libxkbcommon then
+// opens files, also via absolute paths, and the compositor compiles in its main loop. A keymap as a compositor prints
+// it (xkb_keymap_get_as_string) is fully compiled and contains none of these words. The search covers the whole text,
+// strings and comments included, ignoring case (like libxkbcommon).
 var fileKeywords = [][]byte{[]byte("include"), []byte("augment"), []byte("override"), []byte("replace"), []byte("alternate")}
 
-// hasFileKeyword sagt, ob eines der fileKeywords als eigenes Wort vorkommt. Davor darf kein Buchstabe und kein „_“
-// stehen, dahinter kein Buchstabe, keine Ziffer und kein „_“: So bleiben Tastennamen wie „includes“ erlaubt.
+// hasFileKeyword says whether one of the fileKeywords occurs as a word of its own. No letter and no "_" may come
+// before it, no letter, digit or "_" after it: so key names like "includes" stay allowed.
 func hasFileKeyword(km []byte) bool {
 	low := make([]byte, len(km))
 	for i, c := range km {

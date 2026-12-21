@@ -1,7 +1,7 @@
 [
  {
   "file": "internal/clip/clip.go",
-  "find": "\ts.applied[h] = s.now()\n\t// Was gerade von außen kam, gilt auch als „zuletzt geschickt“: kopiert man es hier erneut, geht nichts raus.\n\ts.lastSent = h",
+  "find": "\ts.applied[h] = s.now()\n\t// What just came from outside also counts as \"last sent\": copying it here again sends nothing.\n\ts.lastSent = h",
   "replace": "",
   "why": "Empfang wird nicht gemerkt: Echo zwischen zwei Knoten"
  },

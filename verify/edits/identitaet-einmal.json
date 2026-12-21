@@ -7,7 +7,7 @@
  },
  {
   "file": "internal/identity/identity.go",
-  "find": "\tif _, err := os.Stat(certPath); err == nil { // ein anderer Prozess war schneller\n\t\treturn Load(certPath, keyPath)\n\t}",
+  "find": "\tif _, err := os.Stat(certPath); err == nil { // another process was faster\n\t\treturn Load(certPath, keyPath)\n\t}",
   "replace": "",
   "why": "nach dem Warten wird das Paar des anderen überschrieben"
  }

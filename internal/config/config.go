@@ -1,8 +1,8 @@
-// Package config liest und schreibt die Einstellungen eines Rechners (config.json) und kennt die Ordner.
+// Package config reads and writes a machine's settings (config.json) and knows the folders.
 //
-// Ordner: $SEAMWALK_HOME, sonst $XDG_CONFIG_HOME/seamwalk (Einstellungen, Zertifikat, Vertrauensliste) und
-// $XDG_RUNTIME_DIR/seamwalk (Steuer-Socket des Dienstes). Mit SEAMWALK_HOME laufen mehrere Knoten auf einem
-// Rechner nebeneinander (Vorführung, Tests); dann liegt auch der Steuer-Socket dort.
+// Folders: $SEAMWALK_HOME, otherwise $XDG_CONFIG_HOME/seamwalk (settings, certificate, trust list) and
+// $XDG_RUNTIME_DIR/seamwalk (the service's control socket). With SEAMWALK_HOME several nodes run side by side on one
+// machine (demo, tests); then the control socket lives there too.
 package config
 
 import (
@@ -14,30 +14,30 @@ import (
 	"strings"
 )
 
-// Standard-Ports.
+// Default ports.
 const (
 	DefaultReleaseKey = 119 // KEY_PAUSE
 
-	DefaultPort     = 4243 // eigener Kanal, tcp
-	DefaultPairPort = 4244 // Kopplung, tcp
+	DefaultPort     = 4243 // own channel, tcp
+	DefaultPairPort = 4244 // pairing, tcp
 )
 
-// Netzmodi.
+// Network modes.
 const (
 	NetLAN       = "lan"
 	NetTailscale = "tailscale"
 )
 
-// Mikro-Modi fürs Diktat.
+// Mic modes for dictation.
 const (
-	MicTarget = "target" // Mikro des Rechners, der gerade die Maus hat
-	MicSeat   = "seat"   // Mikro des Platz-Rechners
+	MicTarget = "target" // mic of the machine that has the mouse right now
+	MicSeat   = "seat"   // mic of the seat machine
 )
 
-// MinClipBytes ist die kleinste erlaubte Grenze für eine geteilte Kopie.
+// MinClipBytes is the smallest allowed limit for a shared copy.
 const MinClipBytes = 1 << 20
 
-// validLang: leer, auto oder ein Sprachkürzel aus zwei oder drei Kleinbuchstaben (whisper.cpp -l).
+// validLang: empty, auto or a language code of two or three lowercase letters (whisper.cpp -l).
 func validLang(l string) bool {
 	if l == "" || l == "auto" {
 		return true
@@ -53,16 +53,16 @@ func validLang(l string) bool {
 	return true
 }
 
-// Kantenmodi.
+// Edge modes.
 const (
 	EdgeSeamless = "seamless"
 	EdgeHold     = "hold"
 	EdgeToggle   = "toggle"
-	// EdgeLocked gibt es nur für einen einzelnen Übergang: zu, auch mit Taste.
+	// EdgeLocked exists only for a single transition: closed, even with the key.
 	EdgeLocked = "locked"
 )
 
-// ValidPeerEdge sagt, ob kind als Modus für einen einzelnen Übergang taugt ("" = wie alle).
+// ValidPeerEdge says whether kind works as the mode of a single transition ("" = like all).
 func ValidPeerEdge(kind string) bool {
 	switch kind {
 	case "", EdgeSeamless, EdgeHold, EdgeToggle, EdgeLocked:
@@ -71,52 +71,52 @@ func ValidPeerEdge(kind string) bool {
 	return false
 }
 
-// Werte für diktat.mikro_verleihen.
+// Values for dictation.lend_mic.
 const (
 	LendSeat = "seat"
 	LendAll  = "all"
 	LendOff  = "off"
 )
 
-// Dictation sind die Diktat-Einstellungen.
+// Dictation is the dictation settings.
 type Dictation struct {
-	Server  string `json:"server"`             // Name des Transkriptions-Rechners; leer = dieser Rechner
+	Server  string `json:"server"`             // name of the transcription machine; empty = this machine
 	Backend string `json:"backend"`            // whisper, superwhisper, fake
-	Model   string `json:"model,omitempty"`    // Pfad zum whisper.cpp-Modell
-	Mic     string `json:"mic"`                // ziel, platz oder Rechnername
-	Lend    string `json:"lend_mic,omitempty"` // platz (Standard), alle oder aus: wer hier aufnehmen darf
-	// Lang ist die Sprache, z. B. de; leer = automatisch. Ohne omitempty: Sonst wird ein geleertes Feld beim
-	// Speichern weggelassen und beim nächsten Laden wieder zur Vorgabe de (Fuzz-Fund 2026-12-21).
+	Model   string `json:"model,omitempty"`    // path to the whisper.cpp model
+	Mic     string `json:"mic"`                // target, seat or a machine name
+	Lend    string `json:"lend_mic,omitempty"` // seat (default), all or off: who may record here
+	// Lang is the language, e.g. de; empty = automatic. Without omitempty: otherwise a cleared field is left out on
+	// save and becomes the default de again on the next load (fuzz finding 2026-12-21).
 	Lang string `json:"language"`
 }
 
-// Config ist config.json.
+// Config is config.json.
 type Config struct {
 	Name         string    `json:"name"`
 	Port         int       `json:"port"`
 	PairPort     int       `json:"pair_port"`
 	Net          string    `json:"network"`
-	Seat         bool      `json:"seat"` // hier sitzt man: Maus beim Start hier, Mikrofon für diktat.mikro = platz der gesteuerten Nachbarn
+	Seat         bool      `json:"seat"` // the person sits here: mouse here at start, microphone for dictation.mic = seat of the controlled neighbors
 	Edge         string    `json:"edge"`
 	ClipMaxBytes int64     `json:"clipboard_max_bytes"`
 	ClipSync     bool      `json:"clipboard"`
 	Dictation    Dictation `json:"dictation"`
-	Desktop      string    `json:"desktop,omitempty"` // leer = erkennen; sonst hyprland, wlroots, kde, gnome, x11, fake
-	Announce     bool      `json:"announce"`          // per mDNS sichtbar (nur Netz lan)
-	SharedLock   bool      `json:"shared_lock"`       // sperrt ein Nachbar, sperrt dieser mit
+	Desktop      string    `json:"desktop,omitempty"` // empty = detect; otherwise hyprland, wlroots, kde, gnome, x11, fake
+	Announce     bool      `json:"announce"`          // visible via mDNS (network lan only)
+	SharedLock   bool      `json:"shared_lock"`       // when a neighbor locks, this one locks too
 	Downloads    string    `json:"downloads,omitempty"`
-	// ReleaseKey ist die Notbremse: evdev-Code der Taste, die beim Weitergeben den Besuch beendet, statt weitergereicht
-	// zu werden (119 = Pause). 0 schaltet sie ab.
+	// ReleaseKey is the emergency brake: evdev code of the key that ends the visit while forwarding, instead of being
+	// passed on (119 = Pause). 0 turns it off.
 	ReleaseKey uint32 `json:"brake_key"`
-	// ReleaseEsc: dreimal Esc binnen einer Sekunde beendet den Besuch wie die Notbremse-Taste (für Tastaturen ohne
-	// Pause). Wer Esc oft mehrfach hintereinander drückt, schaltet es ab.
+	// ReleaseEsc: three Esc within one second end the visit like the brake key (for keyboards without Pause). Whoever
+	// often presses Esc several times in a row turns it off.
 	ReleaseEsc bool `json:"brake_esc"`
-	// ArrangeLocked: Andere Rechner im Netz dürfen die Übergänge dieses Rechners nicht über die Karte umstellen.
-	// Ein direkter Nachbar kann seinen eigenen Übergang hierher trotzdem setzen (wie bisher mit seamwalk anordnen).
+	// ArrangeLocked: other machines in the network may not rearrange this machine's transitions through the map.
+	// A direct neighbor can still set its own transition to here (as before with seamwalk arrange).
 	ArrangeLocked bool `json:"arrange_locked,omitempty"`
 }
 
-// Default liefert die Standard-Einstellungen für einen Rechner namens name.
+// Default returns the default settings for a machine called name.
 func Default(name string) Config {
 	return Config{
 		Name:         name,
@@ -134,7 +134,7 @@ func Default(name string) Config {
 	}
 }
 
-// Dir liefert den Einstellungsordner.
+// Dir returns the settings folder.
 func Dir() (string, error) {
 	if d := os.Getenv("SEAMWALK_HOME"); d != "" {
 		return d, nil
@@ -146,7 +146,7 @@ func Dir() (string, error) {
 	return filepath.Join(d, "seamwalk"), nil
 }
 
-// RuntimeDir liefert den Ordner für den Steuer-Socket.
+// RuntimeDir returns the folder for the control socket.
 func RuntimeDir() (string, error) {
 	if d := os.Getenv("SEAMWALK_HOME"); d != "" {
 		return filepath.Join(d, "run"), nil
@@ -154,10 +154,10 @@ func RuntimeDir() (string, error) {
 	if d := os.Getenv("XDG_RUNTIME_DIR"); d != "" {
 		return filepath.Join(d, "seamwalk"), nil
 	}
-	return "", errors.New("XDG_RUNTIME_DIR ist nicht gesetzt")
+	return "", errors.New("XDG_RUNTIME_DIR is not set")
 }
 
-// ControlSocket liefert den Pfad des Steuer-Sockets.
+// ControlSocket returns the path of the control socket.
 func ControlSocket() (string, error) {
 	d, err := RuntimeDir()
 	if err != nil {
@@ -166,7 +166,7 @@ func ControlSocket() (string, error) {
 	return filepath.Join(d, "control.sock"), nil
 }
 
-// DownloadDir liefert den Zielordner für empfangene Dateien.
+// DownloadDir returns the target folder for received files.
 func (c Config) DownloadDir() string {
 	if c.Downloads != "" {
 		return c.Downloads
@@ -175,7 +175,7 @@ func (c Config) DownloadDir() string {
 	return filepath.Join(home, "Downloads", "seamwalk")
 }
 
-// Load liest config.json aus dir. Fehlt sie, wird sie mit dem Rechnernamen angelegt.
+// Load reads config.json from dir. If it is missing, it is created with the machine name.
 func Load(dir string) (Config, error) {
 	path := filepath.Join(dir, "config.json")
 	data, err := os.ReadFile(path)
@@ -189,12 +189,12 @@ func Load(dir string) (Config, error) {
 	}
 	c := Default("")
 	if err := json.Unmarshal(data, &c); err != nil {
-		return Config{}, fmt.Errorf("%s ist beschädigt (%s) – reparieren oder löschen, dann legt seamwalk sie neu an", path, jsonReason(err))
+		return Config{}, fmt.Errorf("%s is damaged (%s) – repair or delete it, then seamwalk creates it anew", path, jsonReason(err))
 	}
 	return c, c.Validate()
 }
 
-// Save schreibt config.json.
+// Save writes config.json.
 func Save(dir string, c Config) error {
 	if err := c.Validate(); err != nil {
 		return err
@@ -204,49 +204,49 @@ func Save(dir string, c Config) error {
 	}
 	b, _ := json.MarshalIndent(c, "", "  ")
 	path := filepath.Join(dir, "config.json")
-	tmp := path + ".neu"
+	tmp := path + ".new"
 	if err := os.WriteFile(tmp, append(b, '\n'), 0o600); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
 }
 
-// Validate prüft die Werte.
+// Validate checks the values.
 func (c Config) Validate() error {
 	if c.Name == "" || SanitizeName(c.Name) != c.Name {
-		return fmt.Errorf("Rechnername %q: nur a–z, 0–9 und Bindestrich", c.Name)
+		return fmt.Errorf("machine name %q: only a–z, 0–9 and hyphen", c.Name)
 	}
 	if c.Net != NetLAN && c.Net != NetTailscale {
-		return fmt.Errorf("netz %q: erlaubt sind lan und tailscale", c.Net)
+		return fmt.Errorf("network %q: allowed are lan and tailscale", c.Net)
 	}
 	switch c.Edge {
 	case EdgeSeamless, EdgeHold, EdgeToggle:
 	default:
-		return fmt.Errorf("kante %q: erlaubt sind nahtlos, halten, umschalten", c.Edge)
+		return fmt.Errorf("edge %q: allowed are seamless, hold, toggle", c.Edge)
 	}
 	if c.ClipMaxBytes < MinClipBytes {
-		return fmt.Errorf("zwischenablage_max_bytes %d: mindestens 1 MB (%d), sonst wird jede Kopie abgewiesen", c.ClipMaxBytes, MinClipBytes)
+		return fmt.Errorf("clipboard_max_bytes %d: at least 1 MB (%d), otherwise every copy is refused", c.ClipMaxBytes, MinClipBytes)
 	}
 	if !validLang(c.Dictation.Lang) {
-		return fmt.Errorf("diktat.sprache %q: zwei oder drei Kleinbuchstaben wie de oder en, auto oder leer", c.Dictation.Lang)
+		return fmt.Errorf("dictation.language %q: two or three lowercase letters like de or en, auto or empty", c.Dictation.Lang)
 	}
 	switch c.Dictation.Lend {
 	case "", LendSeat, LendAll, LendOff:
 	default:
-		return fmt.Errorf("diktat.mikro_verleihen %q: erlaubt sind platz, alle, aus", c.Dictation.Lend)
+		return fmt.Errorf("dictation.lend_mic %q: allowed are seat, all, off", c.Dictation.Lend)
 	}
 	for _, p := range []int{c.Port, c.PairPort} {
 		if p <= 0 || p > 65535 {
-			return fmt.Errorf("Port %d ungültig", p)
+			return fmt.Errorf("port %d is invalid", p)
 		}
 	}
 	if c.Port == c.PairPort {
-		return fmt.Errorf("port und kopplungs_port sind beide %d: Kanal und Koppeln brauchen verschiedene Ports", c.Port)
+		return fmt.Errorf("port and pair_port are both %d: channel and pairing need different ports", c.Port)
 	}
 	return nil
 }
 
-// SanitizeName macht aus einem Hostnamen einen Rechnernamen: klein, a–z, 0–9, Bindestrich.
+// SanitizeName turns a host name into a machine name: lowercase, a–z, 0–9, hyphen.
 func SanitizeName(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	if i := strings.IndexByte(s, '.'); i > 0 {
@@ -263,22 +263,22 @@ func SanitizeName(s string) string {
 	}
 	out := strings.Trim(b.String(), "-")
 	if out == "" {
-		return "rechner"
+		return "machine"
 	}
 	return out
 }
 
-// jsonReason macht aus einem JSON-Fehler einen kurzen deutschen Grund.
+// jsonReason turns a JSON error into a short reason.
 func jsonReason(err error) string {
 	var se *json.SyntaxError
 	var te *json.UnmarshalTypeError
 	switch {
 	case strings.Contains(err.Error(), "unexpected end of JSON input"):
-		return "die Datei bricht mitten ab"
+		return "the file stops in the middle"
 	case errors.As(err, &se):
-		return fmt.Sprintf("Syntaxfehler bei Byte %d", se.Offset)
+		return fmt.Sprintf("syntax error at byte %d", se.Offset)
 	case errors.As(err, &te):
-		return fmt.Sprintf("Feld %q hat den falschen Typ", te.Field)
+		return fmt.Sprintf("field %q has the wrong type", te.Field)
 	}
 	return err.Error()
 }
