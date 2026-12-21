@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"filippo.io/cpace"
+	"github.com/datlippi/seamwalk/internal/cpace"
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
@@ -169,7 +169,7 @@ func serveFuzzed(t *testing.T, msgA, hello, conf []byte, mode uint8) *Result {
 // joinFuzzed ist der Beitretende mit dem richtigen Code. Er versiegelt hello (bei fuzzSigns ergänzt um einen echten
 // Besitznachweis von helloB) und, wenn der wartende Rechner zustimmt, conf. Liefert, ob conf eine Zustimmung ist.
 func joinFuzzed(conn net.Conn, hello, conf []byte, mode uint8) bool {
-	msgA, st, err := cpace.Start(fuzzCode, contextInfo)
+	msgA, st, err := cpace.Start([]byte(fuzzCode), channelID, nil)
 	if err != nil {
 		return false
 	}

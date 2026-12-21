@@ -210,7 +210,7 @@
     },
     "internal/pairing/grenzen_test.go": {
       "name": "Tests Grenzen beim Koppeln",
-      "description": "Abbrechen beendet einen laufenden Versuch, Müll, stumme Verbindungen und ein Abbruch vor der Antwort sperren nichts und füllen die Liste nicht, Ablehnungen sind begrenzt, fremde Ablehnungsgründe kommen gesäubert an."
+      "description": "Abbrechen beendet einen laufenden Versuch, Müll, stumme Verbindungen und ein Abbruch vor der Antwort sperren nichts und füllen die Liste nicht, Ablehnungen sind begrenzt, fremde Ablehnungsgründe kommen gesäubert an, und ein Rechner mit einem älteren seamwalk wird benannt, ohne einen Fehlversuch zu kosten."
     },
     "internal/trust/seite_test.go": {
       "name": "Tests Kante in der Vertrauensliste",
@@ -275,6 +275,10 @@
     "internal/wire/fuzz_test.go": {
       "name": "Zufallsprüfung Eingabestrom",
       "description": "Füttert Rahmen, Belegungsstücke und die Belegungsprüfung mit beliebigen Bytes: Rahmen kommen unverändert hin und zurück, Datei-Wörter wie include werden immer abgewiesen."
+    },
+    "internal/cpace/cpace_test.go": {
+      "name": "Tests des Schlüsseltauschs",
+      "description": "Rechnet die Beispielwerte des Standardentwurfs Schritt für Schritt nach und prüft, dass kaputte oder fremde Nachrichten abgewiesen werden und nur der richtige Code zum selben Schlüssel führt."
     }
   }
 }

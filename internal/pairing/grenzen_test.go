@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"filippo.io/cpace"
+	"github.com/datlippi/seamwalk/internal/cpace"
 )
 
 type served struct {
@@ -177,11 +177,19 @@ func TestResetAfterFirstMessageStaysBounded(t *testing.T) {
 	sv := serveWith(t, ctx, s, nil, func(string, error) { mu.Lock(); reports++; mu.Unlock() })
 	const flood = 200
 	for i := 0; i < flood && s.State() == Waiting; i++ {
-		msgA, _, err := cpace.Start("000000", contextInfo)
+		msgA, _, err := cpace.Start([]byte("000000"), channelID, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		c := dialFrom(t, "127.0.0.2", sv.addr)
+		d := net.Dialer{LocalAddr: &net.TCPAddr{IP: net.ParseIP("127.0.0.2")}, Timeout: DialTimeout}
+		c, err := d.Dial("tcp", sv.addr)
+		if err != nil {
+			// Zwischen der Abfrage des Zustands und dem Wählen kann die Sitzung gesperrt und der Port zu sein.
+			if s.State() != Waiting {
+				break
+			}
+			t.Fatal(err)
+		}
 		writeFrame(c, msgA)
 		c.(*net.TCPConn).SetLinger(0) // Schließen schickt RST
 		c.Close()
@@ -273,7 +281,7 @@ func TestStrangerConnectionsAreCappedPerSender(t *testing.T) {
 	}
 	extra := dialFrom(t, "127.0.0.2", sv.addr)
 	defer extra.Close()
-	msgA, _, err := cpace.Start("481207", contextInfo)
+	msgA, _, err := cpace.Start([]byte("481207"), channelID, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -300,7 +308,7 @@ func TestCancelEndsStalledAttempt(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	msgA, _, err := cpace.Start("481207", contextInfo)
+	msgA, _, err := cpace.Start([]byte("481207"), channelID, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -346,5 +354,29 @@ func TestNoConsentAfterCancel(t *testing.T) {
 	}
 	if s.State() != Waiting {
 		t.Fatalf("Code nach dem Abbrechen verbraucht: %v", s.State())
+	}
+}
+
+// Eine Gegenstelle mit der Kopplung bis 0.5.0 (filippo.io/cpace, erste Nachricht 48 Bytes) bekommt keinen Schlüssel,
+// verbraucht keinen Fehlversuch, und die Meldung nennt die ältere Version.
+func TestOldPeerIsNamedAndCostsNoFailure(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := NewSessionWithCode("481207", nil)
+	got := make(chan error, 1)
+	sv := serveWith(t, ctx, s, nil, func(_ string, err error) { got <- err })
+	c := dialFrom(t, "127.0.0.2", sv.addr)
+	defer c.Close()
+	writeFrame(c, make([]byte, oldMsgALen))
+	select {
+	case err := <-got:
+		if !strings.Contains(err.Error(), "älteres seamwalk") {
+			t.Fatalf("Meldung nennt die alte Version nicht: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("keine Meldung")
+	}
+	if s.Failures() != 0 {
+		t.Fatalf("alte Gegenstelle kostete %d Fehlversuche", s.Failures())
 	}
 }

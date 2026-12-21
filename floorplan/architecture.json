@@ -83,6 +83,7 @@
       "summary": "Der Code zum Koppeln, die Liste der vertrauten Rechner, das eigene Zertifikat und der verschlüsselte Kanal zwischen den Rechnern.",
       "paths": [
         "internal/pairing",
+        "internal/cpace",
         "internal/trust",
         "internal/identity",
         "internal/channel"
@@ -98,7 +99,8 @@
       "kind": "feature",
       "summary": "Zeigt einen 6-stelligen Code, prüft ihn ohne ihn zu verraten und tauscht die Fingerabdrücke aus; gespeichert wird nur, wenn beide Seiten zustimmen.",
       "paths": [
-        "internal/pairing"
+        "internal/pairing",
+        "internal/cpace"
       ]
     },
     {

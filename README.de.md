@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:aaade35d2190 -->
+<!-- translated-from: README.md sha256:45ea88d794d6 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -237,7 +237,7 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 
 ## Sicherheit
 
-- Kopplung mit CPace (PAKE): Wer den Code nicht kennt, bekommt einen anderen Schlüssel; ein Mithörer kann den Code
+- Kopplung mit CPace (PAKE, draft-irtf-cfrg-cpace-21 über ristretto255, eigene Umsetzung in `internal/cpace`, gegen die Testvektoren des Entwurfs geprüft; Rechner mit 0.5.0 oder älter koppeln mit der älteren Variante und müssen erst aktualisiert werden): Wer den Code nicht kennt, bekommt einen anderen Schlüssel; ein Mithörer kann den Code
   nicht nachträglich raten. Der beitretende Rechner beweist den Schlüssel zuerst, erst dann antwortet der wartende.
   Beide weisen außerdem nach, dass sie den Schlüssel zu dem Fingerabdruck besitzen, den sie schicken; wer den Code
   kennt, kann so keinen fremden Fingerabdruck eintragen lassen. Ein Rechner mit 0.3.3 oder älter wird mit dem Hinweis
@@ -331,7 +331,7 @@ Eigenschaften, die nie brechen dürfen, stehen in `verify/ledger.tsv` (Kopplung,
 Zwischenablage, Dateiablage, Zugangsschutz der Oberfläche, Tray-Menü, Gesamtsystem); die Prüfungen sind die `props_test.go`-Dateien, erschöpfend über kleine Modelle oder als
 Stichprobe. `verify/red/` zeigt je Eigenschaft einen eingepflanzten Fehler, an dem die Prüfung scheitert.
 
-Aufbau: `cmd/seamwalk` (Befehle), `internal/pairing` (Code und CPace), `internal/channel` (mTLS-Kanal),
+Aufbau: `cmd/seamwalk` (Befehle), `internal/pairing` (Code), `internal/cpace` (CPace), `internal/channel` (mTLS-Kanal),
 `internal/trust` (Vertrauensliste), `internal/input` (Eingabe-Schnittstelle, Fake) mit `internal/input/wayland`
 (Wayland-Backend), `internal/wire` (Rahmenformat des Eingabestroms), `internal/visit` (Besuch: wer hat die Maus),
 `internal/node` (Dienst),

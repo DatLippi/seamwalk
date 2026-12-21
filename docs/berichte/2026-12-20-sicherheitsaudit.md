@@ -55,7 +55,9 @@ Tag-Schutz), S47 (Secret Scanning mit Push-Schutz).
 ## Offen
 
 S32 (Umfang und Ablage der beiden PATs) liegt beim Betreiber des Repos, S40 (cpace gegen den heutigen CFRG-Entwurf, go-wayland
-archiviert) ist ein eigener Punkt auf der Liste offener Punkte. Nicht geprüft: Hyprland (S04/S05 nur an Sway gezeigt),
+archiviert) ist ein eigener Punkt auf der Liste offener Punkte. Nachtrag 2026-12-21: Der cpace-Teil von S40 ist erledigt,
+seamwalk koppelt mit einer eigenen Umsetzung von draft-irtf-cfrg-cpace-21, geprüft gegen dessen Testvektoren
+(`docs/entscheidungen/2026-12-21-cpace-draft21.md`). Nicht geprüft: Hyprland (S04/S05 nur an Sway gezeigt),
 Fuzzing länger als 5 Minuten je Ziel. Kleine Reste aus dem Review: `MaxPending` (64) ist mit acht Absendern voll, und
 zwischen dem Schließen einer Teildatei und ihrem Umbenennen könnte ein zweiter Dienst auf demselben Ordner sie als Rest
 löschen.
