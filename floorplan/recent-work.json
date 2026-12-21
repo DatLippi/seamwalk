@@ -1,87 +1,14 @@
 {
   "tasks": [
     {
-      "title": "Karte des ganzen Netzes",
-      "request": "Die Übersicht so überarbeiten, dass man von allen Geräten alle Geräte sieht und sie frei verschieben kann, um die Übergänge einzustellen.",
-      "summary": "Jeder Rechner teilt im Ping, welche Übergänge er hat; die Übersicht zeigt daraus das ganze Netz als Karte zum Ziehen. Eine gezogene Karte wird zu Umstell-Aufträgen, auch für entfernte, miteinander gekoppelte Rechner. Das helle Design wurde entfernt.",
+      "title": "Sperre gilt auch im Abgleich",
+      "request": "O831: gesperrter Rechner übernimmt eine Kartenänderung noch über den Seitenabgleich",
+      "summary": "Eine Seite, die von einer Karte kam, ist jetzt markiert. Ein Rechner mit „Umstellen über andere Karten“ aus übernimmt sie nicht mehr, wenn er beim Umstellen aus war, und das andere Ende sieht einen Hinweis.",
       "items": [
-        {
-          "ref": "internal/netz/netz.go",
-          "change": "new",
-          "note": "Sammelt die Meldungen aller Rechner, damit jede Übersicht das ganze Netz zeigen kann, mit Grenzen gegen falsche Meldungen."
-        },
-        {
-          "ref": "internal/netz/karte.go",
-          "change": "new",
-          "note": "Legt das Netz aufs Raster und macht aus einer gezogenen Karte die Umstellungen: berühren heißt Übergang, sonst abseits."
-        },
-        {
-          "ref": "internal/node/netzkarte.go",
-          "change": "new",
-          "note": "Setzt die Karte im Dienst um und reicht Aufträge für entfernte Rechner über gekoppelte weiter."
-        },
-        {
-          "ref": "cmd/seamwalk/gui_zustand.go",
-          "change": "changed",
-          "note": "Gibt der Seite das ganze Netz und nimmt die gezogene Karte entgegen."
-        },
-        {
-          "ref": "cmd/seamwalk/gui_karte.go",
-          "change": "new",
-          "note": "Merkt sich, wo man Rechner abgelegt hat, damit lose Teile dort bleiben."
-        },
-        {
-          "ref": "internal/gui/web/app.js",
-          "change": "changed",
-          "note": "Die neue Übersicht: frei ziehbare Karte, sofortiges Aufleuchten neuer Übergänge, Rückgängig, Karte springt nicht."
-        },
-        {
-          "ref": "internal/gui/web/app.css",
-          "change": "changed",
-          "note": "Aussehen der Karte; nur noch das dunkle Design."
-        },
-        {
-          "ref": "internal/trust/store.go",
-          "change": "changed",
-          "note": "Speichert, ob ein gekoppelter Nachbar abseits steht (Übergang zu)."
-        },
-        {
-          "ref": "tests/netz-dienste.sh",
-          "change": "new",
-          "note": "Prüft die Karte mit fünf echten Diensten."
-        }
-      ]
-    },
-    {
-      "title": "Befunde des Richters",
-      "request": "",
-      "summary": "Runde 1 des Richters: Ein Zug stellt nur noch um, was er berührt; abseits hält auch ältere Nachbarn draußen; das Terminal zeigt abseits; die Karte schneidet nach einem Zug an den Rand nichts mehr ab. Runde 2: Ein ausgeschalteter entfernter Rechner wird sofort grau, ein Auftrag an ihn meldet einen Hinweis statt Erfolg; am Handy kürzt die Karte Namen von vorn und zeigt „+N ›“ für Rechner außerhalb.",
-      "items": [
-        {
-          "ref": "internal/netz/karte.go",
-          "change": "changed",
-          "note": "Neu Focus: Ein Zug ändert nur die Übergänge der bewegten Rechner, damit ein Ziehen nicht nebenbei funktionierende Übergänge schließt."
-        },
-        {
-          "ref": "internal/node/node.go",
-          "change": "changed",
-          "note": "Weist Mausbesuche von abseits stehenden Nachbarn ab, auch wenn deren älteres seamwalk die Kante offen hält."
-        },
-        {
-          "ref": "internal/ui/ui.go",
-          "change": "changed",
-          "note": "Die Terminal-Karte zeigt abseits stehende Nachbarn unter der Zeichnung statt an einer Seite."
-        },
-        {
-          "ref": "internal/gui/web/app.js",
-          "change": "changed",
-          "note": "Schickt die bewegten Rechner mit und hält den abgelegten Rechner ganz im Bild."
-        },
-        {
-          "ref": "internal/node/anordnung.go",
-          "change": "changed",
-          "note": "Die Meldung „nicht erreichbar“ nennt, auf welchem Rechner ein Auftrag eingetragen wurde, damit die Karte bei einem ausgeschalteten Rechner nicht Erfolg meldet."
-        }
+        {"ref": "internal/node/ping.go", "change": "changed", "note": "Der Seitenabgleich prüft jetzt, ob die neuere Anordnung von einer Karte kam; ein gesperrter Rechner behält dann seine Seite und meldet die Ablehnung zurück."},
+        {"ref": "internal/trust/store.go", "change": "changed", "note": "Jeder Nachbar merkt sich, ob seine Seite von einer Karte gesetzt wurde, damit der Abgleich das weitersagen kann."},
+        {"ref": "internal/node/anordnung.go", "change": "changed", "note": "Anordnen über die Karte setzt die Markierung, ein Befehl löscht sie."},
+        {"ref": "internal/node/netzkarte_test.go", "change": "changed", "note": "Neuer Test: Kartenänderung, während der gesperrte Rechner aus war, wird nicht übernommen; ein Befehl schon."}
       ]
     }
   ]

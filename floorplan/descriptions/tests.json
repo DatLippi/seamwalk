@@ -234,7 +234,7 @@
     },
     "internal/node/netzkarte_test.go": {
       "name": "Tests der Umstell-Aufträge",
-      "description": "Prüft, dass Aufträge nur zwischen gekoppelten Rechnern wirken, ungültige oder zu viele Aufträge abgewiesen werden, ein Tausch zweier Rechner gelingt und ein abseits stehender Nachbar mit der Maus nicht hereinkommt."
+      "description": "Prüft, dass Aufträge nur zwischen gekoppelten Rechnern wirken, ungültige oder zu viele Aufträge abgewiesen werden, ein Tausch zweier Rechner gelingt und ein abseits stehender Nachbar mit der Maus nicht hereinkommt, und dass ein gesperrter Rechner eine Kartenänderung auch später beim Seitenabgleich nicht übernimmt."
     },
     "tests/netz-dienste.sh": {
       "name": "Fünf echte Dienste mit Karte",

@@ -71,6 +71,9 @@ type Peer struct {
 	Side        Side   `json:"seite"`
 	Seat        bool   `json:"platz,omitempty"`         // dieser Nachbar ist der Platz-Rechner
 	SideSet     int64  `json:"seite_gesetzt,omitempty"` // wann die Seite zuletzt gesetzt wurde (Unix-Millisekunden); bei Abweichung gilt die neuere
+	// SideByMap heißt: Die Seite stammt von der Netzkarte (ApplyLayout, Auftrag), nicht von einem Befehl. Der Ping
+	// meldet es als „seite_karte“; ein Nachbar mit „anordnung_sperren“ übernimmt eine solche Änderung nicht.
+	SideByMap bool `json:"seite_von_karte,omitempty"`
 	// Edge ist der Modus des Übergangs von hier zu diesem Nachbarn: leer = wie alle (config.kante), sonst nahtlos,
 	// halten, umschalten oder gesperrt. Gilt nur auf diesem Rechner.
 	Edge string `json:"kante,omitempty"`
@@ -365,16 +368,18 @@ func (e *SideTakenError) Error() string {
 // ein anderer Nachbar, bleibt alles, wie es ist (*SideTakenError). Prüfen und Schreiben laufen in Update unter einer
 // Sperre, so landen zwei gleichzeitige Anordnungen nie an derselben Kante.
 func (s *Store) SetSide(name string, side, there Side, at int64) error {
-	return s.SetLink(name, side, there, at, false)
+	return s.SetLink(name, side, there, at, false, false)
 }
 
 // SetLink ist SetSide mit dem Schalter abseits: away schließt den Übergang, ohne die Kopplung zu lösen. Seite und
-// Schalter stehen in einem Schreibvorgang unter derselben Sperre.
-func (s *Store) SetLink(name string, side, there Side, at int64, away bool) error {
+// Schalter stehen in einem Schreibvorgang unter derselben Sperre. byMap merkt, dass die Änderung von der Karte kam.
+func (s *Store) SetLink(name string, side, there Side, at int64, away, byMap bool) error {
 	if _, err := ParseSide(string(side)); err != nil {
 		return err
 	}
-	return s.Update(name, func(p *Peer) { p.Side, p.SideThere, p.SideSet, p.Away = side, ThereFor(side, there), at, away })
+	return s.Update(name, func(p *Peer) {
+		p.Side, p.SideThere, p.SideSet, p.Away, p.SideByMap = side, ThereFor(side, there), at, away, byMap
+	})
 }
 
 // Remove entfernt einen Rechner.

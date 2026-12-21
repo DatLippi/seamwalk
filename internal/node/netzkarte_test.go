@@ -211,7 +211,7 @@ func TestAwayDriftIsAdoptedWhenNewer(t *testing.T) {
 	up(a, b)
 	// b war aus, als a den Übergang abseits stellte: a trägt es ein, b übernimmt es beim nächsten Ping.
 	now := time.Now().UnixMilli()
-	a.n.store.SetLink("rechner-b", trust.Right, "", now, true)
+	a.n.store.SetLink("rechner-b", trust.Right, "", now, true, false)
 	b.n.PingAll(context.Background())
 	if p, _ := b.n.store.Get("rechner-a"); !p.Away {
 		t.Fatal("b hat das neuere „abseits“ nicht übernommen")
@@ -313,4 +313,51 @@ func TestOrderToOffMachineSaysSo(t *testing.T) {
 	if p, _ := b.n.store.Get("rechner-c"); p.Side != trust.Bottom {
 		t.Fatalf("b hat den Auftrag nicht eingetragen: %+v", p)
 	}
+}
+
+// O831: Ein Dritter stellt per Karte um, während der gesperrte Rechner aus ist; das andere Ende trägt es ein. Beim
+// Seitenabgleich danach übernimmt der gesperrte Rechner die Kartenänderung nicht, und das andere Ende erfährt es.
+func TestArrangeLockedIgnoresMapDriftFromNeighbour(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  func(a *testNode, now int64)
+	}{
+		{"seite", func(a *testNode, now int64) { a.n.store.SetLink("rechner-b", trust.Bottom, "", now, false, true) }},
+		{"abseits", func(a *testNode, now int64) { a.n.store.SetLink("rechner-b", trust.Right, "", now, true, true) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := start(t, "rechner-a", true, nil, nil)
+			b := start(t, "rechner-b", false, nil, func(c *config.Config) { c.ArrangeLocked = true })
+			link(a, b, trust.Right)
+			up(a, b)
+			tc.set(a, time.Now().UnixMilli())
+			b.n.PingAll(context.Background())
+			if p, _ := b.n.store.Get("rechner-a"); p.Side != trust.Left || p.Away {
+				t.Fatalf("gesperrter Rechner hat die Kartenänderung übernommen: %+v", p)
+			}
+			if d := driftOf(b, "rechner-a"); !strings.Contains(d, "gesperrt") {
+				t.Fatalf("kein Hinweis auf dem gesperrten Rechner: %q", d)
+			}
+			a.n.PingAll(context.Background())
+			if d := driftOf(a, "rechner-b"); !strings.Contains(d, "nicht übernehmen") {
+				t.Fatalf("das andere Ende erfährt die Ablehnung nicht: %q", d)
+			}
+		})
+	}
+	// Ein Befehl (nicht von der Karte) gilt weiter auch auf dem gesperrten Rechner.
+	a := start(t, "rechner-a", true, nil, nil)
+	b := start(t, "rechner-b", false, nil, func(c *config.Config) { c.ArrangeLocked = true })
+	link(a, b, trust.Right)
+	up(a, b)
+	a.n.store.SetLink("rechner-b", trust.Bottom, "", time.Now().UnixMilli(), false, false)
+	b.n.PingAll(context.Background())
+	if p, _ := b.n.store.Get("rechner-a"); p.Side != trust.Top {
+		t.Fatalf("Befehl nicht übernommen: %+v", p)
+	}
+}
+
+func driftOf(n *testNode, peer string) string {
+	n.n.mu.Lock()
+	defer n.n.mu.Unlock()
+	return n.n.drift[peer]
 }

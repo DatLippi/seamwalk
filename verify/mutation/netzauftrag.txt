@@ -1,15 +1,20 @@
-$ go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo)$' ./internal/node/
+$ go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|ArrangeLockedIgnoresMapDriftFromNeighbour|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo)$' ./internal/node/
 mutate netzauftrag
-files internal/node/netzkarte.go, internal/node/node.go
-planted 10 edits from the list you wrote.
-killed    8. The check failed on a planted defect.
-survived  2. The check passed with the defect in place.
+files internal/node/ping.go (lines 267 to 297)
+planted 12 of 44 possible edits (sampled, seed 1, at most 12).
+killed    5. The check failed on a planted defect.
+survived  7. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     8 of 10 caught of the defects that ran, 80%.
+score     5 of 12 caught of the defects that ran, 41.7%.
 
 survivors. Each is a defect the check did not notice.
-  internal/node/netzkarte.go:368  edit: Auftrag für nicht gekoppelten Partner
-  internal/node/netzkarte.go:343  edit: entkoppelter Absender
+  internal/node/ping.go:275  word: "abseits" becomes "offen"
+  internal/node/ping.go:275  word: "offen" becomes "abseits"
+  internal/node/ping.go:276  compare: == becomes !=
+  internal/node/ping.go:281  word: "abseits" becomes "offen"
+  internal/node/ping.go:281  word: "offen" becomes "ja"
+  internal/node/ping.go:290  compare: > becomes >=
+  internal/node/ping.go:295  compare: == becomes !=
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
@@ -19,13 +24,15 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  survived  internal/node/netzkarte.go:368  edit: Auftrag für nicht gekoppelten Partner
-  killed    internal/node/netzkarte.go:365  edit: Anordnung sperren wirkungslos. exit 1
-  killed    internal/node/netzkarte.go:332  edit: beliebig viele Stationen. exit 1
-  killed    internal/node/netzkarte.go:316  edit: keine Bremse je Absender. exit 1
-  killed    internal/node/netzkarte.go:320  edit: Namen ungeprüft. exit 1
-  survived  internal/node/netzkarte.go:343  edit: entkoppelter Absender
-  killed    internal/node/netzkarte.go:373  edit: abseits geht verloren. exit 1
-  killed    internal/node/netzkarte.go:362  edit: Bremse je Ursprung über alle Stationen (eine Station verbraucht den Anteil eines anderen). exit 1
-  killed    internal/node/node.go:213  edit: abseits lässt eingehende Besuche herein. exit 1
-  killed    internal/node/netzkarte.go:252  edit: Auftrag an ausgeschalteten Rechner meldet Erfolg. exit 1
+  killed    internal/node/ping.go:272  logic: && becomes ||. exit 1
+  survived  internal/node/ping.go:275  word: "abseits" becomes "offen"
+  survived  internal/node/ping.go:275  word: "offen" becomes "abseits"
+  survived  internal/node/ping.go:276  compare: == becomes !=
+  killed    internal/node/ping.go:280  compare: != becomes ==. exit 1
+  killed    internal/node/ping.go:280  word: "ja" becomes "abseits". exit 1
+  killed    internal/node/ping.go:280  word: "ja" becomes "offen". exit 1
+  survived  internal/node/ping.go:281  word: "abseits" becomes "offen"
+  survived  internal/node/ping.go:281  word: "offen" becomes "ja"
+  killed    internal/node/ping.go:282  logic: && becomes ||. exit 1
+  survived  internal/node/ping.go:290  compare: > becomes >=
+  survived  internal/node/ping.go:295  compare: == becomes !=

@@ -43,6 +43,9 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 		meta["seite_von_dir"] = string(p.Side)
 		meta["seite_bei_dir"] = string(p.There()) // wo ich mich bei dir sehe (über Eck nicht die Gegenseite)
 		meta["seite_zeit"] = strconv.FormatInt(p.SideSet, 10)
+		if p.SideByMap {
+			meta["seite_karte"] = "ja" // die Seite kam von einer Karte: ein gesperrter Rechner übernimmt sie nicht
+		}
 		if p.Away {
 			meta["abseits_bei_dir"] = "ja" // der Übergang steht abseits (auf der Karte nicht benachbart)
 		}
@@ -259,27 +262,34 @@ func wherePhrase(who, other string, side trust.Side) string {
 // war): Die neuere Einstellung gilt. Ist die des Nachbarn neuer, übernimmt dieser Rechner sie; ist die eigene neuer,
 // übernimmt der Nachbar sie bei seinem nächsten Ping. Ohne Zeitangabe (ältere Version) bleibt es bei einem Hinweis.
 // refused ist „ja“, wenn der Nachbar die neuere Anordnung von hier nicht übernehmen konnte (Seite dort belegt).
-func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, refused string, theirAway bool) {
+// byMap: Die Einstellung des Nachbarn kam von einer Karte. Mit „anordnung_sperren“ übernimmt dieser Rechner sie nicht,
+// sonst ginge eine Kartenänderung, die ein Dritter machte, während dieser Rechner aus war, an der Sperre vorbei.
+func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, refused string, theirAway, byMap bool) {
 	msg := SideMismatch(n.cfg.Name, p, n.store.List(), theirView, theirThere)
-	if msg == "" && theirView != "" && theirAway != p.Away {
+	at, _ := strconv.ParseInt(theirTime, 10, 64)
+	locked := byMap && n.cfg.ArrangeLocked && at > p.SideSet
+	const lockedNote = " (nicht übernommen: sie kam von einer Karte, und das Umstellen über andere Karten ist hier gesperrt)"
+	if msg == "" && theirView != "" && theirAway != p.Away && at > p.SideSet {
 		// Gleiche Seiten, aber nur einer sieht den Übergang abseits: Die neuere Einstellung gilt.
-		if at, _ := strconv.ParseInt(theirTime, 10, 64); at > p.SideSet {
-			if err := n.store.Update(p.Name, func(x *trust.Peer) { x.Away, x.SideSet = theirAway, at }); err == nil {
-				n.refreshEdges()
-				n.publish()
-			}
+		if locked {
+			msg = fmt.Sprintf("%s sieht den Übergang %s", p.Name, map[bool]string{true: "abseits", false: "offen"}[theirAway]) + lockedNote
+		} else if err := n.store.Update(p.Name, func(x *trust.Peer) { x.Away, x.SideSet, x.SideByMap = theirAway, at, byMap }); err == nil {
+			n.refreshEdges()
+			n.publish()
 		}
-	}
-	if msg != "" {
+	} else if msg == "" && theirView != "" && theirAway != p.Away && refused == "ja" {
+		msg = fmt.Sprintf("%s konnte die Anordnung von hier nicht übernehmen (Umstellen über Karten dort gesperrt): hier steht der Übergang %s", p.Name, map[bool]string{true: "abseits", false: "offen"}[p.Away])
+	} else if locked && msg != "" {
+		msg += lockedNote
+	} else if msg != "" {
 		their, _ := trust.ParseSide(theirView)
 		mine := their.Opposite()
 		if t, err := trust.ParseSide(theirThere); err == nil {
 			mine = t
 		}
-		at, _ := strconv.ParseInt(theirTime, 10, 64)
 		if at > p.SideSet {
-			// SetSide prüft unter der Dateisperre, dass hier kein anderer an dieser Seite steht.
-			err := n.store.SetLink(p.Name, mine, their, at, theirAway)
+			// SetLink prüft unter der Dateisperre, dass hier kein anderer an dieser Seite steht.
+			err := n.store.SetLink(p.Name, mine, their, at, theirAway, byMap)
 			var taken *trust.SideTakenError
 			switch {
 			case err == nil:
@@ -297,7 +307,7 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 		} else if at != 0 && at < p.SideSet && refused != "ja" {
 			msg = "" // der Nachbar zieht beim nächsten Ping nach
 		} else if refused == "ja" {
-			msg = p.Name + " konnte die Anordnung von hier nicht übernehmen (dort ist die Seite belegt). " + msg
+			msg = p.Name + " konnte die Anordnung von hier nicht übernehmen (dort ist die Seite belegt oder das Umstellen über Karten gesperrt). " + msg
 		}
 	}
 	n.mu.Lock()

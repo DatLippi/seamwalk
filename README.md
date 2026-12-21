@@ -140,7 +140,7 @@ The server listens only on `127.0.0.1` (random port) and is inside the binary; t
 | `im_netz_melden` | `true` | visible via mDNS |
 | `platz` | `false` | where you sit: the mouse starts here, and neighbors with `diktat.mikro` = `platz` record here while you control them from here (the neighbors learn a change at the next ping) |
 | `kante` | `nahtlos` | `nahtlos`, `halten`, `umschalten` |
-| `anordnung_sperren` | `false` | `true`: other machines' maps cannot rearrange this machine (orders and map arranging are refused); its own map and `seamwalk anordnen` still work. In the interface: Settings, „Umstellen über andere Karten“ |
+| `anordnung_sperren` | `false` | `true`: other machines' maps cannot rearrange this machine (orders and map arranging are refused, also when they arrive later through the side check after this machine was off); its own map and `seamwalk anordnen` still work. In the interface: Settings, „Umstellen über andere Karten“ |
 | `zwischenablage`, `zwischenablage_max_bytes` | `true`, 20 MB | shared clipboard on/off, limit |
 | `diktat.server` | empty | machine that transcribes; empty = this one |
 | `diktat.backend`, `diktat.modell`, `diktat.sprache` | `whisper`, –, `de` | `whisper` (whisper.cpp, model `ggml-*.bin`), `superwhisper`, `fake` |
