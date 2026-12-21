@@ -47,6 +47,7 @@ func TestTranslateOld(t *testing.T) {
 		{[]string{"status", "--folgen", "--waybar"}, []string{"status", "--follow", "--waybar"}},
 		{[]string{"senden", "links", "--an", "machine-b"}, []string{"send", "links", "--to", "machine-b"}}, // a file named links stays
 		{[]string{"gui", "--kein-fenster", "--bleiben"}, []string{"gui", "--no-window", "--stay"}},
+		{[]string{"vorfuehren", "--behalten"}, []string{"demo", "--keep"}},
 	} {
 		got, changed := translateOld(c.in)
 		if !changed || !reflect.DeepEqual(got, c.want) {

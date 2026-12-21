@@ -21,7 +21,7 @@ var renamedCommands = map[string]string{
 var renamedFlags = map[string]string{
 	"--seite": "--side", "--ersetzen": "--replace", "--drueben": "--there", "--folgen": "--follow", "--an": "--to",
 	"--nachbar": "--neighbor", "--minuten": "--minutes", "--kein-fenster": "--no-window", "--bleiben": "--stay",
-	"--dienst": "--service",
+	"--dienst": "--service", "--behalten": "--keep", "--hilfe": "--help",
 }
 
 // renamedValues maps old argument values, only for the commands that take them (never for send: file names).
