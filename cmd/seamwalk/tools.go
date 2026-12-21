@@ -311,18 +311,18 @@ func cmdCheck(ctx context.Context, args []string) error {
 
 	// Input: capturing and injecting
 	if e.cfg.Desktop == "fake" {
-		ui.OK(os.Stdout, "passing the mouse on: test desktop (desktop: fake) – the real mouse and keyboard stay untouched")
+		ui.OK(os.Stdout, "mouse sharing: test desktop (desktop: fake) – the real mouse and keyboard stay untouched")
 	} else if wayland.Available() {
 		missing, err := wayland.Probe()
 		switch {
 		case err != nil:
 			if strings.Contains(err.Error(), "108") || strings.Contains(err.Error(), "invalid argument") {
-				fail("passing the mouse on: Wayland socket not reachable – is the path of XDG_RUNTIME_DIR longer than 100 characters? Choose a shorter folder (%v)", err)
+				fail("mouse sharing: Wayland socket not reachable – is the path of XDG_RUNTIME_DIR longer than 100 characters? Choose a shorter folder (%v)", err)
 			} else {
-				fail("passing the mouse on: Wayland not reachable: %v", err)
+				fail("mouse sharing: Wayland not reachable: %v", err)
 			}
 		case len(missing) > 0:
-			fail("passing the mouse on does not work here: the compositor lacks %s (it takes wlroots protocols as in Hyprland or Sway)", strings.Join(missing, ", "))
+			fail("mouse sharing does not work here: the compositor lacks %s (it takes wlroots protocols as in Hyprland or Sway)", strings.Join(missing, ", "))
 		default:
 			ui.OK(os.Stdout, "passing mouse and keyboard on: all Wayland protocols present")
 			if n, placed, err := wayland.Monitors(); err == nil && n > 1 {
@@ -340,7 +340,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 			}
 		}
 	} else {
-		warn("passing the mouse on: no Wayland session – this machine takes part in clipboard, files and dictation, but can neither pass the mouse on nor receive it (X11, KDE and GNOME will follow)")
+		warn("mouse sharing: no Wayland session – this machine takes part in clipboard, files and dictation, but can neither send the mouse nor receive it (X11, KDE and GNOME will follow)")
 	}
 
 	// Desktop
@@ -561,7 +561,7 @@ func BrakeText(c config.Config) (string, bool) {
 	if len(ways) == 0 {
 		return "No emergency brake set: if the lock screen is active over there or a program holds the pointer, the mouse does not come back (set brake_key or brake_esc)", false
 	}
-	return "Emergency brake while passing the mouse on: " + strings.Join(ways, " or ") + " brings the mouse back at once", true
+	return "Emergency brake during a visit: " + strings.Join(ways, " or ") + " brings the mouse back at once", true
 }
 
 func brakeLine(c config.Config) string {

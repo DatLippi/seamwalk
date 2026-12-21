@@ -57,7 +57,7 @@ func TestTrayLook(t *testing.T) {
 		{"service off", gui.State{Name: "a"}, true, false, "Service not running"},
 		{"mouse here", gui.State{Running: true, Name: "a", Active: "a"}, false, false, "Mouse is here"},
 		{"mouse not known yet", gui.State{Running: true, Name: "a"}, false, false, "Mouse is here"},
-		{"mouse there", gui.State{Running: true, Name: "a", Active: "b"}, false, true, "Mouse on b"},
+		{"mouse there", gui.State{Running: true, Name: "a", Active: "b"}, false, true, "Mouse is on b"},
 	}
 	for _, c := range cases {
 		l := trayLook(c.s)

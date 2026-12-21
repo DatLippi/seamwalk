@@ -50,13 +50,13 @@ func cmdDaemon(ctx context.Context, args []string) error {
 	} else if wayland.Available() {
 		wb, err := wayland.Open()
 		if err != nil {
-			lg.Printf("passing the mouse on is not possible: %v", err)
+			lg.Printf("mouse sharing is not possible: %v", err)
 		} else {
 			defer wb.Close()
 			in = wb
 		}
 	} else {
-		lg.Printf("passing the mouse on: no Wayland session – this machine takes part in clipboard, files and dictation, but can neither pass the mouse on nor receive it")
+		lg.Printf("mouse sharing: no Wayland session – this machine takes part in clipboard, files and dictation, but can neither send the mouse nor receive it")
 	}
 	n, err := node.New(node.Options{
 		Cfg: e.cfg, ID: e.id, Store: e.store, Desk: desk, Input: in, ReleaseKey: e.cfg.ReleaseKey, ReleaseEsc: e.cfg.ReleaseEsc,

@@ -198,7 +198,7 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 	}
 
 	// 2. Edges
-	step("Edges set (without lifting a finger)", func() ([]string, error) {
+	step("Edges set automatically", func() ([]string, error) {
 		a.Node.Reload()
 		b.Node.Reload()
 		if err := waitFor(ctx, 2*time.Second, func() bool {

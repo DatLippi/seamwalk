@@ -71,7 +71,7 @@ func trayLook(s gui.State) tray.Look {
 	case !s.Running:
 		l.Tooltip = "Service not running"
 	case l.Remote:
-		l.Tooltip = "Mouse on " + s.Active
+		l.Tooltip = "Mouse is on " + s.Active
 	default:
 		l.Tooltip = "Mouse is here"
 	}

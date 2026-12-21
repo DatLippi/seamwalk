@@ -233,7 +233,7 @@ function applyState(s) {
   state = s;
   diffFeed(prev, s);
   $('#version').textContent = 'Version ' + (s.version || '');
-  document.title = s.service && s.active && s.active !== s.machine ? 'seamwalk · Mouse on ' + s.active : 'seamwalk';
+  document.title = s.service && s.active && s.active !== s.machine ? 'seamwalk · Mouse is on ' + s.active : 'seamwalk';
   renderBanners();
   if (currentPage === 'overview' && !dragging) renderOverview();
   else if (currentPage === 'overview') pendingRender = true;
@@ -383,7 +383,7 @@ function renderOverview() {
       feed.length > FEED_SHORT ? h('button', { class: 'btn ghost small', onclick: () => { feedAll = !feedAll; renderOverview(); } }, feedAll ? 'Show fewer' : 'Show all ' + feed.length) : null,
       feed.length ? h('button', { class: 'btn ghost small', onclick: () => { feed = []; feedAll = false; renderOverview(); } }, 'Clear') : null)),
     feed.length ? h('ul', { class: 'feed', style: 'margin-top:10px' }, shown.map((f) => h('li', {}, h('time', {}, f.t), h('span', {}, f.text))))
-      : h('p', { class: 'dim', style: 'margin-top:8px' }, 'Where the mouse goes and what changes shows up here.'));
+      : h('p', { class: 'dim', style: 'margin-top:8px' }, 'Mouse moves and changes show up here.'));
 
   const f = document.activeElement;
   const fkey = f && f !== document.body && page.contains(f) ? (f.getAttribute('aria-label') || f.textContent.trim()) : null;
@@ -502,7 +502,7 @@ function mapStage(s) {
         h('span', {}, h('i', { class: 'lg shut' }), 'Key only'),
         h('span', { title: 'paired, but not next to each other: transition closed' }, h('span', { class: 'apart legend' }, icon('away')), 'Away'),
         h('span', {}, h('b', { class: 'seam-link legend' }, icon('pair')), 'Not paired'))),
-    h('p', { class: 'brake-line small' + (s.brake_on ? '' : ' warn') }, h('strong', {}, 'Emergency brake: '), (s.brake || '–').replace(/^Emergency brake while passing the mouse on: /, ''),
+    h('p', { class: 'brake-line small' + (s.brake_on ? '' : ' warn') }, h('strong', {}, 'Emergency brake: '), (s.brake || '–').replace(/^Emergency brake during a visit: /, ''),
       h('span', { class: 'dim' }, ' · Clipboard ↑ ' + (s.clipboard_sent || 0) + ' ↓ ' + (s.clipboard_received || 0))));
 }
 
@@ -1516,7 +1516,7 @@ async function renderSettings() {
     h('div', { class: 'stack' },
       group('This machine',
         row('Name', 'It is in the certificate and cannot be changed here.', h('input', { type: 'text', value: cfg.name, disabled: true })),
-        row('Seat machine', 'You sit here: at start the mouse counts as here, and this machine records for "mic of the seat machine" while you control the others from here.', toggle(() => cfg.seat, (v) => (cfg.seat = v))),
+        row('Seat machine', 'You sit here: at start the mouse counts as here, and this machine records for the microphone choice "Of the seat machine" while you control the others from here.', toggle(() => cfg.seat, (v) => (cfg.seat = v))),
         row('Desktop', 'seamwalk usually detects it by itself.', select([['', 'Detect automatically'], ['hyprland', 'Hyprland'], ['wlroots', 'Sway / wlroots'], ['kde', 'KDE'], ['gnome', 'GNOME'], ['x11', 'X11']], () => cfg.desktop || '', (v) => (cfg.desktop = v)))),
       group('Network',
         row('Network', 'Home network finds machines by mDNS; Tailscale uses the tailnet.', segment([['lan', 'Home network'], ['tailscale', 'Tailscale']], () => cfg.network, (v) => (cfg.network = v))),
@@ -1524,11 +1524,11 @@ async function renderSettings() {
       group('Edge and emergency brake',
         row('Edge', 'You set the edge mode and single transitions on the overview; that applies at once.', h('a', { class: 'btn small', href: '#/' }, 'Go to overview')),
         row('Arranging from other maps', 'On: other machines may change this machine\'s transitions through their map. Off: only here on its own map. Applies after the service restarts.', toggle(() => !cfg.arrange_locked, (v) => (cfg.arrange_locked = !v))),
-        row('Brake key', 'Ends the visit while passing the mouse on and brings the mouse back.', select(BRAKE_KEYS, () => cfg.brake_key, (v) => (cfg.brake_key = Number(v)))),
+        row('Brake key', 'Ends a visit to another machine and brings the mouse back.', select(BRAKE_KEYS, () => cfg.brake_key, (v) => (cfg.brake_key = Number(v)))),
         row('Esc three times', 'Ends the visit like the brake key – for keyboards without Pause.', toggle(() => cfg.brake_esc, (v) => (cfg.brake_esc = v)))),
       group('Clipboard and files',
         row('Share clipboard', 'Text and images go along to the neighbor.', toggle(() => cfg.clipboard, (v) => (cfg.clipboard = v))),
-        row('Largest copy (MB)', null, number(() => Math.round(cfg.clipboard_max_bytes / 1048576), (v) => (cfg.clipboard_max_bytes = Math.round(v * 1048576)), 1, 1024)),
+        row('Clipboard limit (MB)', null, number(() => Math.round(cfg.clipboard_max_bytes / 1048576), (v) => (cfg.clipboard_max_bytes = Math.round(v * 1048576)), 1, 1024)),
         row('Folder for received files', 'Empty: ~/Downloads/seamwalk', text(() => cfg.downloads, (v) => (cfg.downloads = v), '~/Downloads/seamwalk')),
         row('Shared lock', 'When a neighbor locks, this machine locks too.', toggle(() => cfg.shared_lock, (v) => (cfg.shared_lock = v)))),
       group('Dictation',

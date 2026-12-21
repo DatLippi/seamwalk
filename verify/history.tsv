@@ -1904,3 +1904,12 @@ ts	id	event	commit	hash	note	result
 2026-12-21T11:15:10Z	units-hardened	sync	8be9490	0e6ac32001b7e323	mutation text uses the current flag --stay; 7/7	holds
 2026-12-21T11:35:58Z	settings-migration-waits	run	da281fc	6bac7136adea64cf	exit 0, 0.7 s	holds
 2026-12-21T11:35:59Z	settings-migration-waits	sync	da281fc	6bac7136adea64cf	upgrade note promises *.v0.6 copies only when a JSON file was rewritten	holds
+2026-12-21T11:48:08Z	system-end-to-end	run	7875a35	4d76ca1dea140011	exit 0, 0.7 s	holds
+2026-12-21T11:48:09Z	foreign-text	run	7875a35	ab0421a8d6442bd9	exit 0, 0.7 s	holds
+2026-12-21T11:48:09Z	units-hardened	run	7875a35	3e7ad711cddc84ec	exit 0, 0.3 s	holds
+2026-12-21T11:48:12Z	system-end-to-end	run	7875a35	4d76ca1dea140011	exit 0, 0.6 s	holds
+2026-12-21T11:48:13Z	system-end-to-end	sync	7875a35	4d76ca1dea140011	wording only: mouse sharing, brake text, tray tooltip	holds
+2026-12-21T11:48:13Z	foreign-text	run	7875a35	ab0421a8d6442bd9	exit 0, 0.4 s	holds
+2026-12-21T11:48:14Z	foreign-text	sync	7875a35	ab0421a8d6442bd9	wording only: mouse sharing, brake text, tray tooltip	holds
+2026-12-21T11:48:14Z	units-hardened	run	7875a35	3e7ad711cddc84ec	exit 0, 0.3 s	holds
+2026-12-21T11:48:14Z	units-hardened	sync	7875a35	3e7ad711cddc84ec	wording only: mouse sharing, brake text, tray tooltip	holds
