@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.6.0](https://github.com/DatLippi/seamwalk/compare/v0.5.0...v0.6.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* Rechner mit seamwalk 0.5.0 oder älter können sich mit dieser Version nicht mehr koppeln; beide Seiten aktualisieren. Bestehende Kopplungen bleiben gültig.
+
+### Features
+
+* Kopplung mit CPace nach draft-irtf-cfrg-cpace-21 (O818) ([#29](https://github.com/DatLippi/seamwalk/issues/29)) ([cb70924](https://github.com/DatLippi/seamwalk/commit/cb709240206dc06879d68ebc40ca912b57ba5a19))
+
+
+### Bug Fixes
+
+* **config:** eine geleerte Diktatsprache (automatisch) blieb beim Speichern nicht erhalten, weil sprache omitempty trug und Load die Vorgabe de einsetzte; gefunden von FuzzLoad. ([533bc69](https://github.com/DatLippi/seamwalk/commit/533bc692a4643480145b88889075172c3863c48f))
+* **config:** leere Diktat-Sprache bleibt beim Speichern erhalten; Fuzz-Ziele (O818) ([#31](https://github.com/DatLippi/seamwalk/issues/31)) ([533bc69](https://github.com/DatLippi/seamwalk/commit/533bc692a4643480145b88889075172c3863c48f))
+* gesperrter Rechner übernimmt Kartenänderungen auch nicht über den Seitenabgleich (O831) ([#27](https://github.com/DatLippi/seamwalk/issues/27)) ([8422bbf](https://github.com/DatLippi/seamwalk/commit/8422bbfeea643498c07ffa6fa49963c28fa67ef1))
+* Karte zeigt beim ausgeschalteten ersten Ende einen Hinweis statt eines Fehlers (O830) ([#30](https://github.com/DatLippi/seamwalk/issues/30)) ([159531c](https://github.com/DatLippi/seamwalk/commit/159531cedee1a2b30bc0faee52ca4a312918a12f))
+
 ## [0.5.0](https://github.com/DatLippi/seamwalk/compare/v0.4.0...v0.5.0) (2026-12-21)
 
 
