@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run 'TestTranslateOld|TestEveryOldCommand' ./cmd/seamwalk/
+# defect: cmd/seamwalk/renamed.go:17 edit: installed units calling seamwalk dienst stop working
+# exit: 1
+# digest: 152fd1f2aad00129
+FAIL  command-aliases. a planted defect made the check fail at cmd/seamwalk/renamed.go:17: edit: installed units calling seamwalk dienst stop working (exit 1)
+--- FAIL: TestTranslateOld (0.00s)
+    renamed_test.go:55: translateOld(["dienst"]) = ["dienst"], false; want ["daemon"]
+FAIL
+FAIL	github.com/datlippi/seamwalk/cmd/seamwalk	0.003s
+FAIL

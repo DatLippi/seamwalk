@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/datlippi/seamwalk/internal/config"
 	"github.com/datlippi/seamwalk/internal/legacy"
 )
 
@@ -137,4 +138,38 @@ func keys(m map[string]string) []string {
 		out = append(out, k)
 	}
 	return out
+}
+
+// TestUpgradeSettingsIgnoresOldSocketOnCurrentFolder: a folder that is already current starts normally, even when a
+// stale 0.6 service still answers on the old socket (nothing to migrate, so nothing to wait for).
+func TestUpgradeSettingsIgnoresOldSocketOnCurrentFolder(t *testing.T) {
+	home, err := os.MkdirTemp("", "swk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(home)
+	t.Setenv("SEAMWALK_HOME", home)
+	if err := config.Save(home, config.Default("machine-a")); err != nil {
+		t.Fatal(err)
+	}
+	run := filepath.Join(home, "run")
+	os.MkdirAll(run, 0o700)
+	ln, err := net.Listen("unix", filepath.Join(run, legacy.OldSocket))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			c.Close()
+		}
+	}()
+	var out bytes.Buffer
+	if err := upgradeSettings(&out); err != nil || out.Len() != 0 {
+		t.Fatalf("current folder: %v, said %q", err, out.String())
+	}
 }

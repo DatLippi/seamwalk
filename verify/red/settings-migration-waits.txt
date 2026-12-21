@@ -1,0 +1,12 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run 'TestUpgradeSettings|TestOldServiceRunning' ./cmd/seamwalk/ ./internal/legacy/
+# defect: cmd/seamwalk/upgrade.go:26 edit: migrates while a 0.6 service still writes the old format
+# exit: 1
+# digest: f498a0b8a1d347dc
+FAIL  settings-migration-waits. a planted defect made the check fail at cmd/seamwalk/upgrade.go:26: edit: migrates while a 0.6 service still writes the old format (exit 1)
+--- FAIL: TestUpgradeSettingsWaitsForOldService (0.00s)
+    upgrade_test.go:116: with an old service running: <nil>
+FAIL
+FAIL	github.com/datlippi/seamwalk/cmd/seamwalk	0.006s
+ok  	github.com/datlippi/seamwalk/internal/legacy	0.003s
+FAIL

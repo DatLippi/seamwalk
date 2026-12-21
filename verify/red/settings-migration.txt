@@ -1,0 +1,144 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run 'TestMigrate|TestPending' ./internal/legacy/
+# defect: internal/legacy/legacy.go:57 edit: a peer's side there is dropped
+# exit: 1
+# digest: 8e1938df03f7c606
+FAIL  settings-migration. a planted defect made the check fail at internal/legacy/legacy.go:57: edit: a peer's side there is dropped (exit 1)
+--- FAIL: TestMigrateKeepsEverySetting (0.00s)
+    legacy_test.go:85: machine-d after migration: {Name:machine-d Fingerprint:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa Addr:192.0.2.14 Port:4243 Side:top Seat:true SideSet:1797838019000 SideByMap:true Edge:locked SideThere: Away:true}
+--- FAIL: TestMigrateLeavesNoOldName (0.00s)
+    legacy_test.go:116: peers.json still holds "seite":
+        [
+          {
+            "address": "192.0.2.11",
+            "edge": "toggle",
+            "fingerprint": "07:8b:84:5b:c2:d0:09:02:c7:4e:e4:2f:8a:ac:97:a6:2f:c1:fe:7a:a6:40:ba:c9:c9:2a:7b:80:ce:28:5d:ca",
+            "name": "machine-b",
+            "port": 45111,
+            "side": "left",
+            "side_set": 1797838017904
+          },
+          {
+            "address": "192.0.2.12",
+            "fingerprint": "f5:97:37:36:23:71:bb:d8:1c:41:ec:37:2f:0e:4c:0f:06:e6:0f:6e:30:31:5d:e6:e2:26:2c:9a:3c:cc:cd:e0",
+            "name": "machine-c",
+            "port": 45121,
+            "side": "bottom",
+            "side_set": 1797838018031
+          },
+          {
+            "address": "192.0.2.14",
+            "away": true,
+            "edge": "locked",
+            "fingerprint": "aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa",
+            "name": "machine-d",
+            "port": 4243,
+            "seat": true,
+            "seite_drueben": "rechts",
+            "side": "top",
+            "side_by_map": true,
+            "side_set": 1797838019000
+          }
+        ]
+    legacy_test.go:116: peers.json still holds "drueben":
+        [
+          {
+            "address": "192.0.2.11",
+            "edge": "toggle",
+            "fingerprint": "07:8b:84:5b:c2:d0:09:02:c7:4e:e4:2f:8a:ac:97:a6:2f:c1:fe:7a:a6:40:ba:c9:c9:2a:7b:80:ce:28:5d:ca",
+            "name": "machine-b",
+            "port": 45111,
+            "side": "left",
+            "side_set": 1797838017904
+          },
+          {
+            "address": "192.0.2.12",
+            "fingerprint": "f5:97:37:36:23:71:bb:d8:1c:41:ec:37:2f:0e:4c:0f:06:e6:0f:6e:30:31:5d:e6:e2:26:2c:9a:3c:cc:cd:e0",
+            "name": "machine-c",
+            "port": 45121,
+            "side": "bottom",
+            "side_set": 1797838018031
+          },
+          {
+            "address": "192.0.2.14",
+            "away": true,
+            "edge": "locked",
+            "fingerprint": "aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa",
+            "name": "machine-d",
+            "port": 4243,
+            "seat": true,
+            "seite_drueben": "rechts",
+            "side": "top",
+            "side_by_map": true,
+            "side_set": 1797838019000
+          }
+        ]
+    legacy_test.go:116: peers.json still holds "rechts":
+        [
+          {
+            "address": "192.0.2.11",
+            "edge": "toggle",
+            "fingerprint": "07:8b:84:5b:c2:d0:09:02:c7:4e:e4:2f:8a:ac:97:a6:2f:c1:fe:7a:a6:40:ba:c9:c9:2a:7b:80:ce:28:5d:ca",
+            "name": "machine-b",
+            "port": 45111,
+            "side": "left",
+            "side_set": 1797838017904
+          },
+          {
+            "address": "192.0.2.12",
+            "fingerprint": "f5:97:37:36:23:71:bb:d8:1c:41:ec:37:2f:0e:4c:0f:06:e6:0f:6e:30:31:5d:e6:e2:26:2c:9a:3c:cc:cd:e0",
+            "name": "machine-c",
+            "port": 45121,
+            "side": "bottom",
+            "side_set": 1797838018031
+          },
+          {
+            "address": "192.0.2.14",
+            "away": true,
+            "edge": "locked",
+            "fingerprint": "aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa",
+            "name": "machine-d",
+            "port": 4243,
+            "seat": true,
+            "seite_drueben": "rechts",
+            "side": "top",
+            "side_by_map": true,
+            "side_set": 1797838019000
+          }
+        ]
+--- FAIL: TestMigrateEveryOldValue (0.00s)
+    legacy_test.go:248: oben: [
+          {
+            "edge": "locked",
+            "name": "b",
+            "seite_drueben": "oben",
+            "side": "top"
+          }
+        ]
+    legacy_test.go:248: unten: [
+          {
+            "edge": "locked",
+            "name": "b",
+            "seite_drueben": "unten",
+            "side": "bottom"
+          }
+        ]
+    legacy_test.go:248: links: [
+          {
+            "edge": "locked",
+            "name": "b",
+            "seite_drueben": "links",
+            "side": "left"
+          }
+        ]
+    legacy_test.go:248: rechts: [
+          {
+            "edge": "locked",
+            "name": "b",
+            "seite_drueben": "rechts",
+            "side": "right"
+          }
+        ]
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/legacy	0.007s
+FAIL

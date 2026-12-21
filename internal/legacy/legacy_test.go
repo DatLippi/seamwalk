@@ -210,3 +210,78 @@ func TestOldServiceRunning(t *testing.T) {
 }
 
 var _ = json.Valid
+
+// TestMigrateEveryOldValue: each old value of edge, side, mic and lend_mic maps to its current value.
+func TestMigrateEveryOldValue(t *testing.T) {
+	for _, c := range []struct{ old, key, want string }{
+		{`{"kante":"nahtlos"}`, "edge", "seamless"}, {`{"kante":"halten"}`, "edge", "hold"},
+		{`{"kante":"umschalten"}`, "edge", "toggle"},
+		{`{"diktat":{"mikro":"ziel"}}`, "mic", "target"}, {`{"diktat":{"mikro":"platz"}}`, "mic", "seat"},
+		{`{"diktat":{"mikro":"machine-b"}}`, "mic", "machine-b"},
+		{`{"diktat":{"mikro_verleihen":"platz"}}`, "lend_mic", "seat"}, {`{"diktat":{"mikro_verleihen":"alle"}}`, "lend_mic", "all"},
+		{`{"diktat":{"mikro_verleihen":"aus"}}`, "lend_mic", "off"},
+	} {
+		dir := t.TempDir()
+		os.WriteFile(filepath.Join(dir, "config.json"), []byte(c.old), 0o600)
+		if _, err := legacy.Migrate(dir); err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]any
+		b, _ := os.ReadFile(filepath.Join(dir, "config.json"))
+		json.Unmarshal(b, &m)
+		got := m[c.key]
+		if d, ok := m["dictation"].(map[string]any); ok {
+			got = d[c.key]
+		}
+		if got != c.want {
+			t.Errorf("%s: %s = %v, want %s", c.old, c.key, got, c.want)
+		}
+	}
+	for old, want := range map[string]string{"links": "left", "rechts": "right", "oben": "top", "unten": "bottom"} {
+		dir := t.TempDir()
+		os.WriteFile(filepath.Join(dir, "peers.json"), []byte(`[{"name":"b","seite":"`+old+`","seite_drueben":"`+old+`","kante":"gesperrt"}]`), 0o600)
+		if _, err := legacy.Migrate(dir); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := os.ReadFile(filepath.Join(dir, "peers.json"))
+		if !strings.Contains(string(b), `"side": "`+want+`"`) || !strings.Contains(string(b), `"side_there": "`+want+`"`) || !strings.Contains(string(b), `"edge": "locked"`) {
+			t.Errorf("%s: %s", old, b)
+		}
+	}
+}
+
+// TestMigrateCurrentKeyWins: a file that already holds a current key keeps its value; the old key is dropped.
+func TestMigrateCurrentKeyWins(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"edge":"hold","kante":"umschalten"}`), 0o600)
+	if _, err := legacy.Migrate(dir); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "config.json"))
+	if !strings.Contains(string(b), `"edge": "hold"`) || strings.Contains(string(b), "kante") {
+		t.Fatalf("config.json = %s", b)
+	}
+}
+
+// TestMigrateKeepsCurrentMapFile: when map.json exists, karte.json does not replace it.
+func TestMigrateKeepsCurrentMapFile(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "map.json"), []byte(`{"new":{"x":1,"y":0}}`), 0o600)
+	os.WriteFile(filepath.Join(dir, "karte.json"), []byte(`{"old":{"x":2,"y":0}}`), 0o600)
+	legacy.Migrate(dir)
+	b, _ := os.ReadFile(filepath.Join(dir, "map.json"))
+	if !strings.Contains(string(b), "new") {
+		t.Fatalf("map.json replaced: %s", b)
+	}
+}
+
+// TestPendingSeesOldKeysAlone: a folder whose only old part is a key in config.json or peers.json is pending.
+func TestPendingSeesOldKeysAlone(t *testing.T) {
+	for file, body := range map[string]string{"config.json": `{"kante":"hold"}`, "peers.json": `[{"name":"b","seite":"left"}]`} {
+		dir := t.TempDir()
+		os.WriteFile(filepath.Join(dir, file), []byte(body), 0o600)
+		if !legacy.Pending(dir) {
+			t.Errorf("Pending = false with only an old key in %s", file)
+		}
+	}
+}

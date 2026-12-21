@@ -1790,3 +1790,19 @@ ts	id	event	commit	hash	note	result
 2026-12-21T09:41:58Z	mesh-plan	sync	c9a01a9	2e95b4e7d62c02ce	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
 2026-12-21T09:41:59Z	mesh-view	sync	c9a01a9	ad9a1735b13b1d54	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
 2026-12-21T09:42:49Z	recorder-ends	mutate	c9a01a9	1e8fde6b554dd867	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/recorder-ends.txt	killed 2 of 2
+2026-12-21T10:26:07Z	settings-migration	add	c2d357e	6191436ddaaaf0f5	Migrate turns a settings folder of seamwalk 0.6.0 into the current format without losing or changing the meaning of any setting or peer, keeps a .v0.6 copy with the original permissions, is idempotent and leaves a current folder untouched	unchecked
+2026-12-21T10:26:07Z	settings-migration-waits	add	c2d357e	d9ed09959b1ba357	seamwalk migrates old settings only when the folder still holds 0.6.0 files and no 0.6 service answers on its old control socket; otherwise it refuses and changes nothing	unchecked
+2026-12-21T10:26:07Z	command-aliases	add	c2d357e	75be60ef886d07d5	every old command name maps to exactly one current command, old flags and values (with =value too) translate only for the commands that take them, and help shows none of the old names	unchecked
+2026-12-21T10:26:10Z	settings-migration	run	c2d357e	6191436ddaaaf0f5	exit 0, 0.3 s	holds
+2026-12-21T10:26:14Z	settings-migration	mutate	c2d357e	6191436ddaaaf0f5	killed 6, survived 4, invalid 0. 10 planted. Report in verify/mutation/settings-migration.txt	killed 6 of 10
+2026-12-21T10:26:14Z	settings-migration-waits	run	c2d357e	d9ed09959b1ba357	exit 0, 0.9 s	holds
+2026-12-21T10:26:19Z	settings-migration-waits	mutate	c2d357e	d9ed09959b1ba357	killed 2, survived 1, invalid 0. 3 planted. Report in verify/mutation/settings-migration-waits.txt	killed 2 of 3
+2026-12-21T10:26:19Z	command-aliases	run	c2d357e	75be60ef886d07d5	exit 0, 0.4 s	holds
+2026-12-21T10:26:24Z	command-aliases	mutate	c2d357e	75be60ef886d07d5	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/command-aliases.txt	killed 5 of 5
+2026-12-21T10:26:57Z	settings-migration	amend	c2d357e	6191436ddaaaf0f5	was {"property":"Migrate turns a settings folder of seamwalk 0.6.0 into the current format without losing or changing the meaning of any setting or peer, keeps a .v0.6 copy with the original permissions, is idempotent and leaves a current folder untouched","covers":"internal/legacy/legacy.go","command":"go test -count=1 -run 'TestMigrate' ./internal/legacy/","level":"sampled"} evidence: Tests for every old value, current-key-wins, kept map.json and Pending on a single old key added after the first mutation run	unchecked
+2026-12-21T10:27:01Z	settings-migration	mutate	c2d357e	6191436ddaaaf0f5	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/settings-migration.txt	killed 10 of 10
+2026-12-21T10:27:04Z	settings-migration-waits	mutate	c2d357e	d9ed09959b1ba357	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/settings-migration-waits.txt	killed 3 of 3
+2026-12-21T10:27:04Z	settings-migration-waits	sync	c2d357e	d9ed09959b1ba357	read legacy.go, upgrade.go, renamed.go and their tests	holds
+2026-12-21T10:27:05Z	command-aliases	sync	c2d357e	75be60ef886d07d5	read legacy.go, upgrade.go, renamed.go and their tests	holds
+2026-12-21T10:27:07Z	settings-migration	run	c2d357e	6191436ddaaaf0f5	exit 0, 0.2 s	holds
+2026-12-21T10:27:08Z	settings-migration	sync	c2d357e	6191436ddaaaf0f5	read legacy.go and its tests	holds

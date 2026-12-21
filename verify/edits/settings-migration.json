@@ -1,0 +1,12 @@
+[
+ {"file":"internal/legacy/legacy.go","find":"\t\"seite_drueben\":   \"side_there\",\n","replace":"","why":"a peer's side there is dropped"},
+ {"file":"internal/legacy/legacy.go","find":"\"abseits\":         \"away\",","replace":"\"abseits\":         \"abseits\",","why":"away keeps its old key"},
+ {"file":"internal/legacy/legacy.go","find":"\"gesperrt\": \"locked\"","replace":"\"gesperrt\": \"hold\"","why":"a locked transition opens up"},
+ {"file":"internal/legacy/legacy.go","find":"lendValues = map[string]string{\"platz\": \"seat\", \"alle\": \"all\", \"aus\": \"off\"}","replace":"lendValues = map[string]string{\"platz\": \"seat\", \"alle\": \"all\", \"aus\": \"all\"}","why":"lend mic off becomes all"},
+ {"file":"internal/legacy/legacy.go","find":"\t\tif _, has := m[cur]; !has {\n\t\t\tm[cur] = val\n\t\t}","replace":"\t\tm[cur] = val","why":"an old key overwrites a current one"},
+ {"file":"internal/legacy/legacy.go","find":"\tif _, err := os.Lstat(path + BackupSuffix); errors.Is(err, os.ErrNotExist) {","replace":"\tif false {","why":"no backup of the original"},
+ {"file":"internal/legacy/legacy.go","find":"\tif !changed {\n\t\treturn false, nil\n\t}","replace":"","why":"a current file is rewritten too"},
+ {"file":"internal/legacy/legacy.go","find":"\tif err := os.Chmod(tmp, mode); err != nil {","replace":"\tif err := os.Chmod(tmp, 0o644); err != nil {","why":"peers.json becomes world-readable"},
+ {"file":"internal/legacy/legacy.go","find":"\t\tif _, err := os.Lstat(cur); err == nil {\n\t\t\tcontinue // the current file wins; the old one stays for the owner to look at\n\t\t}","replace":"","why":"an old map file replaces a current one"},
+ {"file":"internal/legacy/legacy.go","find":"\t\tif _, changed, _ := f.fn(v); changed {\n\t\t\treturn true\n\t\t}","replace":"","why":"Pending misses old keys"}
+]
