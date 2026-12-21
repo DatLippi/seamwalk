@@ -1,0 +1,26 @@
+[
+  {
+    "file": "internal/input/wayland/outputs.go",
+    "find": "\t\t\treturn -o.X\n",
+    "replace": "\t\t\treturn o.X\n",
+    "why": "left picks the rightmost monitor instead of the leftmost"
+  },
+  {
+    "file": "internal/input/wayland/outputs.go",
+    "find": "\t\t\treturn o.X + o.W\n",
+    "replace": "\t\t\treturn -o.X\n",
+    "why": "right picks the left monitor"
+  },
+  {
+    "file": "internal/input/wayland/outputs.go",
+    "find": "\t\tpx, py = float64(o.X)+in*float64(o.W), float64(o.Y)+f*float64(o.H)\n",
+    "replace": "\t\tpx, py = float64(o.X)-in*float64(o.W), float64(o.Y)+f*float64(o.H)\n",
+    "why": "entry on the left lies outside the monitor"
+  },
+  {
+    "file": "internal/input/wayland/outputs.go",
+    "find": "\treturn uint32((px-float64(x0))/bw*10000 + 0.5), uint32((py-float64(y0))/bh*10000 + 0.5)",
+    "replace": "\treturn uint32((px-float64(o.X))/bw*10000 + 0.5), uint32((py-float64(y0))/bh*10000 + 0.5)",
+    "why": "x is computed against the monitor instead of the layout"
+  }
+]

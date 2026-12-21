@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(PropEdge|ReturnPathOpenOnlyForVisitingPeer|UnknownPeerEdgeStaysClosed)' ./internal/edge/
+# defect: internal/edge/edge.go:42 edit: Set does not release the key
+# exit: 1
+# digest: a37fd02d0b9d7abf
+FAIL  edge-mode. a planted defect made the check fail at internal/edge/edge.go:42: edit: Set does not release the key (exit 1)
+--- FAIL: TestPropEdgeMode (0.00s)
+    props_test.go:108: transition own (own mode "hold", seat false, visit from "") open=true, want false (general seamless)
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/edge	0.003s
+FAIL

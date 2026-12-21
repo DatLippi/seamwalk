@@ -1,0 +1,110 @@
+[
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tif e.State == 1 {\n\t\t\tc.endSend(s, \"emergency brake\", s.last)\n\t\t}",
+  "replace": "\t\tif e.State == 1 {\n\t\t}",
+  "why": "the emergency-brake key does not end the visit"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tc.cfg.Backend.Ungrab(s.side, frac)\n\t\tc.logf(\"visit to %s ended: %s\", s.peer, why)",
+  "replace": "\t\tc.logf(\"visit to %s ended: %s\", s.peer, why)",
+  "why": "the pointer is not released when the visit ends"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif peer == \"\" || !allowed {\n\t\tc.cfg.Backend.Ungrab(e.Side, e.Frac)\n\t\treturn\n\t}",
+  "replace": "\tif false {\n\t\treturn\n\t}",
+  "why": "a closed edge still sends across"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif c.cfg.Neighbors()[side] != from {",
+  "replace": "\tif false {",
+  "why": "a visitor at the wrong edge is accepted"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tc.endSend(s, \"unreachable\", enter.Frac)",
+  "replace": "",
+  "why": "no release on a dial error"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tif s != nil {\n\t\t\tc.endSend(s, \"grab ended by the desktop\", s.last)\n\t\t}",
+  "replace": "\t\t_ = s",
+  "why": "a lost grab does not end the visit"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tif e.Kind != input.Move {\n\t\t\tgo c.endSend(s, \"line stuck\", s.last)\n\t\t}",
+  "replace": "\t\tif e.Kind != input.Move {\n\t\t\tselect {\n\t\t\tcase s.out <- f:\n\t\t\tcase <-s.done:\n\t\t\t}\n\t\t}",
+  "why": "a full queue blocks the event loop, the emergency brake does not work"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tif len(s.esc) >= 3 {",
+  "replace": "\t\tif len(s.esc) >= 4 {",
+  "why": "three Esc do not end the visit (only the fourth press)"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tif next != nil {\n\t\t\tc.endSend(next, \"predecessor gone\", next.last)\n\t\t}\n",
+  "replace": "",
+  "why": "chain: forwarding on B stays after A's visit ends"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif !ok || c.cfg.SendKeymap == nil || !c.cfg.SendKeymap(peer) {",
+  "replace": "\tif !ok {",
+  "why": "the keymap also goes to receivers that did not agree"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tc.resetKeymap(func() bool { return true })\n",
+  "replace": "",
+  "why": "a new visit without a keymap types with the keymap of the previous one"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif !current { // the visit is already over or replaced",
+  "replace": "\tif false { // the visit is already over or replaced",
+  "why": "a replaced visit still applies its keymap"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\t\treturn c.rcv == nil\n",
+  "replace": "\t\t\treturn false\n",
+  "why": "after the last visit the foreign keymap stays"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tc.foreign = true\n",
+  "replace": "",
+  "why": "the foreign keymap is not recorded and never reset"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tr.kmu.Lock()\n\tdefer r.kmu.Unlock()\n\tif r.ended {\n\t\treturn\n\t}\n\tswitch e.Kind {\n\tcase input.Key:\n\t\tr.keys[e.Code] = e.State == 1\n\tcase input.Button:\n\t\tr.buttons[e.Code] = e.State == 1\n\t}\n\tc.cfg.Backend.Inject(e)",
+  "replace": "\tr.kmu.Lock()\n\tif r.ended {\n\t\tr.kmu.Unlock()\n\t\treturn\n\t}\n\tswitch e.Kind {\n\tcase input.Key:\n\t\tr.keys[e.Code] = e.State == 1\n\tcase input.Button:\n\t\tr.buttons[e.Code] = e.State == 1\n\t}\n\tr.kmu.Unlock()\n\tc.cfg.Backend.Inject(e)",
+  "why": "applying runs outside the lock: if the visit ends meanwhile, the key stays down"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif r.ended {\n\t\treturn\n\t}\n\tswitch e.Kind {",
+  "replace": "\tswitch e.Kind {",
+  "why": "after the visit ends inject keeps applying"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tr.ended = true\n",
+  "replace": "",
+  "why": "endReceive does not mark the visit as ended"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tgo c.writeReceiver(r, wire.Frame{Type: wire.TReturn",
+  "replace": "\tc.writeReceiver(r, wire.Frame{Type: wire.TReturn",
+  "why": "the way back waits in the Run loop for a sender that does not read"
+ }
+]

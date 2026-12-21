@@ -1,0 +1,140 @@
+[
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tif !s.hosts[r.Host] {",
+  "replace": "\t\tif false {",
+  "why": "wrong host is accepted (DNS rebinding)"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t\tif r.Header.Get(\"X-Seamwalk\") != \"1\" {",
+  "replace": "\t\t\tif false {",
+  "why": "changing request without the header is accepted"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t\tif o := r.Header.Get(\"Origin\"); o != \"\" && o != \"http://\"+r.Host {",
+  "replace": "\t\t\tif false {",
+  "why": "foreign origin is accepted"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tif r.Method != http.MethodGet && r.Method != http.MethodHead {",
+  "replace": "\t\tif false {",
+  "why": "changing requests are not checked at all"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tif tmpRoot != \"\" {\n\t\t\tos.RemoveAll(tmpRoot)\n\t\t}",
+  "replace": "",
+  "why": "uploads stay on disk"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tif !s.sessionOK(v) {",
+  "replace": "\t\tif false {",
+  "why": "requests without a session get through"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t\tdelete(s.tickets, k)\n\t\t\treturn time.Now().Before(until)",
+  "replace": "\t\t\treturn time.Now().Before(until)",
+  "why": "a ticket is valid more than once"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t\treturn time.Now().Before(until)",
+  "replace": "\t\t\treturn true",
+  "why": "an expired ticket is valid"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t\tv = r.URL.Query().Get(\"s\") // EventSource cannot set headers",
+  "replace": "\t\t\tv = r.URL.Query().Get(\"s\")\n\t\t}\n\t\tif v == \"\" {\n\t\t\tv = r.URL.Query().Get(\"s\")",
+  "why": "a session in the address is valid for every route"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\tif v == \"\" {\n\t\treturn false\n\t}\n\ts.authMu.Lock()",
+  "replace": "\tif v == \"\" {\n\t\treturn true\n\t}\n\ts.authMu.Lock()",
+  "why": "an empty session is valid"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\treturn validNonce(nonce) && got != \"\" && hmac.Equal([]byte(got), []byte(TicketProof(s.token, nonce)))",
+  "replace": "\treturn got != \"\"",
+  "why": "every non-empty proof gets a ticket"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\treturn validNonce(nonce) && got != \"\" && hmac.Equal(",
+  "replace": "\treturn got != \"\" && hmac.Equal(",
+  "why": "the nonce is not checked (short, not hex)"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\tif !s.proofOK(nonce, r.Header.Get(ProofHeader)) {",
+  "replace": "\tif !s.proofOK(nonce, r.Header.Get(ProofHeader)) && r.Header.Get(\"X-Seamwalk-Key\") != s.token {",
+  "why": "the permanent key in the header still works"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\"proof\": ServerProof(s.token, nonce)",
+  "replace": "\"proof\": \"\"",
+  "why": "answer without server proof"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "func ServerProof(token, nonce string) string { return proof(serverLabel, token, nonce) }",
+  "replace": "func ServerProof(token, nonce string) string { return proof(ticketLabel, token, nonce) }",
+  "why": "server proof equal to the client proof: a foreign server mirrors the proof back"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\tm.Write([]byte(label + nonce))",
+  "replace": "\tm.Write([]byte(nonce))",
+  "why": "label missing: client proof and server proof are the same"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tw.Header().Set(\"Cross-Origin-Resource-Policy\", \"same-origin\")\n",
+  "replace": "",
+  "why": "answers without Cross-Origin-Resource-Policy: foreign pages recognize the interface by loading it"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\tw.Header().Set(\"X-Content-Type-Options\", \"nosniff\")\n",
+  "replace": "",
+  "why": "answers without nosniff"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "\t\t// Headers for every answer, refusals too",
+  "replace": "\t\tif !s.hosts[r.Host] {\n\t\t\thttp.Error(w, \"wrong host\", http.StatusForbidden)\n\t\t\treturn\n\t\t}\n\t\t// Headers for every answer, refusals too",
+  "why": "refusal of a wrong host without protective headers"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "ReadHeaderTimeout: readHeader, IdleTimeout: idle}",
+  "replace": "ReadHeaderTimeout: readHeader}",
+  "why": "idle keep-alive connections stay open forever"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "ReadHeaderTimeout: readHeader, IdleTimeout: idle}",
+  "replace": "IdleTimeout: idle}",
+  "why": "a connection without a header stays open"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "return s.httpServer(readHeaderTimeout, idleTimeout)",
+  "replace": "return s.httpServer(readHeaderTimeout, 0)",
+  "why": "the server of seamwalk gui has no idle limit"
+ },
+ {
+  "file": "internal/gui/gui.go",
+  "find": "return s.httpServer(readHeaderTimeout, idleTimeout)",
+  "replace": "return s.httpServer(0, idleTimeout)",
+  "why": "the server of seamwalk gui has no header limit"
+ }
+]

@@ -1,0 +1,32 @@
+[
+ {
+  "file": "cmd/seamwalk/gui.go",
+  "find": "\treq.Header.Set(gui.ProofHeader, gui.TicketProof(gi.Token, nonce))",
+  "replace": "\treq.Header.Set(gui.ProofHeader, gi.Token)",
+  "why": "the permanent key goes over the wire"
+ },
+ {
+  "file": "cmd/seamwalk/gui.go",
+  "find": "\tif !hmac.Equal([]byte(out.Proof), []byte(gui.ServerProof(gi.Token, nonce))) {",
+  "replace": "\tif false {",
+  "why": "ticket accepted without server proof"
+ },
+ {
+  "file": "cmd/seamwalk/gui.go",
+  "find": "[]byte(gui.ServerProof(gi.Token, nonce))",
+  "replace": "[]byte(gui.TicketProof(gi.Token, nonce))",
+  "why": "a mirrored client proof counts as server proof"
+ },
+ {
+  "file": "cmd/seamwalk/gui.go",
+  "find": "\tif b, err := os.ReadFile(path); err == nil && string(b) == string(mine) {",
+  "replace": "\tif true {",
+  "why": "an older interface deletes the gui.json of a newer one"
+ },
+ {
+  "file": "cmd/seamwalk/main.go",
+  "find": "syscall.SIGTERM, syscall.SIGHUP)",
+  "replace": "syscall.SIGTERM)",
+  "why": "SIGHUP ends without cleanup, gui.json stays behind"
+ }
+]

@@ -1,0 +1,32 @@
+$ go test -count=1 -run '^Test(PropFileStaysInside|SafeName|SafeNameNeverStartsWithDash|FileStaysInDownloadDir|FileTruncatedIsRemoved|FileSizeAndDiskLimits|FileShorterThanAnnouncedIsRemoved|ReceivedFilesPrivateRegardlessOfUmask|FileArrivesUnderPartNameUntilComplete|StalePartsRemovedAtStart)$' ./internal/node/
+mutate file-storage
+files internal/node/files.go
+planted 17 edits from the list you wrote.
+killed    17. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     17 of 17 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/node/files.go:35  edit: backslash stays. exit 1
+  killed    internal/node/files.go:36  edit: path is kept. exit 1
+  killed    internal/node/files.go:58  edit: cut in the middle of a character. exit 1
+  killed    internal/node/files.go:130  edit: existing file overwritten. exit 1
+  killed    internal/node/files.go:49  edit: .. let through. exit 1
+  killed    internal/node/files.go:166  edit: truncated file stays. exit 1
+  killed    internal/node/files.go:368  edit: a file of any size is accepted. exit 1
+  killed    internal/node/files.go:45  edit: only one pass: "- --x" becomes "--x" (S19). exit 1
+  killed    internal/node/files.go:155  edit: the file arrives under its final name right away (S37). exit 1
+  killed    internal/node/files.go:159  edit: received file readable by others (S36). exit 1
+  killed    internal/node/files.go:79  edit: target folder is created open (S36). exit 1
+  killed    internal/node/files.go:87  edit: old open default folder stays open (S36). exit 1
+  killed    internal/node/files.go:82  edit: the folder the user set gets its permissions changed. exit 1
+  killed    internal/node/files.go:109  edit: cleanup deletes a part file that a receive still holds. exit 1
+  killed    internal/node/files.go:109  edit: leftovers of cancelled transfers stay (S37). exit 1
+  killed    internal/node/files.go:143  edit: part name from the neighbor accepted. exit 1
+  killed    internal/node/files.go:177  edit: a cancelled receive leaves the part file behind. exit 1

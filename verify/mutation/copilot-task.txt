@@ -1,0 +1,33 @@
+$ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_*.py'
+mutate copilot-task
+files scripts/copilot_task.py, .github/workflows/translations-only.yml, .github/workflows/security.yml, .github/workflows/readme-translate.yml
+planted 18 edits from the list you wrote.
+killed    18. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     18 of 18 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    scripts/copilot_task.py:65  edit: an issue by a stranger stops the automation. exit 1
+  killed    scripts/copilot_task.py:62  edit: a pull request counts as a task. exit 1
+  killed    scripts/copilot_task.py:62  edit: a similar title counts as a task. exit 1
+  killed    scripts/copilot_task.py:115  edit: a path with README.xx.md in its name counts as a translation. exit 1
+  killed    scripts/copilot_task.py:110  edit: the branch copilot/ does not count as Copilot. exit 1
+  killed    scripts/copilot_task.py:108  edit: the account Copilot is not recognized. exit 1
+  killed    scripts/copilot_task.py:110  edit: a fork branch copilot/ counts as Copilot. exit 1
+  killed    scripts/copilot_task.py:72  edit: HEAD_SHA unchecked in the task. exit 1
+  killed    scripts/copilot_task.py:74  edit: BASE_SHA unchecked in the task. exit 1
+  killed    scripts/copilot_task.py:101  edit: rules missing from the task. exit 1
+  killed    scripts/copilot_task.py:143  edit: the check does not fail. exit 1
+  killed    scripts/copilot_task.py:126  edit: an open task is not reported. exit 1
+  killed    scripts/copilot_task.py:81  edit: without a base the full translation is missing. exit 1
+  killed    .github/workflows/translations-only.yml:11  edit: the check comes from the pull request and can be switched off there. exit 1
+  killed    .github/workflows/translations-only.yml:38  edit: a rename of code into a translation slips through. exit 1
+  killed    .github/workflows/security.yml:38  edit: zizmor back to latest. exit 1
+  killed    .github/workflows/readme-translate.yml:71  edit: match without author filter. exit 1
+  killed    .github/workflows/readme-translate.yml:77  edit: the README diff goes back into the task. exit 1

@@ -1,0 +1,18 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^TestOnlyOneKeymapPerVisitRightAfterEnter$' ./internal/visit/
+# defect: internal/visit/visit.go:554 edit: keymaps are taken during the whole visit
+# exit: 1
+# digest: ff0b53a40d6ef5dc
+FAIL  keymap-once. a planted defect made the check fail at internal/visit/visit.go:554: edit: keymaps are taken during the whole visit (exit 1)
+--- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter (0.04s)
+    --- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter/two_keymaps (0.01s)
+        visit_test.go:543: UseKeymap called 2 times, expected 1
+    --- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter/keymap_after_motion (0.01s)
+        visit_test.go:543: UseKeymap called 1 times, expected 0
+    --- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter/keymap_after_dropped (0.01s)
+        visit_test.go:543: UseKeymap called 1 times, expected 0
+    --- FAIL: TestOnlyOneKeymapPerVisitRightAfterEnter/keymap_after_ping (0.01s)
+        visit_test.go:543: UseKeymap called 1 times, expected 0
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/visit	0.048s
+FAIL

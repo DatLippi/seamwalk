@@ -1658,3 +1658,135 @@ ts	id	event	commit	hash	note	result
 2026-12-21T08:36:43Z	platz-angabe	mutate	6cb6e7a	e3ae725f890514b2	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/platz-angabe.txt	killed 8 of 8
 2026-12-21T08:36:47Z	tippen-ascii	mutate	6cb6e7a	726160b74589e9bd	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/tippen-ascii.txt	killed 6 of 6
 2026-12-21T08:37:01Z	zwischenablage-lesen	mutate	6cb6e7a	0966324d66f8c95f	killed 10 (1 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/zwischenablage-lesen.txt	killed 10 of 10
+2026-12-21T09:33:43Z	waived-internal-config-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-ctl-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-identity-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-mesh-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-pairing-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-tray-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-trust-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-ui-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-wire-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-cmd-seamwalk-gui-access-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-cmd-seamwalk-unpair-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-cpace-cpace-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-node-brakes-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-node-files-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-node-seat-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-node-side-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-trust-side-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-visit-visit-end-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-scripts-test-check-english-py	waive	c9a01a9		Test file; it is itself the check of scripts/check_english.py	waived
+2026-12-21T09:33:48Z	waived-scripts-check-english-py	waive	c9a01a9		A scanner for German left in the repo with no state in the program; its check is scripts/test_check_english.py, and check.sh runs it on the whole repo	waived
+2026-12-21T09:33:57Z	pairing-session	run	c9a01a9	eb837f338fea84e5	exit 0, 0.3 s	holds
+2026-12-21T09:33:57Z	pairing-protocol	run	c9a01a9	a5e8e1b9901637c5	exit 0, 0.3 s	holds
+2026-12-21T09:33:57Z	channel-trust	run	c9a01a9	4687692557f217a8	exit 0, 2.6 s	holds
+2026-12-21T09:34:00Z	edge-mode	run	c9a01a9	054d9d3a381f8295	exit 0, 5.6 s	holds
+2026-12-21T09:34:05Z	clipboard-echo	run	c9a01a9	dfbefdcedfed628a	exit 0, 1 s	holds
+2026-12-21T09:34:06Z	file-storage	run	c9a01a9	45c895bd16135062	exit 0, 0.4 s	holds
+2026-12-21T09:34:07Z	system-end-to-end	run	c9a01a9	f732d5db95cf44e9	exit 0, 0.6 s	holds
+2026-12-21T09:34:07Z	trust-list-names	run	c9a01a9	210df768061be6ff	exit 0, 0.2 s	holds
+2026-12-21T09:34:08Z	visit-owner	run	c9a01a9	e659eec4b81274c0	exit 0, 2.4 s	holds
+2026-12-21T09:34:10Z	frame-valid	run	c9a01a9	880c1949b0bb0d72	exit 0, 1.3 s	holds
+2026-12-21T09:34:11Z	monitor-edge	run	c9a01a9	4b06aaebab333cd1	exit 0, 0.2 s	holds
+2026-12-21T09:34:12Z	gui-access	run	c9a01a9	1f1ffe0acacb6172	exit 0, 1.3 s	holds
+2026-12-21T09:34:13Z	tray-menu	run	c9a01a9	886ac22f3cdf3803	exit 0, 0.7 s	holds
+2026-12-21T09:34:13Z	keymap-travels	run	c9a01a9	0ecfe4a849e1ed0b	exit 0, 1.3 s	holds
+2026-12-21T09:34:15Z	layout-corner	run	c9a01a9	305cc12508a881bb	exit 0, 2.1 s	holds
+2026-12-21T09:34:17Z	remote-typing	run	c9a01a9	e1f357dbdef34fdf	exit 0, 0.3 s	holds
+2026-12-21T09:34:17Z	listen-tailnet	run	c9a01a9	fef834e6d54956df	exit 0, 0.4 s	holds
+2026-12-21T09:34:17Z	identity-once	run	c9a01a9	85e2f6e61425bd0e	exit 0, 1.4 s	holds
+2026-12-21T09:34:19Z	foreign-text	run	c9a01a9	93181c30a4c40406	exit 0, 0.4 s	holds
+2026-12-21T09:34:19Z	bare-ping	run	c9a01a9	fe3b9be973a9699d	exit 0, 0.3 s	holds
+2026-12-21T09:34:20Z	seat-claim	run	c9a01a9	e3ae725f890514b2	exit 0, 1.6 s	holds
+2026-12-21T09:34:21Z	keymap-once	run	c9a01a9	e659eec4b81274c0	exit 0, 1.3 s	holds
+2026-12-21T09:34:22Z	keymap-checked	run	c9a01a9	ee4b2a0fe4628b48	exit 0, 0.4 s	holds
+2026-12-21T09:34:23Z	transcription-limit	run	c9a01a9	e05a6772e57bb075	exit 0, 1.9 s	holds
+2026-12-21T09:34:25Z	file-space	run	c9a01a9	45c895bd16135062	exit 0, 2.3 s	holds
+2026-12-21T09:34:27Z	gui-key	run	c9a01a9	6c688406e0eef53e	exit 0, 0.4 s	holds
+2026-12-21T09:34:27Z	units-hardened	run	c9a01a9	ad11444d298583f1	exit 0, 0.3 s	holds
+2026-12-21T09:34:28Z	copilot-task	run	c9a01a9	37092112208825df	exit 0, 0.1 s	holds
+2026-12-21T09:34:28Z	clipboard-read	run	c9a01a9	0966324d66f8c95f	exit 0, 0.4 s	holds
+2026-12-21T09:34:28Z	type-ascii	run	c9a01a9	726160b74589e9bd	exit 0, 0.3 s	holds
+2026-12-21T09:34:29Z	recorder-ends	run	c9a01a9	1e8fde6b554dd867	exit 0, 0.2 s	holds
+2026-12-21T09:34:29Z	refuse-visit	run	c9a01a9	1d82dd3491fca8c1	exit 0, 1.4 s	holds
+2026-12-21T09:34:30Z	one-per-side	run	c9a01a9	6ffd954a137d3fa1	exit 0, 1.5 s	holds
+2026-12-21T09:34:32Z	pairing-proof	run	c9a01a9	6aaf5f745b06ae90	exit 0, 0.3 s	holds
+2026-12-21T09:34:32Z	pairing-strangers	run	c9a01a9	6aaf5f745b06ae90	exit 0, 0.3 s	holds
+2026-12-21T09:34:32Z	rate-brakes	run	c9a01a9	8d535d1a1029f447	exit 0, 2.1 s	holds
+2026-12-21T09:34:34Z	unpair-service	run	c9a01a9	57eb0e94787c49fc	exit 0, 2.5 s	holds
+2026-12-21T09:34:37Z	address-recovery	run	c9a01a9	fa9a31fa743e5724	exit 0, 1.4 s	holds
+2026-12-21T09:34:38Z	mesh-plan	run	c9a01a9	2e95b4e7d62c02ce	exit 0, 0.5 s	holds
+2026-12-21T09:34:39Z	mesh-view	run	c9a01a9	ad9a1735b13b1d54	exit 0, 0.2 s	holds
+2026-12-21T09:34:39Z	mesh-order	run	c9a01a9	74c2878a11f32630	exit 0, 1.9 s	holds
+2026-12-21T09:34:41Z	cpace-draft	run	c9a01a9	0281ab9fa1d26605	exit 0, 0.4 s	holds
+2026-12-21T09:34:41Z	old-peer-named	run	c9a01a9	8ca8c94bca1d1e36	exit 0, 0.5 s	holds
+2026-12-21T09:34:57Z	pairing-session	mutate	c9a01a9	eb837f338fea84e5	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/pairing-session.txt	killed 10 of 10
+2026-12-21T09:34:59Z	pairing-protocol	mutate	c9a01a9	a5e8e1b9901637c5	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/pairing-protocol.txt	killed 9 of 9
+2026-12-21T09:35:27Z	channel-trust	mutate	c9a01a9	4687692557f217a8	killed 28 (1 by a timeout), survived 0, invalid 0. 28 planted. Report in verify/mutation/channel-trust.txt	killed 28 of 28
+2026-12-21T09:35:39Z	edge-mode	mutate	c9a01a9	054d9d3a381f8295	killed 14, survived 1, invalid 0. 15 planted. Report in verify/mutation/edge-mode.txt	killed 14 of 15
+2026-12-21T09:35:42Z	clipboard-echo	mutate	c9a01a9	dfbefdcedfed628a	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/clipboard-echo.txt	killed 6 of 6
+2026-12-21T09:35:48Z	file-storage	mutate	c9a01a9	45c895bd16135062	killed 17, survived 0, invalid 0. 17 planted. Report in verify/mutation/file-storage.txt	killed 17 of 17
+2026-12-21T09:35:51Z	system-end-to-end	mutate	c9a01a9	f732d5db95cf44e9	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-end-to-end.txt	killed 3 of 3
+2026-12-21T09:35:52Z	trust-list-names	mutate	c9a01a9	210df768061be6ff	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/trust-list-names.txt	killed 9 of 9
+2026-12-21T09:36:11Z	visit-owner	mutate	c9a01a9	e659eec4b81274c0	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/visit-owner.txt	killed 18 of 18
+2026-12-21T09:36:15Z	frame-valid	mutate	c9a01a9	880c1949b0bb0d72	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/frame-valid.txt	killed 10 of 10
+2026-12-21T09:36:16Z	monitor-edge	mutate	c9a01a9	4b06aaebab333cd1	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/monitor-edge.txt	killed 4 of 4
+2026-12-21T09:36:31Z	gui-access	mutate	c9a01a9	1f1ffe0acacb6172	killed 22, survived 1, invalid 0. 23 planted. Report in verify/mutation/gui-access.txt	killed 22 of 23
+2026-12-21T09:36:35Z	tray-menu	mutate	c9a01a9	886ac22f3cdf3803	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/tray-menu.txt	killed 7 of 7
+2026-12-21T09:36:39Z	keymap-travels	mutate	c9a01a9	0ecfe4a849e1ed0b	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/keymap-travels.txt	killed 10 of 10
+2026-12-21T09:36:50Z	layout-corner	mutate	c9a01a9	305cc12508a881bb	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/layout-corner.txt	killed 11 of 11
+2026-12-21T09:36:53Z	remote-typing	mutate	c9a01a9	e1f357dbdef34fdf	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/remote-typing.txt	killed 4 of 4
+2026-12-21T09:36:56Z	listen-tailnet	mutate	c9a01a9	fef834e6d54956df	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/listen-tailnet.txt	killed 3 of 3
+2026-12-21T09:36:59Z	identity-once	mutate	c9a01a9	85e2f6e61425bd0e	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/identity-once.txt	killed 2 of 2
+2026-12-21T09:37:08Z	foreign-text	mutate	c9a01a9	93181c30a4c40406	killed 13, survived 0, invalid 0. 13 planted. Report in verify/mutation/foreign-text.txt	killed 13 of 13
+2026-12-21T09:37:10Z	bare-ping	mutate	c9a01a9	fe3b9be973a9699d	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/bare-ping.txt	killed 2 of 2
+2026-12-21T09:37:19Z	seat-claim	mutate	c9a01a9	e3ae725f890514b2	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/seat-claim.txt	killed 8 of 8
+2026-12-21T09:37:22Z	keymap-once	mutate	c9a01a9	e659eec4b81274c0	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/keymap-once.txt	killed 4 of 4
+2026-12-21T09:37:29Z	keymap-checked	mutate	c9a01a9	ee4b2a0fe4628b48	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/keymap-checked.txt	killed 8 of 8
+2026-12-21T09:37:46Z	transcription-limit	mutate	c9a01a9	e05a6772e57bb075	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/transcription-limit.txt	killed 14 of 14
+2026-12-21T09:37:55Z	file-space	mutate	c9a01a9	45c895bd16135062	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/file-space.txt	killed 8 of 8
+2026-12-21T09:37:59Z	gui-key	mutate	c9a01a9	6c688406e0eef53e	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/gui-key.txt	killed 5 of 5
+2026-12-21T09:38:03Z	units-hardened	mutate	c9a01a9	ad11444d298583f1	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/units-hardened.txt	killed 7 of 7
+2026-12-21T09:38:04Z	copilot-task	mutate	c9a01a9	37092112208825df	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/copilot-task.txt	killed 18 of 18
+2026-12-21T09:38:18Z	clipboard-read	mutate	c9a01a9	0966324d66f8c95f	killed 10 (1 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/clipboard-read.txt	killed 10 of 10
+2026-12-21T09:38:22Z	type-ascii	mutate	c9a01a9	726160b74589e9bd	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/type-ascii.txt	killed 6 of 6
+2026-12-21T09:38:32Z	recorder-ends	mutate	c9a01a9	1e8fde6b554dd867	killed 2 (2 by a timeout), survived 0, invalid 0. 2 planted. Report in verify/mutation/recorder-ends.txt	killed 2 of 2
+2026-12-21T09:38:44Z	refuse-visit	mutate	c9a01a9	1d82dd3491fca8c1	killed 6, survived 1, invalid 0. 7 planted. Report in verify/mutation/refuse-visit.txt	killed 6 of 7
+2026-12-21T09:38:53Z	one-per-side	mutate	c9a01a9	6ffd954a137d3fa1	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/one-per-side.txt	killed 9 of 9
+2026-12-21T09:38:55Z	pairing-proof	mutate	c9a01a9	6aaf5f745b06ae90	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/pairing-proof.txt	killed 9 of 9
+2026-12-21T09:39:08Z	pairing-strangers	mutate	c9a01a9	6aaf5f745b06ae90	killed 10 (2 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/pairing-strangers.txt	killed 10 of 10
+2026-12-21T09:39:18Z	rate-brakes	mutate	c9a01a9	8d535d1a1029f447	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/rate-brakes.txt	killed 8 of 8
+2026-12-21T09:39:28Z	unpair-service	mutate	c9a01a9	57eb0e94787c49fc	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/unpair-service.txt	killed 3 of 3
+2026-12-21T09:39:33Z	address-recovery	mutate	c9a01a9	fa9a31fa743e5724	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/address-recovery.txt	killed 3 of 3
+2026-12-21T09:39:37Z	mesh-plan	mutate	c9a01a9	2e95b4e7d62c02ce	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/mesh-plan.txt	killed 14 of 14
+2026-12-21T09:39:39Z	mesh-view	mutate	c9a01a9	ad9a1735b13b1d54	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/mesh-view.txt	killed 8 of 8
+2026-12-21T09:39:51Z	mesh-order	mutate	c9a01a9	74c2878a11f32630	killed 8, survived 2, invalid 0. 10 planted. Report in verify/mutation/mesh-order.txt	killed 8 of 10
+2026-12-21T09:39:54Z	cpace-draft	mutate	c9a01a9	0281ab9fa1d26605	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/cpace-draft.txt	killed 9 of 9
+2026-12-21T09:39:58Z	old-peer-named	mutate	c9a01a9	8ca8c94bca1d1e36	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/old-peer-named.txt	killed 6 of 6
+2026-12-21T09:40:55Z	edge-mode	mutate	c9a01a9	054d9d3a381f8295	killed 15, survived 0, invalid 0. 15 planted. Report in verify/mutation/edge-mode.txt	killed 15 of 15
+2026-12-21T09:41:09Z	gui-access	mutate	c9a01a9	1f1ffe0acacb6172	killed 23, survived 0, invalid 0. 23 planted. Report in verify/mutation/gui-access.txt	killed 23 of 23
+2026-12-21T09:41:21Z	refuse-visit	mutate	c9a01a9	1d82dd3491fca8c1	killed 6, survived 1, invalid 0. 7 planted. Report in verify/mutation/refuse-visit.txt	killed 6 of 7
+2026-12-21T09:41:52Z	edge-mode	sync	c9a01a9	054d9d3a381f8295	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:52Z	clipboard-echo	sync	c9a01a9	dfbefdcedfed628a	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:52Z	system-end-to-end	sync	c9a01a9	f732d5db95cf44e9	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:53Z	trust-list-names	sync	c9a01a9	210df768061be6ff	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:53Z	visit-owner	sync	c9a01a9	e659eec4b81274c0	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:53Z	frame-valid	sync	c9a01a9	880c1949b0bb0d72	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:53Z	monitor-edge	sync	c9a01a9	4b06aaebab333cd1	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:54Z	gui-access	sync	c9a01a9	1f1ffe0acacb6172	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:54Z	tray-menu	sync	c9a01a9	886ac22f3cdf3803	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:54Z	keymap-travels	sync	c9a01a9	0ecfe4a849e1ed0b	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:54Z	listen-tailnet	sync	c9a01a9	fef834e6d54956df	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:55Z	identity-once	sync	c9a01a9	85e2f6e61425bd0e	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:55Z	foreign-text	sync	c9a01a9	93181c30a4c40406	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:55Z	keymap-once	sync	c9a01a9	e659eec4b81274c0	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:56Z	keymap-checked	sync	c9a01a9	ee4b2a0fe4628b48	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:56Z	gui-key	sync	c9a01a9	6c688406e0eef53e	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:56Z	units-hardened	sync	c9a01a9	ad11444d298583f1	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:57Z	copilot-task	sync	c9a01a9	37092112208825df	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:57Z	recorder-ends	sync	c9a01a9	1e8fde6b554dd867	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:58Z	unpair-service	sync	c9a01a9	57eb0e94787c49fc	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:58Z	mesh-plan	sync	c9a01a9	2e95b4e7d62c02ce	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:59Z	mesh-view	sync	c9a01a9	ad9a1735b13b1d54	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:42:49Z	recorder-ends	mutate	c9a01a9	1e8fde6b554dd867	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/recorder-ends.txt	killed 2 of 2

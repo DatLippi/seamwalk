@@ -1,0 +1,29 @@
+$ go test -count=1 -race -run '^(TestTranscribeRunsOneAtATimeWithShortQueue|TestSilentRequestsOfOneNeighbourLeaveQueueForOthers|TestTranscribeEndsWhenNeighbourHangsUp|TestRefusedRemoteTranscriptionIsNamedInNote|TestUntilHangupOutlastsReadDeadline|TestUntilHangupEndsAtOnceOnTruncatedBody)$' ./internal/node/ ./internal/channel/
+mutate transcription-limit
+files internal/node/dictation.go, internal/node/node.go, internal/channel/channel.go
+planted 14 edits from the list you wrote.
+killed    14. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     14 of 14 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/node/dictation.go:279  edit: transcriptions run at the same time. exit 1
+  killed    internal/node/node.go:187  edit: no limit on the queue. exit 1
+  killed    internal/node/dictation.go:309  edit: neighbor requests are never refused. exit 1
+  killed    internal/node/node.go:187  edit: queue one place too long. exit 1
+  killed    internal/node/dictation.go:341  edit: transcription keeps running after hang-up. exit 1
+  killed    internal/channel/channel.go:145  edit: hang-up does not end the context. exit 1
+  killed    internal/channel/channel.go:498  edit: the request does not know the connection. exit 1
+  killed    internal/node/dictation.go:304  edit: one neighbor takes any number of places. exit 1
+  killed    internal/node/dictation.go:312  edit: the neighbor's place is not recorded. exit 1
+  killed    internal/node/dictation.go:315  edit: the neighbor's place stays taken after the end. exit 1
+  killed    internal/channel/channel.go:140  edit: a read deadline ends the watcher. exit 1
+  killed    internal/channel/channel.go:129  edit: the watcher does not know the connection and clears no deadline. exit 1
+  killed    internal/node/dictation.go:262  edit: the hint calls a refusal unreachable. exit 1
+  killed    internal/channel/channel.go:135  edit: an incomplete payload still starts a watcher. exit 1

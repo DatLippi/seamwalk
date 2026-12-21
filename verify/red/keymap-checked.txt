@@ -1,0 +1,12 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestForeignKeymap' ./internal/input/wayland/
+# defect: internal/input/wayland/keymapcheck.go:39 edit: a keymap with include goes to xkbcli
+# exit: 1
+# digest: 96638254b621af07
+FAIL  keymap-checked. a planted defect made the check fail at internal/input/wayland/keymapcheck.go:39: edit: a keymap with include goes to xkbcli (exit 1)
+--- FAIL: TestForeignKeymapRejectedWithoutXkbcliOrWithInclude (0.00s)
+    keymapcheck_test.go:85: keymap with include taken
+    keymapcheck_test.go:88: keymap with include went to xkbcli (libxkbcommon follows the path there)
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/input/wayland	0.221s
+FAIL

@@ -1,0 +1,12 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(RefusedNeighbourCannotEnterAgain|RefusedNeighbourClosesItsEdge)$' ./internal/visit/ ./internal/node/
+# defect: internal/visit/visit.go:473 edit: Accept takes a refused neighbor
+# exit: 1
+# digest: 6a522b151672e50d
+FAIL  refuse-visit. a planted defect made the check fail at internal/visit/visit.go:473: edit: Accept takes a refused neighbor (exit 1)
+--- FAIL: TestRefusedNeighbourCannotEnterAgain (2.10s)
+    visit_end_test.go:166: timed out: B refuses, A releases the pointer
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/visit	2.113s
+ok  	github.com/datlippi/seamwalk/internal/node	1.105s
+FAIL

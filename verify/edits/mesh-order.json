@@ -1,0 +1,62 @@
+[
+ {
+  "file": "internal/node/meshmap.go",
+  "find": "\tif _, ok := n.store.Get(with); !ok {\n\t\treturn channel.Response{Err: fmt.Errorf(\"%s is not paired with %s\", n.cfg.Name, with)}\n\t}",
+  "replace": "",
+  "why": "order for a partner that is not paired"
+ },
+ {
+  "file": "internal/node/meshmap.go",
+  "find": "\tif n.cfg.ArrangeLocked {\n\t\treturn channel.Response{Err: fmt.Errorf(\"on %s, %s (setting „arrange_locked“)\", n.cfg.Name, arrangeOff)}",
+  "replace": "\tif false {\n\t\treturn channel.Response{Err: fmt.Errorf(\"on %s, %s (setting „arrange_locked“)\", n.cfg.Name, arrangeOff)}",
+  "why": "locking the layout has no effect"
+ },
+ {
+  "file": "internal/node/meshmap.go",
+  "find": "\tif err != nil || ttl < 1 || ttl > orderTTL {",
+  "replace": "\tif err != nil {",
+  "why": "any number of stations"
+ },
+ {
+  "file": "internal/node/meshmap.go",
+  "find": "\tif !n.brakes.allowN(\"mesh-order\", r.From.Name, orderBurst, orderWindow) {",
+  "replace": "\tif false {",
+  "why": "no brake per sender"
+ },
+ {
+  "file": "internal/node/meshmap.go",
+  "find": "\tif !trust.ValidName(target) || !trust.ValidName(with) || target == with {",
+  "replace": "\tif target == with {",
+  "why": "names unchecked"
+ },
+ {
+  "file": "internal/node/meshmap.go",
+  "find": "\tif !n.stillPaired(r) {\n\t\treturn channel.Response{Err: errors.New(\"not paired (any more)\")}",
+  "replace": "\tif false {\n\t\treturn channel.Response{Err: errors.New(\"not paired (any more)\")}",
+  "why": "unpaired sender"
+ },
+ {
+  "file": "internal/node/meshmap.go",
+  "find": "\terr = n.arrangeLink(cctx, with, side, there, away, true)",
+  "replace": "\terr = n.arrangeLink(cctx, with, side, there, false, true)",
+  "why": "away gets lost"
+ },
+ {
+  "file": "internal/node/meshmap.go",
+  "find": "r.From.Name+\"\\x00\"+origin, orderBurst",
+  "replace": "origin, orderBurst",
+  "why": "brake per origin across all stations (one station uses up another's share)"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "if p, ok := n.store.Get(from.Name); ok && p.Away {",
+  "replace": "if p, ok := n.store.Get(from.Name); ok && p.Away && false {",
+  "why": "away lets incoming visits in"
+ },
+ {
+  "file": "internal/node/meshmap.go",
+  "find": "\tif err == nil && trust.ValidName(hdr.Meta[\"not_reached\"])",
+  "replace": "\tif false && err == nil && trust.ValidName(hdr.Meta[\"not_reached\"])",
+  "why": "an order to a machine that is off reports success"
+ }
+]

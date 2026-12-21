@@ -1,0 +1,62 @@
+[
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\t\treturn nil, &noGuess{fmt.Errorf(\"invalid message: %w\", err)}",
+  "replace": "\t\ts.Finish(false)\n\t\treturn nil, &noGuess{fmt.Errorf(\"invalid message: %w\", err)}",
+  "why": "garbage as the first message counts as a failed guess"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\t\tsv.wg.Add(1)\n\t\tgo sv.handle(ctx, conn, key)",
+  "replace": "\t\tsv.wg.Add(1)\n\t\tsv.handle(ctx, conn, key)",
+  "why": "connections one after another: silent ones block the port"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif sv.pending[key] >= MaxPendingPerHost || sv.pendingTotal >= MaxPending {",
+  "replace": "\tif false {",
+  "why": "no limit per sender"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\t\tif sv.noisy[key] || len(sv.noisy) >= maxNoiseReports {",
+  "replace": "\t\tif len(sv.noisy) >= 10*maxNoiseReports {",
+  "why": "every connection without a guess is reported"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tstop := context.AfterFunc(ctx, func() { conn.Close() }) // cancelling also ends a running attempt",
+  "replace": "\tstop := func() bool { return false }",
+  "why": "cancelling does not close the running connection"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif err := ctx.Err(); err != nil {\n\t\treturn nil, err // cancelled: no longer agree",
+  "replace": "\tif err := ctx.Err(); err != nil && false {\n\t\treturn nil, err // cancelled: no longer agree",
+  "why": "the waiting machine still agrees after cancelling"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif sv.res != nil {\n\t\treturn sv.res, nil\n\t}\n\tif parent.Err() != nil {\n\t\treturn nil, parent.Err()\n\t}",
+  "replace": "\tif sv.res != nil {\n\t\treturn sv.res, nil\n\t}",
+  "why": "cancelling is not reported as a cancel"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\t\twriteFrame(conn, append([]byte{replyRejected}, seal(toClient, []byte(err.Error()))...))\n\t\ts.Reject()",
+  "replace": "\t\twriteFrame(conn, append([]byte{replyRejected}, seal(toClient, []byte(err.Error()))...))",
+  "why": "refusals of the waiting machine are unlimited"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tsv.report(remote, err)\n\tif sv.s.State() != Waiting {\n\t\tsv.end()\n\t}",
+  "replace": "\tsv.report(remote, err)",
+  "why": "a locked session keeps running"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\t\treturn nil, &noGuess{fmt.Errorf(\"pairing broke off: %w\", err)}\n\t}\n\tsealedB, err := readFrame(conn)",
+  "replace": "\t\treturn nil, fmt.Errorf(\"pairing broke off: %w\", err)\n\t}\n\tsealedB, err := readFrame(conn)",
+  "why": "RST after the first message is reported every time (S28)"
+ }
+]

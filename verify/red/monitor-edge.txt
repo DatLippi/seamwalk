@@ -1,0 +1,13 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(OuterOutputPicksOutermostMonitor|WarpPointSingleMonitorMatchesPlain|WarpPointUsesOuterMonitor|PropWarpStaysInOuterMonitor)$' ./internal/input/wayland/
+# defect: internal/input/wayland/outputs.go:105 edit: left picks the rightmost monitor instead of the leftmost
+# exit: 1
+# digest: d3e2ecefd7280aa4
+FAIL  monitor-edge. a planted defect made the check fail at internal/input/wayland/outputs.go:105: edit: left picks the rightmost monitor instead of the leftmost (exit 1)
+--- FAIL: TestOuterOutputPicksOutermostMonitor (0.00s)
+    outputs_test.go:21: left: &{<nil> <nil> 0 1920 0 2560 1440 right}, want left
+--- FAIL: TestWarpPointUsesOuterMonitor (0.00s)
+    outputs_test.go:48: left: x = 4371, want near 0
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/input/wayland	0.008s
+FAIL

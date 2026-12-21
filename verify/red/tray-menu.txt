@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 ./internal/tray/
+# defect: internal/tray/tray.go:197 edit: every menu event (hovering too) triggers the action
+# exit: 1
+# digest: 3da89540f8f45195
+FAIL  tray-menu. a planted defect made the check fail at internal/tray/tray.go:197: edit: every menu event (hovering too) triggers the action (exit 1)
+--- FAIL: TestTrayRegistersAndAnswers (0.14s)
+    tray_test.go:193: menu actions: [open open], expected only open (grayed out and hover do not count)
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/tray	0.370s
+FAIL

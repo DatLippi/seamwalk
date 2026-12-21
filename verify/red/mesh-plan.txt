@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(PropPlanMakesMapTheSetting|PropLayoutFitsConsistentNets|PlanMoveNextToOtherMachine|PlanRefusesBadPositions|PlanKeepsCornerWhenUntouched|LayoutKeepsAwayNeighboursApart|LayoutFlagsRingThatDoesNotFit|LayoutHintKeepsLooseMachineWhereDropped|FocusLeavesUntouchedTransitionsAlone|PropFocusChangesOnlyWhatTheMoveTouches|LayoutTakesNeighboursWordOnOnline)$' ./internal/mesh/
+# defect: internal/mesh/map.go:436 edit: two machines on one cell allowed
+# exit: 1
+# digest: 8cdef95a2ac4fc34
+FAIL  mesh-plan. a planted defect made the check fail at internal/mesh/map.go:436: edit: two machines on one cell allowed (exit 1)
+--- FAIL: TestPlanRefusesBadPositions (0.00s)
+    mesh_test.go:290: twice: layout accepted
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/mesh	0.300s
+FAIL

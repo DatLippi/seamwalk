@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(NameTakenKeepsFirst|PeerNameChecked|StaleStoreDoesNotRestoreRemovedPeer|PeersFileRejectsInvalidSideAndEdge)$' ./internal/trust/
+# defect: internal/trust/store.go:287 edit: a taken name pushes out the first one
+# exit: 1
+# digest: ca9544fc75ed8dc9
+FAIL  trust-list-names. a planted defect made the check fail at internal/trust/store.go:287: edit: a taken name pushes out the first one (exit 1)
+--- FAIL: TestNameTakenKeepsFirst (0.00s)
+    store_test.go:20: second laptop: <nil>
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/trust	0.005s
+FAIL

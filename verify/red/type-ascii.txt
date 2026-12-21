@@ -1,0 +1,12 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^(TestYdotoolRefusesNonASCII|TestUntypableTranscriptGoesToClipboard)$' ./internal/desktop/ ./internal/node/
+# defect: internal/desktop/adapters.go:285 edit: ydotool gets umlauts (finding S14)
+# exit: 1
+# digest: bdeeb20e26c95445
+FAIL  type-ascii. a planted defect made the check fail at internal/desktop/adapters.go:285: edit: ydotool gets umlauts (finding S14) (exit 1)
+--- FAIL: TestYdotoolRefusesNonASCII (0.00s)
+    read_test.go:105: Type("Grüße") = <nil>, want ErrNotTypable
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/desktop	0.006s
+ok  	github.com/datlippi/seamwalk/internal/node	0.004s
+FAIL

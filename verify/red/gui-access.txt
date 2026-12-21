@@ -1,0 +1,15 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run 'TestPropGuard|TestGuardRefusals|TestGuardHeaders|TestHTTPServer|TestTicket|TestSession|TestSend|TestStatic' ./internal/gui/
+# defect: internal/gui/gui.go:421 edit: wrong host is accepted (DNS rebinding)
+# exit: 1
+# digest: 1b6395ed9fca9119
+FAIL  gui-access. a planted defect made the check fail at internal/gui/gui.go:421: edit: wrong host is accepted (DNS rebinding) (exit 1)
+--- FAIL: TestGuardRefusals (0.00s)
+    gui_test.go:323: wrong host: 200, want 403
+    gui_test.go:323: host without port: 200, want 403
+    gui_test.go:327: refused requests reached the backend 2 times
+--- FAIL: TestPropGuardNeverLetsUnauthorisedThrough (0.00s)
+    gui_test.go:397: breakthrough: POST /api/send with map[Content-Type:application/json Host:evil.example X-Seamwalk:1 X-Seamwalk-Session:5e55105e55105e55105e5510] → 400, backend reached: false
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/gui	0.227s
+FAIL

@@ -1,0 +1,104 @@
+[
+ {
+  "file": "internal/node/files.go",
+  "find": "\tname = strings.ReplaceAll(name, \"\\\\\", \"/\")\n",
+  "replace": "",
+  "why": "backslash stays"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tname = filepath.Base(name)\n",
+  "replace": "",
+  "why": "path is kept"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\t\tfor cut > 0 && !utf8.RuneStart(name[cut]) {",
+  "replace": "\t\tfor cut > 0 && false {",
+  "why": "cut in the middle of a character"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)\n\t\tif err == nil {",
+  "replace": "os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)\n\t\tif err == nil {",
+  "why": "existing file overwritten"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tif strings.Trim(name, \".\") == \"\" {",
+  "replace": "\tif name == \"\" {",
+  "why": ".. let through"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tif err == nil && written != r.Length {",
+  "replace": "\tif err == nil && written > r.Length {",
+  "why": "truncated file stays"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tif size < 0 || size > MaxFile {",
+  "replace": "\tif false {",
+  "why": "a file of any size is accepted"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tfor trimmed := \"\"; trimmed != name; {\n\t\ttrimmed = name\n\t\tname = strings.TrimLeft(strings.TrimSpace(name), \"-\")\n\t}",
+  "replace": "\tname = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(name), \"-\"))",
+  "why": "only one pass: \"- --x\" becomes \"--x\" (S19)"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tf, err := os.CreateTemp(dir, PartPrefix+\"*\") // 0600",
+  "replace": "\tf, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)",
+  "why": "the file arrives under its final name right away (S37)"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tpart := f.Name()\n",
+  "replace": "\tpart := f.Name()\n\tf.Chmod(0o644)\n",
+  "why": "received file readable by others (S36)"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tif err := os.Mkdir(dir, 0o700); err != nil",
+  "replace": "\tif err := os.Mkdir(dir, 0o755); err != nil",
+  "why": "target folder is created open (S36)"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\t\tif st.Mode().Perm() != 0o700 {",
+  "replace": "\t\tif false {",
+  "why": "old open default folder stays open (S36)"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tif cfg.Downloads == \"\" {",
+  "replace": "\tif true {",
+  "why": "the folder the user set gets its permissions changed"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\t\tif syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) == nil && os.Remove(p) == nil {",
+  "replace": "\t\tif os.Remove(p) == nil {",
+  "why": "cleanup deletes a part file that a receive still holds"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "LOCK_NB) == nil && os.Remove(p) == nil {",
+  "replace": "LOCK_NB) == nil && false {",
+  "why": "leftovers of cancelled transfers stay (S37)"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tif name == \"\" || strings.HasPrefix(name, PartPrefix) {",
+  "replace": "\tif name == \"\" {",
+  "why": "part name from the neighbor accepted"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\t\tos.Remove(part)\n\t\treturn channel.Response{Err: err}",
+  "replace": "\t\treturn channel.Response{Err: err}",
+  "why": "a cancelled receive leaves the part file behind"
+ }
+]

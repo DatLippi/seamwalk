@@ -1,0 +1,24 @@
+$ go test -count=1 -run '^Test' ./internal/cpace/ && go test -count=1 -run '^Test(OldPeerIsNamedAndCostsNoFailure|VersionMarkerIsChecked)$' ./internal/pairing/
+mutate cpace-draft
+files internal/pairing/protocol.go
+planted 9 edits from the list you wrote.
+killed    9. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     9 of 9 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/pairing/protocol.go:445  edit: the waiter answers a 0.6.0 joiner as if it were current. exit 1
+  killed    internal/pairing/protocol.go:445  edit: an older joiner costs a failed guess. exit 1
+  killed    internal/pairing/protocol.go:445  edit: the 0.5.0 format is no longer named. exit 1
+  killed    internal/pairing/protocol.go:579  edit: the joiner sends its sealed hello to a 0.6.0 waiter. exit 1
+  killed    internal/pairing/protocol.go:239  edit: any non-empty AD passes as the current version. exit 1
+  killed    internal/pairing/protocol.go:237  edit: a message of another shape passes the version check. exit 1
+  killed    internal/pairing/protocol.go:450  edit: the waiter sends no version in ADb. exit 1
+  killed    internal/pairing/protocol.go:561  edit: the joiner sends no version in ADa. exit 1
+  killed    internal/pairing/protocol.go:224  edit: trailing bytes after the AD are taken. exit 1

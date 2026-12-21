@@ -1,0 +1,20 @@
+[
+ {
+  "file": "cmd/seamwalk/pair.go",
+  "find": "\tif err != nil || ip == nil || ip.To4() == nil {",
+  "replace": "\tif err != nil {",
+  "why": "an empty or IPv6 answer listens on all interfaces"
+ },
+ {
+  "file": "cmd/seamwalk/pair.go",
+  "find": "\tif err != nil || ip == nil || ip.To4() == nil {",
+  "replace": "\tif ip == nil {",
+  "why": "an error of tailscale is ignored"
+ },
+ {
+  "file": "cmd/seamwalk/pair.go",
+  "find": "\t\treturn \"\", fmt.Errorf(\"Tailscale mode, but",
+  "replace": "\t\treturn \"\", nil\n\t\t_ = fmt.Errorf(\"Tailscale mode, but",
+  "why": "falls back to all interfaces instead of an error"
+ }
+]

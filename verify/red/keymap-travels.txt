@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^TestKeymap' ./internal/wire/
+# defect: internal/wire/keymap.go:63 edit: incomplete keymap is accepted
+# exit: 1
+# digest: bee02f2c548731fc
+FAIL  keymap-travels. a planted defect made the check fail at internal/wire/keymap.go:63: edit: incomplete keymap is accepted (exit 1)
+--- FAIL: TestKeymapAssemblerRejectsTampering (0.03s)
+    keymap_test.go:92: wrong length accepted
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/wire	0.084s
+FAIL
