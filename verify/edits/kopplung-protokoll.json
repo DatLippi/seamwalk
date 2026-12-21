@@ -7,14 +7,14 @@
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\tif errors.Is(err, io.EOF) {\n\t\treturn // Probe\n\t}",
-  "replace": "\tif errors.Is(err, io.EOF) {\n\t\tsv.report(remote, err)\n\t\treturn // Probe\n\t}",
+  "find": "\tif errors.Is(err, io.EOF) {\n\t\treturn // probe\n\t}",
+  "replace": "\tif errors.Is(err, io.EOF) {\n\t\tsv.report(remote, err)\n\t\treturn // probe\n\t}",
   "why": "Probe wird als Versuch gemeldet"
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\tif errors.Is(err, io.EOF) {\n\t\treturn // Probe\n\t}",
-  "replace": "\tif errors.Is(err, io.EOF) {\n\t\tsv.s.Finish(false)\n\t\treturn // Probe\n\t}",
+  "find": "\tif errors.Is(err, io.EOF) {\n\t\treturn // probe\n\t}",
+  "replace": "\tif errors.Is(err, io.EOF) {\n\t\tsv.s.Finish(false)\n\t\treturn // probe\n\t}",
   "why": "Probe zählt als Fehlversuch"
  },
  {

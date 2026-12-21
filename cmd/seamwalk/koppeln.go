@@ -455,7 +455,7 @@ func joinErr(ctx context.Context, err error, target, addr string) error {
 		return fmt.Errorf("nicht gekoppelt, auf keinem der beiden Rechner gespeichert: %s", rj.Reason)
 	}
 	var ne net.Error
-	if errors.As(err, &ne) || strings.Contains(err.Error(), "nicht erreichbar") {
+	if errors.As(err, &ne) || strings.Contains(err.Error(), "cannot reach") {
 		return fmt.Errorf("%s antwortet nicht – läuft dort gerade `seamwalk koppeln`? Sonst Firewall: Port %s/tcp freigeben (seamwalk einrichten)", target, portOf(addr))
 	}
 	return err

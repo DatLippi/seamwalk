@@ -1,13 +1,13 @@
 [
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\terr = w.verify(proofBinding(key, roleJoiner), self.Fingerprint, \"der beitretende Rechner\")",
+  "find": "\terr = w.verify(proofBinding(key, roleJoiner), self.Fingerprint, \"the joining machine\")",
   "replace": "\terr = nil",
   "why": "wartender Rechner prüft den Nachweis des Beitretenden nicht"
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\terr = w.verify(proofBinding(key, roleWaiter), self.Fingerprint, \"der wartende Rechner\")",
+  "find": "\terr = w.verify(proofBinding(key, roleWaiter), self.Fingerprint, \"the waiting machine\")",
   "replace": "\terr = nil",
   "why": "Beitretender prüft den Nachweis des wartenden Rechners nicht"
  },
@@ -43,14 +43,14 @@
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk koppeln beleg \"+role))",
-  "replace": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk koppeln beleg \"))",
+  "find": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk pair proof \"+role))",
+  "replace": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk pair proof \"))",
   "why": "Nachweis gilt für beide Richtungen"
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk koppeln beleg \"+role))",
-  "replace": "\tr := hkdf.New(sha256.New, []byte(\"fest\"), nil, []byte(\"seamwalk koppeln beleg \"+role))",
+  "find": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk pair proof \"+role))",
+  "replace": "\tr := hkdf.New(sha256.New, []byte(\"fest\"), nil, []byte(\"seamwalk pair proof \"+role))",
   "why": "Nachweis ist nicht an den Versuch gebunden"
  }
 ]

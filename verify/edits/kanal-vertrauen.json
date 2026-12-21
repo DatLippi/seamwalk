@@ -73,8 +73,8 @@
  },
  {
   "file": "internal/channel/channel.go",
-  "find": "\tdefer s.untrack(fp, conn) // geführt bis zum Ende",
-  "replace": "\ts.untrack(fp, conn) // geführt bis zum Ende",
+  "find": "\tdefer s.untrack(fp, conn) // tracked to the end",
+  "replace": "\ts.untrack(fp, conn) // tracked to the end",
   "why": "Anfrage nach dem Handschlag nicht mehr geführt: DropPeer schließt sie nicht"
  },
  {
@@ -133,7 +133,7 @@
  },
  {
   "file": "internal/channel/channel.go",
-  "find": "\t\tslot = pendSlot{key: \"gekoppelt \" + host}",
+  "find": "\t\tslot = pendSlot{key: \"paired \" + host}",
   "replace": "\t\tslot = pendSlot{key: pendingKey(host)}",
   "why": "gekoppelte Adresse zählt im /64 des Fremden"
  },

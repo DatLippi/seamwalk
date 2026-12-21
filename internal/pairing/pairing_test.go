@@ -21,11 +21,11 @@ func (c *clock) now() time.Time      { c.mu.Lock(); defer c.mu.Unlock(); return 
 func (c *clock) add(d time.Duration) { c.mu.Lock(); c.t = c.t.Add(d); c.mu.Unlock() }
 
 var (
-	helloA = testHello("rechner-a")
-	helloB = testHello("rechner-b")
+	helloA = testHello("machine-a")
+	helloB = testHello("machine-b")
 )
 
-// testHello baut das Hello eines Rechners mit frischem Zertifikat (für den Besitznachweis).
+// testHello builds the hello of a machine with a fresh certificate (for the proof of key).
 func testHello(name string) Hello {
 	certPEM, keyPEM, err := identity.Generate(name)
 	if err != nil {
@@ -38,13 +38,13 @@ func testHello(name string) Hello {
 	return Hello{Name: name, Fingerprint: identity.Fingerprint(c.Certificate[0]), Port: 4243, Cert: &c}
 }
 
-// bare ist das Hello, wie die Gegenseite es sieht (ohne das eigene Zertifikat samt Schlüssel).
+// bare is the hello as the other side sees it (without the own certificate and key).
 func bare(h Hello) Hello {
 	h.Cert = nil
 	return h
 }
 
-// serve startet einen wartenden Rechner und liefert Adresse und Ergebnis-Kanal.
+// serve starts a waiter and returns its address and result channel.
 func serve(t *testing.T, s *Session) (string, chan error, chan *Result) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -71,22 +71,22 @@ func TestRightCodePairs(t *testing.T) {
 		t.Fatalf("Join: %v", err)
 	}
 	if got.Peer != bare(helloA) {
-		t.Fatalf("B sieht %+v, will %+v", got.Peer, helloA)
+		t.Fatalf("B sees %+v, want %+v", got.Peer, helloA)
 	}
 	if err := <-errc; err != nil {
 		t.Fatalf("Serve: %v", err)
 	}
 	r := <-resc
 	if r.Peer != bare(helloB) || r.RemoteAddr != "127.0.0.1" {
-		t.Fatalf("A sieht %+v von %s", r.Peer, r.RemoteAddr)
+		t.Fatalf("A sees %+v from %s", r.Peer, r.RemoteAddr)
 	}
 	if s.State() != Paired {
-		t.Fatalf("Zustand %v", s.State())
+		t.Fatalf("state %v", s.State())
 	}
-	// Nach dem Erfolg ist der Port frei: Die Oberfläche zeigt gleich den nächsten Code auf demselben Port.
+	// After the success the port is free: the interface shows the next code on the same port right away.
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		t.Fatalf("Port nach dem Koppeln noch belegt: %v", err)
+		t.Fatalf("port still taken after pairing: %v", err)
 	}
 	ln.Close()
 }
@@ -96,14 +96,14 @@ func TestWrongCodeRejectedAndCounted(t *testing.T) {
 	addr, _, _ := serve(t, s)
 	_, err := Join(context.Background(), addr, "481208", helloB)
 	if !errors.Is(err, ErrWrongCode) {
-		t.Fatalf("falscher Code: %v", err)
+		t.Fatalf("wrong code: %v", err)
 	}
 	if s.Failures() != 1 || s.State() != Waiting {
-		t.Fatalf("Fehlversuche %d, Zustand %v", s.Failures(), s.State())
+		t.Fatalf("failed guesses %d, state %v", s.Failures(), s.State())
 	}
-	// Danach klappt der richtige Code noch.
+	// After that the right code still works.
 	if _, err := Join(context.Background(), addr, "481207", helloB); err != nil {
-		t.Fatalf("richtiger Code nach Fehlversuch: %v", err)
+		t.Fatalf("right code after a failed guess: %v", err)
 	}
 }
 
@@ -112,18 +112,18 @@ func TestThreeFailuresLock(t *testing.T) {
 	addr, errc, _ := serve(t, s)
 	for i := 0; i < 2; i++ {
 		if _, err := Join(context.Background(), addr, "000000", helloB); !errors.Is(err, ErrWrongCode) {
-			t.Fatalf("Versuch %d: %v", i+1, err)
+			t.Fatalf("attempt %d: %v", i+1, err)
 		}
 	}
 	if _, err := Join(context.Background(), addr, "000000", helloB); !errors.Is(err, ErrLocked) {
-		t.Fatalf("dritter Fehlversuch: %v", err)
+		t.Fatalf("third failed guess: %v", err)
 	}
 	if err := <-errc; !errors.Is(err, ErrLocked) {
-		t.Fatalf("Serve endet mit %v", err)
+		t.Fatalf("Serve ends with %v", err)
 	}
-	// Auch der richtige Code hilft jetzt nicht mehr.
+	// Even the right code no longer helps now.
 	if _, err := s.Begin(); !errors.Is(err, ErrLocked) {
-		t.Fatalf("Begin nach Sperre: %v", err)
+		t.Fatalf("Begin after the lock: %v", err)
 	}
 }
 
@@ -132,10 +132,10 @@ func TestExpiredCodeRejected(t *testing.T) {
 	s := NewSessionWithCode("481207", c.now)
 	c.add(CodeLifetime + time.Second)
 	if _, err := s.Begin(); !errors.Is(err, ErrExpired) {
-		t.Fatalf("abgelaufen: %v", err)
+		t.Fatalf("expired: %v", err)
 	}
 	if st := s.Finish(true); st != Expired {
-		t.Fatalf("Erfolg nach Ablauf zählt: %v", st)
+		t.Fatalf("success after expiry counts: %v", st)
 	}
 }
 
@@ -155,7 +155,7 @@ func TestExpiredOverNetwork(t *testing.T) {
 		conn.Close()
 	}()
 	if _, err := Join(context.Background(), ln.Addr().String(), "481207", helloB); !errors.Is(err, ErrExpired) {
-		t.Fatalf("abgelaufener Code übers Netz: %v", err)
+		t.Fatalf("expired code over the network: %v", err)
 	}
 }
 
@@ -165,13 +165,13 @@ func TestCodeSingleUse(t *testing.T) {
 		t.Fatal(err)
 	}
 	if s.Finish(true) != Paired {
-		t.Fatal("erste Kopplung")
+		t.Fatal("first pairing")
 	}
 	if _, err := s.Begin(); !errors.Is(err, ErrUsed) {
-		t.Fatalf("zweite Kopplung mit demselben Code: %v", err)
+		t.Fatalf("second pairing with the same code: %v", err)
 	}
 	if s.Finish(true) != Paired || s.Failures() != 0 {
-		t.Fatal("Zustand nach Wiederverwendung verändert")
+		t.Fatal("state changed after reuse")
 	}
 }
 
@@ -193,11 +193,11 @@ func TestRandomCodeShape(t *testing.T) {
 		seen[c] = true
 	}
 	if len(seen) < 190 {
-		t.Fatalf("nur %d verschiedene Codes aus 200", len(seen))
+		t.Fatalf("only %d different codes out of 200", len(seen))
 	}
 }
 
-// Probe verbraucht keinen Versuch und wird nicht als Versuch gemeldet; danach koppelt der richtige Code.
+// Probe uses up no attempt and is not reported as one; after it the right code pairs.
 func TestProbeIsNotAnAttempt(t *testing.T) {
 	s := NewSessionWithCode("481207", nil)
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -216,28 +216,28 @@ func TestProbeIsNotAnAttempt(t *testing.T) {
 		}
 	}
 	if _, err := Join(context.Background(), addr, "481207", helloB); err != nil {
-		t.Fatalf("nach Probe: %v", err)
+		t.Fatalf("after Probe: %v", err)
 	}
 	if s.Failures() != 0 {
-		t.Fatalf("Probe zählt als Fehlversuch: %d", s.Failures())
+		t.Fatalf("Probe counts as a failed guess: %d", s.Failures())
 	}
 	mu.Lock()
 	defer mu.Unlock()
 	if attempts != 0 {
-		t.Fatalf("Probe als Versuch gemeldet: %d", attempts)
+		t.Fatalf("Probe reported as an attempt: %d", attempts)
 	}
 }
 
-// Wer den richtigen Code kennt, aber keinen Namen oder Fingerabdruck schickt, wird nicht gekoppelt.
+// Whoever knows the right code but sends no name or fingerprint is not paired.
 func TestEmptyHelloRejected(t *testing.T) {
 	for _, h := range []Hello{{}, {Name: "x"}, {Fingerprint: "bb"}} {
 		s := NewSessionWithCode("481207", nil)
 		addr, _, _ := serve(t, s)
 		if _, err := Join(context.Background(), addr, "481207", h); !errors.Is(err, ErrWrongCode) {
-			t.Fatalf("leeres Hello %+v: %v", h, err)
+			t.Fatalf("empty hello %+v: %v", h, err)
 		}
 		if s.State() == Paired {
-			t.Fatalf("leeres Hello %+v hat gekoppelt", h)
+			t.Fatalf("empty hello %+v paired", h)
 		}
 	}
 }
@@ -247,11 +247,11 @@ func TestProbeUnreachable(t *testing.T) {
 	addr := ln.Addr().String()
 	ln.Close()
 	if err := Probe(context.Background(), addr); err == nil {
-		t.Fatal("geschlossener Port gilt als erreichbar")
+		t.Fatal("closed port counts as reachable")
 	}
 }
 
-// serveCheck wie serve, aber mit Prüfung auf dem wartenden Rechner; meldet jeden Versuch.
+// serveCheck is like serve, but with a check on the waiter; reports every attempt.
 func serveCheck(t *testing.T, s *Session, check func(Hello) error) (string, chan error, chan error) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -271,25 +271,25 @@ func serveCheck(t *testing.T, s *Session, check func(Hello) error) (string, chan
 
 func TestWaitingSideRejectsNothingStored(t *testing.T) {
 	s := NewSessionWithCode("481207", nil)
-	addr, errc, attempts := serveCheck(t, s, func(h Hello) error { return errors.New("Name schon vergeben") })
+	addr, errc, attempts := serveCheck(t, s, func(h Hello) error { return errors.New("name already taken") })
 	joinerChecked := false
 	_, err := JoinCheck(context.Background(), addr, "481207", helloB, func(Hello) error { joinerChecked = true; return nil })
 	var rj *Rejected
-	if !errors.As(err, &rj) || rj.Reason != "Name schon vergeben" {
-		t.Fatalf("Beitretender: %v", err)
+	if !errors.As(err, &rj) || rj.Reason != "name already taken" {
+		t.Fatalf("joiner: %v", err)
 	}
 	if joinerChecked {
-		t.Fatal("Beitretender hat trotz Ablehnung geprüft (und hätte gespeichert)")
+		t.Fatal("joiner checked despite the refusal (and would have stored)")
 	}
 	if a := <-attempts; !errors.As(a, &rj) {
-		t.Fatalf("wartende Seite meldet %v", a)
+		t.Fatalf("waiter reports %v", a)
 	}
 	if s.State() != Waiting || s.Failures() != 0 {
-		t.Fatalf("Ablehnung darf weder Code noch Versuch kosten: %v, %d", s.State(), s.Failures())
+		t.Fatalf("a refusal may cost neither code nor attempt: %v, %d", s.State(), s.Failures())
 	}
 	select {
 	case err := <-errc:
-		t.Fatalf("Serve endete: %v", err)
+		t.Fatalf("Serve ended: %v", err)
 	default:
 	}
 }
@@ -299,34 +299,34 @@ func TestJoinerRejectsWaitingSideStoresNothing(t *testing.T) {
 	addr, errc, attempts := serveCheck(t, s, nil)
 	_, err := JoinCheck(context.Background(), addr, "481207", helloB, func(h Hello) error {
 		if h.Name != helloA.Name {
-			t.Errorf("Beitretender sieht %q", h.Name)
+			t.Errorf("joiner sees %q", h.Name)
 		}
-		return errors.New("gleicher Name wie dieser Rechner")
+		return errors.New("same name as this machine")
 	})
 	var rj *Rejected
 	if !errors.As(err, &rj) {
-		t.Fatalf("Beitretender: %v", err)
+		t.Fatalf("joiner: %v", err)
 	}
 	a := <-attempts
-	if !errors.As(a, &rj) || rj.By != helloB.Name || rj.Reason != "gleicher Name wie dieser Rechner" {
-		t.Fatalf("wartende Seite meldet %v", a)
+	if !errors.As(a, &rj) || rj.By != helloB.Name || rj.Reason != "same name as this machine" {
+		t.Fatalf("waiter reports %v", a)
 	}
 	if s.State() != Waiting || s.Failures() != 0 {
-		t.Fatalf("Zustand %v, Fehlversuche %d", s.State(), s.Failures())
+		t.Fatalf("state %v, failed guesses %d", s.State(), s.Failures())
 	}
-	// Mit passendem Namen klappt es danach mit demselben Code.
+	// With a fitting name it works afterwards with the same code.
 	if _, err := JoinCheck(context.Background(), addr, "481207", helloB, func(Hello) error { return nil }); err != nil {
-		t.Fatalf("zweiter Anlauf: %v", err)
+		t.Fatalf("second attempt: %v", err)
 	}
 	if err := <-errc; err != nil {
 		t.Fatalf("Serve: %v", err)
 	}
 }
 
-// Den Grund einer Ablehnung schreibt der andere Rechner; er kommt ohne Steuerzeichen in Meldung und Terminal.
+// The other machine writes the reason of a refusal; it reaches notification and terminal without control characters.
 func TestRejectedReasonIsCleaned(t *testing.T) {
-	got := (&Rejected{By: "rechner-b", Reason: "nein\x1b[2J\u202eweg"}).Error()
-	if got != "rechner-b lehnt ab: nein[2Jweg" {
+	got := (&Rejected{By: "machine-b", Reason: "no\x1b[2J\u202egone"}).Error()
+	if got != "machine-b refuses: no[2Jgone" {
 		t.Fatalf("%q", got)
 	}
 }

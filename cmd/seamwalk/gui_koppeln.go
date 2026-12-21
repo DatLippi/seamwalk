@@ -184,7 +184,7 @@ func (b *guiBackend) PairJoin(ctx context.Context, r gui.JoinReq) (gui.Joined, e
 // unter Koppeln → „Code zeigen“, nicht im Terminal.
 func guiJoinErr(ctx context.Context, err error, target, addr string) error {
 	var ne net.Error
-	if ctx.Err() == nil && (errors.As(err, &ne) || strings.Contains(err.Error(), "nicht erreichbar")) {
+	if ctx.Err() == nil && (errors.As(err, &ne) || strings.Contains(err.Error(), "cannot reach")) {
 		return fmt.Errorf("%s antwortet nicht. Dort unter Koppeln „Code anzeigen“ wählen und den Code hier eintragen. Antwortet er dann noch nicht, Port %s/tcp in der Firewall freigeben (seamwalk einrichten)", target, portOf(addr))
 	}
 	return joinErr(ctx, err, target, addr)

@@ -13,16 +13,16 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/discovery/discovery.go:48  edit: mDNS-Name ungesäubert. exit 1
-  killed    internal/discovery/discovery.go:151  edit: Tailscale-Name ungesäubert. exit 1
+  killed    internal/discovery/discovery.go:47  edit: mDNS-Name ungesäubert. exit 1
+  killed    internal/discovery/discovery.go:150  edit: Tailscale-Name ungesäubert. exit 1
   killed    internal/pairing/protocol.go:141  edit: Ablehnungsgrund ungesäubert. exit 1
-  killed    internal/ui/ui.go:225  edit: Bidi- und Nullbreitenzeichen bleiben. exit 1
-  killed    internal/ui/ui.go:225  edit: Nullbreiten-Leerzeichen bleibt. exit 1
-  killed    internal/ui/ui.go:221  edit: Zeilen- und Absatztrenner bleiben. exit 1
-  killed    internal/ui/ui.go:223  edit: ESC bleibt. exit 1
+  killed    internal/ui/ui.go:233  edit: Bidi- und Nullbreitenzeichen bleiben. exit 1
+  killed    internal/ui/ui.go:233  edit: Nullbreiten-Leerzeichen bleibt. exit 1
+  killed    internal/ui/ui.go:229  edit: Zeilen- und Absatztrenner bleiben. exit 1
+  killed    internal/ui/ui.go:231  edit: ESC bleibt. exit 1
   killed    internal/desktop/desktop.go:102  edit: Markup im Text der Meldung wird gedeutet (Befund S35). exit 1
   killed    internal/desktop/desktop.go:105  edit: & bleibt unmaskiert. exit 1
   killed    internal/desktop/desktop.go:102  edit: fremder Text kann Option werden. exit 1
   killed    cmd/seamwalk/tray.go:35  edit: Tray umgeht NotifyArgs (Befund S35). exit 1
-  killed    internal/pairing/protocol.go:544  edit: Ablehnungsgrund des wartenden Rechners kommt ungesäubert beim Beitretenden an. exit 1
-  killed    internal/pairing/protocol.go:457  edit: Ablehnungsgrund des Beitretenden kommt ungesäubert beim wartenden Rechner an. exit 1
+  killed    internal/pairing/protocol.go:608  edit: Ablehnungsgrund des wartenden Rechners kommt ungesäubert beim Beitretenden an. exit 1
+  killed    internal/pairing/protocol.go:516  edit: Ablehnungsgrund des Beitretenden kommt ungesäubert beim wartenden Rechner an. exit 1

@@ -6,19 +6,19 @@ import (
 	"time"
 )
 
-// Eigenschaften der Kopplungssitzung, erschöpfend geprüft: alle Folgen aus fünf Ereignissen bis Länge 7
-// (5^7 = 78 125 Folgen) laufen gegen die echte Session und gegen eine unabhängige Beschreibung (spec).
+// Properties of the pairing session, checked exhaustively: all sequences of five events up to length 7
+// (5^7 = 78 125 sequences) run against the real Session and against an independent description (spec).
 //
-// Zustand:      wartend | gekoppelt | abgelaufen | gesperrt, Fehlversuche 0..3, Ablehnungen 0..6, Uhr.
-// Übergänge:    falsch (Finish(false)), richtig (Finish(true)), abgelehnt (Reject), kurz (Uhr +30 s), lang (Uhr
-//               über den Ablauf).
-// Vorbedingung: Begin liefert den Code genau im Zustand wartend und vor Ablauf, sonst den passenden Fehler.
-// Nachbed.:     falsch im Zustand wartend erhöht die Fehlversuche um genau 1, abgelehnt die Ablehnungen um genau 1
-//               (und keinen Fehlversuch); richtig macht gekoppelt.
-// Invarianten:  Fehlversuche ≤ 3, Ablehnungen ≤ 6; gesperrt ⇔ 3 Fehlversuche oder 6 Ablehnungen; ein Endzustand
-//               bleibt (der Code koppelt höchstens einmal).
-// Lebendigkeit: von jedem Zustand aus endet die Sitzung spätestens mit dem Ablauf (lang) in einem Endzustand.
-// Annahmen:     eine Sitzung, Ereignisse nacheinander (die Sperre im Code macht sie atomar); Uhr nur vorwärts.
+// State:        waiting | paired | expired | locked, failed guesses 0..3, refusals 0..6, clock.
+// Transitions:  wrong (Finish(false)), right (Finish(true)), refused (Reject), short (clock +30 s), long (clock
+//               past the expiry).
+// Precondition: Begin returns the code exactly in the state waiting and before expiry, otherwise the matching error.
+// Postcond.:    wrong in the state waiting raises the failed guesses by exactly 1, refused the refusals by exactly 1
+//               (and no failed guess); right makes paired.
+// Invariants:   failed guesses ≤ 3, refusals ≤ 6; locked ⇔ 3 failed guesses or 6 refusals; a final state stays (the
+//               code pairs at most once).
+// Liveness:     from every state the session ends in a final state at the latest with the expiry (long).
+// Assumptions:  one session, events one after the other (the lock in the code makes them atomic); clock only forward.
 
 type ev int
 
@@ -101,9 +101,9 @@ func TestPropSession(t *testing.T) {
 		}
 	}
 	walk(0)
-	t.Logf("%d Folgen, %d verschiedene Zustände", seqs, len(states))
+	t.Logf("%d sequences, %d different states", seqs, len(states))
 	if seqs != 78125 {
-		t.Fatalf("nicht alle Folgen besucht: %d", seqs)
+		t.Fatalf("not all sequences visited: %d", seqs)
 	}
 }
 
@@ -133,50 +133,50 @@ func checkSeq(t *testing.T, seq []ev, seen map[spec]bool) {
 		seen[spec{want.state, want.failures, want.rejections, 0}] = true
 		got, fails, rejects := s.State(), s.Failures(), s.Rejections()
 		fail := func(format string, a ...any) {
-			t.Fatalf("Folge %v, Schritt %d: "+format, append([]any{seq[:i+1], i}, a...)...)
+			t.Fatalf("sequence %v, step %d: "+format, append([]any{seq[:i+1], i}, a...)...)
 		}
 		if got != want.state || fails != want.failures || rejects != want.rejections {
-			fail("Zustand %v/%d/%d, erwartet %v/%d/%d", got, fails, rejects, want.state, want.failures, want.rejections)
+			fail("state %v/%d/%d, want %v/%d/%d", got, fails, rejects, want.state, want.failures, want.rejections)
 		}
-		// Invarianten.
+		// Invariants.
 		if fails > MaxFailures || rejects > MaxRejections {
-			fail("%d Fehlversuche, %d Ablehnungen", fails, rejects)
+			fail("%d failed guesses, %d refusals", fails, rejects)
 		}
 		if (got == Locked) != (fails == MaxFailures || rejects == MaxRejections) {
-			fail("gesperrt=%v bei %d Fehlversuchen und %d Ablehnungen", got == Locked, fails, rejects)
+			fail("locked=%v at %d failed guesses and %d refusals", got == Locked, fails, rejects)
 		}
 		if before.state != Waiting && got != before.state {
-			fail("Endzustand %v verlassen nach %v", before.state, got)
+			fail("final state %v left for %v", before.state, got)
 		}
 		if pairs > 1 {
-			fail("Code hat %d-mal gekoppelt", pairs)
+			fail("code paired %d times", pairs)
 		}
-		// Nachbedingung für falsch.
+		// Postcondition for wrong.
 		if e == evWrong && before.state == Waiting && before.elapsed < CodeLifetime && fails != beforeFails+1 {
-			fail("falscher Versuch zählte %d→%d", beforeFails, fails)
+			fail("wrong guess counted %d→%d", beforeFails, fails)
 		}
 		if e == evWrong && before.state != Waiting && fails != beforeFails {
-			fail("Versuch im Endzustand %v zählte", before.state)
+			fail("guess in final state %v counted", before.state)
 		}
-		// Nachbedingung für abgelehnt: zählt als Ablehnung, nie als Fehlversuch.
+		// Postcondition for refused: counts as a refusal, never as a failed guess.
 		if e == evReject && fails != beforeFails {
-			fail("Ablehnung zählte als Fehlversuch %d→%d", beforeFails, fails)
+			fail("refusal counted as a failed guess %d→%d", beforeFails, fails)
 		}
 		if e == evReject && before.state == Waiting && before.elapsed < CodeLifetime && rejects != beforeRejects+1 {
-			fail("Ablehnung zählte %d→%d", beforeRejects, rejects)
+			fail("refusal counted %d→%d", beforeRejects, rejects)
 		}
 		if e == evReject && before.state != Waiting && rejects != beforeRejects {
-			fail("Ablehnung im Endzustand %v zählte", before.state)
+			fail("refusal in final state %v counted", before.state)
 		}
-		// Vorbedingung: Begin.
+		// Precondition: Begin.
 		code, err := s.Begin()
 		if w := wantBegin(got); !errors.Is(err, w) || (w == nil) != (code == "481207") {
 			fail("Begin in %v: %q, %v", got, code, err)
 		}
 	}
-	// Lebendigkeit: der Ablauf beendet jede Sitzung.
+	// Liveness: the expiry ends every session.
 	c.add(CodeLifetime)
 	if s.State() == Waiting {
-		t.Fatalf("Folge %v: nach Ablauf noch wartend", seq)
+		t.Fatalf("sequence %v: still waiting after expiry", seq)
 	}
 }

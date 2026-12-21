@@ -1,17 +1,11 @@
-$ go test -count=1 -run '^Test' ./internal/cpace/ && go test -count=1 -run '^TestOldPeerIsNamedAndCostsNoFailure$' ./internal/pairing/
+$ go test -count=1 -run '^Test' ./internal/cpace/ && go test -count=1 -run '^Test(OldPeerIsNamedAndCostsNoFailure|VersionMarkerIsChecked)$' ./internal/pairing/
 mutate cpace-entwurf
-files internal/cpace/cpace.go
-planted 40 of 106 possible edits (sampled, seed 1, at most 40).
-killed    38 (5 by a timeout). The check failed on a planted defect.
-survived  2. The check passed with the defect in place.
+files internal/pairing/protocol.go
+planted 9 edits from the list you wrote.
+killed    9. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     38 of 40 caught of the defects that ran, 95%. Without the 5 that only ran out of time: 33 of 40, 82.5%.
-
-survivors. Each is a defect the check did not notice.
-  internal/cpace/cpace.go:224  number: 0 becomes 1
-  internal/cpace/cpace.go:230  number: 0 becomes 1
-
-next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+score     9 of 9 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -19,43 +13,12 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/cpace/cpace.go:17  word: "io" becomes "CPaceRistretto255". exit 1
-  killed    internal/cpace/cpace.go:23  word: "CPaceRistretto255" becomes "errors". exit 1
-  killed    internal/cpace/cpace.go:23  word: "CPaceRistretto255" becomes "_ISK". exit 1
-  killed    internal/cpace/cpace.go:28  number: 16 becomes 17. exit 1
-  killed    internal/cpace/cpace.go:47  compare: == becomes !=. timed out after 10 s
-  killed    internal/cpace/cpace.go:47  number: 0 becomes 1. timed out after 10 s
-  killed    internal/cpace/cpace.go:65  arithmetic: - becomes +. exit 1
-  killed    internal/cpace/cpace.go:65  number: 1 becomes 0. exit 1
-  killed    internal/cpace/cpace.go:67  number: 0 becomes 1. timed out after 10 s
-  killed    internal/cpace/cpace.go:73  arithmetic: * becomes /. exit 1
-  killed    internal/cpace/cpace.go:88  compare: != becomes ==. exit 1
-  killed    internal/cpace/cpace.go:91  compare: == becomes !=. timed out after 10 s
-  killed    internal/cpace/cpace.go:91  number: 0 becomes 1. timed out after 10 s
-  killed    internal/cpace/cpace.go:98  arithmetic: * becomes /. exit 1
-  killed    internal/cpace/cpace.go:122  word: "_ISK" becomes "CPaceRistretto255". exit 1
-  killed    internal/cpace/cpace.go:128  arithmetic: * becomes /. exit 1
-  killed    internal/cpace/cpace.go:173  logic: || becomes &&. exit 1
-  killed    internal/cpace/cpace.go:173  logic: || becomes &&. exit 1
-  killed    internal/cpace/cpace.go:176  number: 0 becomes 1. exit 1
-  killed    internal/cpace/cpace.go:176  number: 2 becomes 3. exit 1
-  killed    internal/cpace/cpace.go:190  arithmetic: * becomes /. exit 1
-  killed    internal/cpace/cpace.go:195  number: 2 becomes 3. exit 1
-  killed    internal/cpace/cpace.go:196  number: 0 becomes 1. exit 1
-  killed    internal/cpace/cpace.go:196  compare: != becomes ==. exit 1
-  killed    internal/cpace/cpace.go:206  compare: < becomes <=. exit 1
-  killed    internal/cpace/cpace.go:208  arithmetic: - becomes +. exit 1
-  killed    internal/cpace/cpace.go:211  arithmetic: + becomes -. exit 1
-  killed    internal/cpace/cpace.go:212  arithmetic: + becomes -. exit 1
-  killed    internal/cpace/cpace.go:214  compare: == becomes !=. exit 1
-  killed    internal/cpace/cpace.go:218  number: 0 becomes 1. exit 1
-  killed    internal/cpace/cpace.go:219  compare: < becomes <=. exit 1
-  killed    internal/cpace/cpace.go:222  compare: == becomes !=. exit 1
-  killed    internal/cpace/cpace.go:223  compare: > becomes >=. exit 1
-  killed    internal/cpace/cpace.go:223  number: 0 becomes 1. exit 1
-  killed    internal/cpace/cpace.go:223  compare: == becomes !=. exit 1
-  survived  internal/cpace/cpace.go:224  number: 0 becomes 1
-  killed    internal/cpace/cpace.go:226  arithmetic: + becomes -. exit 1
-  killed    internal/cpace/cpace.go:226  number: 1 becomes 0. exit 1
-  killed    internal/cpace/cpace.go:228  number: 7 becomes 8. exit 1
-  survived  internal/cpace/cpace.go:230  number: 0 becomes 1
+  killed    internal/pairing/protocol.go:445  edit: the waiter answers a 0.6.0 joiner as if it were current. exit 1
+  killed    internal/pairing/protocol.go:445  edit: an older joiner costs a failed guess. exit 1
+  killed    internal/pairing/protocol.go:445  edit: the 0.5.0 format is no longer named. exit 1
+  killed    internal/pairing/protocol.go:579  edit: the joiner sends its sealed hello to a 0.6.0 waiter. exit 1
+  killed    internal/pairing/protocol.go:239  edit: any non-empty AD passes as the current version. exit 1
+  killed    internal/pairing/protocol.go:237  edit: a message of another shape passes the version check. exit 1
+  killed    internal/pairing/protocol.go:450  edit: the waiter sends no version in ADb. exit 1
+  killed    internal/pairing/protocol.go:561  edit: the joiner sends no version in ADa. exit 1
+  killed    internal/pairing/protocol.go:224  edit: trailing bytes after the AD are taken. exit 1

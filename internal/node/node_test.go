@@ -260,7 +260,7 @@ func TestRemoteTranscriptTypesOneLine(t *testing.T) {
 	}
 	pb, _ := a.n.store.Get("rechner-b")
 	// Die Anfrage muss als unbekannt abgewiesen werden, nicht nur an einem Formfehler scheitern.
-	if _, _, err := a.n.client.Call(ctx, pb, "einfuegen", nil, strings.NewReader("x"), 1, 1<<10); err == nil || !strings.Contains(err.Error(), "unbekannte Anfrage") {
+	if _, _, err := a.n.client.Call(ctx, pb, "einfuegen", nil, strings.NewReader("x"), 1, 1<<10); err == nil || !strings.Contains(err.Error(), "unknown request") {
 		t.Fatalf("einfuegen wird noch angenommen: %v", err)
 	}
 	if len(b.desk.TypedText()) != 1 {
@@ -362,7 +362,7 @@ func TestSilentRequestsOfOneNeighbourLeaveQueueForOthers(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer conn.Close()
-		fmt.Fprintf(conn, `{"art":"transkribieren","laenge":3}`+"\n") // die Aufnahme kommt nie
+		fmt.Fprintf(conn, `{"kind":"transkribieren","length":3}`+"\n") // die Aufnahme kommt nie
 	}
 	time.Sleep(300 * time.Millisecond) // alle Köpfe sind angekommen
 	pa, _ := c.n.store.Get("rechner-a")
@@ -382,7 +382,7 @@ func TestTranscribeEndsWhenNeighbourHangsUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fmt.Fprintf(c, `{"art":"transkribieren","laenge":3}`+"\nwav")
+	fmt.Fprintf(c, `{"kind":"transkribieren","length":3}`+"\nwav")
 	deadline := time.Now().Add(5 * time.Second)
 	for be.cur.Load() == 0 {
 		if time.Now().After(deadline) {

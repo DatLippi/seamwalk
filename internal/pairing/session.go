@@ -1,18 +1,21 @@
-// Package pairing koppelt zwei Rechner mit einem 6-stelligen Code.
+// Package pairing pairs two machines with a 6-digit code.
 //
-// Rechner A (`seamwalk koppeln`) zeigt einen Code und wartet; Rechner B (`seamwalk koppeln ADRESSE`) fragt den Code
-// ab. Beide leiten daraus mit CPace (einem PAKE: passwortgestützter Schlüsseltausch) einen gemeinsamen Schlüssel ab.
-// Wer den Code nicht kennt, bekommt einen anderen Schlüssel und kann die folgenden Nachrichten weder lesen noch
-// fälschen; ein Mithörer kann den Code nicht offline raten. Erst B beweist den Schlüssel, dann antwortet A – so gibt
-// A gegenüber einem falschen Code nichts von sich preis.
+// Machine A (`seamwalk pair`) shows a code and waits; machine B (`seamwalk pair ADDRESS`) asks for the code. Both
+// derive a shared key from it with CPace (a PAKE: password-authenticated key exchange). Whoever does not know the
+// code gets a different key and can neither read nor forge the following messages; an eavesdropper cannot guess the
+// code offline. B proves the key first, then A answers – so A gives away nothing about itself to a wrong code.
 //
-// Session ist die Zustandsmaschine des wartenden Rechners: Der Code gilt 120 Sekunden, führt höchstens einmal zu
-// einer Kopplung und sperrt nach drei Fehlversuchen oder sechs Ablehnungen (eine Ablehnung folgt einem bewiesenen
-// Code: Name, Seite oder Schlüsselnachweis passen nicht).
+// Session is the state machine of the waiting machine (the waiter): the code is valid for 120 seconds, leads to a
+// pairing at most once and locks after three failed guesses or six refusals (a refusal follows a proven code: name,
+// side or proof of key do not fit).
 //
-// Beide Seiten weisen im Hello den Besitz ihres TLS-Schlüssels nach: Sie signieren einen Wert aus dem
-// CPace-Schlüssel mit dem Schlüssel ihres Zertifikats, und die Gegenseite prüft, dass der Fingerabdruck zu diesem
-// Zertifikat gehört. Wer den Code kennt, kann so keinen fremden Fingerabdruck eintragen lassen.
+// Both sides prove possession of their TLS key in the hello: they sign a value from the CPace key with the key of
+// their certificate, and the other side checks that the fingerprint belongs to that certificate. So whoever knows the
+// code cannot have a foreign fingerprint registered.
+//
+// Both sides put the protocol version „seamwalk/3“ into CPace's associated data and check it in the other side's
+// message before anything else. A machine on seamwalk 0.6 or older sends none, and the message names that instead
+// of „wrong code“.
 package pairing
 
 import (
@@ -24,50 +27,50 @@ import (
 	"time"
 )
 
-// State ist der Zustand einer Kopplungssitzung.
+// State is the state of a pairing session.
 type State int
 
 const (
-	Waiting State = iota // wartet auf den Code
-	Paired               // gekoppelt, Code verbraucht
-	Expired              // Zeit abgelaufen
-	Locked               // zu viele Fehlversuche oder Ablehnungen
+	Waiting State = iota // waits for the code
+	Paired               // paired, code used up
+	Expired              // time ran out
+	Locked               // too many failed guesses or refusals
 )
 
 func (s State) String() string {
 	switch s {
 	case Waiting:
-		return "wartend"
+		return "waiting"
 	case Paired:
-		return "gekoppelt"
+		return "paired"
 	case Expired:
-		return "abgelaufen"
+		return "expired"
 	case Locked:
-		return "gesperrt"
+		return "locked"
 	}
 	return "?"
 }
 
-// Grenzen einer Sitzung.
+// Limits of a session.
 const (
 	CodeLifetime = 120 * time.Second
 	MaxFailures  = 3
-	// MaxRejections begrenzt die Ablehnungen nach bewiesenem Code: Wer den Code kennt, soll nicht beliebig oft
-	// Namen und Seiten der Nachbarn abfragen. Der Beitretende probiert belegte Seiten selbst durch (höchstens drei
-	// Ablehnungen), dazu bleibt Platz für einen zweiten Anlauf.
+	// MaxRejections limits the refusals after a proven code: whoever knows the code should not query the names and
+	// sides of the neighbors any number of times. The joiner tries taken sides by itself (at most three refusals),
+	// and there is room left for a second attempt.
 	MaxRejections = 6
 	CodeDigits    = 6
 )
 
-// Fehler, die beide Seiten sehen.
+// Errors both sides see.
 var (
-	ErrWrongCode = errors.New("falscher Code")
-	ErrExpired   = errors.New("der Code ist abgelaufen – `seamwalk koppeln` neu starten (auf dem Rechner, der den Code zeigt)")
-	ErrLocked    = errors.New("zu viele Fehlversuche oder Ablehnungen – `seamwalk koppeln` neu starten (auf dem Rechner, der den Code zeigt) und mit dem neuen Code beitreten")
-	ErrUsed      = errors.New("dieser Code wurde schon benutzt")
+	ErrWrongCode = errors.New("wrong code")
+	ErrExpired   = errors.New("the code has expired – start `seamwalk pair` again (on the machine that shows the code)")
+	ErrLocked    = errors.New("too many failed guesses or refusals – start `seamwalk pair` again (on the machine that shows the code) and join with the new code")
+	ErrUsed      = errors.New("this code has already been used")
 )
 
-// Session hält Code, Ablauf und Fehlversuche.
+// Session holds code, expiry and failed guesses.
 type Session struct {
 	mu         sync.Mutex
 	code       string
@@ -78,7 +81,7 @@ type Session struct {
 	now        func() time.Time
 }
 
-// NewSession erzeugt einen zufälligen Code. now darf nil sein (dann time.Now).
+// NewSession creates a random code. now may be nil (then time.Now).
 func NewSession(now func() time.Time) (*Session, error) {
 	code, err := RandomCode()
 	if err != nil {
@@ -87,7 +90,7 @@ func NewSession(now func() time.Time) (*Session, error) {
 	return NewSessionWithCode(code, now), nil
 }
 
-// NewSessionWithCode ist für Tests und die Vorführung.
+// NewSessionWithCode is for tests and the demo.
 func NewSessionWithCode(code string, now func() time.Time) *Session {
 	if now == nil {
 		now = time.Now
@@ -95,7 +98,7 @@ func NewSessionWithCode(code string, now func() time.Time) *Session {
 	return &Session{code: code, expires: now().Add(CodeLifetime), now: now}
 }
 
-// RandomCode liefert CodeDigits gleichverteilte Ziffern.
+// RandomCode returns CodeDigits uniformly distributed digits.
 func RandomCode() (string, error) {
 	max := big.NewInt(1)
 	for i := 0; i < CodeDigits; i++ {
@@ -108,13 +111,13 @@ func RandomCode() (string, error) {
 	return fmt.Sprintf("%0*d", CodeDigits, n), nil
 }
 
-// Code liefert den Code zum Anzeigen.
+// Code returns the code to show.
 func (s *Session) Code() string { return s.code }
 
-// Expires liefert den Ablaufzeitpunkt.
+// Expires returns the time of expiry.
 func (s *Session) Expires() time.Time { return s.expires }
 
-// State liefert den aktuellen Zustand (prüft dabei den Ablauf).
+// State returns the current state (and checks the expiry on the way).
 func (s *Session) State() State {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -128,8 +131,8 @@ func (s *Session) tickLocked() {
 	}
 }
 
-// Begin prüft, ob ein Versuch erlaubt ist, und liefert sonst den passenden Fehler. Der Code selbst wird erst
-// über den Schlüsseltausch geprüft; das Ergebnis meldet Finish.
+// Begin checks whether an attempt is allowed and returns the matching error otherwise. The code itself is checked
+// only through the key exchange; Finish reports the result.
 func (s *Session) Begin() (code string, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -146,8 +149,8 @@ func (s *Session) Begin() (code string, err error) {
 	}
 }
 
-// Finish meldet das Ergebnis eines Versuchs. Ein Erfolg verbraucht den Code; der dritte Fehlschlag sperrt.
-// Ein Erfolg nach Ablauf oder nach Sperre zählt nicht.
+// Finish reports the result of an attempt. A success uses up the code; the third failure locks.
+// A success after expiry or after the lock does not count.
 func (s *Session) Finish(ok bool) State {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -166,15 +169,15 @@ func (s *Session) Finish(ok bool) State {
 	return s.state
 }
 
-// Failures liefert die Zahl der Fehlversuche.
+// Failures returns the number of failed guesses.
 func (s *Session) Failures() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.failures
 }
 
-// Reject meldet eine Ablehnung nach bewiesenem Code. Sie kostet keinen Fehlversuch; die MaxRejections-te sperrt.
-// Im Endzustand zählt sie nicht.
+// Reject reports a refusal after a proven code. It costs no failed guess; the MaxRejections-th one locks.
+// In a final state it does not count.
 func (s *Session) Reject() State {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -189,7 +192,7 @@ func (s *Session) Reject() State {
 	return s.state
 }
 
-// Rejections liefert die Zahl der Ablehnungen.
+// Rejections returns the number of refusals.
 func (s *Session) Rejections() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -1,8 +1,8 @@
 [
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\t\treturn nil, &noGuess{fmt.Errorf(\"ungültige Nachricht: %w\", err)}",
-  "replace": "\t\ts.Finish(false)\n\t\treturn nil, &noGuess{fmt.Errorf(\"ungültige Nachricht: %w\", err)}",
+  "find": "\t\treturn nil, &noGuess{fmt.Errorf(\"invalid message: %w\", err)}",
+  "replace": "\t\ts.Finish(false)\n\t\treturn nil, &noGuess{fmt.Errorf(\"invalid message: %w\", err)}",
   "why": "Müll als erste Nachricht zählt als Fehlversuch"
  },
  {
@@ -25,14 +25,14 @@
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\tstop := context.AfterFunc(ctx, func() { conn.Close() }) // Abbrechen beendet auch einen laufenden Versuch",
+  "find": "\tstop := context.AfterFunc(ctx, func() { conn.Close() }) // cancelling also ends a running attempt",
   "replace": "\tstop := func() bool { return false }",
   "why": "Abbrechen schließt die laufende Verbindung nicht"
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\tif err := ctx.Err(); err != nil {\n\t\treturn nil, err // abgebrochen: nicht mehr zustimmen",
-  "replace": "\tif err := ctx.Err(); err != nil && false {\n\t\treturn nil, err // abgebrochen: nicht mehr zustimmen",
+  "find": "\tif err := ctx.Err(); err != nil {\n\t\treturn nil, err // cancelled: no longer agree",
+  "replace": "\tif err := ctx.Err(); err != nil && false {\n\t\treturn nil, err // cancelled: no longer agree",
   "why": "wartender Rechner stimmt nach dem Abbrechen noch zu"
  },
  {
@@ -55,8 +55,8 @@
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\t\treturn nil, &noGuess{fmt.Errorf(\"Kopplung abgebrochen: %w\", err)}\n\t}\n\tsealedB, err := readFrame(conn)",
-  "replace": "\t\treturn nil, fmt.Errorf(\"Kopplung abgebrochen: %w\", err)\n\t}\n\tsealedB, err := readFrame(conn)",
+  "find": "\t\treturn nil, &noGuess{fmt.Errorf(\"pairing broke off: %w\", err)}\n\t}\n\tsealedB, err := readFrame(conn)",
+  "replace": "\t\treturn nil, fmt.Errorf(\"pairing broke off: %w\", err)\n\t}\n\tsealedB, err := readFrame(conn)",
   "why": "RST nach der ersten Nachricht wird jedes Mal gemeldet (S28)"
  }
 ]
