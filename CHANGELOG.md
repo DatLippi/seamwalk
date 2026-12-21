@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/DatLippi/seamwalk/compare/v0.4.0...v0.5.0) (2026-12-21)
+
+
+### Features
+
+* Übersicht als Netzkarte – alle Rechner sehen, frei verschieben ([#24](https://github.com/DatLippi/seamwalk/issues/24)) ([fdfb230](https://github.com/DatLippi/seamwalk/commit/fdfb230c70f0bc677400987872a54dd8b6d4ba02))
+
 ## [0.4.0](https://github.com/DatLippi/seamwalk/compare/v0.3.3...v0.4.0) (2026-12-20)
 
 
