@@ -60,7 +60,7 @@ func cmdNeighbours(ctx context.Context, args []string) error {
 			ui.Fail(os.Stdout, "%s %s  %s", pad(p.Name+seat, nameW), where, ui.Dim(shortErr(err)))
 		} else {
 			ui.OK(os.Stdout, "%s %s  %s", pad(p.Name+seat, nameW), where, ui.Dim(strings.Replace(fmt.Sprintf("%.1f ms", float64(time.Since(start).Microseconds())/1000), ".", ",", 1)))
-			if msg := node.SideMismatch(e.cfg.Name, p, peers, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"]); msg != "" {
+			if msg := node.SideMismatch(e.cfg.Name, p, peers, hdr.Meta["side_of_you"], hdr.Meta["side_at_you"]); msg != "" {
 				ui.Warn(os.Stdout, "%s", msg)
 			}
 		}
@@ -161,7 +161,7 @@ func arrangePeer(e *env, name string, side, there trust.Side) (note string, err 
 			args = append(args, string(t))
 		}
 		if err := callDaemon(ctl.Request{Cmd: "anordnen", Args: args}, 10*time.Second, nil); err != nil {
-			if strings.Contains(err.Error(), "nichts geändert") { // abgelehnt: nichts ist eingetragen
+			if strings.Contains(err.Error(), "nothing changed") { // abgelehnt: nichts ist eingetragen
 				return "", err
 			}
 			return err.Error(), nil // eingetragen, der Nachbar zieht nach
@@ -239,7 +239,7 @@ func reloadDaemon() error {
 // *staleService (der Nachbar ist trotzdem vergessen).
 func unpairPeer(ctx context.Context, e *env, p trust.Peer) (told bool, err error) {
 	fctx, cancel := context.WithTimeout(ctx, 4*time.Second)
-	_, _, ferr := channel.NewClient(e.id, e.store).Call(fctx, p, "abmelden", nil, nil, 0, 1<<10)
+	_, _, ferr := channel.NewClient(e.id, e.store).Call(fctx, p, "farewell", nil, nil, 0, 1<<10)
 	cancel()
 	if err := e.store.Remove(p.Name); err != nil {
 		return false, err

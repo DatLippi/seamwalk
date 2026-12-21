@@ -1,0 +1,38 @@
+[
+  {
+    "file": "internal/node/status.go",
+    "find": "\tif errors.As(err, &old) {\n\t\treturn OldPeerReason\n\t}",
+    "replace": "",
+    "why": "a neighbor on 0.6 shows a raw error instead of the version"
+  },
+  {
+    "file": "internal/node/node.go",
+    "find": "\tif errors.As(err, &refused) {\n\t\terr = nil\n\t}",
+    "replace": "\tif errors.As(err, &refused) || err != nil {\n\t\terr = nil\n\t}",
+    "why": "every failed call counts as reachable, so a neighbor on 0.6 looks online"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "\tif hdr.Kind == \"\" { // every answer of this version names its kind; 0.6.0 and older call the field differently\n\t\treturn hdr, nil, &OldPeerError{Peer: p.Name}\n\t}",
+    "replace": "",
+    "why": "the answer of a 0.6 peer counts as an empty success"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "\tif hdr.Kind == \"\" {\n\t\tconn.Close()\n\t\treturn nil, &OldPeerError{Peer: p.Name}\n\t}",
+    "replace": "",
+    "why": "a stream to a 0.6 peer counts as open"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "\tif hdr.oldKind != \"\" {\n\t\t// A machine with seamwalk 0.6.0 or older",
+    "replace": "\tif false {\n\t\t// A machine with seamwalk 0.6.0 or older",
+    "why": "a 0.6 request gets no answer it can read and reaches the handler"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "\t\t\th.oldKind = o.Kind\n",
+    "replace": "",
+    "why": "a 0.6 request is not recognized"
+  }
+]

@@ -36,19 +36,19 @@
   "why": "Add nimmt eine unbekannte Seite an"
  },
  {
-  "file": "internal/node/kanten.go",
+  "file": "internal/node/edges.go",
   "find": "\t\tif _, taken := m[side]; ok && !taken {",
   "replace": "\t\tif ok {",
   "why": "je Kante gilt der letzte Nachbar statt des ersten"
  },
  {
-  "file": "internal/node/kanten.go",
+  "file": "internal/node/edges.go",
   "find": "\tfor side, p := range sidePeers(n.store.List()) {\n\t\tm[side] = p.Name\n\t}",
   "replace": "\tfor _, p := range n.store.List() {\n\t\tif side, ok := toInput(p.Side); ok {\n\t\t\tm[side] = p.Name\n\t\t}\n\t}",
   "why": "Ziel des Besuchs ist ein anderer Eintrag als der, dessen Freigabe geprüft wird"
  },
  {
-  "file": "internal/node/kanten.go",
+  "file": "internal/node/edges.go",
   "find": "\t\tif ok && first[side].Name != p.Name {",
   "replace": "\t\tif false {",
   "why": "SideConflict nennt eine doppelt belegte Kante nicht"

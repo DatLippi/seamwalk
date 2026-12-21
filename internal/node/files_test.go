@@ -1,7 +1,7 @@
 package node
 
-// Tests zur Ablage empfangener Dateien: Namen ohne führenden Bindestrich, private Rechte unabhängig von der UMask,
-// Teilname bis zum letzten Byte und Aufräumen abgebrochener Übertragungen beim Start.
+// Tests for storing received files: names without a leading dash, private permissions regardless of the UMask, a part
+// name until the last byte, and cleaning up aborted transfers at start.
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
-// Wechseln sich Leerraum und Bindestriche am Anfang ab, bleibt trotzdem kein führender Bindestrich übrig.
+// If whitespace and dashes alternate at the start, still no leading dash is left.
 func TestSafeNameNeverStartsWithDash(t *testing.T) {
 	cases := map[string]string{
 		"- --checkpoint-action=exec=sh x.sh": "checkpoint-action=exec=sh x.sh",
@@ -29,15 +29,15 @@ func TestSafeNameNeverStartsWithDash(t *testing.T) {
 	}
 	for in, want := range cases {
 		if got := SafeName(in); got != want {
-			t.Errorf("SafeName(%q) = %q, erwartet %q", in, got, want)
+			t.Errorf("SafeName(%q) = %q, want %q", in, got, want)
 		}
 	}
-	// Alle Folgen aus Bindestrich, Leerzeichen, Tab und „x“ bis Länge 6.
+	// All sequences of dash, space, tab and „x“ up to length 6.
 	alpha := []string{"-", " ", "\t", "x"}
 	var walk func(prefix string, depth int)
 	walk = func(prefix string, depth int) {
 		if got := SafeName(prefix); strings.HasPrefix(got, "-") {
-			t.Fatalf("SafeName(%q) = %q beginnt mit Bindestrich", prefix, got)
+			t.Fatalf("SafeName(%q) = %q starts with a dash", prefix, got)
 		}
 		if depth == 0 {
 			return
@@ -49,15 +49,15 @@ func TestSafeNameNeverStartsWithDash(t *testing.T) {
 	walk("", 6)
 }
 
-// receiveVia schickt eine Datei an a.handleFile, als käme sie von b.
+// receiveVia sends a file to a.handleFile as if it came from b.
 func receiveVia(t *testing.T, a *testNode, name string, body io.Reader, length int64) channel.Response {
 	t.Helper()
-	from, ok := a.n.store.Get("rechner-b")
+	from, ok := a.n.store.Get("machine-b")
 	if !ok {
-		t.Fatal("rechner-b ist bei rechner-a nicht gekoppelt")
+		t.Fatal("machine-b is not paired at machine-a")
 	}
 	r := &channel.Request{
-		Header: channel.Header{Kind: "datei", Meta: map[string]string{"name": name}, Length: length},
+		Header: channel.Header{Kind: "file", Meta: map[string]string{"name": name}, Length: length},
 		From:   from,
 		Body:   body,
 	}
@@ -73,87 +73,87 @@ func perm(t *testing.T, path string) os.FileMode {
 	return st.Mode().Perm()
 }
 
-// Empfangsordner 0700 und Dateien 0600 auch ohne UMask=0077 der Unit (Start von Hand); ein eingestellter Ordner behält
-// seine Rechte, ein fehlender eingestellter Ordner entsteht privat.
+// Receive folder 0700 and files 0600 even without UMask=0077 of the unit (started by hand); a configured folder keeps
+// its permissions, a missing configured folder is created private.
 func TestReceivedFilesPrivateRegardlessOfUmask(t *testing.T) {
 	old := syscall.Umask(0)
 	t.Cleanup(func() { syscall.Umask(old) })
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	// Eine ältere Fassung hat den eigenen Standardordner mit 0755 angelegt.
+	// An older version created the own default folder with 0755.
 	stdDir := filepath.Join(home, "Downloads", "seamwalk")
 	if err := os.MkdirAll(stdDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	a := start(t, "rechner-a", true, nil, func(c *config.Config) { c.Downloads = "" })
-	b := start(t, "rechner-b", false, nil, nil)
+	a := start(t, "machine-a", true, nil, func(c *config.Config) { c.Downloads = "" })
+	b := start(t, "machine-b", false, nil, nil)
 	link(a, b, trust.Left)
-	resp := receiveVia(t, a, "geheim.txt", strings.NewReader("x"), 1)
+	resp := receiveVia(t, a, "secret.txt", strings.NewReader("x"), 1)
 	if resp.Err != nil {
 		t.Fatal(resp.Err)
 	}
-	if got := perm(t, resp.Meta["pfad"]); got != 0o600 {
-		t.Errorf("Datei im Standardordner %v, erwartet 0600", got)
+	if got := perm(t, resp.Meta["path"]); got != 0o600 {
+		t.Errorf("file in the default folder %v, want 0600", got)
 	}
 	if got := perm(t, stdDir); got != 0o700 {
-		t.Errorf("Standardordner %v, erwartet 0700", got)
+		t.Errorf("default folder %v, want 0700", got)
 	}
 
-	// Eingestellter, vorhandener Ordner des Nutzers: Rechte bleiben, die Datei ist trotzdem privat.
-	own := filepath.Join(t.TempDir(), "eingang")
+	// Configured, existing folder of the user: permissions stay, the file is private anyway.
+	own := filepath.Join(t.TempDir(), "inbox")
 	if err := os.Mkdir(own, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cfg := config.Default("rechner-a")
+	cfg := config.Default("machine-a")
 	cfg.Downloads = own
 	if _, err := EnsureDownloadDir(cfg); err != nil {
 		t.Fatal(err)
 	}
 	if got := perm(t, own); got != 0o755 {
-		t.Errorf("eingestellter Ordner umgerechtet: %v", got)
+		t.Errorf("configured folder had its permissions changed: %v", got)
 	}
 	a.n.cfg.Downloads = own
-	resp = receiveVia(t, a, "auch-geheim.txt", strings.NewReader("y"), 1)
+	resp = receiveVia(t, a, "also-secret.txt", strings.NewReader("y"), 1)
 	if resp.Err != nil {
 		t.Fatal(resp.Err)
 	}
-	if got := perm(t, resp.Meta["pfad"]); got != 0o600 {
-		t.Errorf("Datei im eingestellten Ordner %v, erwartet 0600", got)
+	if got := perm(t, resp.Meta["path"]); got != 0o600 {
+		t.Errorf("file in the configured folder %v, want 0600", got)
 	}
 
-	// Eingestellter, fehlender Ordner: entsteht mit 0700 (wie „Ordner öffnen“ in der Oberfläche).
-	cfg.Downloads = filepath.Join(t.TempDir(), "neu", "eingang")
+	// Configured, missing folder: created with 0700 (like „Open folder“ in the interface).
+	cfg.Downloads = filepath.Join(t.TempDir(), "new", "inbox")
 	dir, err := EnsureDownloadDir(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := perm(t, dir); got != 0o700 {
-		t.Errorf("neu angelegter Ordner %v, erwartet 0700", got)
+		t.Errorf("newly created folder %v, want 0700", got)
 	}
 }
 
-// Während der Übertragung liegt die Datei unter einem Teilnamen; erst mit dem letzten Byte bekommt sie ihren Namen.
+// During the transfer the file sits under a part name; only with the last byte does it get its name.
 func TestFileArrivesUnderPartNameUntilComplete(t *testing.T) {
-	a := start(t, "rechner-a", true, nil, nil)
-	b := start(t, "rechner-b", false, nil, nil)
+	a := start(t, "machine-a", true, nil, nil)
+	b := start(t, "machine-b", false, nil, nil)
 	link(a, b, trust.Left)
 	pr, pw := io.Pipe()
 	done := make(chan channel.Response, 1)
-	go func() { done <- receiveVia(t, a, "archiv.tar", pr, 1000) }()
-	// Write kehrt erst zurück, wenn handleFile gelesen hat – die Teildatei ist dann schon angelegt.
+	go func() { done <- receiveVia(t, a, "archive.tar", pr, 1000) }()
+	// Write returns only once handleFile has read – the part file is created by then.
 	if _, err := pw.Write([]byte(strings.Repeat("a", 400))); err != nil {
 		t.Fatal(err)
 	}
 	dir := a.cfg.DownloadDir()
-	if _, err := os.Stat(filepath.Join(dir, "archiv.tar")); err == nil {
-		t.Fatal("halbe Datei liegt unter ihrem endgültigen Namen")
+	if _, err := os.Stat(filepath.Join(dir, "archive.tar")); err == nil {
+		t.Fatal("half a file sits under its final name")
 	}
 	parts, _ := filepath.Glob(filepath.Join(dir, PartPrefix+"*"))
 	if len(parts) != 1 {
-		t.Fatalf("Teildateien während der Übertragung: %v", parts)
+		t.Fatalf("part files during the transfer: %v", parts)
 	}
 	if got := perm(t, parts[0]); got != 0o600 {
-		t.Errorf("Teildatei %v, erwartet 0600", got)
+		t.Errorf("part file %v, want 0600", got)
 	}
 	if _, err := pw.Write([]byte(strings.Repeat("b", 600))); err != nil {
 		t.Fatal(err)
@@ -163,40 +163,40 @@ func TestFileArrivesUnderPartNameUntilComplete(t *testing.T) {
 	if resp.Err != nil {
 		t.Fatal(resp.Err)
 	}
-	if resp.Meta["pfad"] != filepath.Join(dir, "archiv.tar") {
-		t.Fatalf("abgelegt unter %s", resp.Meta["pfad"])
+	if resp.Meta["path"] != filepath.Join(dir, "archive.tar") {
+		t.Fatalf("stored at %s", resp.Meta["path"])
 	}
-	if data, err := os.ReadFile(resp.Meta["pfad"]); err != nil || len(data) != 1000 {
-		t.Fatalf("fertige Datei: %d Bytes, %v", len(data), err)
+	if data, err := os.ReadFile(resp.Meta["path"]); err != nil || len(data) != 1000 {
+		t.Fatalf("finished file: %d bytes, %v", len(data), err)
 	}
 	if parts, _ := filepath.Glob(filepath.Join(dir, PartPrefix+"*")); len(parts) != 0 {
-		t.Fatalf("Teildatei blieb liegen: %v", parts)
+		t.Fatalf("part file was left behind: %v", parts)
 	}
-	// Ein abgebrochener Empfang hinterlässt auch keine Teildatei.
+	// An aborted receipt leaves no part file either.
 	pr, pw = io.Pipe()
-	go func() { done <- receiveVia(t, a, "abbruch.bin", pr, 1000) }()
+	go func() { done <- receiveVia(t, a, "aborted.bin", pr, 1000) }()
 	pw.Write([]byte("x"))
 	pw.CloseWithError(io.ErrUnexpectedEOF)
 	if resp := <-done; resp.Err == nil {
-		t.Fatal("abgebrochene Datei angenommen")
+		t.Fatal("aborted file accepted")
 	}
 	if parts, _ := filepath.Glob(filepath.Join(dir, PartPrefix+"*")); len(parts) != 0 {
-		t.Fatalf("Teildatei nach Abbruch: %v", parts)
+		t.Fatalf("part file after abort: %v", parts)
 	}
 }
 
-// Beim Start räumt der Dienst Teildateien eines abgebrochenen Laufs weg; eine, die ein anderer Prozess noch hält,
-// bleibt, ebenso jede gewöhnliche Datei. Einen Teilnamen nimmt der Dienst von Nachbarn nicht an.
+// At start the service clears part files of an aborted run; one that another process still holds stays, as does any
+// ordinary file. The service does not take a part name from neighbors.
 func TestStalePartsRemovedAtStart(t *testing.T) {
 	var stale, held, normal string
 	var holder *os.File
-	a := start(t, "rechner-a", true, nil, func(c *config.Config) {
+	a := start(t, "machine-a", true, nil, func(c *config.Config) {
 		if err := os.MkdirAll(c.Downloads, 0o700); err != nil {
 			t.Fatal(err)
 		}
 		stale = filepath.Join(c.Downloads, PartPrefix+"123")
 		held = filepath.Join(c.Downloads, PartPrefix+"456")
-		normal = filepath.Join(c.Downloads, "fertig.txt")
+		normal = filepath.Join(c.Downloads, "done.txt")
 		for _, p := range []string{stale, held, normal} {
 			if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
 				t.Fatal(err)
@@ -213,17 +213,17 @@ func TestStalePartsRemovedAtStart(t *testing.T) {
 	})
 	defer holder.Close()
 	if _, err := os.Stat(stale); err == nil {
-		t.Error("Teildatei eines abgebrochenen Laufs blieb liegen")
+		t.Error("part file of an aborted run was left behind")
 	}
 	if _, err := os.Stat(held); err != nil {
-		t.Error("gehaltene Teildatei gelöscht")
+		t.Error("held part file deleted")
 	}
 	if _, err := os.Stat(normal); err != nil {
-		t.Error("gewöhnliche Datei gelöscht")
+		t.Error("ordinary file deleted")
 	}
-	b := start(t, "rechner-b", false, nil, nil)
+	b := start(t, "machine-b", false, nil, nil)
 	link(a, b, trust.Left)
 	if resp := receiveVia(t, a, PartPrefix+"789", strings.NewReader("x"), 1); resp.Err == nil {
-		t.Errorf("Teilname vom Nachbarn angenommen: %s", resp.Meta["pfad"])
+		t.Errorf("part name from a neighbor accepted: %s", resp.Meta["path"])
 	}
 }

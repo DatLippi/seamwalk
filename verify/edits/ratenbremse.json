@@ -1,7 +1,7 @@
 [
   {
-    "file": "internal/node/pflege.go",
-    "find": "if !n.brakes.allow(\"sperren\", r.From.Name, LockEvery) {",
+    "file": "internal/node/upkeep.go",
+    "find": "if !n.brakes.allow(\"lock\", r.From.Name, LockEvery) {",
     "replace": "if false {",
     "why": "jedes „sperren“ startet den Sperr-Befehl"
   },
@@ -12,37 +12,37 @@
     "why": "jeder Ping mit neuen Angaben schreibt peers.json"
   },
   {
-    "file": "internal/node/bremse.go",
+    "file": "internal/node/brakes.go",
     "find": "\tif at, ok := b.last[key]; ok && now.Sub(at) < every {",
     "replace": "\tif at, ok := b.last[key]; ok && now.Sub(at) < 0 {",
     "why": "Bremse je Nachbar lässt alles durch"
   },
   {
-    "file": "internal/node/bremse.go",
+    "file": "internal/node/brakes.go",
     "find": "\t} else if now.Sub(e.at) < RejectLogEvery {",
     "replace": "\t} else if false {",
     "why": "jede Abweisung schreibt eine Zeile"
   },
   {
-    "file": "internal/node/bremse.go",
+    "file": "internal/node/brakes.go",
     "find": "\t\tb.pruneRejects(now)\n\t\tif len(b.rejects) >= rejectLogHosts {",
     "replace": "\t\tb.pruneRejects(now)\n\t\tif false {",
     "why": "Drossel merkt sich beliebig viele Absender, jeder neue schreibt eine Zeile"
   },
   {
-    "file": "internal/node/bremse.go",
+    "file": "internal/node/brakes.go",
     "find": "\tif _, open := b.files[from]; open {",
     "replace": "\tif _, open := b.files[from]; false && open {",
     "why": "eine Meldung je Datei"
   },
   {
-    "file": "internal/node/bremse.go",
+    "file": "internal/node/brakes.go",
     "find": "\tcase more > 1:",
     "replace": "\tcase more > 100:",
     "why": "Zusammenfassung am Ende des Fensters fehlt"
   },
   {
-    "file": "internal/node/dateien.go",
+    "file": "internal/node/files.go",
     "find": "\tn.noteFile(r.From.Name, filepath.Base(path))",
     "replace": "\tif n.desk != nil {\n\t\tn.desk.Notify(\"Datei von \"+r.From.Name, filepath.Base(path))\n\t}",
     "why": "Meldung an der Bremse vorbei"

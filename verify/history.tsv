@@ -1612,3 +1612,49 @@ ts	id	event	commit	hash	note	result
 2026-12-21T08:10:39Z	fremde-texte	run	98c86ad	d12fdce680e1b826	exit 0, 0.4 s	holds
 2026-12-21T08:10:44Z	kanal-vertrauen	sync	98c86ad	b359a3491c45c85c	channel.go and trust/store.go translated to English (header fields kind/length/error, messages, comments); channel answers without kind from 0.6.0 peers now give OldPeerError; read both diffs, check and mutation edits renewed, all caught	holds
 2026-12-21T08:10:44Z	fremde-texte	sync	98c86ad	d12fdce680e1b826	pairing/protocol.go translated and given the seamwalk/3 version marker; Rejected still cleans the reason; check and mutation edits renewed, all caught	holds
+2026-12-21T08:34:39Z	old-peer-named	add	6cb6e7a	8ca8c94bca1d1e36	A neighbor that runs seamwalk 0.6 or older is named: a call or stream to it returns OldPeerError instead of an empty success, its own request gets an answer in its old header format naming the newer version and reaches no handler, and after one ping round it counts as offline (its edge stays closed) with the reason runs seamwalk 0.6 or older – update it	unchecked
+2026-12-21T08:34:41Z	old-peer-named	run	6cb6e7a	8ca8c94bca1d1e36	exit 0, 0.6 s	holds
+2026-12-21T08:34:48Z	old-peer-named	mutate	6cb6e7a	8ca8c94bca1d1e36	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/old-peer-named.txt	killed 6 of 6
+2026-12-21T08:34:57Z	kanal-vertrauen	run	6cb6e7a	4687692557f217a8	exit 0, 2.7 s	holds
+2026-12-21T08:34:59Z	datei-ablage	run	6cb6e7a	45c895bd16135062	exit 0, 0.4 s	holds
+2026-12-21T08:35:00Z	system-ende-zu-ende	run	6cb6e7a	e3edd545435c98fa	exit 0, 0.7 s	holds
+2026-12-21T08:35:01Z	anordnung-eck	run	6cb6e7a	305cc12508a881bb	exit 0, 2.1 s	holds
+2026-12-21T08:35:03Z	fern-tippen	run	6cb6e7a	e1f357dbdef34fdf	exit 0, 0.3 s	holds
+2026-12-21T08:35:03Z	ping-nackt	run	6cb6e7a	fe3b9be973a9699d	exit 0, 0.3 s	holds
+2026-12-21T08:35:04Z	platz-angabe	run	6cb6e7a	e3ae725f890514b2	exit 0, 1.6 s	holds
+2026-12-21T08:35:06Z	transkription-grenze	run	6cb6e7a	e05a6772e57bb075	exit 0, 1.9 s	holds
+2026-12-21T08:35:08Z	datei-platz	run	6cb6e7a	45c895bd16135062	exit 0, 2.3 s	holds
+2026-12-21T08:35:10Z	zwischenablage-lesen	run	6cb6e7a	0966324d66f8c95f	exit 0, 0.4 s	holds
+2026-12-21T08:35:11Z	tippen-ascii	run	6cb6e7a	726160b74589e9bd	exit 0, 0.3 s	holds
+2026-12-21T08:35:11Z	besuch-abweisen	run	6cb6e7a	1d82dd3491fca8c1	exit 0, 1.4 s	holds
+2026-12-21T08:35:13Z	seite-einmal	run	6cb6e7a	6ffd954a137d3fa1	exit 0, 1.5 s	holds
+2026-12-21T08:35:14Z	ratenbremse	run	6cb6e7a	8d535d1a1029f447	exit 0, 2.2 s	holds
+2026-12-21T08:35:16Z	entkoppeln-dienst	run	6cb6e7a	8e004d1369ae20ef	exit 0, 2.8 s	holds
+2026-12-21T08:35:19Z	adresse-wiederfinden	run	6cb6e7a	fa9a31fa743e5724	exit 0, 1.4 s	holds
+2026-12-21T08:35:21Z	netzauftrag	run	6cb6e7a	74c2878a11f32630	exit 0, 2 s	holds
+2026-12-21T08:35:28Z	kanal-vertrauen	sync	6cb6e7a	4687692557f217a8	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	datei-ablage	sync	6cb6e7a	45c895bd16135062	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	system-ende-zu-ende	sync	6cb6e7a	e3edd545435c98fa	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	anordnung-eck	sync	6cb6e7a	305cc12508a881bb	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	fern-tippen	sync	6cb6e7a	e1f357dbdef34fdf	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	ping-nackt	sync	6cb6e7a	fe3b9be973a9699d	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	platz-angabe	sync	6cb6e7a	e3ae725f890514b2	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	transkription-grenze	sync	6cb6e7a	e05a6772e57bb075	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	datei-platz	sync	6cb6e7a	45c895bd16135062	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	zwischenablage-lesen	sync	6cb6e7a	0966324d66f8c95f	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	tippen-ascii	sync	6cb6e7a	726160b74589e9bd	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	besuch-abweisen	sync	6cb6e7a	1d82dd3491fca8c1	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	seite-einmal	sync	6cb6e7a	6ffd954a137d3fa1	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	ratenbremse	sync	6cb6e7a	8d535d1a1029f447	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	entkoppeln-dienst	sync	6cb6e7a	8e004d1369ae20ef	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	adresse-wiederfinden	sync	6cb6e7a	fa9a31fa743e5724	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	netzauftrag	sync	6cb6e7a	74c2878a11f32630	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:51Z	anordnung-eck	mutate	6cb6e7a	305cc12508a881bb	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/anordnung-eck.txt	killed 11 of 11
+2026-12-21T08:35:53Z	ping-nackt	mutate	6cb6e7a	fe3b9be973a9699d	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/ping-nackt.txt	killed 2 of 2
+2026-12-21T08:36:04Z	netzauftrag	mutate	6cb6e7a	74c2878a11f32630	killed 8, survived 2, invalid 0. 10 planted. Report in verify/mutation/netzauftrag.txt	killed 8 of 10
+2026-12-21T08:36:07Z	fern-tippen	mutate	6cb6e7a	e1f357dbdef34fdf	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/fern-tippen.txt	killed 4 of 4
+2026-12-21T08:36:24Z	transkription-grenze	mutate	6cb6e7a	e05a6772e57bb075	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/transkription-grenze.txt	killed 14 of 14
+2026-12-21T08:36:34Z	ratenbremse	mutate	6cb6e7a	8d535d1a1029f447	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/ratenbremse.txt	killed 8 of 8
+2026-12-21T08:36:43Z	platz-angabe	mutate	6cb6e7a	e3ae725f890514b2	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/platz-angabe.txt	killed 8 of 8
+2026-12-21T08:36:47Z	tippen-ascii	mutate	6cb6e7a	726160b74589e9bd	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/tippen-ascii.txt	killed 6 of 6
+2026-12-21T08:37:01Z	zwischenablage-lesen	mutate	6cb6e7a	0966324d66f8c95f	killed 10 (1 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/zwischenablage-lesen.txt	killed 10 of 10

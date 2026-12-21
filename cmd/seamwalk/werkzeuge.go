@@ -375,7 +375,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 				where += ", über Eck: drüben " + string(p.There())
 			}
 			ui.OK(os.Stdout, "%s (%s, %s): %s ms", p.Name, p.Addr, where, ms)
-			if msg := node.SideMismatch(e.cfg.Name, p, peers, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"]); msg != "" {
+			if msg := node.SideMismatch(e.cfg.Name, p, peers, hdr.Meta["side_of_you"], hdr.Meta["side_at_you"]); msg != "" {
 				warn("%s", msg)
 			}
 		}

@@ -1,6 +1,6 @@
 $ go test -count=1 -race -run '^Test(CornerCrossingAndBack|CornerNeedsPeerSupport|ArrangeFromPeerRefusesTakenSide|NewerCornerWinsAfterDrift|SideMismatch|SideDriftNoticedByPing|NewerSideWinsAfterDrift|EqualCounterTiesAreSettled|ActiveCounterNeverRunsOut|RefusedDriftIsReportedBack|ArrangeClearsDrift)$' ./internal/node/
 mutate anordnung-eck
-files internal/node/anordnung.go, internal/node/ping.go
+files internal/node/layout.go, internal/node/ping.go
 planted 11 edits from the list you wrote.
 killed    11. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
@@ -13,14 +13,14 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/node/anordnung.go:48  edit: über Eck zu einem Nachbarn, der es nicht kann. exit 1
-  killed    internal/node/anordnung.go:72  edit: Ablehnung des Nachbarn wird nicht zurückgenommen. exit 1
-  killed    internal/node/anordnung.go:136  edit: Nachbar schiebt einen anderen von der Kante: die Ablehnung der belegten Seite wird verschluckt. exit 1
-  killed    internal/node/anordnung.go:68  edit: Kante über Eck wird dem Nachbarn nicht gesagt. exit 1
-  killed    internal/node/ping.go:264  edit: die ältere Anordnung gewinnt. exit 1
-  killed    internal/node/ping.go:260  edit: Kante über Eck wird beim Abgleich übergangen. exit 1
-  killed    internal/node/ping.go:281  edit: Ablehnung des Nachbarn wird überhört. exit 1
-  killed    internal/node/anordnung.go:84  edit: Hinweis bleibt nach dem Abgleich stehen. exit 1
-  killed    internal/node/ping.go:84  edit: alter Zähler mit Grenze: ein Nachbar treibt ihn ans Ende, kein Wechsel gewinnt mehr. exit 1
-  killed    internal/node/ping.go:85  edit: ein Wert mehr als den halben Zählerraum voraus gilt als neuer. exit 1
-  killed    internal/node/ping.go:278  edit: Abgleich auf eine belegte Seite wird still verworfen statt gemeldet. exit 1
+  killed    internal/node/layout.go:56  edit: über Eck zu einem Nachbarn, der es nicht kann. exit 1
+  killed    internal/node/layout.go:86  edit: Ablehnung des Nachbarn wird nicht zurückgenommen. exit 1
+  killed    internal/node/layout.go:170  edit: Nachbar schiebt einen anderen von der Kante: die Ablehnung der belegten Seite wird verschluckt. exit 1
+  killed    internal/node/layout.go:76  edit: Kante über Eck wird dem Nachbarn nicht gesagt. exit 1
+  killed    internal/node/ping.go:290  edit: die ältere Anordnung gewinnt. exit 1
+  killed    internal/node/ping.go:287  edit: Kante über Eck wird beim Abgleich übergangen. exit 1
+  killed    internal/node/ping.go:307  edit: Ablehnung des Nachbarn wird überhört. exit 1
+  killed    internal/node/layout.go:100  edit: Hinweis bleibt nach dem Abgleich stehen. exit 1
+  killed    internal/node/ping.go:95  edit: alter Zähler mit Grenze: ein Nachbar treibt ihn ans Ende, kein Wechsel gewinnt mehr. exit 1
+  killed    internal/node/ping.go:96  edit: ein Wert mehr als den halben Zählerraum voraus gilt als neuer. exit 1
+  killed    internal/node/ping.go:304  edit: Abgleich auf eine belegte Seite wird still verworfen statt gemeldet. exit 1

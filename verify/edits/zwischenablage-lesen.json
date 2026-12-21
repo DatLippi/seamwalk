@@ -12,7 +12,7 @@
   "why": "jeder gültige MIME-Typ gilt als übertragbar (Dateilisten von GNOME und KDE)"
  },
  {
-  "file": "internal/node/zwischenablage.go",
+  "file": "internal/node/clipboard.go",
   "find": "\tif !desktop.Transferable(it.Mime) {",
   "replace": "\tif false && !desktop.Transferable(it.Mime) {",
   "why": "Empfänger nimmt jeden Typ an (Befund S18)"
@@ -54,8 +54,8 @@
   "why": "Lesen ohne Frist (Befund S26)"
  },
  {
-  "file": "internal/node/zwischenablage.go",
-  "find": "\tif errors.Is(err, desktop.ErrTooBig) {\n\t\tn.log.Printf(\"Zwischenablage: %v\", err)\n\t\tn.desk.Notify(\"seamwalk\", err.Error())\n\t\treturn\n\t}\n",
+  "file": "internal/node/clipboard.go",
+  "find": "\tif errors.Is(err, desktop.ErrTooBig) {\n\t\tn.log.Printf(\"clipboard: %v\", err)\n\t\tn.desk.Notify(\"seamwalk\", err.Error())\n\t\treturn\n\t}\n",
   "replace": "",
   "why": "zu große Kopie wird still übergangen"
  }

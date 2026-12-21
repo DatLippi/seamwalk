@@ -30,13 +30,13 @@
   "why": "der abgewiesene Nachbar erfährt es nicht und lässt seine Kante offen"
  },
  {
-  "file": "internal/node/kanten.go",
+  "file": "internal/node/edges.go",
   "find": "\tn.vis.Refuse(name, until)\n",
   "replace": "",
   "why": "RefuseVisits weist nicht ab"
  },
  {
-  "file": "internal/node/kanten.go",
+  "file": "internal/node/edges.go",
   "find": "\tgo n.tellInput(p)\n",
   "replace": "",
   "why": "der Nachbar wird nicht sofort angepingt"

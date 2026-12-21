@@ -1,4 +1,4 @@
-// Vergessen, Neuladen und Hilfen für Befehle; gemeinsame Sperre.
+// Forgetting, reloading and helpers for commands; shared lock.
 
 package node
 
@@ -17,22 +17,22 @@ import (
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
-// ---- Hilfen für Befehle ----
+// ---- Helpers for commands ----
 
-// forget beendet alles, was ein Nachbar nach dem Entkoppeln noch offen hat: wartende Verbindungen und Ströme im
-// Kanal, einen Besuch in beide Richtungen, eine Aufnahme für ihn, und „aktiv“ geht zurück.
+// forget ends everything a neighbor still holds open after unpairing: waiting connections and streams in the
+// channel, a visit in both directions, a recording for it, and „active“ goes back.
 func (n *Node) forget(p trust.Peer, why string) {
 	n.server.DropPeer(p.Fingerprint)
 	if n.vis != nil {
 		n.vis.Drop(p.Name, why)
 	}
-	n.recMu.Lock() // eine gerade startende Aufnahme trägt sich erst ein und wird dann hier beendet
+	n.recMu.Lock() // a recording that is just starting registers first and is then ended here
 	n.dropRecording(p.Name)
 	n.recMu.Unlock()
 	n.dropActive(p.Name)
 }
 
-// dropRecording beendet die Aufnahme, die ein Nachbar hier gestartet hat, und löscht ihre Datei.
+// dropRecording ends the recording a neighbor started here and deletes its file.
 func (n *Node) dropRecording(who string) {
 	n.mu.Lock()
 	rec := n.recordings[who]
@@ -41,11 +41,11 @@ func (n *Node) dropRecording(who string) {
 	if rec != nil {
 		rec.stop()
 		os.Remove(rec.path)
-		n.log.Printf("Aufnahme für %s beendet und gelöscht", who)
+		n.log.Printf("recording for %s ended and deleted", who)
 	}
 }
 
-// Reload liest die Vertrauensliste neu (nach `seamwalk koppeln`) und setzt die Kanten neu.
+// Reload rereads the trust list (after `seamwalk pair`) and sets the edges anew.
 func (n *Node) Reload() error {
 	if _, err := n.syncStore(); err != nil {
 		return err
@@ -55,7 +55,7 @@ func (n *Node) Reload() error {
 	}
 	n.refreshEdges()
 	n.publish()
-	// Neue Nachbarn gleich anpingen, damit die Karte sie nicht bis zum nächsten Takt als „aus“ zeigt.
+	// Ping new neighbors at once, so that the map does not show them as „off“ until the next tick.
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -64,15 +64,15 @@ func (n *Node) Reload() error {
 	return nil
 }
 
-// syncStore liest die Vertrauensliste von der Platte neu und beendet alles, was ein dabei verschwundener Nachbar noch
-// offen hat (forget). Liefert, wie viele verschwunden sind. Reload und jeder Takt von pingLoop rufen es auf.
+// syncStore rereads the trust list from disk and ends everything a neighbor that disappeared meanwhile still holds open
+// (forget). Returns how many disappeared. Reload and every tick of pingLoop call it.
 func (n *Node) syncStore() (int, error) {
 	before := n.store.List()
 	if err := n.store.Reload(); err != nil {
 		return 0, err
 	}
-	// Wer seit dem letzten Lesen verschwunden ist – auch über ein Neulesen bei einer eigenen Änderung (TakeGone) –,
-	// verliert alles, was er noch offen hat.
+	// Whoever disappeared since the last read – also through a reread on an own change (TakeGone) – loses
+	// everything it still holds open.
 	gone := n.store.TakeGone()
 	for _, p := range before {
 		if cur, ok := n.store.Get(p.Name); !ok || cur.Fingerprint != p.Fingerprint {
@@ -83,27 +83,27 @@ func (n *Node) syncStore() (int, error) {
 	for _, p := range gone {
 		if cur, ok := n.store.Get(p.Name); (!ok || cur.Fingerprint != p.Fingerprint) && !forgotten[p.Fingerprint] {
 			forgotten[p.Fingerprint] = true
-			n.forget(p, "entkoppelt")
+			n.forget(p, "unpaired")
 		}
 	}
 	return len(forgotten), nil
 }
 
-// Neighbours liefert die Nachbarn sortiert nach Seite für die Karte.
+// Neighbours returns the neighbors sorted for the map.
 func (n *Node) Neighbours() []Neighbour {
 	st := n.Status()
 	sort.Slice(st.Neighbours, func(i, j int) bool { return st.Neighbours[i].Name < st.Neighbours[j].Name })
 	return st.Neighbours
 }
 
-// MarshalStatus ist eine kleine Hilfe für JSON-Zeilen.
+// MarshalStatus is a small helper for JSON lines.
 func MarshalStatus(st Status) []byte {
 	b, _ := json.Marshal(st)
 	return b
 }
 
-// PeerFromPairing macht aus einer gelungenen Kopplung einen Eintrag der Vertrauensliste. side ist die Lage des
-// Nachbarn aus Sicht dieses Rechners.
+// PeerFromPairing turns a successful pairing into an entry of the trust list. side is where the neighbor stands as
+// seen from this machine.
 func PeerFromPairing(h pairing.Hello, remoteAddr string, side trust.Side) trust.Peer {
 	return trust.Peer{
 		Name: h.Name, Fingerprint: h.Fingerprint,
@@ -111,10 +111,10 @@ func PeerFromPairing(h pairing.Hello, remoteAddr string, side trust.Side) trust.
 	}
 }
 
-// ---- Sperre gemeinsam ----
+// ---- Shared lock ----
 
-// LockOthers sagt allen Nachbarn: sperren. Aufgerufen, wenn dieser Rechner sich sperrt (z. B. aus hypridle).
-// Liefert, wer gesperrt hat und wer nicht erreichbar war.
+// LockOthers tells all neighbors: lock. Called when this machine locks itself (say from hypridle).
+// Returns who locked and who was unreachable.
 func (n *Node) LockOthers(ctx context.Context) (locked, failed []string) {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -124,11 +124,11 @@ func (n *Node) LockOthers(ctx context.Context) (locked, failed []string) {
 			defer wg.Done()
 			cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 			defer cancel()
-			_, _, err := n.client.Call(cctx, p, "sperren", nil, nil, 0, 1<<10)
+			_, _, err := n.client.Call(cctx, p, "lock", nil, nil, 0, 1<<10)
 			mu.Lock()
 			if err != nil {
 				failed = append(failed, p.Name)
-				n.log.Printf("sperren auf %s: %v", p.Name, err)
+				n.log.Printf("locking %s: %v", p.Name, err)
 			} else {
 				locked = append(locked, p.Name)
 			}
@@ -143,17 +143,17 @@ func (n *Node) LockOthers(ctx context.Context) (locked, failed []string) {
 
 func (n *Node) handleLock(ctx context.Context, r *channel.Request) channel.Response {
 	if !n.cfg.SharedLock {
-		return channel.Response{Err: errors.New("Sperre gemeinsam ist hier ausgeschaltet")}
+		return channel.Response{Err: errors.New("shared lock is turned off here")}
 	}
 	if n.desk == nil || n.desk.Lock == nil {
-		return channel.Response{Err: errors.New("hier gibt es keinen Sperr-Befehl")}
+		return channel.Response{Err: errors.New("there is no lock command here")}
 	}
-	if !n.brakes.allow("sperren", r.From.Name, LockEvery) { // eine Flut von „sperren“ startet den Sperr-Befehl nicht jedes Mal
-		return channel.Response{Err: fmt.Errorf("gerade erst auf Wunsch von %s gesperrt – höchstens einmal in %v", r.From.Name, LockEvery)}
+	if !n.brakes.allow("lock", r.From.Name, LockEvery) { // a flood of „lock“ does not start the lock command every time
+		return channel.Response{Err: fmt.Errorf("just locked at the request of %s – at most once per %v", r.From.Name, LockEvery)}
 	}
-	n.log.Printf("gesperrt auf Wunsch von %s", r.From.Name)
+	n.log.Printf("locked at the request of %s", r.From.Name)
 	if err := n.desk.Lock(ctx); err != nil {
-		return channel.Response{Err: fmt.Errorf("sperren: %w", err)}
+		return channel.Response{Err: fmt.Errorf("lock: %w", err)}
 	}
 	return channel.Response{}
 }

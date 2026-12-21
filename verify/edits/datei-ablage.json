@@ -1,102 +1,102 @@
 [
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tname = strings.ReplaceAll(name, \"\\\\\", \"/\")\n",
   "replace": "",
   "why": "Rückstrich bleibt"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tname = filepath.Base(name)\n",
   "replace": "",
   "why": "Pfad bleibt erhalten"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\t\tfor cut > 0 && !utf8.RuneStart(name[cut]) {",
   "replace": "\t\tfor cut > 0 && false {",
   "why": "Schnitt mitten im Zeichen"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)\n\t\tif err == nil {",
   "replace": "os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)\n\t\tif err == nil {",
   "why": "vorhandene Datei überschrieben"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tif strings.Trim(name, \".\") == \"\" {",
   "replace": "\tif name == \"\" {",
   "why": ".. durchgelassen"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tif err == nil && written != r.Length {",
   "replace": "\tif err == nil && written > r.Length {",
   "why": "abgeschnittene Datei bleibt"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tif size < 0 || size > MaxFile {",
   "replace": "\tif false {",
   "why": "beliebig große Datei wird angenommen"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tfor trimmed := \"\"; trimmed != name; {\n\t\ttrimmed = name\n\t\tname = strings.TrimLeft(strings.TrimSpace(name), \"-\")\n\t}",
   "replace": "\tname = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(name), \"-\"))",
   "why": "nur ein Durchgang: aus „- --x“ wird „--x“ (S19)"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tf, err := os.CreateTemp(dir, PartPrefix+\"*\") // 0600",
   "replace": "\tf, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)",
   "why": "Datei kommt gleich unter ihrem endgültigen Namen an (S37)"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tpart := f.Name()\n",
   "replace": "\tpart := f.Name()\n\tf.Chmod(0o644)\n",
   "why": "empfangene Datei für andere lesbar (S36)"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tif err := os.Mkdir(dir, 0o700); err != nil",
   "replace": "\tif err := os.Mkdir(dir, 0o755); err != nil",
   "why": "Zielordner entsteht offen (S36)"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\t\tif st.Mode().Perm() != 0o700 {",
   "replace": "\t\tif false {",
   "why": "alter offener Standardordner bleibt offen (S36)"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tif cfg.Downloads == \"\" {",
   "replace": "\tif true {",
   "why": "eingestellter Ordner des Nutzers wird umgerechtet"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\t\tif syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) == nil && os.Remove(p) == nil {",
   "replace": "\t\tif os.Remove(p) == nil {",
   "why": "Aufräumen löscht eine Teildatei, die ein Empfang noch hält"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "LOCK_NB) == nil && os.Remove(p) == nil {",
   "replace": "LOCK_NB) == nil && false {",
   "why": "Reste abgebrochener Übertragungen bleiben liegen (S37)"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tif name == \"\" || strings.HasPrefix(name, PartPrefix) {",
   "replace": "\tif name == \"\" {",
   "why": "Teilname vom Nachbarn angenommen"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\t\tos.Remove(part)\n\t\treturn channel.Response{Err: err}",
   "replace": "\t\treturn channel.Response{Err: err}",
   "why": "abgebrochener Empfang lässt die Teildatei liegen"

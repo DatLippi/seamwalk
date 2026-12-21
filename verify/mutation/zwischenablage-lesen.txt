@@ -1,6 +1,6 @@
 $ go test -count=1 -run '^(TestPreferMime|TestTransferable|TestReadStopsAtSizeLimit|TestReadGivesUpOnSilentClipboardOwner|TestReadDropsCopyThatChangedWhileReading|TestClipboardReceiverRefusesFileLists|TestTooBigLocalCopyIsReported)$' ./internal/desktop/ ./internal/node/
 mutate zwischenablage-lesen
-files internal/desktop/adapters.go, internal/node/zwischenablage.go
+files internal/desktop/adapters.go, internal/node/clipboard.go
 planted 10 edits from the list you wrote.
 killed    10 (1 by a timeout). The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
@@ -13,13 +13,13 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/desktop/adapters.go:67  edit: Dateiliste text/uri-list gilt als übertragbar. exit 1
-  killed    internal/desktop/adapters.go:70  edit: jeder gültige MIME-Typ gilt als übertragbar (Dateilisten von GNOME und KDE). exit 1
-  killed    internal/node/zwischenablage.go:85  edit: Empfänger nimmt jeden Typ an (Befund S18). exit 1
-  killed    internal/desktop/adapters.go:135  edit: geheime Kopie nach dem Lesen nicht erkannt (Befund S17). exit 1
-  killed    internal/desktop/adapters.go:138  edit: Wechsel der Zwischenablage beim Lesen nicht erkannt. exit 1
-  killed    internal/desktop/adapters.go:124  edit: geheime Kopie vor dem Lesen nicht erkannt. exit 1
-  killed    internal/desktop/adapters.go:190  edit: Grenze um ein Byte zu eng. exit 1
-  killed    internal/desktop/adapters.go:190  edit: Lesen ohne Größengrenze (Befund S26). exit 1
-  killed    internal/desktop/adapters.go:147  edit: Lesen ohne Frist (Befund S26). timed out after 10 s
-  killed    internal/node/zwischenablage.go:26  edit: zu große Kopie wird still übergangen. exit 1
+  killed    internal/desktop/adapters.go:66  edit: Dateiliste text/uri-list gilt als übertragbar. exit 1
+  killed    internal/desktop/adapters.go:69  edit: jeder gültige MIME-Typ gilt als übertragbar (Dateilisten von GNOME und KDE). exit 1
+  killed    internal/node/clipboard.go:85  edit: Empfänger nimmt jeden Typ an (Befund S18). exit 1
+  killed    internal/desktop/adapters.go:134  edit: geheime Kopie nach dem Lesen nicht erkannt (Befund S17). exit 1
+  killed    internal/desktop/adapters.go:137  edit: Wechsel der Zwischenablage beim Lesen nicht erkannt. exit 1
+  killed    internal/desktop/adapters.go:123  edit: geheime Kopie vor dem Lesen nicht erkannt. exit 1
+  killed    internal/desktop/adapters.go:189  edit: Grenze um ein Byte zu eng. exit 1
+  killed    internal/desktop/adapters.go:189  edit: Lesen ohne Größengrenze (Befund S26). exit 1
+  killed    internal/desktop/adapters.go:146  edit: Lesen ohne Frist (Befund S26). timed out after 10 s
+  killed    internal/node/clipboard.go:26  edit: zu große Kopie wird still übergangen. exit 1

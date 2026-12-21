@@ -372,7 +372,7 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		xs.Add(trust.Peer{Name: a.Name, Fingerprint: a.ID.Fingerprint, Addr: "127.0.0.1", Port: a.Port})
 		pa, _ := xs.Get(a.Name)
 		before := a.Desk.LockCount()
-		_, _, err = channel.NewClient(x, xs).Call(ctx, pa, "sperren", nil, nil, 0, 1<<10)
+		_, _, err = channel.NewClient(x, xs).Call(ctx, pa, "lock", nil, nil, 0, 1<<10)
 		if err == nil {
 			return nil, errors.New("Fremder wurde angenommen")
 		}

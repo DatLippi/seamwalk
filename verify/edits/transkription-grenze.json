@@ -1,7 +1,7 @@
 [
   {
-    "file": "internal/node/diktat.go",
-    "find": "\tselect {\n\tcase n.transcribeRun <- struct{}{}:\n\tcase <-ctx.Done():\n\t\treturn \"\", fmt.Errorf(\"Transkription abgebrochen, bevor sie dran war: %w\", ctx.Err())\n\t}\n\tdefer func() { <-n.transcribeRun }()\n",
+    "file": "internal/node/dictation.go",
+    "find": "\tselect {\n\tcase n.transcribeRun <- struct{}{}:\n\tcase <-ctx.Done():\n\t\treturn \"\", fmt.Errorf(\"transcription cancelled before its turn: %w\", ctx.Err())\n\t}\n\tdefer func() { <-n.transcribeRun }()\n",
     "replace": "",
     "why": "Transkriptionen laufen gleichzeitig"
   },
@@ -12,9 +12,9 @@
     "why": "keine Grenze der Warteschlange"
   },
   {
-    "file": "internal/node/diktat.go",
-    "find": "\tdefault:\n\t\treturn nil, fmt.Errorf(\"Warteschlange für Transkriptionen",
-    "replace": "\tdefault:\n\t}\n\tif false {\n\t\treturn nil, fmt.Errorf(\"Warteschlange für Transkriptionen",
+    "file": "internal/node/dictation.go",
+    "find": "\tdefault:\n\t\treturn nil, fmt.Errorf(\"the transcription queue",
+    "replace": "\tdefault:\n\t}\n\tif false {\n\t\treturn nil, fmt.Errorf(\"the transcription queue",
     "why": "Nachbar-Anfragen werden nie abgelehnt"
   },
   {
@@ -24,7 +24,7 @@
     "why": "Warteschlange einen Platz zu lang"
   },
   {
-    "file": "internal/node/diktat.go",
+    "file": "internal/node/dictation.go",
     "find": "\tctx, cancel := r.UntilHangup(ctx)\n\tdefer cancel()\n",
     "replace": "",
     "why": "Transkription läuft nach dem Auflegen weiter"
@@ -42,19 +42,19 @@
     "why": "Anfrage kennt die Verbindung nicht"
   },
   {
-    "file": "internal/node/diktat.go",
+    "file": "internal/node/dictation.go",
     "find": "\tif n.transcribeBy[from] {\n",
     "replace": "\tif false {\n",
     "why": "ein Nachbar belegt beliebig viele Plätze"
   },
   {
-    "file": "internal/node/diktat.go",
+    "file": "internal/node/dictation.go",
     "find": "\tn.transcribeBy[from] = true\n",
     "replace": "",
     "why": "Platz des Nachbarn wird nicht vermerkt"
   },
   {
-    "file": "internal/node/diktat.go",
+    "file": "internal/node/dictation.go",
     "find": "\t\tdelete(n.transcribeBy, from)\n",
     "replace": "",
     "why": "Platz des Nachbarn bleibt nach dem Ende belegt"
@@ -72,7 +72,7 @@
     "why": "Wächter kennt die Verbindung nicht und löscht keine Frist"
   },
   {
-    "file": "internal/node/diktat.go",
+    "file": "internal/node/dictation.go",
     "find": "\tif errors.As(why, &re) {\n",
     "replace": "\tif false && errors.As(why, &re) {\n",
     "why": "Ablehnung heißt im Hinweis nicht erreichbar"

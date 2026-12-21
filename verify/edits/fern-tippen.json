@@ -1,26 +1,26 @@
 [
  {
-  "file": "internal/node/diktat.go",
+  "file": "internal/node/dictation.go",
   "find": "\treturn strings.TrimSpace(ui.Clean(s))",
   "replace": "\treturn strings.TrimSpace(s)",
   "why": "Transkript tippt Enter und Steuerzeichen"
  },
  {
-  "file": "internal/node/diktat.go",
-  "find": "\ttext = typedText(text) // auch lokal: Das eigene Backend hört womöglich die Aufnahme eines Nachbarn",
+  "file": "internal/node/dictation.go",
+  "find": "\ttext = typedText(text) // also local: the own backend may be hearing a neighbor's recording",
   "replace": "",
   "why": "Transkript geht ungesäubert an die Tastatur"
  },
  {
-  "file": "internal/node/diktat.go",
-  "find": "\ttext = typedText(text) // auch lokal: Das eigene Backend hört womöglich die Aufnahme eines Nachbarn",
+  "file": "internal/node/dictation.go",
+  "find": "\ttext = typedText(text) // also local: the own backend may be hearing a neighbor's recording",
   "replace": "\tif server != n.cfg.Name {\n\t\ttext = typedText(text)\n\t}",
   "why": "nur das Ferntranskript wird gesäubert, das lokale aus fremder Aufnahme nicht (Befund S13)"
  },
  {
   "file": "internal/node/node.go",
-  "find": "\tn.server.Handle(\"abmelden\", n.handleFarewell)",
-  "replace": "\tn.server.Handle(\"abmelden\", n.handleFarewell)\n\tn.server.Handle(\"einfuegen\", n.handleClip)",
+  "find": "\tn.server.Handle(\"farewell\", n.handleFarewell)",
+  "replace": "\tn.server.Handle(\"farewell\", n.handleFarewell)\n\tn.server.Handle(\"paste\", n.handleClip)",
   "why": "ein Nachbar kann wieder etwas auf Zuruf einfügen lassen"
  }
 ]

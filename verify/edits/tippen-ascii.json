@@ -18,19 +18,19 @@
   "why": "Adapter für KDE/GNOME ohne ASCII-Prüfung"
  },
  {
-  "file": "internal/node/diktat.go",
+  "file": "internal/node/dictation.go",
   "find": "\tif errors.Is(err, desktop.ErrNotTypable) && n.desk.Clipboard != nil {",
   "replace": "\tif false && errors.Is(err, desktop.ErrNotTypable) && n.desk.Clipboard != nil {",
   "why": "nicht tippbarer Text geht verloren statt in die Zwischenablage"
  },
  {
-  "file": "internal/node/diktat.go",
-  "find": "\t\tres.Note = joinNote(res.Note, err.Error()+\" – der Text liegt in der Zwischenablage, mit Strg+V einfügen\")",
+  "file": "internal/node/dictation.go",
+  "find": "\t\tres.Note = joinNote(res.Note, err.Error()+\" – the text is in the clipboard, paste it with Ctrl+V\")",
   "replace": "",
   "why": "Hinweis auf die Zwischenablage fehlt"
  },
  {
-  "file": "internal/node/diktat.go",
+  "file": "internal/node/dictation.go",
   "find": "\t\tres.Clipboard = true\n",
   "replace": "",
   "why": "Rückmeldung sagt „eingefügt“, obwohl der Text in der Zwischenablage liegt"

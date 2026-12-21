@@ -144,13 +144,13 @@
   "why": "IPv6 zählt je voller Adresse statt je /64"
  },
  {
-  "file": "internal/node/zwischenablage.go",
-  "find": "\tif !n.stillPaired(r) { // entkoppelt, während die Nutzdaten kamen",
-  "replace": "\tif false && !n.stillPaired(r) { // entkoppelt, während die Nutzdaten kamen",
+  "file": "internal/node/clipboard.go",
+  "find": "\tif !n.stillPaired(r) { // unpaired while the payload arrived",
+  "replace": "\tif false && !n.stillPaired(r) { // unpaired while the payload arrived",
   "why": "Zwischenablage eines Entkoppelten wird gesetzt"
  },
  {
-  "file": "internal/node/dateien.go",
+  "file": "internal/node/files.go",
   "find": "\tif err == nil && !n.stillPaired(r) {",
   "replace": "\tif false && !n.stillPaired(r) {",
   "why": "Datei eines Entkoppelten bleibt liegen"

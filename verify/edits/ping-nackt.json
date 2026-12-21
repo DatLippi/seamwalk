@@ -1,4 +1,14 @@
 [
-  {"file": "internal/node/ping.go", "find": "if _, service := r.Meta[\"eingabe\"]; service {", "replace": "if true {", "why": "nackter Ping löscht die Fähigkeiten"},
-  {"file": "internal/node/ping.go", "find": "n.setCanCorner(r.From.Name, r.Meta[\"ueber_eck\"] == \"ja\")\n\t}", "replace": "\t}\n\tn.setCanCorner(r.From.Name, r.Meta[\"ueber_eck\"] == \"ja\")", "why": "nur über Eck wird vom nackten Ping gelöscht"}
+  {
+    "file": "internal/node/ping.go",
+    "find": "if _, service := r.Meta[\"input\"]; service {",
+    "replace": "if true {",
+    "why": "nackter Ping löscht die Fähigkeiten"
+  },
+  {
+    "file": "internal/node/ping.go",
+    "find": "n.setCanCorner(r.From.Name, r.Meta[\"corner\"] == \"yes\")\n\t\tn.learnNet(r.From.Name, r.Meta[\"mesh\"])\n\t}",
+    "replace": "n.learnNet(r.From.Name, r.Meta[\"mesh\"])\n\t}\n\tn.setCanCorner(r.From.Name, r.Meta[\"corner\"] == \"yes\")",
+    "why": "nur über Eck wird vom nackten Ping gelöscht"
+  }
 ]
