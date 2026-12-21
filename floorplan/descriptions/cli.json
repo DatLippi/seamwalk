@@ -54,11 +54,11 @@
     },
     "cmd/seamwalk/tray.go": {
       "name": "Command tray",
-      "description": "Starts the tray icon and keeps it in step with the service: where the mouse is, dictation on or off, and the menu actions."
+      "description": "Starts the tray icon and keeps it in step with the service: where the mouse is, dictation on or off, and the menu actions, ending with Quit tray."
     },
     "cmd/seamwalk/upgrade.go": {
       "name": "Settings upgrade on start",
-      "description": "Before any command reads the settings, upgrades a settings folder from version 0.6.0 or older."
+      "description": "Before any command reads the settings, upgrades a settings folder from version 0.6.0 or older and says in two short lines what it changed."
     }
   }
 }

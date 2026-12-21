@@ -281,6 +281,9 @@ button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
 .lg.shut { border-color: var(--bad); }
 .lg.away { border-top: 3px dotted var(--dim); }
 .lg.none { border-top: 3px dashed var(--dim); }
+.lg.off { border-top: 3px dashed var(--dim); }
+.pill.legend { padding: 0 7px; font-size: .72rem; }
+.net-terms { flex: 1 1 100%; margin: 0; }
 .toast-body { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toast-act { background: none; border: 1px solid var(--border-strong); color: var(--text); font: inherit; font-weight: 600; font-size: .85rem; padding: 4px 10px; border-radius: 7px; cursor: pointer; }
 .toast-act:hover { background: var(--surface-2); }
@@ -351,6 +354,8 @@ button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
 .set-row .d { color: var(--dim); font-size: .86rem; margin-top: 2px; }
 .set-row .ctl-r { display: flex; justify-content: flex-end; }
 .set-row .ctl-r > * { max-width: 100%; }
+/* The machine name cannot change (it is in the certificate): shown as plain, dimmed text, not as an editable field. */
+.set-row input:disabled { opacity: .6; background: transparent; border-color: transparent; cursor: not-allowed; }
 .savebar {
   position: sticky; bottom: 16px; margin-top: 18px; display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: var(--radius);
   background: var(--surface-3); border: 1px solid var(--border-strong); box-shadow: var(--shadow);

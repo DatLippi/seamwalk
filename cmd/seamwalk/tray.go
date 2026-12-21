@@ -24,8 +24,12 @@ func cmdTray(ctx context.Context, args []string) error {
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
+	// "Quit" in the menu ends the tray and its interface server; the unit restarts only on failure, so it stays off
+	// until the next login or "systemctl --user start seamwalk-tray".
+	ctx, quit := context.WithCancel(ctx)
+	defer quit()
 	return runGUI(ctx, true, true, func(open func() error) {
-		go runTray(ctx, open)
+		go runTray(ctx, open, quit)
 	})
 }
 
@@ -38,7 +42,7 @@ func notify(title, body string) {
 }
 
 // runTray keeps the icon in the system tray up to date with the service.
-func runTray(ctx context.Context, open func() error) {
+func runTray(ctx context.Context, open func() error, quit func()) {
 	be := &guiBackend{}
 	var cur gui.State
 	var mu sync.Mutex
@@ -46,7 +50,7 @@ func runTray(ctx context.Context, open func() error) {
 		mu.Lock()
 		s := cur
 		mu.Unlock()
-		return trayMenu(s, open, be)
+		return trayMenu(s, open, quit, be)
 	}
 	tr, err := tray.Start(ctx, tray.Options{Title: "seamwalk", OnActivate: func() { open() }, Menu: menu})
 	if err != nil {
@@ -88,7 +92,8 @@ func trayMenuKey(s gui.State) string {
 	return b.String()
 }
 
-func trayMenu(s gui.State, open func() error, be *guiBackend) []tray.Item {
+// trayMenu builds the menu; quit ends the tray (last item, "Quit tray").
+func trayMenu(s gui.State, open func() error, quit func(), be *guiBackend) []tray.Item {
 	items := []tray.Item{{ID: 1, Label: "Open seamwalk", Run: func() { open() }}, {ID: 2, Separator: true}}
 	where := "Mouse is here"
 	switch {
@@ -121,7 +126,7 @@ func trayMenu(s gui.State, open func() error, be *guiBackend) []tray.Item {
 				}
 				notify("Dictation", msg)
 			}},
-			tray.Item{ID: 21, Label: "Lock other machines", Run: func() {
+			tray.Item{ID: 21, Label: "Lock neighbors", Run: func() {
 				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 				defer cancel()
 				locked, failed, err := be.Lock(ctx)
@@ -143,5 +148,5 @@ func trayMenu(s gui.State, open func() error, be *guiBackend) []tray.Item {
 			}
 		}})
 	}
-	return items
+	return append(items, tray.Item{ID: 5, Separator: true}, tray.Item{ID: 6, Label: "Quit tray", Run: quit})
 }

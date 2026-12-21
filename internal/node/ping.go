@@ -272,13 +272,13 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 	if msg == "" && theirView != "" && theirAway != p.Away && at > p.SideSet {
 		// Same sides, but only one sees the transition away: the newer setting applies.
 		if locked {
-			msg = fmt.Sprintf("%s sees the transition %s", p.Name, map[bool]string{true: "away", false: "open"}[theirAway]) + lockedNote
+			msg = fmt.Sprintf("%s sees the edge %s", p.Name, map[bool]string{true: "away", false: "open"}[theirAway]) + lockedNote
 		} else if err := n.store.Update(p.Name, func(x *trust.Peer) { x.Away, x.SideSet, x.SideByMap = theirAway, at, byMap }); err == nil {
 			n.refreshEdges()
 			n.publish()
 		}
 	} else if msg == "" && theirView != "" && theirAway != p.Away && refused == "yes" {
-		msg = fmt.Sprintf("%s could not adopt the layout from here (arranging from maps is locked there): here the transition is %s", p.Name, map[bool]string{true: "away", false: "open"}[p.Away])
+		msg = fmt.Sprintf("%s could not adopt the layout from here (arranging from maps is locked there): here the edge is %s", p.Name, map[bool]string{true: "away", false: "open"}[p.Away])
 	} else if locked && msg != "" {
 		msg += lockedNote
 	} else if msg != "" {

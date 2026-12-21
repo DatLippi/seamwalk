@@ -42,7 +42,7 @@ func init() {
 		{"status", "[--follow] [--json|--waybar]", "who has the mouse, edge, mic, dictation", cmdStatus},
 		{"send", "FILE... [--to NAME]", "send files to where the mouse is or last was", cmdSend},
 		{"dictation", "toggle", "start or stop a recording and paste the text here", cmdDictation},
-		{"edge", "MODE|KEY [--neighbor NAME]", "seamless, hold, toggle; key press, release, switch", cmdEdge},
+		{"edge", "MODE|KEY [--neighbor NAME]", "edge mode seamless, hold or toggle; edge key press, release or switch", cmdEdge},
 		{"lock", "", "lock the paired machines too (for hypridle: lock_cmd)", cmdLock},
 		{"refuse", "[NAME] [--minutes N]", "end a visit and keep that neighbor out for a while", cmdRefuse},
 		{"gui", "[--no-window] [--stay]", "interface for layout, pairing, files, settings, check", cmdGUI},
@@ -216,11 +216,20 @@ func load() (*env, error) {
 }
 
 // newFlags builds a FlagSet with seamwalk's help; flags may stand before and after the arguments.
+// `seamwalk NAME --help` prints the usage line, the command's description from the command table, any further lines
+// of usageLine, and the flags.
 func newFlags(name, usageLine string) *flag.FlagSet {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // parse prints the errors itself, otherwise they came in the flag package's words and twice
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stdout, strings.TrimSpace("Usage: seamwalk "+name+" "+usageLine))
+		first, more, _ := strings.Cut(usageLine, "\n")
+		fmt.Fprintln(os.Stdout, strings.TrimSpace("Usage: seamwalk "+name+" "+first))
+		if d := describe(name); d != "" {
+			fmt.Fprintln(os.Stdout, "  "+d)
+		}
+		if more != "" {
+			fmt.Fprintln(os.Stdout, more)
+		}
 		fs.VisitAll(func(f *flag.Flag) {
 			if f.Name == "help" {
 				return
@@ -234,6 +243,16 @@ func newFlags(name, usageLine string) *flag.FlagSet {
 	}
 	fs.Bool("help", false, "show this help")
 	return fs
+}
+
+// describe returns the help text of the command name as a sentence (capital first letter, full stop), or "".
+func describe(name string) string {
+	for _, c := range commands {
+		if c.name == name && c.help != "" {
+			return strings.ToUpper(c.help[:1]) + c.help[1:] + "."
+		}
+	}
+	return ""
 }
 
 // parse also allows flags after positional arguments.

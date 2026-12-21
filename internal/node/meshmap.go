@@ -204,7 +204,7 @@ func sideTakenText(err error) bool {
 // opText says an order in words.
 func opText(o mesh.Op) string {
 	if o.Away {
-		return o.A + " and " + o.B + " are away (transition closed)"
+		return o.A + " and " + o.B + " are away (edge closed)"
 	}
 	return wherePhrase(o.B, o.A, o.Side)
 }

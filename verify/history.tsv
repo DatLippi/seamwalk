@@ -1913,3 +1913,51 @@ ts	id	event	commit	hash	note	result
 2026-12-21T11:48:14Z	foreign-text	sync	7875a35	ab0421a8d6442bd9	wording only: mouse sharing, brake text, tray tooltip	holds
 2026-12-21T11:48:14Z	units-hardened	run	7875a35	3e7ad711cddc84ec	exit 0, 0.3 s	holds
 2026-12-21T11:48:14Z	units-hardened	sync	7875a35	3e7ad711cddc84ec	wording only: mouse sharing, brake text, tray tooltip	holds
+2026-12-21T18:41:02Z	system-end-to-end	run	60d8074	bff844f3ffffb9f4	exit 0, 0.7 s	holds
+2026-12-21T18:41:03Z	layout-corner	run	60d8074	7a9ea445a909527e	exit 0, 2.1 s	holds
+2026-12-21T18:41:05Z	remote-typing	run	60d8074	d028e7b75dd17eff	exit 0, 0.3 s	holds
+2026-12-21T18:41:05Z	foreign-text	run	60d8074	0934c199aa543224	exit 0, 0.8 s	holds
+2026-12-21T18:41:06Z	bare-ping	run	60d8074	0091efb2a0b9a137	exit 0, 0.3 s	holds
+2026-12-21T18:41:07Z	seat-claim	run	60d8074	3d905560bc3d50a4	exit 0, 1.6 s	holds
+2026-12-21T18:41:08Z	transcription-limit	run	60d8074	45ab862805d0079c	exit 0, 2 s	holds
+2026-12-21T18:41:11Z	gui-key	run	60d8074	e9a59618204adc68	exit 0, 0.5 s	holds
+2026-12-21T18:41:11Z	units-hardened	run	60d8074	350d999d6996e1d4	exit 0, 0.4 s	holds
+2026-12-21T18:41:12Z	refuse-visit	run	60d8074	7a475d11938f210a	exit 0, 1.5 s	holds
+2026-12-21T18:41:13Z	rate-brakes	run	60d8074	1493c86760455efe	exit 0, 2.3 s	holds
+2026-12-21T18:41:16Z	unpair-service	run	60d8074	a2bcd399c9c5accf	exit 0, 2.6 s	holds
+2026-12-21T18:41:18Z	address-recovery	run	60d8074	99ed544459d37ec9	exit 0, 1.5 s	holds
+2026-12-21T18:41:20Z	mesh-order	run	60d8074	9b34b752467db417	exit 0, 2 s	holds
+2026-12-21T18:41:22Z	old-peer-named	run	60d8074	be45835aac457dd4	exit 0, 0.6 s	holds
+2026-12-21T18:41:23Z	settings-migration-waits	run	60d8074	c8b7e5d141092835	exit 0, 0.4 s	holds
+2026-12-21T18:41:28Z	system-end-to-end	sync	60d8074	bff844f3ffffb9f4	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:29Z	system-end-to-end	run	60d8074	bff844f3ffffb9f4	exit 0, 0.7 s	holds
+2026-12-21T18:41:29Z	layout-corner	sync	60d8074	7a9ea445a909527e	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:30Z	layout-corner	run	60d8074	7a9ea445a909527e	exit 0, 2.1 s	holds
+2026-12-21T18:41:32Z	remote-typing	sync	60d8074	d028e7b75dd17eff	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:32Z	remote-typing	run	60d8074	d028e7b75dd17eff	exit 0, 0.3 s	holds
+2026-12-21T18:41:32Z	foreign-text	sync	60d8074	0934c199aa543224	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:33Z	foreign-text	run	60d8074	0934c199aa543224	exit 0, 0.4 s	holds
+2026-12-21T18:41:33Z	bare-ping	sync	60d8074	0091efb2a0b9a137	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:33Z	bare-ping	run	60d8074	0091efb2a0b9a137	exit 0, 0.3 s	holds
+2026-12-21T18:41:34Z	seat-claim	sync	60d8074	3d905560bc3d50a4	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:34Z	seat-claim	run	60d8074	3d905560bc3d50a4	exit 0, 1.7 s	holds
+2026-12-21T18:41:36Z	transcription-limit	sync	60d8074	45ab862805d0079c	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:36Z	transcription-limit	run	60d8074	45ab862805d0079c	exit 0, 2 s	holds
+2026-12-21T18:41:38Z	gui-key	sync	60d8074	e9a59618204adc68	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:38Z	gui-key	run	60d8074	e9a59618204adc68	exit 0, 0.4 s	holds
+2026-12-21T18:41:39Z	units-hardened	sync	60d8074	350d999d6996e1d4	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:39Z	units-hardened	run	60d8074	350d999d6996e1d4	exit 0, 0.4 s	holds
+2026-12-21T18:41:39Z	refuse-visit	sync	60d8074	7a475d11938f210a	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:39Z	refuse-visit	run	60d8074	7a475d11938f210a	exit 0, 1.5 s	holds
+2026-12-21T18:41:41Z	rate-brakes	sync	60d8074	1493c86760455efe	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:41Z	rate-brakes	run	60d8074	1493c86760455efe	exit 0, 2.3 s	holds
+2026-12-21T18:41:44Z	unpair-service	sync	60d8074	a2bcd399c9c5accf	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:44Z	unpair-service	run	60d8074	a2bcd399c9c5accf	exit 0, 2.6 s	holds
+2026-12-21T18:41:47Z	address-recovery	sync	60d8074	99ed544459d37ec9	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:47Z	address-recovery	run	60d8074	99ed544459d37ec9	exit 0, 1.5 s	holds
+2026-12-21T18:41:48Z	mesh-order	sync	60d8074	9b34b752467db417	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:48Z	mesh-order	run	60d8074	9b34b752467db417	exit 0, 2 s	holds
+2026-12-21T18:41:51Z	old-peer-named	sync	60d8074	be45835aac457dd4	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:51Z	old-peer-named	run	60d8074	be45835aac457dd4	exit 0, 0.6 s	holds
+2026-12-21T18:41:51Z	settings-migration-waits	sync	60d8074	c8b7e5d141092835	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:52Z	settings-migration-waits	run	60d8074	c8b7e5d141092835	exit 0, 0.4 s	holds

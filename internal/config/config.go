@@ -175,13 +175,14 @@ func (c Config) DownloadDir() string {
 	return filepath.Join(home, "Downloads", "seamwalk")
 }
 
-// Load reads config.json from dir. If it is missing, it is created with the machine name.
+// Load reads config.json from dir. If it is missing, it is created with the machine name; if it has no "name" (or an
+// empty one), the machine name is filled in and saved the same way, so a hand-written {"desktop":"fake"} works. An
+// invalid value is named with the file.
 func Load(dir string) (Config, error) {
 	path := filepath.Join(dir, "config.json")
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		host, _ := os.Hostname()
-		c := Default(SanitizeName(host))
+		c := Default(hostName())
 		return c, Save(dir, c)
 	}
 	if err != nil {
@@ -191,7 +192,22 @@ func Load(dir string) (Config, error) {
 	if err := json.Unmarshal(data, &c); err != nil {
 		return Config{}, fmt.Errorf("%s is damaged (%s) – repair or delete it, then seamwalk creates it anew", path, jsonReason(err))
 	}
-	return c, c.Validate()
+	if strings.TrimSpace(c.Name) == "" {
+		c.Name = hostName()
+		if c.Validate() == nil {
+			return c, Save(dir, c)
+		}
+	}
+	if err := c.Validate(); err != nil {
+		return c, fmt.Errorf("%s: %w", path, err)
+	}
+	return c, nil
+}
+
+// hostName is the machine name a new config.json gets: the host name, cleaned.
+func hostName() string {
+	host, _ := os.Hostname()
+	return SanitizeName(host)
 }
 
 // Save writes config.json.
@@ -214,7 +230,7 @@ func Save(dir string, c Config) error {
 // Validate checks the values.
 func (c Config) Validate() error {
 	if c.Name == "" || SanitizeName(c.Name) != c.Name {
-		return fmt.Errorf("machine name %q: only a–z, 0–9 and hyphen", c.Name)
+		return fmt.Errorf("name %q: only a–z, 0–9 and hyphen", c.Name)
 	}
 	if c.Net != NetLAN && c.Net != NetTailscale {
 		return fmt.Errorf("network %q: allowed are lan and tailscale", c.Net)

@@ -2,7 +2,7 @@
   "files": {
     "internal/config/config.go": {
       "name": "Settings",
-      "description": "Reads, checks and saves a machine's settings and knows the folders for settings, the control socket and downloads."
+      "description": "Reads, checks and saves a machine's settings (a missing name gets the host name) and knows the folders for settings, the control socket and downloads."
     },
     "internal/legacy/legacy.go": {
       "name": "Upgrade from 0.6.0",

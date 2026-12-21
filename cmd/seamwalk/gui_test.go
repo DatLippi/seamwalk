@@ -71,9 +71,11 @@ func TestTrayMenu(t *testing.T) {
 	be := &guiBackend{}
 	opened := 0
 	open := func() error { opened++; return nil }
+	quits := 0
+	quit := func() { quits++ }
 	run := gui.State{Running: true, Name: "a", Active: "b", Dictation: node.DictReady, Neighbors: []gui.Neighbor{
 		{Name: "b", Side: "left", Online: true}, {Name: "c", Side: "right"}}}
-	items := trayMenu(run, open, be)
+	items := trayMenu(run, open, quit, be)
 	ids := map[int32]bool{}
 	var labels []string
 	for _, it := range items {
@@ -84,7 +86,7 @@ func TestTrayMenu(t *testing.T) {
 		labels = append(labels, it.Label)
 	}
 	joined := strings.Join(labels, "|")
-	for _, want := range []string{"Open seamwalk", "Mouse is on b", "● b · left", "○ c · right", "Start dictation", "Lock other machines"} {
+	for _, want := range []string{"Open seamwalk", "Mouse is on b", "● b · left", "○ c · right", "Start dictation", "Lock neighbors", "Quit tray"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("menu without %q: %s", want, joined)
 		}
@@ -100,14 +102,19 @@ func TestTrayMenu(t *testing.T) {
 	if opened != 1 {
 		t.Errorf("\"Open\" does not call the interface")
 	}
+	if last := items[len(items)-1]; last.Label != "Quit tray" || last.Disabled {
+		t.Errorf("last item %q, want an enabled \"Quit tray\"", last.Label)
+	} else if last.Run(); quits != 1 {
+		t.Errorf("\"Quit tray\" does not end the tray")
+	}
 	rec := run
 	rec.Dictation = node.DictRecording
-	if !strings.Contains(joinLabels(trayMenu(rec, open, be)), "Stop dictation and paste") {
+	if !strings.Contains(joinLabels(trayMenu(rec, open, quit, be)), "Stop dictation and paste") {
 		t.Errorf("menu does not show \"Stop\" while recording")
 	}
 	down := gui.State{Name: "a"}
-	dj := joinLabels(trayMenu(down, open, be))
-	if !strings.Contains(dj, "Service not running") || !strings.Contains(dj, "Start service") || strings.Contains(dj, "dictation") || strings.Contains(dj, "Lock") {
+	dj := joinLabels(trayMenu(down, open, quit, be))
+	if !strings.Contains(dj, "Service not running") || !strings.Contains(dj, "Start service") || strings.Contains(dj, "dictation") || strings.Contains(dj, "Lock") || !strings.Contains(dj, "Quit tray") {
 		t.Errorf("menu when off: %s", dj)
 	}
 }

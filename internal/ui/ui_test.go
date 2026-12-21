@@ -82,7 +82,7 @@ func TestMapPutsAwayNeighborBelow(t *testing.T) {
 			t.Fatalf("machine-c is next to machine-a although away:\n%s", out)
 		}
 	}
-	if !strings.Contains(out, "away (paired, transition closed): machine-c") {
+	if !strings.Contains(out, "away (paired, edge closed): machine-c") {
 		t.Fatalf("away missing:\n%s", out)
 	}
 }

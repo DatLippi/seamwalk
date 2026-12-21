@@ -146,7 +146,7 @@ func printStatus(st node.Status) {
 		case n.Edge == config.EdgeSeamless, n.Edge == config.EdgeLocked:
 			word = peerEdgeWord(n.Edge) // locked is always closed; "locked, closed" said it twice
 		}
-		fmt.Printf("  Transition  to %s: %s\n", n.Name, word)
+		fmt.Printf("  Edge        to %s: %s\n", n.Name, word)
 	}
 	fmt.Printf("  Mic         %s\n", micWord(st.Mic))
 	fmt.Printf("  Dictation   %s\n", st.Dictation)

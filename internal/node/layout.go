@@ -54,7 +54,7 @@ func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side)
 func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.Side, away, viaMap bool) error {
 	there = trust.ThereFor(side, there)
 	if there != "" && !away && !n.takesCorner(name) {
-		return fmt.Errorf("%s reports no transitions across a corner (older seamwalk or unreachable right now) – %s", name, nothingChanged)
+		return fmt.Errorf("%s reports no edges across a corner (older seamwalk or unreachable right now) – %s", name, nothingChanged)
 	}
 	before, ok := n.store.Get(name)
 	if !ok {

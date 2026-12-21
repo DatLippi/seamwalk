@@ -185,7 +185,7 @@
       "parent": "features",
       "label": "Network map",
       "kind": "feature",
-      "summary": "Collects what each machine reports about its transitions, lays the whole network on a grid and turns a dragged map into orders that rearrange the machines.",
+      "summary": "Collects what each machine reports about its edges, lays the whole network on a grid and turns a dragged map into orders that rearrange the machines.",
       "paths": [
         "internal/mesh"
       ]

@@ -329,7 +329,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 				if placed {
 					ui.OK(os.Stdout, "%d monitors: each edge is on the outermost monitor of its side", n)
 				} else {
-					warn("%d monitors, but the compositor does not report their positions (xdg-output missing): the edge strip may lie on the wrong monitor and block the way to one of your own monitors", n)
+					warn("%d monitors, but the compositor does not report their positions (xdg-output missing): the edge may lie on the wrong monitor and block the way to one of your own monitors", n)
 				}
 			}
 			if ok, _ := wayland.HasShortcutsInhibit(); !ok {
@@ -409,7 +409,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 			ms := fmt.Sprintf("%.1f", float64(time.Since(start).Microseconds())/1000)
 			where := string(p.Side)
 			if p.Away {
-				where = "away, transition closed"
+				where = "away, edge closed"
 			} else if p.Diagonal() {
 				where += ", across a corner: there " + string(p.There())
 			}
@@ -472,7 +472,7 @@ func usesEdgeKey(e *env) bool {
 var Limits = []string{
 	"Passing mouse and keyboard on and receiving them works only on Hyprland and Sway today (wlroots protocols). X11, KDE and GNOME take part in clipboard, files and dictation, but not in the mouse.",
 	"Several monitors: each edge is on the outermost monitor of its side, as long as the compositor reports the positions, and moves along when monitors are plugged in or out; checked on headless Sway desktops, not yet on a real multi-monitor setup.",
-	"The edge strip is 8 pixels wide and invisible: scroll bars, hot corners and the outermost edge of a bar cannot be reached at edges with a neighbor (locking that transition helps).",
+	"At an edge with a neighbor, seamwalk watches an invisible band 8 pixels wide: scroll bars, hot corners and the outermost pixels of a bar there cannot be reached (locking that edge helps).",
 	"Key repeat happens on the machine over there: if the network stalls longer than the repeat delay, it repeats a held key until the release arrives.",
 	"Your keyboard layout travels along; a machine with seamwalk 0.1.0 keeps its own, and AltGr characters (@, €, {) can be missing there. If the machine you sit at locks, the visit ends; if the other one locks, you type into its lock screen.",
 	"Under Wayland you cannot drag files across the edge – send them with seamwalk send.",

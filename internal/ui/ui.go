@@ -193,7 +193,7 @@ func Map(self string, selfActive bool, ns []Neighbor) string {
 	}
 	vertical("bottom", true)
 	if len(away) > 0 {
-		b.WriteString("  " + Dim("away (paired, transition closed): "+strings.Join(away, ", ")) + "\n")
+		b.WriteString("  " + Dim("away (paired, edge closed): "+strings.Join(away, ", ")) + "\n")
 	}
 	return b.String()
 }

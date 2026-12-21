@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:87dc27b7784d -->
+<!-- translated-from: README.md sha256:4fc1e2310836 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -41,14 +41,14 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
   kann nur man selbst lesen (Ordner 0700, Dateien 0600), und eine Datei bekommt ihren Namen erst, wenn sie ganz da ist.
 - **Diktat:** Taste drücken, sprechen, Taste drücken – transkribiert auf dem Rechner mit der GPU (whisper.cpp),
   eingefügt dort, wo die Maus ist. Fällt der Rechner aus, transkribiert der eigene.
-- **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Ein einzelner
-  Übergang kann einen eigenen Modus haben, auch ganz gesperrt: etwa der Laptop unten bleibt nahtlos, der links ist
-  nur mit der Taste oder gar nicht zu erreichen. Ein gesperrter Übergang gilt nur für den Weg von hier: Ein Nachbar
+- **Kantenmodus:** nahtlos, oder gesperrt und nur mit Freigabe-Taste offen (halten oder umschalten). Die Kante zu
+  einem einzelnen Nachbarn kann einen eigenen Modus haben, auch ganz gesperrt: etwa der Laptop unten bleibt nahtlos, der links ist
+  nur mit der Taste oder gar nicht zu erreichen. Eine gesperrte Kante gilt nur für den Weg von hier: Ein Nachbar
   kann weiter herüberkommen, und der Weg zurück zu dem Rechner, der diesen gerade steuert, bleibt so lange offen. Einen
   Nachbarn abweisen: `seamwalk refuse` auf dem gesteuerten Rechner beendet den Besuch sofort und lässt den Nachbarn
   eine Weile nicht herein (5 Minuten, sonst `--minutes`); auf eine Taste gelegt, ist das die Notbremse der
   Empfängerseite.
-- **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (das ganze Netz; jeden Rechner auf jedes Feld ziehen, um die Übergänge einzustellen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
+- **Oberfläche:** `seamwalk gui` öffnet ein Fenster mit Karte (das ganze Netz; jeden Rechner auf jedes Feld ziehen, um die Kanten einzustellen), Koppeln mit Code, Dateien senden, Einstellungen und Prüfung; `seamwalk tray` setzt ein Symbol in die Leiste.
 - **Anzeige:** `seamwalk status`, Waybar-Modul, Benachrichtigungen.
 - **Sperre gemeinsam:** Sperrt man den Platz-Rechner, sperren die anderen mit (`seamwalk lock`, etwa aus hypridle).
 
@@ -130,7 +130,7 @@ dann weiter.
 
 Version 0.7.0 spricht überall Englisch: Befehle, Meldungen, Oberfläche, Einstellungen und das Protokoll zwischen den Rechnern.
 
-- **Einstellungen:** Der erste seamwalk-Befehl nach dem Update schreibt `config.json` und `peers.json` von 0.6 einmal ins neue Format um, behält jedes Original daneben als `*.v0.6` (eine verlinkte Datei wird an ihrem Ziel umgeschrieben und bleibt ein Link) und benennt `karte.json` in `map.json` um. Kopplungen bleiben gültig. Der Dienst löscht beim ersten Start die alten Cache-Ordner für Aufnahmen und hochgeladene Dateien.
+- **Einstellungen:** Der erste seamwalk-Befehl nach dem Update schreibt `config.json` und `peers.json` von 0.6 einmal ins neue Format um, behält jedes Original daneben als `*.v0.6` (eine verlinkte Datei wird an ihrem Ziel umgeschrieben und bleibt ein Link) und benennt `karte.json` in `map.json` um; es sagt das in zwei Zeilen. Kopplungen bleiben gültig. Der Dienst löscht beim ersten Start die alten Cache-Ordner für Aufnahmen und hochgeladene Dateien.
 - **Dienst einmal neu starten:** `systemctl --user restart seamwalk`. Solange noch ein Dienst von 0.6 läuft, lehnen die Befehle das Umschreiben ab und sagen das, weil dieser Dienst sonst wieder das alte Format schreiben würde.
 - **Alle Rechner aktualisieren:** Rechner mit 0.6 und 0.7 arbeiten nicht zusammen – weder Maus, Zwischenablage, Dateien noch Koppeln. Ein Rechner mit 0.7 nennt einen Nachbarn mit 0.6 oder älter „runs seamwalk 0.6 or older – update it“ (in `neighbors`, `check` und der Oberfläche), und ein Rechner mit 0.6 bekommt ebenfalls den Hinweis, zu aktualisieren.
 - **Units:** `seamwalk setup --service` noch einmal aufrufen, damit die installierten Units `seamwalk daemon` aufrufen (das Arch-Paket bringt die neuen Units mit); `seamwalk check` nennt eine Unit, die noch den alten Namen aufruft.
@@ -145,11 +145,11 @@ seamwalk gui        # Fenster öffnen (Chrome, Chromium, Brave …; sonst der St
 seamwalk tray       # Symbol im Systemabschnitt der Leiste; Klick öffnet das Fenster
 ```
 
-- **Übersicht** („Overview“): Karte des ganzen Netzes: Jeder Rechner, den ein gekoppelter Nachbar kennt, erscheint, auch die, mit denen dieser Rechner nicht gekoppelt ist (die Rechner geben ihre Übergänge im Ping weiter). Jeder Rechner lässt sich auf jedes Feld ziehen oder mit den Pfeiltasten schieben. Rechner, die sich auf der Karte berühren, bekommen an dieser Seite einen Übergang; gekoppelte, die sich nicht berühren, stehen abseits („Away“: gekoppelt, Übergang zu); zwischen nicht gekoppelten gibt es nie einen Übergang (ein Ketten-Knopf in der Fuge sagt, wie man sie koppelt). Eine Änderung zwischen zwei anderen Rechnern geht als Auftrag über gekoppelte Rechner (höchstens sechs Stationen) an einen von beiden; ein Rechner mit ausgeschaltetem „Arranging from other maps“ lehnt ab. Beim Loslassen leuchtet der neue Übergang sofort auf, „Undo“ nimmt den Zug zurück. Ein Zug ändert nur die Übergänge der Rechner, die er bewegt hat; was schon vorher nicht zur Karte passte, bleibt, bis „Apply as shown“ die ganze Karte übernimmt. Abseits hält auch einen Nachbarn mit älterem seamwalk draußen, der es nicht kennt; `neighbors`, `check` und `status` zeigen ihn als „away“. Das Menü „…“ einer Karte stellt den Übergang zu diesem Rechner ein (wie alle Kanten, nahtlos, nur mit Taste, gesperrt); ein gesperrter Übergang zeigt ein Schloss an der Fuge. Unter der Karte: Hinweise, Legende, Notbremse und Zähler der Zwischenablage. Daneben: Kantenmodus samt Freigabe, Diktat und Sperre; unten der Verlauf („Mouse is on …“). Entscheidung `docs/decisions/2026-12-20-network-map.md`.
+- **Übersicht** („Overview“): Karte des ganzen Netzes: Jeder Rechner, den ein gekoppelter Nachbar kennt, erscheint, auch die, mit denen dieser Rechner nicht gekoppelt ist (die Rechner geben ihre Kanten im Ping weiter). Jeder Rechner lässt sich auf jedes Feld ziehen oder mit den Pfeiltasten schieben. Rechner, die sich auf der Karte berühren, bekommen an dieser Seite eine offene Kante; gekoppelte, die sich nicht berühren, stehen abseits („Away“: gekoppelt, Kante zu); zwischen nicht gekoppelten gibt es nie eine Kante (ein Ketten-Knopf in der Fuge sagt, wie man sie koppelt). Eine Änderung zwischen zwei anderen Rechnern geht als Auftrag über gekoppelte Rechner (höchstens sechs Stationen) an einen von beiden; ein Rechner mit ausgeschaltetem „Arranging from other maps“ lehnt ab. Beim Loslassen leuchtet die neue Kante sofort auf, „Undo“ nimmt den Zug zurück. Ein Zug ändert nur die Kanten der Rechner, die er bewegt hat; was schon vorher nicht zur Karte passte, bleibt, bis „Apply as shown“ die ganze Karte übernimmt. Abseits hält auch einen Nachbarn mit älterem seamwalk draußen, der es nicht kennt; `neighbors`, `check` und `status` zeigen ihn als „away“. Das Menü „…“ einer Karte stellt den Kantenmodus zu diesem Nachbarn ein (wie alle Kanten, nahtlos, nur mit Taste, gesperrt); eine gesperrte Kante zeigt ein Schloss an der Fuge, und die Fuge zu einem Nachbarn, der offline ist, wird blass. Unter der Karte: Hinweise, eine Legende, die auch „Key only“, „Seat machine“ und „visit“ erklärt, Notbremse und Zähler der Zwischenablage. Daneben: Kantenmodus samt Freigabe, Diktat und Sperre; unten der Verlauf („Mouse is on …“). Entscheidung `docs/decisions/2026-12-20-network-map.md`.
 - **Koppeln:** „Show code“ (große Ziffern, Adresse, Rest der Gültigkeit, Fehlversuche) oder „Join“ mit Adresse und
   Code; die im Netz gefundenen Rechner stehen oben in „Join“, ein Klick trägt die Adresse ein.
 - **Dateien:** Dateien hineinziehen oder auswählen, Ziel wählen; darunter die empfangenen Dateien mit „Open folder“.
-- **Einstellungen:** alle Felder der config.json mit Erklärung, außer dem Kantenmodus, den die Übersicht sofort umschaltet; Werte, die eine Funktion still abschalten würden (Kopiergrenze unter 1 MB, unsinnige Sprache), weist Speichern ab; ein Neustart des Dienstes (Knopf im Banner) übernimmt sie. „Arranging from other maps“ (Standard: an) legt fest, ob andere Rechner die Übergänge dieses Rechners über ihre Karte umstellen dürfen.
+- **Einstellungen:** alle Felder der config.json mit Erklärung, außer dem Kantenmodus, den die Übersicht sofort umschaltet; Werte, die eine Funktion still abschalten würden (Kopiergrenze unter 1 MB, unsinnige Sprache), weist Speichern ab; ein Neustart des Dienstes (Knopf im Banner) übernimmt sie. „Arranging from other maps“ (Standard: an) legt fest, ob andere Rechner die Kanten dieses Rechners über ihre Karte umstellen dürfen.
 - **Prüfung:** dieselben Zeilen wie `seamwalk check`.
 
 Der Server lauscht nur auf `127.0.0.1` (zufälliger Port) und liegt im Binary, es gibt nichts zu installieren. Für jedes
@@ -168,6 +168,8 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 
 ## Befehle
 
+`seamwalk BEFEHL --help` sagt, was ein Befehl tut, und nennt seine Optionen.
+
 | Befehl | Wirkung |
 |---|---|
 | `pair [ADDRESS] [--side S] [--replace]` | ohne Adresse: Code zeigen und warten · mit Adresse: dort koppeln · `--replace`: gleichnamigen alten Eintrag ersetzen |
@@ -184,7 +186,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `lock` | die gekoppelten Rechner mitsperren (für hypridle `lock_cmd`) |
 | `refuse [NAME] [--minutes N]` | Besuch von NAME beenden (ohne NAME: von dem Nachbarn, der diesen Rechner gerade steuert) und ihn N Minuten nicht hereinlassen (Standard 5, `0` hebt es auf); der Nachbar schließt seine Kante hierher; gilt bis zum Neustart des Dienstes |
 | `gui [--no-window] [--stay]` | grafische Oberfläche (Fenster); `--no-window` nennt nur die Adresse |
-| `tray` | Symbol im Systemabschnitt: Maus-Stand, Menü (Diktat, Sperren, Dienst starten), Klick öffnet die Oberfläche |
+| `tray` | Symbol im Systemabschnitt: Maus-Stand, Menü (Diktat, Nachbarn sperren, Dienst starten, Symbol beenden), Klick öffnet die Oberfläche |
 | `setup [--service]` | Firewall-Vorschlag, systemd-Units (Dienst und Symbol), Tastenbindungen |
 | `check` | Gesamtprüfung mit den Grenzen |
 | `demo [--keep]` | zwei Knoten auf diesem Gerät, alles einmal durch |
@@ -196,7 +198,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 
 | Feld | Standard | Bedeutung |
 |---|---|---|
-| `name` | Hostname | Name dieses Rechners (a–z, 0–9, Bindestrich) |
+| `name` | Hostname | Name dieses Rechners (a–z, 0–9, Bindestrich); eine Datei ohne `name` bekommt den Hostnamen |
 | `port`, `pair_port` | 4243, 4244 | eigener Kanal (tcp, auch für die Maus), Kopplung (tcp) |
 | `brake_key` | 119 (Pause) | evdev-Code der Taste, die beim Weitergeben die Maus sofort zurückholt; die Taste selbst wird nicht weitergereicht. Den Code einer Taste zeigt `sudo evtest` oder `wev`; `0` schaltet sie ab |
 | `brake_esc` | `true` | dreimal Esc binnen einer Sekunde holt die Maus ebenfalls zurück (für Tastaturen ohne Pause); wer Esc oft mehrfach drückt, setzt `false`. Sind beide Notbremsen aus, warnt `seamwalk check` |
@@ -211,7 +213,7 @@ Systemabschnitt braucht eine Leiste mit Systemabschnitt (Omarchy: Widget `omarch
 | `dictation.mic` | `target` | `target` (wo die Maus ist), `seat` (der Platz-Rechner, wenn er diesen Rechner gerade steuert, sonst hier) oder ein Rechnername |
 | `dictation.lend_mic` | `seat` | wer mit dem Mikrofon dieses Rechners aufnehmen darf: `seat` (nur wenn er der Platz-Rechner ist), `all` (jeder gekoppelte Nachbar), `off` (niemand); jede Aufnahme für einen Nachbarn zeigt eine Meldung |
 | `shared_lock` | `true` | sperrt ein Nachbar mit `seamwalk lock`, sperrt dieser Rechner mit (`loginctl lock-session`) |
-| `desktop` | erkannt | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` |
+| `desktop` | erkannt | `hyprland`, `wlroots`, `kde`, `gnome`, `x11`, `fake` (Testbetrieb; die Oberfläche bietet ihn nur an, wenn er schon eingestellt ist) |
 | `downloads` | `~/Downloads/seamwalk` | Zielordner für empfangene Dateien; seamwalk legt ihn mit 0700 an, ein eingestellter Ordner behält seine Rechte |
 
 ## Tasten
@@ -275,7 +277,7 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 - Mit dem Mikrofon aufnehmen dürfen Nachbarn standardmäßig nur am Platz-Rechner (`dictation.lend_mic`); Aufnahmen
   liegen in `~/.cache/seamwalk/recordings` (nur für dich lesbar) und werden nach dem Transkribieren gelöscht.
 - Auf dem Rechner mit Diktat-Backend darf jeder gekoppelte Nachbar transkribieren lassen; es läuft eine Transkription zur Zeit, zwei weitere warten (eine je Nachbar), jede weitere wird mit einer Meldung abgelehnt. Legt der Nachbar auf, endet seine Transkription. Lehnt der Transkriptions-Rechner ab, sagt der lokale Rückfall das.
-- Ein Nachbar, der sich Platz-Rechner nennt, gewinnt damit nichts: Er öffnet keinen gesperrten Übergang und bekommt kein
+- Ein Nachbar, der sich Platz-Rechner nennt, gewinnt damit nichts: Er öffnet keine gesperrte Kante und bekommt kein
   Mikrofon; `seamwalk check` warnt, wenn sich mehr als ein Rechner Platz-Rechner nennt.
 - Gekoppelt heißt volles Vertrauen: Ein gekoppelter Nachbar darf bei dir tippen und klicken (er öffnet dazu einen Strom
   an der Kante, an der er steht). Kopple nur Rechner, denen du so weit traust.
@@ -296,7 +298,7 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   Monitors. Wird ein Monitor ab- oder angesteckt, ziehen die Streifen mit. Geprüft in unsichtbaren Sway-Desktops mit
   versetzten Monitoren und Skalierung, noch nicht an einem echten Mehrmonitor-Aufbau. Bietet der Compositor xdg-output
   nicht an, warnt `seamwalk check`.
-- Der Randstreifen ist 8 Pixel breit und unsichtbar: An Kanten mit Nachbar kommt man an Bildlaufleisten, heiße Ecken und den äußersten Rand einer Leiste nicht mehr heran; wer dort etwas braucht, sperrt die Kante (`edge hold` oder `toggle`), sperrt nur diesen Übergang (`edge locked --neighbor NAME`) oder lässt die Seite ohne Nachbar.
+- An einer Kante mit Nachbar beobachtet seamwalk ein unsichtbares Band von 8 Pixeln: Dort kommt man an Bildlaufleisten, heiße Ecken und die äußersten Pixel einer Leiste nicht mehr heran; wer dort etwas braucht, sperrt die Kante (`edge hold` oder `toggle`), sperrt nur die Kante zu diesem Nachbarn (`edge locked --neighbor NAME`) oder lässt die Seite ohne Nachbar.
 - Sperrbildschirm: Sperrt der sendende Rechner während eines Besuchs, endet der Besuch, und die Maus ist wieder daheim.
   Sperrt der empfangende, tippt die Tastatur in sein Passwortfeld; der Rückweg über die Kante ist nach dem Entsperren
   wieder da, die Notbremse geht jederzeit.

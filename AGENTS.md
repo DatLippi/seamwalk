@@ -40,6 +40,11 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   test that feeds an old peer's message, or an old name in the upgrade notes). The only other language files are the
   README translations (`README.de.md`, `README.es.md`, `README.pt-BR.md`). Decision
   `docs/decisions/2026-12-21-english-only.md`.
+- One vocabulary for users (GUI, CLI output and help, tray, demo, README and its translations): the section "User terms"
+  in `.100x/glossary.md`. "edge" is where the mouse crosses and "edge mode" its setting; "transition" and "strip" do not
+  appear in user-facing text ("strip" only in code comments about the layer surface); "neighbor" = paired machine,
+  "machine" = any computer; "visit" and "seat machine" are explained in the map legend. Straight quotes, and every
+  sentence ends with a period.
 - Input: `internal/input` (interface `Backend`, `Fake` for tests) and `internal/input/wayland` (Hyprland/wlroots:
   layer-shell strip, pointer constraints, virtual pointer/keyboard). New desktops = new backend. The core stays
   free of Wayland. Decision `docs/decisions/2026-12-08-own-input-core.md`, plan
@@ -51,7 +56,15 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   no framework, nothing from outside) talks through the interface `gui.Backend`; `cmd/seamwalk/gui.go` implements it with
   the existing functions of the commands (`arrangePeer`, `unpairPeer`, `storePeer`, `joinWithSides`), so the terminal and
   the interface share the same logic. The icon in the system tray is `internal/tray` (StatusNotifierItem
-  and dbusmenu via `godbus`, no cgo). Decision `docs/decisions/2026-12-08-gui.md`.
+  and dbusmenu via `godbus`, no cgo); its menu ends with "Quit tray", which cancels the context of `cmdTray` and so stops
+  the tray and its interface server (the unit restarts only on failure). Decision `docs/decisions/2026-12-08-gui.md`.
+- Settings page: every control gets `aria-labelledby`/`aria-describedby` from its row title and text (`row()` in
+  app.js); a new control type must be found by its `querySelector` there. A value outside the choices of a select
+  (`fake`, set by hand) is kept as an extra choice, so saving does not lose it; `fake` is never a regular choice.
+- `config.Load` fills an absent or empty `name` with the cleaned host name and saves it, like a missing file;
+  any other invalid value is returned as "PATH: key …" (`TestLoadFillsMissingNameAndNamesFileOnError`).
+- `seamwalk COMMAND --help` prints the usage line, the command's sentence from the command table (`describe`), any
+  further usage lines and the flags (`TestCommandHelpSaysWhatItDoes`).
 
 ## Checks
 
@@ -106,8 +119,9 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `errOldServiceRunning` ("restart it once: systemctl --user restart seamwalk"), because that service would write the
   old keys again. Otherwise `legacy.Migrate` (under an flock on the settings folder, because service, tray and a command often start at once after the update; `TestMigrateConcurrently`) rewrites `config.json` and `peers.json` atomically with the original's
   permissions, keeps each original once as `*.v0.6` (`legacy.BackupSuffix`), renames `karte.json` to `map.json` (an <!-- german-ok: old 0.6 file names -->
-  existing `map.json` wins), removes the empty old lock files and prints one line naming what it changed (the lock files as one entry,
-  `legacy.LocksRemoved`); an error is wrapped as "cannot upgrade the settings from 0.6: …". A symlinked `config.json`
+  existing `map.json` wins), removes the empty old lock files; `upgradeNote` turns its list into two short lines ("settings upgraded from
+  seamwalk 0.6." and "Rewrote …, renamed …, removed old lock files; originals kept as *.v0.6.", naming only what
+  happened; the lock files are one entry, `legacy.LocksRemoved`); an error is wrapped as "cannot upgrade the settings from 0.6: …". A symlinked `config.json`
   or `peers.json` is resolved with `filepath.EvalSymlinks` and rewritten at its target with the backup next to the
   target, so the link stays a link (`TestMigrateFollowsSymlink`). The service removes the 0.6 cache folders
   (`node.oldCacheDirs`) where it clears old recordings (`privateTempDir`, `TestOldCacheFoldersRemovedAtStart`). A current key

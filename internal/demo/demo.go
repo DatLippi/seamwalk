@@ -204,11 +204,11 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		if err := waitFor(ctx, 2*time.Second, func() bool {
 			return edgeKind(a.Input, input.Left) == input.EdgeGrab && edgeKind(b.Input, input.Right) == input.EdgeGrab
 		}); err != nil {
-			return nil, errors.New("the edge strips are not in place")
+			return nil, errors.New("the edges are not in place")
 		}
 		return []string{
-			a.Name + ": strip left, open (neighbor " + b.Name + ")",
-			b.Name + ": strip right, open (neighbor " + a.Name + ")",
+			a.Name + ": edge left, open (neighbor " + b.Name + ")",
+			b.Name + ": edge right, open (neighbor " + a.Name + ")",
 		}, nil
 	})
 
@@ -339,7 +339,7 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		}
 		defer a.Node.Arrange(ctx, b.Name, trust.Left, "")
 		if err := waitFor(ctx, 2*time.Second, func() bool { return edgeKind(b.Input, input.Bottom) == input.EdgeGrab }); err != nil {
-			return nil, errors.New("B has no strip at the bottom")
+			return nil, errors.New("B has no edge at the bottom")
 		}
 		_, before, _ := b.Input.Snapshot()
 		a.Input.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.5})

@@ -108,7 +108,7 @@ G -X POST -H 'Content-Type: application/json' -d '{"layout":{"machine-a":{"x":0,
   | python3 -c 'import json,sys; r=json.load(sys.stdin)["result"]; assert not r.get("errors") and len(r["done"])==1, r'
 S machine-c status --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert [n for n in s["mesh"][0]["l"] if n["r"]=="machine-e" and not n.get("a") and n["s"]=="right"], s["mesh"][0]'
 S machine-e status --json | python3 -c 'import json,sys; s=json.load(sys.stdin); l=s["mesh"][0]["l"][0]; assert l["r"]=="machine-c" and l["s"]=="left" and not l.get("a"), l'
-ok "e dragged next to c: on c and e the transition is open (order over the network)"
+ok "e dragged next to c: on c and e the edge is open (order over the network)"
 
 # Swap b and d: b then lies bottom left, d top right. a–b and a–d stay paired, their sides swap.
 G -X POST -H 'Content-Type: application/json' -d '{"layout":{"machine-a":{"x":0,"y":0},"machine-b":{"x":0,"y":1},"machine-c":{"x":1,"y":1},"machine-d":{"x":1,"y":0},"machine-e":{"x":2,"y":1}}}' "$BASE/api/map" \

@@ -222,7 +222,7 @@ func New(o Options) (*Node, error) {
 			// its edge open; its mouse still does not get in here.
 			if p, ok := n.store.Get(from.Name); ok && p.Away {
 				conn.Close()
-				n.log.Printf("visit from %s refused: it is away (transition closed)", from.Name)
+				n.log.Printf("visit from %s refused: it is away (edge closed)", from.Name)
 				return
 			}
 			n.vis.Accept(ctx, from.Name, conn)

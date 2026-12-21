@@ -67,9 +67,10 @@ func TestUpgradeSettingsRunsOnceThenStaysSilent(t *testing.T) {
 		t.Fatal(err)
 	}
 	msg := out.String()
-	if !strings.HasPrefix(msg, "seamwalk: settings upgraded from version 0.6 (") || !strings.Contains(msg, "config.json") ||
-		!strings.Contains(msg, "peers.json") || !strings.Contains(msg, "the originals are kept as *.v0.6") {
-		t.Fatalf("first run said %q", msg)
+	want := "seamwalk: settings upgraded from seamwalk 0.6.\n" +
+		"  Rewrote config.json and peers.json, renamed karte.json to map.json, removed old lock files; originals kept as *.v0.6.\n" // german-ok: old 0.6 file name
+	if msg != want {
+		t.Fatalf("first run said %q, want %q", msg, want)
 	}
 	if legacy.Pending(home) {
 		t.Fatal("still pending after the upgrade")
@@ -203,7 +204,7 @@ func TestUpgradeSettingsPromisesNoCopyWithoutRewrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	msg := out.String()
-	if !strings.Contains(msg, legacy.LocksRemoved) || strings.Contains(msg, legacy.BackupSuffix) {
+	if !strings.HasSuffix(msg, "\n  Removed old lock files.\n") || strings.Contains(msg, legacy.BackupSuffix) {
 		t.Fatalf("message %q", msg)
 	}
 }

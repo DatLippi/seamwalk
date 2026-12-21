@@ -52,7 +52,7 @@ func cmdNeighbors(ctx context.Context, args []string) error {
 		}
 		where := fmt.Sprintf("%-7s %s:%d", p.Side, p.Addr, p.Port)
 		if p.Away {
-			where = fmt.Sprintf("%-7s %s:%d", "away", p.Addr, p.Port) + ui.Dim(" (transition closed)")
+			where = fmt.Sprintf("%-7s %s:%d", "away", p.Addr, p.Port) + ui.Dim(" (edge closed)")
 		} else if p.Diagonal() {
 			where += ui.Dim(" (across a corner, there " + string(p.There()) + ")")
 		}
@@ -430,8 +430,8 @@ func peerEdgeWord(kind string) string {
 }
 
 func cmdEdge(ctx context.Context, args []string) error {
-	fs := newFlags("edge", "MODE|KEY [--neighbor NAME]\n  Mode: seamless, hold, toggle\n  Key: press, release, switch\n  With --neighbor the mode applies only to the transition to that machine: seamless, hold, toggle,\n  locked or default (like all again)")
-	peer := fs.String("neighbor", "", "only the transition from here to this machine")
+	fs := newFlags("edge", "MODE|KEY [--neighbor NAME]\n  With --neighbor the mode applies only to the edge to that neighbor: seamless, hold, toggle,\n  locked or default (like all edges again).")
+	peer := fs.String("neighbor", "", "only the edge from here to this machine")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -456,7 +456,7 @@ func cmdEdge(ctx context.Context, args []string) error {
 		}
 	case "press", "release", "switch":
 	case config.EdgeLocked:
-		return errors.New("locked exists only for one transition: seamwalk edge locked --neighbor NAME")
+		return errors.New("locked exists only for the edge to one neighbor: seamwalk edge locked --neighbor NAME")
 	default:
 		return fmt.Errorf("unknown: %q – mode: seamless, hold, toggle · key: press, release, switch", what)
 	}
@@ -492,10 +492,10 @@ func setPeerEdge(name, what string) error {
 		return err
 	}
 	if what == node.PeerEdgeDefault || what == "" {
-		ui.OK(os.Stdout, "transition to %s: like all edges", name)
+		ui.OK(os.Stdout, "edge to %s: like all edges", name)
 		return nil
 	}
-	ui.OK(os.Stdout, "transition to %s: %s", name, peerEdgeWord(what))
+	ui.OK(os.Stdout, "edge to %s: %s", name, peerEdgeWord(what))
 	return nil
 }
 
@@ -506,7 +506,7 @@ func setPeerEdgeQuiet(name, what string) error {
 		kind = ""
 	}
 	if !config.ValidPeerEdge(kind) {
-		return fmt.Errorf("unknown: %q – for one transition: seamless, hold, toggle, locked, %s", what, node.PeerEdgeDefault)
+		return fmt.Errorf("unknown: %q – for the edge to one neighbor: seamless, hold, toggle, locked, %s", what, node.PeerEdgeDefault)
 	}
 	if daemonRunning() {
 		if err := callDaemon(ctl.Request{Cmd: "edge", Args: []string{what, name}}, 5*time.Second, nil); err != nil {

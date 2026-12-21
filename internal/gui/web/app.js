@@ -125,19 +125,23 @@ async function api(method, path, body) {
 // At most TOAST_MAX messages at once: the newest pushes out the oldest, so nothing covers the controls.
 const TOAST_MAX = 2;
 // key: a new message with the same key replaces the old one ("recording" by "pasted", say).
-// Messages from the service and the terminal in the page's words: capital first letter, curly quotes, terminal flags
-// replaced by the place on the page.
+// Messages from the service and the terminal in the page's words: capital first letter, terminal flags replaced by the
+// place on the page. Quotes stay straight, as everywhere on the page.
 function human(msg) {
   let s = String(msg || '').trim();
-  s = s.replace(/ – say where with --to NAME/, ' – choose a machine under "Send to" above')
-    .replace(/"([^"]{1,80})"/g, '\u201c$1\u201d');
+  s = s.replace(/ – say where with --to NAME/, ' – choose a machine under "Send to" above');
   const names = state ? [state.machine, ...(state.neighbors || []).map((n) => n.name), ...mapNodes(state).map((n) => n.name)].filter(Boolean) : [];
   if (names.some((n) => s.startsWith(n))) return s; // machine names stay as they are
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+// sentence: human() with a full stop at the end, for errors and notes shown as sentences.
+const sentence = (msg) => {
+  const s = human(msg);
+  return s && !/[.!?:…]$/.test(s) ? s + '.' : s;
+};
 
 function toast(msg, kind = 'good', ms = 4500, key) {
-  msg = kind === 'good' || (msg && msg.nodeType) ? msg : human(msg);
+  msg = kind === 'good' || (msg && msg.nodeType) ? msg : sentence(msg);
   // Messages about the map stand above the map, not in the corner over the legend and the brake.
   const box = (key === 'map' && $('#net-note')) || $('#toasts');
   if (key) box.querySelectorAll('[data-key="' + key + '"]').forEach((o) => o.remove());
@@ -217,11 +221,11 @@ function diffFeed(a, b) {
     else if (p.online !== n.online) addFeed(n.name + (n.online ? ' is online' : ' is offline'));
     else if (p.side !== n.side) addFeed(n.name + ' is now on the ' + n.side);
     if (p && (p.there || '') !== (n.there || '')) addFeed(n.there ? 'Across a corner: ' + cornerPhrase(n) : 'No longer across a corner to ' + n.name);
-    if (p && (p.edge || '') !== (n.edge || '')) addFeed('Transition to ' + n.name + ': ' + transitionWord(n));
+    if (p && (p.edge || '') !== (n.edge || '')) addFeed('Edge to ' + n.name + ': ' + transitionWord(n));
   }
   const now = new Set((b.neighbors || []).map((n) => n.name));
   for (const n of a.neighbors || []) if (!now.has(n.name)) addFeed(n.name + ' is no longer paired');
-  if (a.edge !== b.edge) addFeed('Edge: ' + b.edge);
+  if (a.edge !== b.edge) addFeed('Edge mode: ' + b.edge);
   else if (a.edge !== 'seamless' && a.edge_open !== b.edge_open) addFeed(b.edge_open ? 'Edge open' : 'Edge locked');
   if (b.clipboard_sent > a.clipboard_sent) addFeed('Clipboard sent');
   if (b.clipboard_received > a.clipboard_received) addFeed('Clipboard received');
@@ -273,7 +277,7 @@ function renderBanners() {
   }
   if (s && !s.service && !s.problem) {
     out.push(h('div', { class: 'banner warn' },
-      h('div', { class: 'msg' }, h('strong', {}, 'The service is not running. '), 'Without it there is no mouse across the edge, no clipboard and no files.'),
+      h('div', { class: 'msg' }, h('strong', {}, 'The service is not running. '), 'Without it the mouse does not cross any edge, and the clipboard and files are not shared.'),
       action('Start service', async () => {
         await api('POST', 'service', { action: s.unit === 'unknown' ? 'enable' : 'start' });
         toast('Service started');
@@ -281,7 +285,7 @@ function renderBanners() {
   }
   if (restartPending && s && s.service) {
     out.push(h('div', { class: 'banner warn' },
-      h('div', { class: 'msg' }, h('strong', {}, 'Saved. '), 'The settings apply after the service restarts. Running visits end then.'),
+      h('div', { class: 'msg' }, h('strong', {}, 'Saved. '), 'The settings apply after the service restarts. A running visit (the mouse on another machine) ends then.'),
       action('Restart service', async () => {
         await api('POST', 'service', { action: 'restart' });
         restartPending = false;
@@ -457,9 +461,16 @@ function positions(s) {
 // How the transition between two machines is right now, in one word and one class.
 function seamState(s, e) {
   if (e.clash && !settling()) return { cls: 'clash', word: 'does not fit the map' };
-  if (!e.online) return { cls: 'off', word: 'offline' };
   const other = e.a === s.machine ? e.b : e.b === s.machine ? e.a : null;
   const n = other && (s.neighbors || []).find((x) => x.name === other);
+  // The link report of the map lives on for a while after a machine stops; this machine and its own neighbor list know
+  // it sooner. A seam with an end that is offline is dimmed, not amber.
+  const down = (name) => {
+    if (name === s.machine) return !s.service;
+    const nb = (s.neighbors || []).find((x) => x.name === name);
+    return !!nb && s.service && !nb.online;
+  };
+  if (!e.online || down(e.a) || down(e.b)) return { cls: 'off', word: 'offline' };
   if (n && s.service) {
     const mode = n.edge || s.edge || 'seamless';
     if (mode !== 'seamless' && !n.open) return { cls: 'shut', word: transitionWord(n) };
@@ -496,13 +507,16 @@ function mapStage(s) {
       h('button', { class: 'net-more right', type: 'button', id: 'net-more-r' })),
     h('div', { class: 'net-foot' },
       netNote || (netNote = h('div', { class: 'net-note', id: 'net-note', 'aria-live': 'polite' })), // stays with its message when redrawing
-      h('p', { class: 'net-hint small', id: 'net-hint', 'aria-live': 'polite' }, coarse ? 'Drag a machine to another cell with your finger. Touching = transition, gap = away.' : 'Drag a machine to another cell, or select it and move it with the arrow keys. Touching = transition, gap = away.'),
+      h('p', { class: 'net-hint small', id: 'net-hint', 'aria-live': 'polite' }, coarse ? 'Drag a machine to another cell with your finger. Side by side = the mouse crosses there, gap = away.' : 'Drag a machine to another cell, or select it and move it with the arrow keys. Side by side = the mouse crosses there, gap = away.'),
       h('div', { class: 'net-legend small' },
-        h('span', {}, h('i', { class: 'lg on' }), 'Transition open'),
+        h('span', {}, h('i', { class: 'lg on' }), 'Edge open'),
         h('span', {}, h('i', { class: 'lg shut' }), 'Key only'),
-        h('span', { title: 'paired, but not next to each other: transition closed' }, h('span', { class: 'apart legend' }, icon('away')), 'Away'),
-        h('span', {}, h('b', { class: 'seam-link legend' }, icon('pair')), 'Not paired'))),
-    h('p', { class: 'brake-line small' + (s.brake_on ? '' : ' warn') }, h('strong', {}, 'Emergency brake: '), (s.brake || '–').replace(/^Emergency brake during a visit: /, ''),
+        h('span', {}, h('i', { class: 'lg off' }), 'Offline'),
+        h('span', { title: 'paired, but not next to each other: edge closed' }, h('span', { class: 'apart legend' }, icon('away')), 'Away'),
+        h('span', {}, h('b', { class: 'seam-link legend' }, icon('pair')), 'Not paired'),
+        h('span', {}, h('span', { class: 'pill accent legend' }, 'Seat'), 'Seat machine')),
+      h('p', { class: 'net-terms small dim' }, 'Key only: the mouse crosses that edge only with the edge key. Seat machine: the machine you sit at. A visit is the time the mouse is on another machine.')),
+    h('p', { class: 'brake-line small' + (s.brake_on ? '' : ' warn') }, h('strong', {}, 'Emergency brake: '), s.brake ? sentence(s.brake.replace(/^Emergency brake during a visit: /, '')) : '–',
       h('span', { class: 'dim' }, ' · Clipboard ↑ ' + (s.clipboard_sent || 0) + ' ↓ ' + (s.clipboard_received || 0))));
 }
 
@@ -584,7 +598,7 @@ function drawMap() {
     const side = sideBetween(pos[a], pos[b]);
     if (!side) continue;
     kids.push(h('div', { class: 'mseam none ' + (side === 'left' || side === 'right' ? 'h' : 'v'), style: seamStyle(pos[a], pos[b], side) }, h('i'),
-      h('button', { class: 'seam-link', type: 'button', title: a + ' and ' + b + ' are not paired – no transition. Click to see how to make one.', 'aria-label': a + ' and ' + b + ' are not paired', onclick: () => unpairedMenu(a, b) }, icon('pair'))));
+      h('button', { class: 'seam-link', type: 'button', title: a + ' and ' + b + ' are not paired – no edge. Click to see how to pair them.', 'aria-label': a + ' and ' + b + ' are not paired', onclick: () => unpairedMenu(a, b) }, icon('pair'))));
   }
   for (const name of names) kids.push(nodeCard(s, byName[name] || { name }, pos[name], px, py));
   box.replaceChildren(...kids);
@@ -693,7 +707,7 @@ function seamEl(s, e, p, q, side) {
   const geoA = sideBetween(p, q); // how the map sees it from a
   const corner = e.side_a !== geoA || e.side_b !== OPPOSITE[geoA];
   const active = s.service && (s.active === e.a || s.active === e.b) && st.cls === 'on';
-  const title = 'Transition ' + e.a + ' ↔ ' + e.b + ': ' + st.word + (corner ? ' · across a corner (out of ' + e.a + ' on the ' + e.side_a + ', into ' + e.b + ' on the ' + e.side_b + ')' : '') + (e.drift ? ' · the two still see it differently' : '');
+  const title = 'Edge ' + e.a + ' ↔ ' + e.b + ': ' + st.word + (corner ? ' · across a corner (out of ' + e.a + ' on the ' + e.side_a + ', into ' + e.b + ' on the ' + e.side_b + ')' : '') + (e.drift ? ' · the two still see it differently' : '');
   const key = pairKeyOf(e.a, e.b), now = Date.now();
   if (st.cls === 'on' && freshBase && now < freshWatch && !freshBase.has(key) && !freshSeen[key]) freshSeen[key] = now;
   const age = freshSeen[key] ? now - freshSeen[key] : Infinity;
@@ -731,8 +745,8 @@ function nodeCard(s, n, p, px, py) {
   h('div', { class: 'meta' }, h('span', { title: routeTitle || sub }, sub)),
   (me ? s.seat : n.seat) || hasMouse ? h('div', { class: 'foot' }, hasMouse ? h('span', { class: 'holder' }, icon('mouse'), 'Mouse') : null, (me ? s.seat : n.seat) ? h('span', { class: 'pill accent' }, 'Seat') : null) : null,
   apart.length ? h('div', { class: 'apart' + (apart.some((x) => x.clash) ? ' clash' : ''), title: apart.map((x) => x.clash
-    ? n.name + ' – ' + x.name + ': transition open, but not next to each other. Use "Apply as shown" or place them side by side.'
-    : n.name + ' – ' + x.name + ': paired, transition closed (away). Placing them side by side opens it.').join('\n') },
+    ? n.name + ' – ' + x.name + ': edge open, but not next to each other. Use "Apply as shown" or place them side by side.'
+    : n.name + ' – ' + x.name + ': paired, edge closed (away). Placing them side by side opens it.').join('\n') },
   icon('away'), h('span', {}, apart.map((x) => x.name).join(', '))) : null,
   n.shifted && !settling() ? h('div', { class: 'why small' }, 'Cell taken twice – placed next to it') : null,
   nb && !nb.online && s.service && nb.reason ? h('div', { class: 'why small', title: human(nb.reason) }, human(nb.reason.replace(/ – pair again$/, ''))) : null);
@@ -842,11 +856,11 @@ function preview(name, origin, target) {
   box.querySelectorAll('.mseam:not(.pv)').forEach((el) => el.classList.add('dim'));
   if (hint) {
     const parts = [];
-    if (gain.length) parts.push('transition to ' + gain.join(', '));
-    if (none.length) parts.push('no transition to ' + none.join(', ') + ' – not paired');
+    if (gain.length) parts.push('edge to ' + gain.join(', '));
+    if (none.length) parts.push('no edge to ' + none.join(', ') + ' – not paired');
     if (leave.length) parts.push(leave.join(', ') + ' away');
     if (swapWith) parts.push('swaps with ' + swapWith);
-    hint.textContent = 'Drop: ' + (parts.join(' · ') || 'no transition, everything away');
+    hint.textContent = 'Drop: ' + (parts.join(' · ') || 'no edge, everything away');
   }
 }
 
@@ -899,17 +913,17 @@ async function applyLayout(next, okText, prev, moved) {
     else if (done.length) {
       // Several changes: the first four by name, the rest as a number; the history gets all of them.
       const list = done.map(human);
-      const text = okText || (list.length === 1 ? list[0] + '.' : list.length + ' transitions changed: ' + list.slice(0, 4).join(' · ') + (list.length > 4 ? ' · +' + (list.length - 4) : '') + '.');
+      const text = okText || (list.length === 1 ? list[0] + '.' : list.length + ' edges changed: ' + list.slice(0, 4).join(' · ') + (list.length > 4 ? ' · +' + (list.length - 4) : '') + '.');
       toast(h('span', { class: 'toast-body' }, text + ' ', undoButton()), 'good', 7000, 'map');
-      addFeed(okText || (list.length === 1 ? list[0] + '.' : list.length + ' transitions changed: ' + list.join(' · ') + '.'));
+      addFeed(okText || (list.length === 1 ? list[0] + '.' : list.length + ' edges changed: ' + list.join(' · ') + '.'));
     } else if (okText) toast(okText, 'good', 4500, 'map');
     else {
       // Nothing changed: if the machine now lies next to one it is not paired with, say so.
       const moved = mapPending && mapPending.name;
       const paired = new Set(mapEdges(state).map((e) => pairKeyOf(e.a, e.b)));
       const lone = moved ? Object.keys(next).filter((k) => k !== moved && sideBetween(next[moved], next[k]) && !paired.has(pairKeyOf(moved, k))) : [];
-      if (lone.length) toast(h('span', { class: 'toast-body' }, moved + ' is now next to ' + lone.join(', ') + ', but they are not paired – no transition. Pair them first.', undoButton()), 'warn', 8000, 'map');
-      else toast(h('span', { class: 'toast-body' }, 'Moved. The transitions stay as they are.', undoButton()), 'good', 5000, 'map');
+      if (lone.length) toast(h('span', { class: 'toast-body' }, moved + ' is now next to ' + lone.join(', ') + ', but they are not paired – no edge. Pair them first.', undoButton()), 'warn', 8000, 'map');
+      else toast(h('span', { class: 'toast-body' }, 'Moved. The edges stay as they are.', undoButton()), 'good', 5000, 'map');
     }
     lastLayout = prev || null;
   } catch (e) {
@@ -937,13 +951,13 @@ function nodeMenu(name) {
     sheet(name + ' (this machine)', [
       { label: 'Pair another machine', icon: 'pair', run: () => { location.hash = '#/pair?show=1'; } },
       { label: 'Settings', icon: 'settings', run: () => { location.hash = '#/settings'; } },
-    ], links.length ? 'Paired with ' + links.join(', ') + '. Drag this machine to another cell to change the transitions.' : 'Not paired with anyone yet.');
+    ], links.length ? 'Paired with ' + links.join(', ') + '. Drag this machine to another cell to change its edges.' : 'Not paired with anyone yet.');
     return;
   }
   sheet(name, [
     { label: 'Pair with ' + s.machine, icon: 'pair', run: () => { location.hash = '#/pair?show=1'; } },
   ], (links.length ? name + ' is paired with ' + links.join(', ') + '. Placed next to one of them, the mouse crosses there. ' : '')
-    + 'It is not paired with ' + s.machine + ' directly; placing it next to it alone opens no transition.');
+    + 'It is not paired with ' + s.machine + ' directly; placing it next to it alone opens no edge.');
 }
 
 // routeTo: the stations on the shortest path over pairings from this machine to name (without either end);
@@ -1000,7 +1014,7 @@ function driftText(t) {
 
 function neighborMenu(n) {
   const taken = new Set((state.neighbors || []).map((x) => x.side));
-  const items = [{ label: 'Transition: ' + transitionWord(n) + ' …', icon: 'lock', run: () => transitionMenu(n) }];
+  const items = [{ label: 'Edge mode: ' + transitionWord(n) + ' …', icon: 'lock', run: () => transitionMenu(n) }];
   items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Move to the ' + x + ' ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
   items.push({ label: 'Across a corner …', run: () => cornerMenu(n) });
   items.push({
@@ -1044,13 +1058,13 @@ function transitionMenu(n) {
     try {
       state = await api('POST', 'edge', { what, neighbor: n.name });
       const now = (state.neighbors || []).find((x) => x.name === n.name) || { edge: what === 'default' ? '' : what };
-      toast('Transition to ' + n.name + ': ' + transitionWord(now) + '.', 'good', undefined, 'transition-' + n.name);
+      toast('Edge to ' + n.name + ': ' + transitionWord(now) + '.', 'good', undefined, 'transition-' + n.name);
       if (currentPage === 'overview') renderOverview();
     } catch (e) { toast(e.message, 'bad'); }
   };
   const opt = (what, label) => ({ label, current: (n.edge || 'default') === what, run: () => set(what) });
-  const note = 'Applies to the way from this machine to ' + n.name + '; while ' + n.name + ' controls this machine, the way back stays open. The other edges stay as they are. "Key only" uses the edge key from "seamwalk setup" (the check names it).';
-  sheet('Transition to ' + n.name, [
+  const note = 'Applies to the way from this machine to ' + n.name + '; while ' + n.name + ' controls this machine, the way back stays open. The other edges stay as they are. Key only: the mouse crosses only while you use the edge key from "seamwalk setup" (the check names it).';
+  sheet('Edge to ' + n.name, [
     opt('default', 'Like all edges (' + ((state && state.edge) || 'seamless') + ')'),
     opt('seamless', 'Seamless'),
     opt('hold', 'Key only: hold it down'),
@@ -1083,14 +1097,14 @@ function controls(s, alone) {
     edgeExtra.push(action(s.edge_open ? 'Lock edge' : 'Open edge', async () => { await api('POST', 'edge', { what: 'switch' }); }, 'btn big-btn' + (s.edge_open ? ' primary' : '')));
   }
   const edgeCard = h('div', { class: 'card ctl' },
-    h('h3', {}, 'Edge'),
+    h('h3', {}, 'Edge mode'),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Edge mode' }, modes.map(([m, l]) =>
       h('button', { type: 'button', 'aria-pressed': String(s.edge === m), onclick: async () => { try { await api('POST', 'edge', { what: m }); } catch (e) { toast(e.message, 'bad'); } } }, l))),
     h('p', { class: 'dim small' }, edgeHint), edgeExtra);
 
   const rec = s.dictation === 'recording';
   const busyDict = s.dictation === 'transcribing';
-  const micName = s.mic === 'target' ? 'machine with the mouse' : s.mic === 'seat' ? 'seat machine' : s.mic;
+  const micName = s.mic === 'target' ? 'Machine with the mouse' : s.mic === 'seat' ? 'Seat machine' : s.mic;
   const dictCard = h('div', { class: 'card ctl' },
     h('h3', {}, 'Dictation'),
     action(rec ? 'Stop and paste' : busyDict ? 'Transcribing …' : 'Start recording', async () => {
@@ -1102,11 +1116,11 @@ function controls(s, alone) {
 
   const lockCard = h('div', { class: 'card ctl' },
     h('h3', {}, 'Lock'),
-    action('Lock other machines', async () => {
+    action('Lock neighbors', async () => {
       const r = await api('POST', 'lock');
       if (r.locked.length) { toast('Locked: ' + r.locked.join(', ')); addFeed('Locked: ' + r.locked.join(', ')); renderOverview(); }
       if (r.failed.length) toast('Not locked (off or offline): ' + r.failed.join(', '), 'warn');
-      if (!r.locked.length && !r.failed.length) toast('No other machine paired.', 'warn');
+      if (!r.locked.length && !r.failed.length) toast('No neighbor paired yet.', 'warn');
     }, 'btn big-btn', 'lock'));
   lockCard.querySelector('button').disabled = !s.service;
 
@@ -1174,7 +1188,7 @@ function renderPair() {
       // Attempts, told from this machine's view: "on machine-a another … is already paired" reads "Here …" here.
       const attempt = (a) => {
         const m = /another machine named "([^"]+)" is already paired/.exec(a);
-        return m ? 'Another \u201c' + m[1] + '\u201d is already paired here. Newly installed? Then:' : human(a);
+        return m ? 'Another "' + m[1] + '" is already paired here. Newly installed? Then:' : sentence(a);
       };
       if (v.attempts && v.attempts.length) kids.push(h('ul', { class: 'check' }, v.attempts.map((a) => h('li', {}, h('span', { class: 'ic note' }, icon('note')), h('span', { class: 'txt' }, attempt(a))))));
       const clash = !v.replace && (v.attempts || []).some((a) => a.includes('"Replace"'));
@@ -1212,7 +1226,7 @@ function renderPair() {
       onLeave(() => { if (resultShown) api('DELETE', 'pair/wait').catch(() => {}); });
     } else {
       stopTimer();
-      if (v.state === 'error') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, human(v.error))));
+      if (v.state === 'error') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, sentence(v.error))));
       if (v.state === 'canceled') kids.push(h('p', { class: 'dim' }, 'Canceled.'));
       if (v.state === 'expired') kids.push(h('p', { class: 'dim' }, 'The code has expired. To try again, just show a new code.'));
       const waitReplace = h('input', { type: 'checkbox', id: 'wait-replace' });
@@ -1234,7 +1248,7 @@ function renderPair() {
   const sideRow = h('div', { class: 'seg tight side-seg', role: 'group', 'aria-label': 'Where the other machine is' });
   function drawSides() {
     sideRow.replaceChildren(h('button', { type: 'button', 'aria-pressed': String(joinSide === ''), onclick: () => { joinSide = ''; drawSides(); } }, 'Automatic'),
-      ...SIDES.map((s) => h('button', { type: 'button', 'data-side-btn': s, 'aria-pressed': String(joinSide === s), disabled: takenSides.has(s), title: takenSides.has(s) ? 'a machine is already there' : null, onclick: () => { joinSide = s; drawSides(); } },
+      ...SIDES.map((s) => h('button', { type: 'button', 'data-side-btn': s, 'aria-pressed': String(joinSide === s), disabled: takenSides.has(s), title: takenSides.has(s) ? 'a neighbor is already there' : null, onclick: () => { joinSide = s; drawSides(); } },
         SIDE_ARROW[s] + ' ' + s, takenSides.has(s) ? h('small', { class: 'taken' }, 'taken') : null)));
   }
   refreshTakenSides();
@@ -1255,7 +1269,7 @@ function renderPair() {
     try {
       r = await api('POST', 'pair/join', { target: target.value, code: code.value, side: joinSide, replace: replace.checked });
     } catch (e) {
-      const m = human(e.message);
+      const m = sentence(e.message);
       if (/code/i.test(e.message) && /wrong|invalid|expired|too many|already been used/i.test(e.message)) { fieldError(code, m); code.select(); }
       else if (/does not answer|cannot reach|no answer|refused|connect/i.test(e.message)) { fieldError(target, m); target.select(); }
       else joinErr.textContent = m;
@@ -1285,7 +1299,7 @@ function renderPair() {
     if (currentPage !== 'pair') return;
     found.replaceChildren(
       h('div', { class: 'row between' }, h('h3', {}, 'On the network'), action('Search again', search, 'btn ghost small', 'refresh')),
-      err ? h('p', { class: 'dim small', style: 'margin-top:6px' }, /avahi/.test(err) ? 'Searching the network does not work here (avahi is not running). Enter the address below.' : 'Searching the network does not work right now (' + human(err) + '). Enter the address below.')
+      err ? h('p', { class: 'dim small', style: 'margin-top:6px' }, /avahi/.test(err) ? 'Searching the network does not work here (avahi is not running). Enter the address below.' : 'Searching the network does not work right now (' + err + '). Enter the address below.')
         : list.length ? h('div', { class: 'found', style: 'margin-top:6px' }, list.map((f) =>
           h('div', { class: 'found-row' },
             h('span', { class: 'dot ' + (f.online ? 'good' : 'bad') }),
@@ -1298,7 +1312,7 @@ function renderPair() {
   const full = ((state && state.neighbors) || []).length >= SIDES.length && SIDES.every((x) => (state.neighbors || []).some((n) => n.side === x));
   page.replaceChildren(head('Pair', 'Pair once; after that the machines talk to each other encrypted.'),
     full ? h('div', { class: 'banner', style: 'margin-bottom:16px' }, h('span', { class: 'dot warn' }), h('div', { class: 'msg' },
-      h('strong', {}, 'All four sides are taken.'), ' Every edge already has a machine; unpair one on the overview with ••• first, then there is room here again.')) : null,
+      h('strong', {}, 'All four sides are taken.'), ' Every edge already has a neighbor; unpair one on the overview with ••• first, then there is room here again.')) : null,
     h('div', { class: 'grid cols-2' }, pw, joinCard));
   if (routeQuery.get('show')) startWait(); else drawWait();
   search();
@@ -1334,7 +1348,7 @@ function renderFiles() {
     const files = [];
     items.forEach((it, i) => {
       const entry = it.webkitGetAsEntry && it.webkitGetAsEntry();
-      if (entry && entry.isDirectory) toast('\u201c' + entry.name + '\u201d is a folder – pack folders first.', 'warn');
+      if (entry && entry.isDirectory) toast('"' + entry.name + '" is a folder – pack folders first.', 'warn');
       else if (it.kind === 'file') files.push(e.dataTransfer.files[i] || it.getAsFile());
     });
     enqueue(files.filter(Boolean));
@@ -1376,7 +1390,7 @@ function renderFiles() {
           addFeed(file.name + ' sent to ' + d.to);
         } else {
           stat.className = 'fstat bad';
-          stat.textContent = '✗ ' + human(d.error || x.status + ' ' + x.statusText);
+          stat.textContent = '✗ ' + sentence(d.error || x.status + ' ' + x.statusText);
           if (!to && /--to NAME|Send to/.test(d.error || '')) targetSel.focus();
         }
         resolve();
@@ -1466,22 +1480,36 @@ async function renderSettings() {
     if (field && !savebar.classList.contains('hidden')) field.scrollIntoView({ block: 'nearest' });
   };
 
-  const row = (title, desc, control) => h('div', { class: 'set-row' }, h('div', {}, h('div', { class: 't' }, title), desc ? h('div', { class: 'd' }, desc) : null), h('div', { class: 'ctl-r' }, control));
+  // Every control is named by its row title and described by its row text (aria-labelledby/-describedby), so a screen
+  // reader says "Share clipboard, switch" instead of "checkbox". The control is the first input, select or button.
+  let rowSeq = 0;
+  const row = (title, desc, control) => {
+    const id = 'set-' + ++rowSeq;
+    const el = h('div', { class: 'set-row' }, h('div', {}, h('div', { class: 't', id: id + '-t' }, title), desc ? h('div', { class: 'd', id: id + '-d' }, desc) : null), h('div', { class: 'ctl-r' }, control));
+    const c = control.matches('input, select, [role="group"]') ? control : control.querySelector('input, select, [role="group"]');
+    if (c) {
+      c.setAttribute('aria-labelledby', id + '-t');
+      if (desc) c.setAttribute('aria-describedby', [id + '-d', c.getAttribute('aria-describedby')].filter(Boolean).join(' '));
+    }
+    return el;
+  };
   const toggle = (get, set) => {
-    const i = h('input', { type: 'checkbox' });
+    const i = h('input', { type: 'checkbox', role: 'switch' });
     i.checked = !!get();
     i.addEventListener('change', () => { set(i.checked); touch(); });
     return h('label', { class: 'switch' }, i, h('span', { class: 'track' }));
   };
   const segment = (opts, get, set) => {
-    const wrap = h('div', { class: 'seg' });
+    const wrap = h('div', { class: 'seg', role: 'group' });
     const draw = () => wrap.replaceChildren(...opts.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(get() === v), onclick: () => { set(v); draw(); touch(); } }, l)));
     draw();
     return wrap;
   };
+  // A value that is not among the choices (set by hand in config.json) is kept as an extra choice, so saving does not
+  // lose it; "fake" is the test mode and is offered only that way, never as a regular choice.
   const select = (opts, get, set) => {
     const s = h('select', {}, ...opts.map(([v, l]) => h('option', { value: String(v) }, l)));
-    if (![...s.options].some((o) => o.value === String(get()))) s.append(h('option', { value: String(get()) }, String(get())));
+    if (![...s.options].some((o) => o.value === String(get()))) s.append(h('option', { value: String(get()) }, get() === 'fake' ? 'Test mode (fake)' : String(get())));
     s.value = String(get());
     s.addEventListener('change', () => { set(s.value); touch(); });
     return s;
@@ -1515,26 +1543,26 @@ async function renderSettings() {
     head('Settings', 'Saved in config.json; most changes apply after the service restarts.'),
     h('div', { class: 'stack' },
       group('This machine',
-        row('Name', 'It is in the certificate and cannot be changed here.', h('input', { type: 'text', value: cfg.name, disabled: true })),
-        row('Seat machine', 'You sit here: at start the mouse counts as here, and this machine records for the microphone choice "Of the seat machine" while you control the others from here.', toggle(() => cfg.seat, (v) => (cfg.seat = v))),
+        row('Name', 'Fixed: the name is in this machine\'s certificate, which its neighbors know. It cannot be changed here.', h('input', { type: 'text', value: cfg.name, disabled: true, 'aria-disabled': 'true' })),
+        row('Seat machine', 'The machine you sit at. At start the mouse counts as here, and dictation records with this machine\'s mic when Microphone is set to "Seat machine".', toggle(() => cfg.seat, (v) => (cfg.seat = v))),
         row('Desktop', 'seamwalk usually detects it by itself.', select([['', 'Detect automatically'], ['hyprland', 'Hyprland'], ['wlroots', 'Sway / wlroots'], ['kde', 'KDE'], ['gnome', 'GNOME'], ['x11', 'X11']], () => cfg.desktop || '', (v) => (cfg.desktop = v)))),
       group('Network',
         row('Network', 'Home network finds machines by mDNS; Tailscale uses the tailnet.', segment([['lan', 'Home network'], ['tailscale', 'Tailscale']], () => cfg.network, (v) => (cfg.network = v))),
         row('Visible on the network', 'Other machines find this one by mDNS (home network only).', toggle(() => cfg.announce, (v) => (cfg.announce = v)))),
       group('Edge and emergency brake',
-        row('Edge', 'You set the edge mode and single transitions on the overview; that applies at once.', h('a', { class: 'btn small', href: '#/' }, 'Go to overview')),
-        row('Arranging from other maps', 'On: other machines may change this machine\'s transitions through their map. Off: only here on its own map. Applies after the service restarts.', toggle(() => !cfg.arrange_locked, (v) => (cfg.arrange_locked = !v))),
-        row('Brake key', 'Ends a visit to another machine and brings the mouse back.', select(BRAKE_KEYS, () => cfg.brake_key, (v) => (cfg.brake_key = Number(v)))),
+        row('Edge mode', 'Set on the overview, for all edges or for the edge to one neighbor; it applies at once.', h('a', { class: 'btn small', href: '#/' }, 'Go to overview')),
+        row('Arranging from other maps', 'On: neighbors may change this machine\'s edges through their map. Off: only here on its own map. Applies after the service restarts.', toggle(() => !cfg.arrange_locked, (v) => (cfg.arrange_locked = !v))),
+        row('Brake key', 'Ends a visit (the time the mouse is on another machine) and brings the mouse back.', select(BRAKE_KEYS, () => cfg.brake_key, (v) => (cfg.brake_key = Number(v)))),
         row('Esc three times', 'Ends the visit like the brake key – for keyboards without Pause.', toggle(() => cfg.brake_esc, (v) => (cfg.brake_esc = v)))),
       group('Clipboard and files',
-        row('Share clipboard', 'Text and images go along to the neighbor.', toggle(() => cfg.clipboard, (v) => (cfg.clipboard = v))),
+        row('Share clipboard', 'Copied text and images are shared with your neighbors.', toggle(() => cfg.clipboard, (v) => (cfg.clipboard = v))),
         row('Clipboard limit (MB)', null, number(() => Math.round(cfg.clipboard_max_bytes / 1048576), (v) => (cfg.clipboard_max_bytes = Math.round(v * 1048576)), 1, 1024)),
         row('Folder for received files', 'Empty: ~/Downloads/seamwalk', text(() => cfg.downloads, (v) => (cfg.downloads = v), '~/Downloads/seamwalk')),
         row('Shared lock', 'When a neighbor locks, this machine locks too.', toggle(() => cfg.shared_lock, (v) => (cfg.shared_lock = v)))),
       group('Dictation',
         row('Program', 'whisper.cpp is open source; Superwhisper is an add-on.', select([['whisper', 'whisper.cpp'], ['superwhisper', 'Superwhisper']], () => cfg.dictation.backend || 'whisper', (v) => (cfg.dictation.backend = v))),
         row('Transcribes on', 'The machine with the GPU; if it is down, this one takes over.', select([['', 'This machine'], ...neighbors.map((n) => [n, n])], () => cfg.dictation.server || '', (v) => (cfg.dictation.server = v))),
-        row('Microphone', null, select([['target', 'Of the machine with the mouse'], ['seat', 'Of the seat machine'], ...neighbors.map((n) => [n, n])], () => cfg.dictation.mic || 'target', (v) => (cfg.dictation.mic = v))),
+        row('Microphone', null, select([['target', 'Machine with the mouse'], ['seat', 'Seat machine'], ...neighbors.map((n) => [n, n])], () => cfg.dictation.mic || 'target', (v) => (cfg.dictation.mic = v))),
         row('Language', 'A code like en or de, auto for automatic.', (() => {
           const t = text(() => cfg.dictation.language, (v) => (cfg.dictation.language = v), 'en');
           return validated(t, () => (/^(|auto|[a-z]{2,3})$/.test(t.value.trim()) ? '' : 'Two or three lowercase letters like en or de, or auto.'));

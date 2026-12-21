@@ -1,6 +1,11 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 // Validate refuses values that would quietly turn a feature off (the GUI shows the error on save).
 func TestValidateRejectsBreakingValues(t *testing.T) {
@@ -45,5 +50,35 @@ func TestEmptyLanguageSurvivesSave(t *testing.T) {
 	}
 	if got.Dictation.Lang != "" {
 		t.Fatalf("language after save %q, want empty", got.Dictation.Lang)
+	}
+}
+
+// A hand-written config.json without "name" gets the machine name like a missing file does, and keeps it; a wrong
+// value is named with the file and the key (judge round 3, F7).
+func TestLoadFillsMissingNameAndNamesFileOnError(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	for _, body := range []string{`{"desktop":"fake"}`, `{"name":"","desktop":"fake"}`} {
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		c, err := Load(dir)
+		if err != nil {
+			t.Fatalf("%s: %v", body, err)
+		}
+		if c.Name != hostName() || c.Desktop != "fake" {
+			t.Fatalf("%s: got name %q desktop %q", body, c.Name, c.Desktop)
+		}
+		again, err := Load(dir)
+		if err != nil || again.Name != c.Name {
+			t.Fatalf("%s: the name was not saved: %q, %v", body, again.Name, err)
+		}
+	}
+	if err := os.WriteFile(path, []byte(`{"name":"Machine_A"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Load(dir)
+	if err == nil || !strings.Contains(err.Error(), path) || !strings.Contains(err.Error(), `name "Machine_A"`) {
+		t.Fatalf("invalid name: %v", err)
 	}
 }

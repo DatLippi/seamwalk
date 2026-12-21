@@ -18,7 +18,7 @@
     },
     "internal/node/edges.go": {
       "name": "Edges and visits",
-      "description": "Sets the edge strips toward the neighbors, handles `seamwalk edge`, the mode per transition, and refusing a neighbor's visits for a while."
+      "description": "Sets the edges toward the neighbors, handles `seamwalk edge`, the edge mode per neighbor, and refusing a neighbor's visits for a while."
     },
     "internal/node/files.go": {
       "name": "Sending and receiving files",
