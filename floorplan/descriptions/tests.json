@@ -146,7 +146,7 @@
     },
     "internal/config/config_test.go": {
       "name": "Tests Einstellungen",
-      "description": "Prüft, dass Werte abgewiesen werden, die Zwischenablage, Diktat oder Koppeln still lahmlegen würden."
+      "description": "Prüft, dass Werte abgewiesen werden, die Zwischenablage, Diktat oder Koppeln still lahmlegen würden, und dass eine geleerte Diktatsprache das Speichern übersteht."
     },
     "scripts/readme_sprachen.py": {
       "name": "README-Sprachen prüfen",
@@ -239,6 +239,42 @@
     "tests/netz-dienste.sh": {
       "name": "Fünf echte Dienste mit Karte",
       "description": "Startet fünf seamwalk-Dienste in einem Quadrat mit einem abseits stehenden Rechner und prüft Gesamtsicht, Ziehen, Tauschen und dass jede Änderung überall ankommt."
+    },
+    "internal/config/fuzz_test.go": {
+      "name": "Zufallsprüfung Einstellungen",
+      "description": "Füttert das Laden von config.json mit beliebigen Bytes: nichts stürzt ab, Angenommenes ist gültig und übersteht Speichern und erneutes Laden unverändert."
+    },
+    "internal/ctl/fuzz_test.go": {
+      "name": "Zufallsprüfung Steuer-Socket",
+      "description": "Schickt beliebige Bytes als Anfrage an den Steuer-Socket: jede Antwort ist lesbar, und der Dienst sieht genau die Anfrage der ersten Zeile."
+    },
+    "internal/identity/fuzz_test.go": {
+      "name": "Zufallsprüfung Zertifikat",
+      "description": "Lädt Zertifikat und Schlüssel aus beliebigen Bytes; lädt es, passt der Fingerabdruck zum Zertifikat und hat die richtige Schreibweise."
+    },
+    "internal/netz/fuzz_test.go": {
+      "name": "Zufallsprüfung Netzkarte",
+      "description": "Mischt fremde Netzberichte in beliebiger Folge in die Sicht: Grenzen für Rechnerzahl, Zukunftsstand und je Nachbar gebrachte Rechner halten, und über direkte Nachbarn zählt nur ihr eigenes Wort."
+    },
+    "internal/pairing/fuzz_test.go": {
+      "name": "Zufallsprüfung Koppeln",
+      "description": "Spielt den wartenden Rechner gegen einen Beitretenden mit beliebigen Nachrichten, mit und ohne Code: gekoppelt wird nur mit Code, Schlüsselnachweis und Zustimmung."
+    },
+    "internal/tray/fuzz_test.go": {
+      "name": "Zufallsprüfung Leistensymbol",
+      "description": "Ruft die Menü- und Symbolmethoden mit beliebigen Kennungen und Daten: nur ein Klick auf einen aktiven Eintrag löst dessen Aktion aus."
+    },
+    "internal/trust/fuzz_test.go": {
+      "name": "Zufallsprüfung Nachbarliste",
+      "description": "Lädt peers.json aus beliebigen Bytes: angenommene Einträge haben gültige Fingerabdrücke, Seiten und Kantenmodi und überstehen Speichern unverändert."
+    },
+    "internal/ui/fuzz_test.go": {
+      "name": "Zufallsprüfung Textreinigung",
+      "description": "Prüft mit beliebigem Text, dass nach der Reinigung keine Steuer- oder unsichtbaren Formatzeichen übrig bleiben und gewöhnlicher Text unverändert bleibt."
+    },
+    "internal/wire/fuzz_test.go": {
+      "name": "Zufallsprüfung Eingabestrom",
+      "description": "Füttert Rahmen, Belegungsstücke und die Belegungsprüfung mit beliebigen Bytes: Rahmen kommen unverändert hin und zurück, Datei-Wörter wie include werden immer abgewiesen."
     }
   }
 }

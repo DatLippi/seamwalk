@@ -85,7 +85,9 @@ type Dictation struct {
 	Model   string `json:"modell,omitempty"`          // Pfad zum whisper.cpp-Modell
 	Mic     string `json:"mikro"`                     // ziel, platz oder Rechnername
 	Lend    string `json:"mikro_verleihen,omitempty"` // platz (Standard), alle oder aus: wer hier aufnehmen darf
-	Lang    string `json:"sprache,omitempty"`         // z. B. de
+	// Lang ist die Sprache, z. B. de; leer = automatisch. Ohne omitempty: Sonst wird ein geleertes Feld beim
+	// Speichern weggelassen und beim nächsten Laden wieder zur Vorgabe de (Fuzz-Fund 2026-12-21).
+	Lang string `json:"sprache"`
 }
 
 // Config ist config.json.
