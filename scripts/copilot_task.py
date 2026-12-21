@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Hilfen für die README-Übersetzung durch den Copilot Coding Agent.
+"""Helpers for the README translation by the Copilot coding agent.
 
-Aufgerufen von .github/workflows/readme-uebersetzen.yml (offen, auftrag) und
-.github/workflows/nur-uebersetzungen.yml (pfade); Tests in scripts/test_copilot_auftrag.py.
+Called by .github/workflows/readme-translate.yml (open, task) and
+.github/workflows/translations-only.yml (paths); tests in scripts/test_copilot_task.py.
 
-offen    liest offene Issues (JSON-Objekte hintereinander, aus `gh api …/issues --paginate --jq '.[]'`) und gibt die
-         Nummer des eigenen offenen Auftrags aus: genau dieser Titel, kein Pull Request, angelegt vom Workflow
-         (github-actions[bot]) oder von jemandem mit Schreibrecht (OWNER, MEMBER, COLLABORATOR). Ein Issue gleichen
-         Titels von einem Fremden hält die Automatik nicht an.
-auftrag  gibt den Auftrag als JSON für POST /repos/{repo}/issues aus. Der README-Diff steht nicht darin, nur die
-         beiden Commits, zwischen denen Copilot ihn selbst nachsieht; die festen Regeln stehen in custom_instructions.
-pfade    liest die Pfade eines Pull Requests (je Zeile) und lehnt bei einem PR von Copilot alles außer
-         README.<sprache>.md ab (Ausgang 1).
+open     reads open issues (JSON objects one after another, from `gh api …/issues --paginate --jq '.[]'`) and prints
+         the number of our own open task: exactly this title, not a pull request, opened by the workflow
+         (github-actions[bot]) or by someone with write access (OWNER, MEMBER, COLLABORATOR). An issue with the same
+         title from a stranger does not stop the automation.
+task     prints the task as JSON for POST /repos/{repo}/issues. The README diff is not in it, only the two commits
+         between which Copilot looks it up itself; the fixed rules are in custom_instructions.
+paths    reads the paths of a pull request (one per line) and, for a pull request by Copilot, refuses everything but
+         README.<language>.md (exit 1).
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import re
 import sys
 from typing import Iterable
 
-TITLE = "README-Übersetzungen nachziehen"
+TITLE = "Update README translations"
 TRUSTED_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 WORKFLOW_BOT = "github-actions[bot]"
 COPILOT_LOGINS = frozenset({"copilot", "copilot-swe-agent", "copilot-swe-agent[bot]"})
@@ -37,15 +37,15 @@ RULES = """Rules for this task:
 - Translate only what changed; keep all other text of each translation word for word.
 - Keep unchanged: code blocks, commands, paths, file names, URLs, identifiers, Markdown structure, and everything
   between `<!-- readme-ai:…:start -->` and `<!-- readme-ai:…:end -->`.
-- Keep the headings and line prefixes the existing translation uses (German e.g. "Stand", "Start:", "Offen:").
-- German with correct umlauts and ß, plain and direct, no marketing tone.
-- Finally run `python3 scripts/readme_sprachen.py stempeln .` and then the check named in the issue until it prints
+- Keep the headings and line prefixes the existing translation uses.
+- German with correct umlauts and the sharp s, plain and direct, no marketing tone.
+- Finally run `python3 scripts/readme_languages.py stamp .` and then the check named in the issue until it prints
   "ok".
 - Commit message trailer: `Doku-geprueft: ja`."""
 
 
 def json_stream(text: str) -> Iterable[dict]:
-    """JSON-Werte hintereinander, wie `gh api --jq '.[]'` sie ausgibt (je Zeile einer, auch mehrzeilig)."""
+    """JSON values one after another, as `gh api --jq '.[]'` prints them (one per line, multi-line too)."""
     decoder, pos = json.JSONDecoder(), 0
     while True:
         while pos < len(text) and text[pos].isspace():
@@ -57,7 +57,7 @@ def json_stream(text: str) -> Iterable[dict]:
 
 
 def open_task(text: str) -> int | None:
-    """Nummer des ersten offenen Auftrags, den der Workflow oder jemand mit Schreibrecht angelegt hat."""
+    """Number of the first open task opened by the workflow or by someone with write access."""
     for issue in json_stream(text):
         if issue.get("title") != TITLE or "pull_request" in issue:
             continue
@@ -67,13 +67,13 @@ def open_task(text: str) -> int | None:
     return None
 
 
-def task(befund: str, base: str, head: str, flag: str, repo: str, branch: str, model: str) -> dict:
-    """Der Auftrag an Copilot: Befund und Commit-Bereich, kein Text aus README.md."""
+def task(findings: str, base: str, head: str, flag: str, repo: str, branch: str, model: str) -> dict:
+    """The task for Copilot: findings and commit range, no text from README.md."""
     if not COMMIT_RE.fullmatch(head):
-        raise ValueError(f"KOPF ist kein Commit: {head!r}")
+        raise ValueError(f"HEAD_SHA is not a commit: {head!r}")
     if base and not COMMIT_RE.fullmatch(base):
-        raise ValueError(f"BASIS ist kein Commit: {base!r}")
-    check = f"python3 scripts/readme_sprachen.py pruefen . {flag}".strip()
+        raise ValueError(f"BASE_SHA is not a commit: {base!r}")
+    check = f"python3 scripts/readme_languages.py check . {flag}".strip()
     if base:
         changed = (f"Run `git diff {base} {head} -- README.md` to see what changed since the last translation "
                    "(in a shallow clone run `git fetch --unshallow` first).")
@@ -85,7 +85,7 @@ def task(befund: str, base: str, head: str, flag: str, repo: str, branch: str, m
         f"Findings of `{check}`:",
         "",
         "```",
-        befund.strip(),
+        findings.strip(),
         "```",
         "",
         changed,
@@ -104,44 +104,44 @@ def task(befund: str, base: str, head: str, flag: str, repo: str, branch: str, m
 
 
 def is_copilot(login: str, head_ref: str, head_repo: str, base_repo: str) -> bool:
-    """Ein PR des Copilot Coding Agent: sein Konto oder sein Zweig copilot/… im Repo selbst."""
+    """A pull request by the Copilot coding agent: its account, or its branch copilot/… in the repo itself."""
     if login.lower() in COPILOT_LOGINS:
         return True
     return head_repo == base_repo and head_ref.startswith(COPILOT_BRANCH_PREFIX)
 
 
 def forbidden_paths(paths: Iterable[str]) -> list[str]:
-    """Pfade, die keine Übersetzung im Wurzelordner sind."""
+    """Paths that are not a translation in the root folder."""
     return [p for p in (x.strip() for x in paths) if p and not TRANSLATION_RE.fullmatch(p)]
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1 or argv[0] not in ("offen", "auftrag", "pfade"):
-        print("Aufruf: copilot_auftrag.py offen|auftrag|pfade", file=sys.stderr)
+    if len(argv) != 1 or argv[0] not in ("open", "task", "paths"):
+        print("Usage: copilot_task.py open|task|paths", file=sys.stderr)
         return 2
     env = os.environ
-    if argv[0] == "offen":
+    if argv[0] == "open":
         number = open_task(sys.stdin.read())
         if number is not None:
             print(number)
         return 0
-    if argv[0] == "auftrag":
-        with open("befund.txt", encoding="utf-8") as f:
-            befund = f.read()
-        print(json.dumps(task(befund, env.get("BASIS", ""), env.get("KOPF", ""), env.get("FLAG", ""),
-                              env["REPO"], env["ZWEIG"], env.get("MODELL", ""))))
+    if argv[0] == "task":
+        with open("findings.txt", encoding="utf-8") as f:
+            findings = f.read()
+        print(json.dumps(task(findings, env.get("BASE_SHA", ""), env.get("HEAD_SHA", ""), env.get("FLAG", ""),
+                              env["REPO"], env["BRANCH"], env.get("MODEL", ""))))
         return 0
-    login, head_ref = env.get("AUTOR", ""), env.get("ZWEIG", "")
-    if not is_copilot(login, head_ref, env.get("QUELLE", ""), env.get("REPO", "")):
-        print(f"Kein PR von Copilot ({login}, {head_ref}): nichts zu prüfen.")
+    login, head_ref = env.get("AUTHOR", ""), env.get("BRANCH", "")
+    if not is_copilot(login, head_ref, env.get("SOURCE", ""), env.get("REPO", "")):
+        print(f"Not a pull request by Copilot ({login}, {head_ref}): nothing to check.")
         return 0
     bad = forbidden_paths(sys.stdin)
     if bad:
-        print("PR von Copilot ändert mehr als die Übersetzungen README.<sprache>.md:")
+        print("Pull request by Copilot changes more than the translations README.<language>.md:")
         for p in bad:
             print(f"  {p}")
         return 1
-    print("PR von Copilot ändert nur Übersetzungen.")
+    print("Pull request by Copilot changes only translations.")
     return 0
 
 

@@ -1,13 +1,13 @@
-# Sicherheit: Secrets in der Historie (gitleaks), Fehler in den Workflows (zizmor),
-# Gesamtbewertung des Repos (OpenSSF Scorecard). Alles Open Source.
-name: Sicherheit
+# Security: secrets in the history (gitleaks), mistakes in the workflows (zizmor),
+# overall rating of the repo (OpenSSF Scorecard). All open source.
+name: Security
 
 on:
   pull_request:
   push:
     branches: [main]
   schedule:
-    - cron: "17 6 * * 1" # montags, fängt neue Scorecard-Regeln und Funde in alten Commits
+    - cron: "17 6 * * 1" # Mondays, catches new Scorecard rules and findings in old commits
 
 permissions:
   contents: read
@@ -18,9 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # ganze Historie, nicht nur der letzte Stand
+          fetch-depth: 0 # whole history, not just the latest state
           persist-credentials: false
-      # Container statt gitleaks-action: die Action verlangt für Organisationen einen Lizenzschlüssel.
+      # Container instead of gitleaks-action: the action requires a license key for organizations.
       - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner
 
   workflows:
@@ -31,21 +31,21 @@ jobs:
           persist-credentials: false
       - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
-          advanced-security: false # Befunde lassen den Job scheitern, statt nur im Security-Tab zu landen
-          # Feste Version statt „latest“: Die Action lädt sie nur mit den Prüfsummen aus ihrem gepinnten Stand
-          # (support/locks/zizmor-<version>.txt, pip --require-hashes). Ein Update der Action durch Dependabot
-          # wechselt so nicht unbemerkt die Prüfregeln; neue Version hier von Hand nachziehen.
+          advanced-security: false # findings fail the job instead of only landing in the Security tab
+          # A fixed version instead of "latest": the action loads it only with the checksums from its pinned state
+          # (support/locks/zizmor-<version>.txt, pip --require-hashes). A Dependabot update of the action therefore
+          # does not quietly change the rules; bump the version here by hand.
           version: 1.33.1
 
   scorecard:
-    # Scorecard bewertet nur öffentliche Repos; im privaten Repo würde der Job scheitern.
+    # Scorecard rates only public repos; in a private repo the job would fail.
     if: github.event_name != 'pull_request' && !github.event.repository.private
     runs-on: ubuntu-latest
     permissions:
-      contents: read         # Job-Rechte ersetzen die des Workflows: ohne das scheitert der Checkout
+      contents: read         # job permissions replace the workflow's: without this the checkout fails
       actions: read
-      security-events: write # Ergebnis in den Security-Tab
-      id-token: write        # Ergebnis signiert veröffentlichen
+      security-events: write # result into the Security tab
+      id-token: write        # publish the result signed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -3,12 +3,12 @@ work/
 /dist/
 floorplan/.cache/
 
-# 100x-Skills (lokal installiert, nicht Teil von seamwalk)
+# 100x skills (installed locally, not part of seamwalk)
 .agents/
 .claude/
 skills-lock.json
-# Zusatz für öffentliche Repos: an .gitignore anhängen.
-# Sitzungsprotokolle bleiben lokal, auch geschwärzt (Ablageregel A5 gilt für private Repos).
+# Addition for public repos: append to .gitignore.
+# Session logs stay local, redacted or not (filing rule A5 applies to private repos).
 sessions/
 work/
 .env

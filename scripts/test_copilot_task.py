@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Tests für scripts/copilot_auftrag.py und seine Verdrahtung in den Workflows.
+"""Tests for scripts/copilot_task.py and how the workflows wire it in.
 
-Lauf: python3 -m unittest discover -s scripts -p 'test_*.py' (Teil von ./pruefen.sh).
+Run: python3 -m unittest discover -s scripts -p 'test_*.py' (part of ./check.sh).
 """
 
 from __future__ import annotations
@@ -14,16 +14,16 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-import copilot_auftrag as ca
+import copilot_task as ca
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
-# Wie Commit-Hashes aussehende Werte zur Laufzeit bauen (gitleaks läuft über die ganze Historie).
+# Build values that look like commit hashes at run time (gitleaks scans the whole history).
 BASE = "ab" * 20
 HEAD = "cd" * 20
 
 
-def issue(number: int, title: str = ca.TITLE, login: str = "jemand", association: str = "NONE", **extra) -> str:
+def issue(number: int, title: str = ca.TITLE, login: str = "someone", association: str = "NONE", **extra) -> str:
     return json.dumps({"number": number, "title": title, "user": {"login": login},
                        "author_association": association, **extra})
 
@@ -41,7 +41,7 @@ class OpenTaskIgnoresForeignIssues(unittest.TestCase):
 
     def test_only_exact_title_and_no_pull_request(self) -> None:
         text = "\n".join([
-            issue(1, title=ca.TITLE + " geht nicht", association="OWNER"),
+            issue(1, title=ca.TITLE + " broken", association="OWNER"),
             issue(2, association="OWNER", pull_request={"url": "x"}),
             json.dumps(json.loads(issue(9, association="OWNER")), indent=2),
         ])
@@ -50,13 +50,13 @@ class OpenTaskIgnoresForeignIssues(unittest.TestCase):
 
 class TaskCarriesNoReadmeText(unittest.TestCase):
     def build(self, base: str = BASE) -> dict:
-        return ca.task("BEFUND  README.es.md veraltet\n", base, HEAD, "--oeffentlich", "owner/repo", "main", "")
+        return ca.task("FINDING  README.es.md out of date\n", base, HEAD, "--public", "owner/repo", "main", "")
 
     def test_body_names_commit_range_not_diff(self) -> None:
         body = self.build()["body"]
         self.assertIn(f"git diff {BASE} {HEAD} -- README.md", body)
         self.assertNotIn("```diff", body)
-        self.assertIn("README.es.md veraltet", body)
+        self.assertIn("README.es.md out of date", body)
 
     def test_rules_in_custom_instructions(self) -> None:
         rules = self.build()["agent_assignment"]["custom_instructions"]
@@ -76,25 +76,25 @@ class TaskCarriesNoReadmeText(unittest.TestCase):
 class CopilotPullRequestsChangeOnlyTranslations(unittest.TestCase):
     def test_forbidden_paths(self) -> None:
         paths = ["README.de.md", "README.pt-BR.md", "README.es.md", "README.md", "go.mod", "docs/README.de.md",
-                 ".github/workflows/ci.yml", "scripts/copilot_auftrag.py", "README.de.md.sh"]
+                 ".github/workflows/ci.yml", "scripts/copilot_task.py", "README.de.md.sh"]
         self.assertEqual(ca.forbidden_paths(paths), ["README.md", "go.mod", "docs/README.de.md",
-                                                     ".github/workflows/ci.yml", "scripts/copilot_auftrag.py",
+                                                     ".github/workflows/ci.yml", "scripts/copilot_task.py",
                                                      "README.de.md.sh"])
 
     def test_is_copilot(self) -> None:
         self.assertTrue(ca.is_copilot("Copilot", "x", "a/b", "o/r"))
         self.assertTrue(ca.is_copilot("copilot-swe-agent[bot]", "x", "o/r", "o/r"))
-        self.assertTrue(ca.is_copilot("jemand", "copilot/fix-1", "o/r", "o/r"))
-        self.assertFalse(ca.is_copilot("jemand", "copilot/fix-1", "fork/r", "o/r"))
-        self.assertFalse(ca.is_copilot("jemand", "feat/x", "o/r", "o/r"))
+        self.assertTrue(ca.is_copilot("someone", "copilot/fix-1", "o/r", "o/r"))
+        self.assertFalse(ca.is_copilot("someone", "copilot/fix-1", "fork/r", "o/r"))
+        self.assertFalse(ca.is_copilot("someone", "feat/x", "o/r", "o/r"))
 
 
 class PathsCommandExitCode(unittest.TestCase):
     def run_paths(self, login: str, paths: str) -> int:
-        env = {"AUTOR": login, "ZWEIG": "copilot/x", "QUELLE": "o/r", "REPO": "o/r"}
+        env = {"AUTHOR": login, "BRANCH": "copilot/x", "SOURCE": "o/r", "REPO": "o/r"}
         with mock.patch.dict(os.environ, env), mock.patch("sys.stdin", io.StringIO(paths)), \
                 redirect_stdout(io.StringIO()):
-            return ca.main(["pfade"])
+            return ca.main(["paths"])
 
     def test_copilot_pull_request_with_code_fails(self) -> None:
         self.assertEqual(self.run_paths("Copilot", "README.de.md\ngo.mod\n"), 1)
@@ -106,7 +106,7 @@ class PathsCommandExitCode(unittest.TestCase):
         out = io.StringIO()
         with mock.patch("sys.stdin", io.StringIO(issue(4, association="NONE") + issue(5, association="OWNER"))), \
                 redirect_stdout(out):
-            self.assertEqual(ca.main(["offen"]), 0)
+            self.assertEqual(ca.main(["open"]), 0)
         self.assertEqual(out.getvalue().strip(), "5")
 
 
@@ -115,26 +115,26 @@ class WorkflowsUseTheGuards(unittest.TestCase):
         return (WORKFLOWS / name).read_text(encoding="utf-8")
 
     def test_translation_task_does_not_embed_readme_diff(self) -> None:
-        text = self.read("readme-uebersetzen.yml")
+        text = self.read("readme-translate.yml")
         self.assertNotIn("readme.diff", text)
-        self.assertIn("python3 scripts/copilot_auftrag.py auftrag", text)
+        self.assertIn("python3 scripts/copilot_task.py task", text)
 
     def test_open_task_lookup_filters_authors(self) -> None:
-        text = self.read("readme-uebersetzen.yml")
+        text = self.read("readme-translate.yml")
         self.assertNotIn("gh issue list", text)
-        self.assertIn("python3 scripts/copilot_auftrag.py offen", text)
+        self.assertIn("python3 scripts/copilot_task.py open", text)
 
     def test_copilot_pull_requests_are_checked_from_base_branch(self) -> None:
-        text = self.read("nur-uebersetzungen.yml")
+        text = self.read("translations-only.yml")
         self.assertRegex(text, r"(?m)^  pull_request_target:")
-        self.assertIn("python3 scripts/copilot_auftrag.py pfade", text)
+        self.assertIn("python3 scripts/copilot_task.py paths", text)
         self.assertIn("previous_filename", text)
-        # Kein Checkout des PR-Codes: actions/checkout ohne ref.
+        # No checkout of the pull request code: actions/checkout without ref.
         self.assertNotRegex(text, r"(?m)^\s+ref:")
         self.assertNotIn("pull_request.head.sha", text)
 
     def test_zizmor_has_exact_version(self) -> None:
-        text = self.read("sicherheit.yml")
+        text = self.read("security.yml")
         step = text[text.index("zizmorcore/zizmor-action@"):]
         step = step[:step.index("\n  scorecard:")]
         self.assertRegex(step, r"(?m)^\s+version: \d+\.\d+\.\d+\s*$")

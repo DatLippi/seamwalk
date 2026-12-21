@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Self-test: format, vet, tests (with the race detector), tests of the workflow scripts (scripts/test_*.py), build,
+# Self-test: format, vet, tests (with the race detector), tests of the workflow scripts (scripts/test_*.py), the scan
+# for German left in the repo (scripts/check_english.py), build,
 # demo, two real services, the network map with five services, headless Wayland run (only with sway and xkbcli),
 # package description. Touches neither mouse, keyboard, mic nor clipboard.
 set -euo pipefail
@@ -9,6 +10,7 @@ step "gofmt";        test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd intern
 step "go vet";       go vet ./...
 step "go test -race"; go test -race -count=1 ./...
 step "Scripts";      PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_*.py'
+step "English";      PYTHONDONTWRITEBYTECODE=1 python3 scripts/check_english.py
 step "Build";        go build -o seamwalk ./cmd/seamwalk
 step "Demo";         NO_COLOR=1 ./seamwalk demo
 step "Two services"; ./tests/two-services.sh

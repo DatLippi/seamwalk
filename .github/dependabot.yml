@@ -1,5 +1,5 @@
-# Updates für Abhängigkeiten und für die GitHub Actions selbst (inklusive der gepinnten Hashes).
-# Kleine Updates gebündelt, damit keine PR-Flut entsteht.
+# Updates for the dependencies and for the GitHub Actions themselves (including the pinned hashes).
+# Small updates grouped, so that no flood of PRs arrives.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,7 +10,7 @@ updates:
       actions:
         patterns: ["*"]
     cooldown:
-      default-days: 7 # neue Versionen erst nach einer Woche: frisch gekaperte Releases fallen meist vorher auf
+      default-days: 7 # new versions only after a week: freshly hijacked releases are usually caught before
 
   - package-ecosystem: gomod
     directory: /
