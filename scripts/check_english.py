@@ -58,7 +58,10 @@ WORDS = set(
 )
 
 UMLAUT = re.compile(r"[äöüÄÖÜß]")
-TOKEN = re.compile(r"[A-Za-zÄÖÜäöüß]+")
+# Every letter counts as part of a word, so "demás" (Spanish) stays one token instead of "dem" and "s".
+TOKEN = re.compile(r"[^\W\d_]+")
+# Words of the README translations that are also ordinary words of their own language (Portuguese "das" = "of the").
+NOT_GERMAN_IN = {".pt-BR.md": {"das"}}
 # Binary and generated files that cannot hold prose.
 SKIP_SUFFIX = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".webm", ".ico", ".woff", ".woff2", ".sum", ".pem")
 
@@ -69,11 +72,12 @@ def allowed(path: str) -> bool:
 
 def findings(path: str, text: str) -> list[tuple[int, str]]:
     out = []
+    words = WORDS - next((w for suffix, w in NOT_GERMAN_IN.items() if path.endswith(suffix)), set())
     for no, line in enumerate(text.splitlines(), 1):
         if MARKER in line:
             continue
         hit = UMLAUT.search(line)
-        word = None if hit else next((t for t in TOKEN.findall(line) if t in WORDS), None)
+        word = None if hit else next((t for t in TOKEN.findall(line) if t in words), None)
         if hit or word:
             out.append((no, line.strip()[:160]))
     return out

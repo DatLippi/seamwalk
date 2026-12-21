@@ -24,6 +24,12 @@ class CheckEnglishTest(unittest.TestCase):
         )
         self.assertEqual(ce.findings("x.go", text), [])
 
+    def test_translations_keep_their_own_words(self):
+        self.assertEqual(ce.findings("README.es.md", "las demás máquinas"), [])
+        self.assertEqual(ce.findings("README.pt-BR.md", "as transições das máquinas"), [])
+        self.assertTrue(ce.findings("README.md", "das Netz"))
+        self.assertTrue(ce.findings("README.pt-BR.md", "Rechner"))
+
     def test_marker_allows_a_line(self):
         self.assertEqual(ce.findings("x.go", 'old := "eingabe" // german-ok: what 0.6.0 sends über'), [])
 
