@@ -1,13 +1,17 @@
 {
   "tasks": [
     {
-      "title": "CPace nach dem Standardentwurf",
-      "request": "O818: cpace gegen den CFRG-Entwurf und seine Testvektoren prüfen; eigene draft-21-Umsetzung",
-      "summary": "Die alte CPace-Bibliothek (Entwurf von 2020, seit 2021 ungepflegt) ist ersetzt durch eine eigene Umsetzung nach draft-irtf-cfrg-cpace-21, die die Beispielwerte des Entwurfs Byte für Byte trifft. Rechner mit 0.5.0 oder älter müssen vor dem nächsten Koppeln aktualisiert werden.",
+      "title": "seamwalk in English",
+      "request": "",
+      "summary": "Code, file names, commands and docs moved from German to English for 0.7.0; old command names and 0.6.0 settings keep working through an upgrade step. The German docs stay as an archive next to the English main docs.",
       "items": [
-        {"ref": "internal/cpace/cpace.go", "change": "new", "note": "Der neue Schlüsseltausch nach dem aktuellen Standardentwurf; ersetzt die alte Bibliothek."},
-        {"ref": "internal/cpace/cpace_test.go", "change": "new", "note": "Rechnet alle Beispielwerte des Entwurfs nach, damit die Umsetzung nachweislich dem Standard folgt."},
-        {"ref": "internal/pairing/protocol.go", "change": "changed", "note": "Die Kopplung nutzt jetzt den neuen Schlüsseltausch und erkennt einen Rechner mit älterem seamwalk an seiner ersten Nachricht."}
+        {"ref": "cmd/seamwalk/renamed.go", "change": "new", "note": "Maps the old command names to the new English ones, so existing scripts and key bindings keep working."},
+        {"ref": "internal/legacy/legacy.go", "change": "new", "note": "Rewrites a settings folder from 0.6.0 into the new English format before any command reads it."},
+        {"ref": "cmd/seamwalk/upgrade.go", "change": "new", "note": "Runs that upgrade once at the start of every command."},
+        {"ref": "internal/mesh/mesh.go", "change": "changed", "note": "The network map package, now under its English name."},
+        {"ref": "cmd/seamwalk/main.go", "change": "changed", "note": "The command list with the new English names and help lines."},
+        {"ref": "scripts/check_english.py", "change": "new", "note": "Finds German left in the repository, so the switch stays complete."},
+        {"ref": "check.sh", "change": "changed", "note": "The full check under its English name, now including the English scan."}
       ]
     }
   ]

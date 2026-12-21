@@ -90,7 +90,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   writes the version into `cmd/seamwalk/main.go` and `PKGBUILD` (marker `x-release-please-version`,
   `release-please-config.json`, `.release-please-manifest.json`); keep the markers on those lines. Before 1.0, `bump-minor-pre-major` makes a breaking change (`feat!`) raise only the minor version (0.6.x → 0.7.0).
 - Public repo: after every floorplan build, replace `"root":"/home/…"` in `floorplan/graph.json` and `floorplan/index.html`
-  with `"root":null` (the local path does not belong in the repo); before the push, run
+  with `"root":null` (the local path does not belong in the repo). The build also rewrites `floorplan/.gitignore` with a
+  German comment (keep it English: `.cache/` stays out, the map is committed) and inlines minified vendor code in which
+  `scripts/check_english.py` finds false hits (`und`, `zu`, `ins`): end each such line with `/* german-ok */` and
+  translate the local dark-mode comment, so `scripts/check_english.py $(git ls-files floorplan)` reports 0. Before the push, run
   `vor-veroeffentlichung.sh .` from the filing template `oeffentlich`. <!-- german-ok: names of external tools -->
 
 ## Pitfalls

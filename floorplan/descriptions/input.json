@@ -1,0 +1,68 @@
+{
+  "files": {
+    "internal/input/fake.go": {
+      "name": "Stand-in input",
+      "description": "A pretend input backend for tests: records what would be injected and lets tests set edges and play events."
+    },
+    "internal/input/input.go": {
+      "name": "Input interface",
+      "description": "What every input backend must offer: edges, catching and releasing the pointer, injecting events and swapping the keyboard layout."
+    },
+    "internal/input/wayland/backend.go": {
+      "name": "Wayland input backend",
+      "description": "The real input on Hyprland, Sway and other wlroots desktops: edge strips, pointer lock, virtual pointer and keyboard, and the keyboard layout."
+    },
+    "internal/input/wayland/keymapcheck.go": {
+      "name": "Keymap vetting",
+      "description": "Lets a visitor's keyboard layout through only after xkbcli compiled it alone, without loading other files and with a time limit."
+    },
+    "internal/input/wayland/outputs.go": {
+      "name": "Monitor layout",
+      "description": "Reads where the monitors sit, picks the outermost one for each side and works out where the pointer enters."
+    },
+    "internal/input/wayland/probe.go": {
+      "name": "Desktop probe",
+      "description": "Briefly connects to the desktop to report missing features and the number of monitors, for the check."
+    },
+    "internal/input/wayland/proto/inhibit/inhibit.go": {
+      "name": "Shortcut blocking (generated)",
+      "description": "Generated code for asking the desktop to pass its own keyboard shortcuts through while the mouse is on another machine."
+    },
+    "internal/input/wayland/proto/layershell/layershell.go": {
+      "name": "Edge strips (generated)",
+      "description": "Generated code for the thin invisible strips at the screen edges that notice the pointer."
+    },
+    "internal/input/wayland/proto/vkbd/vkbd.go": {
+      "name": "Virtual keyboard (generated)",
+      "description": "Generated code for typing keys that came from another machine."
+    },
+    "internal/input/wayland/proto/vpointer/vpointer.go": {
+      "name": "Virtual pointer (generated)",
+      "description": "Generated code for moving the pointer and clicking for another machine."
+    },
+    "internal/input/wayland/proto/xdgout/xdgout.go": {
+      "name": "Monitor positions (generated)",
+      "description": "Generated code for reading each monitor's position and size."
+    },
+    "internal/input/wayland/wl/session.go": {
+      "name": "Desktop connection",
+      "description": "The connection to the Wayland desktop with its own loop and lock, which survives messages for objects already gone."
+    },
+    "internal/input/wayland/wl/wl.go": {
+      "name": "Library workarounds",
+      "description": "Fixes for a bug in the Wayland library: names are sent with the right length, otherwise the desktop refuses them."
+    },
+    "internal/visit/visit.go": {
+      "name": "Visit controller",
+      "description": "Carries the pointer across the edge to a neighbor and back: owns who has the mouse, the emergency brake, pings during a visit and the visitor's keyboard layout."
+    },
+    "internal/wire/keymap.go": {
+      "name": "Keyboard layout transfer",
+      "description": "Packs a keyboard layout into small frames and puts it together again on arrival, refusing anything that is not a plain compiled layout."
+    },
+    "internal/wire/wire.go": {
+      "name": "Input frames",
+      "description": "The small frames for pointer moves, buttons, scrolling and keys between two machines, with strict checks on every value that arrives."
+    }
+  }
+}

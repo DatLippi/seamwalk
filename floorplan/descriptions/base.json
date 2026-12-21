@@ -1,0 +1,16 @@
+{
+  "files": {
+    "internal/config/config.go": {
+      "name": "Settings",
+      "description": "Reads, checks and saves a machine's settings and knows the folders for settings, the control socket and downloads."
+    },
+    "internal/legacy/legacy.go": {
+      "name": "Upgrade from 0.6.0",
+      "description": "Rewrites a settings folder from version 0.6.0 or older into today's format, and notices an old service still running."
+    },
+    "internal/ui/ui.go": {
+      "name": "Terminal look",
+      "description": "Colors, marked lines, big code digits and the drawn map in the terminal; also cleans foreign text of control characters."
+    }
+  }
+}

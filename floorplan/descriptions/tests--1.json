@@ -1,0 +1,164 @@
+{
+  "files": {
+    "check.sh": {
+      "name": "Full check",
+      "description": "Runs every check in a row: format, vet, race tests, script tests, the English scan, build, demo and the multi-service runs."
+    },
+    "cmd/seamwalk/gui_access_test.go": {
+      "name": "Tests: window access",
+      "description": "Checks that a foreign program on a left-over port never sees the key and that the own server proves itself."
+    },
+    "cmd/seamwalk/gui_test.go": {
+      "name": "Tests: window and tray",
+      "description": "Checks reading the check output, the tray look and menu, the launcher entry and that the key never shows on a command line."
+    },
+    "cmd/seamwalk/main_test.go": {
+      "name": "Tests: commands",
+      "description": "Checks suggestions, the Waybar line, firewall hints, help for every command and the emergency-brake text."
+    },
+    "cmd/seamwalk/pair_proof_test.go": {
+      "name": "Tests: pairing proof",
+      "description": "Checks that knowing the code without the matching key cannot get a foreign fingerprint saved."
+    },
+    "cmd/seamwalk/pair_test.go": {
+      "name": "Tests: pair command",
+      "description": "Checks that a taken side is refused, that seamwalk never listens on every network, and the hint on a name clash."
+    },
+    "cmd/seamwalk/renamed_test.go": {
+      "name": "Tests: old command names",
+      "description": "Checks that each old name maps to exactly one existing command."
+    },
+    "cmd/seamwalk/systemd_test.go": {
+      "name": "Tests: systemd units",
+      "description": "Checks that the built-in units match contrib/, that the service unit is hardened, and that an old unit is reported."
+    },
+    "cmd/seamwalk/unpair_test.go": {
+      "name": "Tests: unpair",
+      "description": "Checks that unpair reports when the running service may not have taken over the new list."
+    },
+    "cmd/seamwalk/upgrade_test.go": {
+      "name": "Tests: settings upgrade",
+      "description": "Checks that the upgrade runs once, then stays silent, and waits for an old service."
+    },
+    "internal/channel/channel_test.go": {
+      "name": "Tests: encrypted channel",
+      "description": "Checks that paired machines talk, strangers get nowhere, and the limits on connections and slow senders."
+    },
+    "internal/clip/clip_test.go": {
+      "name": "Tests: clipboard memory",
+      "description": "Checks that a copy is sent once, not echoed back, and the size limit."
+    },
+    "internal/clip/props_test.go": {
+      "name": "Property tests: clipboard",
+      "description": "Random sequences of copies never lead to an echo, even with late reports."
+    },
+    "internal/config/config_test.go": {
+      "name": "Tests: settings",
+      "description": "Checks that values which would quietly turn a feature off are refused."
+    },
+    "internal/config/fuzz_test.go": {
+      "name": "Fuzz test: settings",
+      "description": "Feeds random bytes to the settings reader; it must never crash."
+    },
+    "internal/cpace/cpace_test.go": {
+      "name": "Tests: code key exchange",
+      "description": "Recomputes every example value of the standard draft byte for byte."
+    },
+    "internal/ctl/ctl_test.go": {
+      "name": "Tests: control socket",
+      "description": "Checks that the own account is answered and another account is refused."
+    },
+    "internal/ctl/fuzz_test.go": {
+      "name": "Fuzz test: control socket",
+      "description": "Feeds random bytes to the control socket; it must never crash."
+    },
+    "internal/demo/demo_test.go": {
+      "name": "Tests: demo",
+      "description": "Runs the whole demo between two machines with a pretend desktop and input."
+    },
+    "internal/dictation/dictation_test.go": {
+      "name": "Tests: transcription",
+      "description": "Checks cleaning, the whisper arguments and the tool check."
+    },
+    "internal/discovery/discovery_test.go": {
+      "name": "Tests: finding machines",
+      "description": "Checks reading mDNS and Tailscale output and that found names are cleaned."
+    },
+    "internal/edge/edge_test.go": {
+      "name": "Tests: edge rules",
+      "description": "Checks each edge mode and that the way back is open only during a visit from that neighbor."
+    },
+    "internal/edge/props_test.go": {
+      "name": "Property tests: edge rules",
+      "description": "Random modes and visits always give the expected open or closed edge."
+    },
+    "internal/gui/guard_test.go": {
+      "name": "Tests: page guard",
+      "description": "Checks the protective headers on every answer and that idle connections close."
+    },
+    "internal/gui/gui_test.go": {
+      "name": "Tests: page server",
+      "description": "Checks the page server's requests against a pretend backend, and that nothing unauthorized gets through."
+    },
+    "internal/identity/fuzz_test.go": {
+      "name": "Fuzz test: certificate",
+      "description": "Feeds random bytes to the certificate loader and fingerprint check."
+    },
+    "internal/identity/identity_test.go": {
+      "name": "Tests: certificate",
+      "description": "Checks that several programs starting at once create exactly one identity."
+    },
+    "internal/input/input_test.go": {
+      "name": "Tests: input interface",
+      "description": "Checks opposite edges and the stand-in backend."
+    },
+    "internal/input/wayland/headless_test.go": {
+      "name": "Tests: Wayland on headless Sway",
+      "description": "Runs the real backend on an invisible Sway: broken layouts, harmful file references and no leaked files."
+    },
+    "internal/input/wayland/keymapcheck_test.go": {
+      "name": "Tests: keymap vetting",
+      "description": "Checks that a foreign layout needs a clean compile and that a hanging compile is cut off."
+    },
+    "internal/input/wayland/live_test.go": {
+      "name": "Live test",
+      "description": "Moves the real pointer and keyboard; runs only when explicitly switched on."
+    },
+    "internal/input/wayland/outputs_test.go": {
+      "name": "Tests: monitor layout",
+      "description": "Checks the outermost monitor and where the pointer enters with one or two monitors."
+    },
+    "internal/input/wayland/wl/session_test.go": {
+      "name": "Tests: desktop connection",
+      "description": "Checks that a message for a destroyed object does not end the loop."
+    },
+    "internal/legacy/legacy_test.go": {
+      "name": "Tests: upgrade from 0.6.0",
+      "description": "Checks that every old setting keeps its meaning and no old name is left."
+    },
+    "internal/mesh/fuzz_test.go": {
+      "name": "Fuzz test: network view",
+      "description": "Random reports never break the view's limits."
+    },
+    "internal/mesh/mesh_test.go": {
+      "name": "Tests: network map",
+      "description": "Checks merging reports, expiry, limits, the grid layout and the plan from a dragged map."
+    },
+    "internal/node/brakes_test.go": {
+      "name": "Tests: flood brakes",
+      "description": "Checks the limits on lock requests, saved ping changes, notifications and log lines."
+    },
+    "internal/node/desktop_test.go": {
+      "name": "Tests: typing transcripts",
+      "description": "Checks that transcripts are cleaned before typing and that untypable text goes to the clipboard."
+    },
+    "internal/node/files_test.go": {
+      "name": "Tests: files",
+      "description": "Checks safe names, private permissions and the disk-space check."
+    },
+    "internal/node/meshmap_test.go": {
+      "name": "Tests: map in the service",
+      "description": "Checks seeing machines behind neighbors, moving machines over the map and refusing changes when locked."
+    }
+  }
+}

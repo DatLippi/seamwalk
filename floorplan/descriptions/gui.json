@@ -1,0 +1,24 @@
+{
+  "files": {
+    "internal/gui/gui.go": {
+      "name": "Page server and guard",
+      "description": "Serves the page only on this machine and answers its requests; every request needs a session, the right address and, for changes, the right origin."
+    },
+    "internal/gui/web/app.css": {
+      "name": "Page styles",
+      "description": "The look of the window: dark design, cards, the map and narrow layouts."
+    },
+    "internal/gui/web/app.js": {
+      "name": "Page logic",
+      "description": "Everything the window does: overview with the draggable map, pairing, files, settings and the check, kept up to date from the service."
+    },
+    "internal/gui/web/index.html": {
+      "name": "Page frame",
+      "description": "The empty frame the page logic fills in."
+    },
+    "internal/tray/tray.go": {
+      "name": "Tray icon",
+      "description": "Shows seamwalk as an icon in the system area with a menu, through the desktop's standard tray protocol."
+    }
+  }
+}

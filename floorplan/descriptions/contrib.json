@@ -1,0 +1,8 @@
+{
+  "files": {
+    "contrib/waybar/style.css": {
+      "name": "Waybar colors",
+      "description": "Colors for the bar module: amber when the mouse is elsewhere, red and pulsing during dictation."
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "files": {
+    "internal/node/node_test.go": {
+      "name": "Tests: service",
+      "description": "The main service tests: files, clipboard, pings, sides, dictation, unpairing and who has the mouse."
+    },
+    "internal/node/props_test.go": {
+      "name": "Property tests: file storage",
+      "description": "20,000 hostile names never let a file land outside the download folder."
+    },
+    "internal/node/seat_test.go": {
+      "name": "Tests: seat machine",
+      "description": "Checks that a neighbor calling itself the seat machine gets no open edge and no microphone."
+    },
+    "internal/node/side_test.go": {
+      "name": "Tests: one neighbor per edge",
+      "description": "Checks that visits go to the checked neighbor even with an old list that has two on one edge."
+    },
+    "internal/pairing/fuzz_test.go": {
+      "name": "Fuzz test: pairing",
+      "description": "Random messages during pairing never crash it or pair anything."
+    },
+    "internal/pairing/limits_test.go": {
+      "name": "Tests: pairing limits",
+      "description": "Checks cancelling, garbage messages, silent strangers and the limits on attempts."
+    },
+    "internal/pairing/pairing_test.go": {
+      "name": "Tests: pairing",
+      "description": "Checks the right code pairs, wrong codes are counted, three failures lock, and codes expire and work once."
+    },
+    "internal/pairing/proof_test.go": {
+      "name": "Tests: proof of key",
+      "description": "Checks that each side must prove it owns the certificate it names."
+    },
+    "internal/pairing/props_test.go": {
+      "name": "Property tests: pairing attempt",
+      "description": "Random sequences of guesses always follow the attempt rules."
+    },
+    "internal/tray/fuzz_test.go": {
+      "name": "Fuzz test: tray menu",
+      "description": "Random menu events trigger at most the matching action."
+    },
+    "internal/tray/tray_test.go": {
+      "name": "Tests: tray icon",
+      "description": "Checks the drawing, registering and waiting for a late tray host."
+    },
+    "internal/trust/fuzz_test.go": {
+      "name": "Fuzz test: trust list",
+      "description": "Feeds random bytes to the trust list loader."
+    },
+    "internal/trust/side_test.go": {
+      "name": "Tests: sides",
+      "description": "Checks that a taken side is refused, also from a stale copy."
+    },
+    "internal/trust/store_test.go": {
+      "name": "Tests: trust list",
+      "description": "Checks name clashes and that a stale copy never brings back a removed machine."
+    },
+    "internal/ui/fuzz_test.go": {
+      "name": "Fuzz test: text cleaning",
+      "description": "After cleaning, random text has no control or format characters left."
+    },
+    "internal/ui/ui_test.go": {
+      "name": "Tests: terminal look",
+      "description": "Checks big digits, the drawn map and text cleaning."
+    },
+    "internal/visit/visit_end_test.go": {
+      "name": "Tests: end of a visit",
+      "description": "Checks that no key stays pressed or is typed after a visit ends."
+    },
+    "internal/visit/visit_test.go": {
+      "name": "Tests: visits",
+      "description": "Checks a visit there and back, closed edges, the emergency brake, lost connections and entry edges."
+    },
+    "internal/wire/fuzz_test.go": {
+      "name": "Fuzz test: input frames",
+      "description": "Random bytes and frame streams never crash the reader or the layout assembler."
+    },
+    "internal/wire/keymap_test.go": {
+      "name": "Tests: layout transfer",
+      "description": "Checks that a layout travels whole and tampered or file-loading layouts are refused."
+    },
+    "internal/wire/wire_test.go": {
+      "name": "Tests: input frames",
+      "description": "Checks every frame kind round trip and that bad values are refused."
+    },
+    "scripts/test_check_english.py": {
+      "name": "Tests: English check",
+      "description": "Checks that a planted German line is found and clean English passes."
+    },
+    "scripts/test_copilot_task.py": {
+      "name": "Tests: translation task",
+      "description": "Checks the Copilot task helper and how the workflows use it."
+    },
+    "tests/first-impression.sh": {
+      "name": "First impression",
+      "description": "Saves the output of the main commands on a fresh machine for comparison."
+    },
+    "tests/headless.sh": {
+      "name": "Headless desktop run",
+      "description": "Runs the real Wayland backend between two invisible Sway desktops."
+    },
+    "tests/headless/lock/main.go": {
+      "name": "Helper: screen lock",
+      "description": "Locks the invisible desktop for a while, then unlocks it."
+    },
+    "tests/headless/lock/proto/lock.go": {
+      "name": "Screen lock (generated)",
+      "description": "Generated code for locking the session."
+    },
+    "tests/headless/seat/main.go": {
+      "name": "Helper: keyboard and pointer",
+      "description": "Gives an invisible Sway a keyboard and a pointer."
+    },
+    "tests/headless/visit/main.go": {
+      "name": "Helper: visit",
+      "description": "Plays a visit between two invisible Sways with the real code."
+    },
+    "tests/headless/window/main.go": {
+      "name": "Helper: recording window",
+      "description": "A window that records every key, layout and focus change it receives."
+    },
+    "tests/mesh-services.sh": {
+      "name": "Five-service run",
+      "description": "Starts five real services and checks the whole-network map and arranging through it."
+    },
+    "tests/two-services.sh": {
+      "name": "Two-service run",
+      "description": "Starts two real services and walks through pairing, status, send, edge, dictation, arrange, the window and unpair."
+    }
+  }
+}

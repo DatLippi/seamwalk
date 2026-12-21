@@ -1,56 +1,64 @@
 {
   "files": {
-    "cmd/seamwalk/befehle.go": {
-      "name": "Alltagsbefehle",
-      "description": "nachbarn, anordnen, senden, kante, diktat, sperren, abweisen und entkoppeln; entkoppeln meldet einen Fehler, wenn der laufende Dienst die neue Liste nicht bestätigt."
+    "cmd/seamwalk/commands.go": {
+      "name": "Everyday commands",
+      "description": "The smaller commands: neighbors, arrange, unpair, find, send, dictation, edge, lock and refuse; each one asks the running service and prints the answer."
     },
-    "cmd/seamwalk/dienst.go": {
-      "name": "Dienst starten",
-      "description": "Startet den Hintergrunddienst mit Desktop, Maus-Weitergabe (falls der Desktop es kann) und Steuer-Socket; beantwortet Anfragen der Befehle."
+    "cmd/seamwalk/daemon.go": {
+      "name": "Start the service",
+      "description": "Starts the background service in the foreground: reads the settings, picks the desktop adapter and the input backend, and keeps everything running until it is stopped."
     },
-    "cmd/seamwalk/koppeln.go": {
-      "name": "Koppeln",
-      "description": "Zeigt den Code oder tritt bei, prüft Namen und Seite und speichert den Nachbarn."
+    "cmd/seamwalk/gui_controls.go": {
+      "name": "Window: controls",
+      "description": "What the window's buttons do for dictation, locking, edge modes, settings and the service; the check runs `seamwalk check` and reads its lines, so it exists in one place only."
     },
-    "cmd/seamwalk/main.go": {
-      "name": "Einstieg und Hilfe",
-      "description": "Liest den Befehl, verteilt ihn und zeigt die Hilfe mit allen Befehlen."
+    "cmd/seamwalk/gui_files.go": {
+      "name": "Window: files",
+      "description": "Sends dropped files from the window, lists received files and opens the download folder."
     },
-    "cmd/seamwalk/werkzeuge.go": {
-      "name": "Einrichten und Prüfen",
-      "description": "einrichten (Firewall-Vorschlag, Units für Dienst und Symbol, Starter-Eintrag mit Symbol, Tasten), pruefen (Gesamtcheck samt Wayland-Fähigkeiten) und vorfuehren; schreibt die Units und weist auf den Autostart ohne graphical-session.target hin."
+    "cmd/seamwalk/gui_map.go": {
+      "name": "Window: remembered map",
+      "description": "Remembers where each machine was last dragged on the network map, relative to this machine, in map.json."
+    },
+    "cmd/seamwalk/gui_pair.go": {
+      "name": "Window: pairing",
+      "description": "Pairing from the window: show a code and wait, follow the attempt, cancel it, or join another machine with its code."
+    },
+    "cmd/seamwalk/gui_state.go": {
+      "name": "Window: state and map",
+      "description": "Gives the window the current state and its changes, and carries out ping, arrange, dragging the map, unpairing and searching."
     },
     "cmd/seamwalk/gui.go": {
-      "name": "Oberfläche starten",
-      "description": "Startet den Server der Oberfläche, holt pro Fenster ein Einmal-Ticket und öffnet das Fenster (Chromium-App-Fenster oder Standardbrowser)."
+      "name": "Command gui",
+      "description": "Opens the window: starts the small local page server or reuses a running one after it proved it holds the key, and hands the browser a one-time ticket instead of the key."
     },
-    "cmd/seamwalk/gui_bedienung.go": {
-      "name": "Oberfläche: Einstellungen und Prüfung",
-      "description": "Speichert Einstellungen aus der Oberfläche, schaltet Kante, Sperre und Diktat und führt die Prüfung aus."
+    "cmd/seamwalk/main.go": {
+      "name": "Program start",
+      "description": "Where seamwalk starts: the list of commands with their help lines, choosing the command and upgrading old settings first."
     },
-    "cmd/seamwalk/gui_dateien.go": {
-      "name": "Oberfläche: Dateien senden",
-      "description": "Nimmt hochgeladene Dateien entgegen, legt sie kurz ab und schickt sie an einen Nachbarn."
+    "cmd/seamwalk/pair.go": {
+      "name": "Command pair",
+      "description": "Pairing in the terminal: shows a big code and waits, or joins another machine; checks that the chosen side is free and saves the neighbor when both agree."
     },
-    "cmd/seamwalk/gui_koppeln.go": {
-      "name": "Oberfläche: Koppeln",
-      "description": "Code zeigen oder eingeben aus der Oberfläche, auch zum Ersetzen eines neu installierten Rechners."
-    },
-    "cmd/seamwalk/gui_zustand.go": {
-      "name": "Oberfläche: Zustand",
-      "description": "Sammelt Rechner, Nachbarn, das ganze Netz und den Dienststatus für die Karte, meldet Änderungen und gibt eine gezogene Karte an den Dienst weiter."
-    },
-    "cmd/seamwalk/tray.go": {
-      "name": "Symbol in der Leiste",
-      "description": "Das Symbol im Systembereich: zeigt, wer die Maus hat, und bietet Diktat, Sperre und Oberfläche im Menü."
+    "cmd/seamwalk/renamed.go": {
+      "name": "Old command names",
+      "description": "Maps the command names of version 0.6.0 and older to today's names, so old scripts and key bindings keep working."
     },
     "cmd/seamwalk/status.go": {
-      "name": "Status und Waybar",
-      "description": "seamwalk status: Karte mit den Nachbarn, wer die Maus hat, Kante und Mikro; dazu die Ausgabe für die Waybar-Leiste."
+      "name": "Command status",
+      "description": "Shows the map, who has the mouse, the edge mode and the microphone; also writes the line for a Waybar module."
     },
-    "cmd/seamwalk/gui_karte.go": {
-      "name": "Oberfläche: Karte speichern",
-      "description": "Merkt sich, wo man Rechner auf der Karte abgelegt hat (karte.json), damit lose oder abseits stehende Teile dort bleiben."
+    "cmd/seamwalk/tools.go": {
+      "name": "Setup and check",
+      "description": "The commands setup, check and demo: firewall proposal, systemd units, launcher entry, and a look over input, desktop, dictation, neighbors and limits."
+    },
+    "cmd/seamwalk/tray.go": {
+      "name": "Command tray",
+      "description": "Starts the tray icon and keeps it in step with the service: where the mouse is, dictation on or off, and the menu actions."
+    },
+    "cmd/seamwalk/upgrade.go": {
+      "name": "Settings upgrade on start",
+      "description": "Before any command reads the settings, upgrades a settings folder from version 0.6.0 or older."
     }
   }
 }
