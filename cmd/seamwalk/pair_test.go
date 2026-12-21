@@ -12,7 +12,7 @@ import (
 
 func fpx(b string) string { return strings.TrimSuffix(strings.Repeat(b+":", 32), ":") }
 
-// The hub a has b on its left. A third machine c that would also land left of a (it proposes "right" and so stands
+// The hub a has b on its left. A third machine c that would also land left of a (it proposes "right" and so is
 // left of a) is refused – with the flag that fits.
 func TestWaitingSideRefusesTakenSide(t *testing.T) {
 	st := trust.Memory()
@@ -21,11 +21,11 @@ func TestWaitingSideRefusesTakenSide(t *testing.T) {
 	}
 	e := &env{cfg: config.Default("a"), store: st}
 	check := pairCheck(e, false)
-	err := check(pairing.Hello{Name: "c", Fingerprint: fpx("cc"), Side: string(trust.Right)}) // c: "a stands right of me"
-	if err == nil || !strings.Contains(err.Error(), "on a, b already stands left") || !strings.Contains(err.Error(), "--side") {
+	err := check(pairing.Hello{Name: "c", Fingerprint: fpx("cc"), Side: string(trust.Right)}) // c: "a is right of me"
+	if err == nil || !strings.Contains(err.Error(), "on a, b is already left of a") || !strings.Contains(err.Error(), "--side") {
 		t.Fatalf("clash not refused: %v", err)
 	}
-	// Free side: a stands on top of c, so c stands below a.
+	// Free side: a is above c, so c is below a.
 	if err := check(pairing.Hello{Name: "c", Fingerprint: fpx("cc"), Side: string(trust.Top)}); err != nil {
 		t.Fatalf("free side refused: %v", err)
 	}

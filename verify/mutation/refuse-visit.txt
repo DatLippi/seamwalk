@@ -1,4 +1,4 @@
-$ go test -count=1 -race -run '^Test(RefusedNeighbourCannotEnterAgain|RefusedNeighbourClosesItsEdge)$' ./internal/visit/ ./internal/node/
+$ go test -count=1 -race -run '^Test(RefusedNeighborCannotEnterAgain|RefusedNeighborClosesItsEdge)$' ./internal/visit/ ./internal/node/
 mutate refuse-visit
 files internal/visit/visit.go, internal/node/ping.go, internal/node/edges.go
 planted 7 edits from the list you wrote.

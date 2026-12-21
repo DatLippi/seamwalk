@@ -46,7 +46,7 @@ func shiftClock(x *testNode, shift *atomic.Int64) {
 	x.n.brakes.mu.Unlock()
 }
 
-// A flood of „lock“ from a neighbor starts the lock command once per LockEvery, not on every request.
+// A flood of "lock" from a neighbor starts the lock command once per LockEvery, not on every request.
 func TestLockRequestsPerPeerAreRateLimited(t *testing.T) {
 	a := start(t, "machine-a", false, nil, nil)
 	b := start(t, "machine-b", true, nil, nil)
@@ -258,7 +258,7 @@ func TestServiceNoticesUnpairWithoutReload(t *testing.T) {
 }
 
 // Fake mDNS entries under a neighbor's name do not push the real one aside: noteMiss stores only the find that answers
-// with the stored fingerprint, wherever it stands.
+// with the stored fingerprint, wherever it is.
 func TestFakeMdnsEntriesDoNotHideRealAddress(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
 	b := start(t, "machine-b", false, nil, nil) // listens on 127.0.0.1

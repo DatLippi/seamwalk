@@ -17,10 +17,13 @@ German"). The owner decided to make seamwalk English throughout and release it a
   message instead of half working.
 - **Settings are migrated, not lost:** `internal/legacy` rewrites the 0.6 `config.json` and `peers.json` once, before
   any command reads them, keeps each original as `*.v0.6`, renames `karte.json` to `map.json` and removes the old <!-- german-ok: old 0.6 file name -->
-  lock files. Pairings stay valid. While a 0.6 service still runs (its old control socket answers), commands refuse to
+  lock files (a symlinked `config.json` or `peers.json` is rewritten at its target, the backup lies next to the
+  target, and the link stays). Pairings stay valid. The service removes the 0.6 cache folders of recordings and uploads
+  at start. While a 0.6 service still runs (its old control socket answers), commands refuse to
   migrate and ask for one restart of the service, because that service would write the old format again.
 - **Old command names keep working for one minor version:** `cmd/seamwalk/renamed.go` translates the 0.6 commands,
-  flags and argument values and prints a note on stderr, so installed units, hypridle's `lock_cmd`, Waybar modules and
+  flags and argument values (a value only where the command expects one, so a machine named `links` keeps its name)
+  and prints a note on stderr, so installed units, hypridle's `lock_cmd`, Waybar modules and
   key bindings do not break on the day of the update. `seamwalk check` names a unit that still calls the old daemon
   name. 0.8.0 removes `renamed.go`, `upgrade.go` and `internal/legacy` together.
 - **Old peers are named:** a 0.7 machine recognizes a 0.6 answer (German header fields) and shows that neighbor as

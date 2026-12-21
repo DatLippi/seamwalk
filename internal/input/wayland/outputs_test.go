@@ -60,7 +60,7 @@ func abs(a int) int {
 	return a
 }
 
-// Property: for every arrangement of monitors the entry lies inside the layout, and it lies at the outermost monitor of
+// Property: for every arrangement of monitors the entry lies inside the layout, and it is on the outermost monitor of
 // the side (not beyond it, not further inside than the inset allows).
 func TestPropWarpStaysInOuterMonitor(t *testing.T) {
 	r := rand.New(rand.NewSource(7))

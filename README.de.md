@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:0834bd5ef86e -->
+<!-- translated-from: README.md sha256:926e52517477 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -130,7 +130,7 @@ dann weiter.
 
 Version 0.7.0 spricht überall Englisch: Befehle, Meldungen, Oberfläche, Einstellungen und das Protokoll zwischen den Rechnern.
 
-- **Einstellungen:** Der erste seamwalk-Befehl nach dem Update schreibt `config.json` und `peers.json` von 0.6 einmal ins neue Format um, behält jedes Original daneben als `*.v0.6` und benennt `karte.json` in `map.json` um. Kopplungen bleiben gültig.
+- **Einstellungen:** Der erste seamwalk-Befehl nach dem Update schreibt `config.json` und `peers.json` von 0.6 einmal ins neue Format um, behält jedes Original daneben als `*.v0.6` (eine verlinkte Datei wird an ihrem Ziel umgeschrieben und bleibt ein Link) und benennt `karte.json` in `map.json` um. Kopplungen bleiben gültig. Der Dienst löscht beim ersten Start die alten Cache-Ordner für Aufnahmen und hochgeladene Dateien.
 - **Dienst einmal neu starten:** `systemctl --user restart seamwalk`. Solange noch ein Dienst von 0.6 läuft, lehnen die Befehle das Umschreiben ab und sagen das, weil dieser Dienst sonst wieder das alte Format schreiben würde.
 - **Alle Rechner aktualisieren:** Rechner mit 0.6 und 0.7 arbeiten nicht zusammen – weder Maus, Zwischenablage, Dateien noch Koppeln. Ein Rechner mit 0.7 nennt einen Nachbarn mit 0.6 oder älter „runs seamwalk 0.6 or older – update it“ (in `neighbors`, `check` und der Oberfläche), und ein Rechner mit 0.6 bekommt ebenfalls den Hinweis, zu aktualisieren.
 - **Units:** `seamwalk setup --service` noch einmal aufrufen, damit die installierten Units `seamwalk daemon` aufrufen (das Arch-Paket bringt die neuen Units mit); `seamwalk check` nennt eine Unit, die noch den alten Namen aufruft.

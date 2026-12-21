@@ -20,7 +20,7 @@ import (
 // ---- Helpers for commands ----
 
 // forget ends everything a neighbor still holds open after unpairing: waiting connections and streams in the
-// channel, a visit in both directions, a recording for it, and „active“ goes back.
+// channel, a visit in both directions, a recording for it, and "active" goes back.
 func (n *Node) forget(p trust.Peer, why string) {
 	n.server.DropPeer(p.Fingerprint)
 	if n.vis != nil {
@@ -55,7 +55,7 @@ func (n *Node) Reload() error {
 	}
 	n.refreshEdges()
 	n.publish()
-	// Ping new neighbors at once, so that the map does not show them as „off“ until the next tick.
+	// Ping new neighbors at once, so that the map does not show them as "off" until the next tick.
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -89,11 +89,11 @@ func (n *Node) syncStore() (int, error) {
 	return len(forgotten), nil
 }
 
-// Neighbours returns the neighbors sorted for the map.
-func (n *Node) Neighbours() []Neighbour {
+// Neighbors returns the neighbors sorted for the map.
+func (n *Node) Neighbors() []Neighbor {
 	st := n.Status()
-	sort.Slice(st.Neighbours, func(i, j int) bool { return st.Neighbours[i].Name < st.Neighbours[j].Name })
-	return st.Neighbours
+	sort.Slice(st.Neighbors, func(i, j int) bool { return st.Neighbors[i].Name < st.Neighbors[j].Name })
+	return st.Neighbors
 }
 
 // MarshalStatus is a small helper for JSON lines.
@@ -102,7 +102,7 @@ func MarshalStatus(st Status) []byte {
 	return b
 }
 
-// PeerFromPairing turns a successful pairing into an entry of the trust list. side is where the neighbor stands as
+// PeerFromPairing turns a successful pairing into an entry of the trust list. side is where the neighbor is as
 // seen from this machine.
 func PeerFromPairing(h pairing.Hello, remoteAddr string, side trust.Side) trust.Peer {
 	return trust.Peer{
@@ -148,7 +148,7 @@ func (n *Node) handleLock(ctx context.Context, r *channel.Request) channel.Respo
 	if n.desk == nil || n.desk.Lock == nil {
 		return channel.Response{Err: errors.New("there is no lock command here")}
 	}
-	if !n.brakes.allow("lock", r.From.Name, LockEvery) { // a flood of „lock“ does not start the lock command every time
+	if !n.brakes.allow("lock", r.From.Name, LockEvery) { // a flood of "lock" does not start the lock command every time
 		return channel.Response{Err: fmt.Errorf("just locked at the request of %s – at most once per %v", r.From.Name, LockEvery)}
 	}
 	n.log.Printf("locked at the request of %s", r.From.Name)

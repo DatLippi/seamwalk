@@ -1,6 +1,6 @@
 package trust
 
-// At most one neighbor stands at an edge: Add, Update and SetSide check it under the file lock, and an unknown side
+// At most one neighbor is at an edge: Add, Update and SetSide check it under the file lock, and an unknown side
 // in peers.json makes loading fail.
 
 import (
@@ -37,7 +37,7 @@ func TestAddRefusesOccupiedSide(t *testing.T) {
 
 // Two processes with their own copy (service and command): the second one still sees the edge as free, but may not
 // take it, because the check runs against the file under the file lock.
-func TestStaleStoreCannotPutSecondNeighbourOnSide(t *testing.T) {
+func TestStaleStoreCannotPutSecondNeighborOnSide(t *testing.T) {
 	dir := t.TempDir()
 	service, err := Open(dir)
 	if err != nil {

@@ -43,7 +43,7 @@ func posOf(m mesh.Map) map[string]mesh.Pos {
 	return out
 }
 
-func TestNetSeesMachineBehindNeighbour(t *testing.T) {
+func TestNetSeesMachineBehindNeighbor(t *testing.T) {
 	a, _, _ := chain(t, nil)
 	p := posOf(mesh.Layout("machine-a", a.n.NetEntries()))
 	if p["machine-c"] != (mesh.Pos{X: 2, Y: 0}) {
@@ -104,7 +104,7 @@ func TestMoveAwayParksTransition(t *testing.T) {
 
 func TestArrangeLockedRefusesOrders(t *testing.T) {
 	a, b, c := chain(t, func(c *config.Config) { c.ArrangeLocked = true })
-	// Whether the order goes to b itself or via c (the other end, which then sends b „arrange“): b refuses, and c
+	// Whether the order goes to b itself or via c (the other end, which then sends b "arrange"): b refuses, and c
 	// takes its change back.
 	res, err := a.n.ApplyLayout(context.Background(), map[string]mesh.Pos{"machine-a": {X: 0}, "machine-b": {X: 1}, "machine-c": {X: 1, Y: 1}}, nil)
 	if err != nil {
@@ -125,9 +125,9 @@ func TestArrangeLockedRefusesOrders(t *testing.T) {
 	}
 }
 
-// Even if the machine with the map is one end itself, the change comes „from the map“: a locked neighbor refuses
+// Even if the machine with the map is one end itself, the change comes "from the map": a locked neighbor refuses
 // it, and nothing stays half changed here.
-func TestArrangeLockedRefusesMapOfDirectNeighbour(t *testing.T) {
+func TestArrangeLockedRefusesMapOfDirectNeighbor(t *testing.T) {
 	a, b, _ := chain(t, func(c *config.Config) { c.ArrangeLocked = true })
 	res, err := a.n.ApplyLayout(context.Background(), map[string]mesh.Pos{"machine-a": {X: 0}, "machine-b": {X: 0, Y: 1}, "machine-c": {X: 1, Y: 1}}, []string{"machine-b"})
 	if err != nil {
@@ -233,7 +233,7 @@ func TestAwayDriftIsAdoptedWhenNewer(t *testing.T) {
 	a.n.store.SetLink("machine-b", trust.Right, "", now, true, false)
 	b.n.PingAll(context.Background())
 	if p, _ := b.n.store.Get("machine-a"); !p.Away {
-		t.Fatal("b did not adopt the newer „away“")
+		t.Fatal("b did not adopt the newer \"away\"")
 	}
 }
 
@@ -256,7 +256,7 @@ func TestNetChangeSpreadsWithoutWaitingForTick(t *testing.T) {
 	t.Fatalf("c does not know the new layout of a: %+v", c.n.net.Entries())
 }
 
-// Away applies incoming too: a neighbor that does not know „away“ (seamwalk 0.4.0 and older) and keeps its edge open
+// Away applies incoming too: a neighbor that does not know "away" (seamwalk 0.4.0 and older) and keeps its edge open
 // does not get in with the mouse. Simulated by an entry directly over the input channel.
 func TestAwayRefusesIncomingVisit(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
@@ -292,7 +292,7 @@ func TestAwayRefusesIncomingVisit(t *testing.T) {
 	waitUntil(t, "visit from A without away", func() bool { return receivingFrom(b) == "machine-a" })
 }
 
-// „origin“ is only the claim of a station: if machine-a names a foreign origin (machine-q) at machine-b up to the
+// "origin" is only the claim of a station: if machine-a names a foreign origin (machine-q) at machine-b up to the
 // limit, machine-c with the same origin still gets no brake (round 1 of the judge, F6).
 func TestOriginBrakeCountsPerStation(t *testing.T) {
 	a, b, c := chain(t, nil)
@@ -335,7 +335,7 @@ func TestOrderToOffMachineSaysSo(t *testing.T) {
 }
 
 // Hardware test O830: if the first end of the order is off (here a, order via b), the other end records it, and the
-// map gets the yellow note instead of the error „a is not reachable from b“.
+// map gets the yellow note instead of the error "a is not reachable from b".
 func TestOrderWhoseFirstEndIsOffSaysSo(t *testing.T) {
 	a, b, c := chain(t, nil)
 	a.stop()
@@ -354,7 +354,7 @@ func TestOrderWhoseFirstEndIsOffSaysSo(t *testing.T) {
 
 // O831: a third machine rearranges by map while the locked machine is off; the other end records it. At the side
 // match afterwards the locked machine does not adopt the map change, and the other end learns that.
-func TestArrangeLockedIgnoresMapDriftFromNeighbour(t *testing.T) {
+func TestArrangeLockedIgnoresMapDriftFromNeighbor(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		set  func(a *testNode, now int64)

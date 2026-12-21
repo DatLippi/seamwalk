@@ -30,7 +30,7 @@ type Hello struct {
 	Name        string `json:"name"`
 	Fingerprint string `json:"fingerprint"`
 	Port        int    `json:"port"`
-	// Side is sent only by the joiner: where the waiter stands from the joiner's point of view.
+	// Side is sent only by the joiner: where the waiter is from the joiner's point of view.
 	Side string `json:"side,omitempty"`
 	// Seat: this machine is the seat machine (where one sits).
 	Seat bool `json:"seat,omitempty"`
@@ -194,9 +194,9 @@ func Probe(ctx context.Context, addr string) error {
 var version = []byte("seamwalk/3")
 
 // channelID is CPace's CI: both roles and the protocol version (draft-irtf-cfrg-cpace-21, section 10.1). seamwalk
-// 0.6.0 used a CI with German role labels and „seamwalk/2“, and empty associated data; up to 0.5.0 seamwalk paired
-// with filippo.io/cpace (draft-haase-cpace-01, version „seamwalk/1“), whose first message is exactly oldMsgALen
-// bytes long. Both are recognized here (checkVersion), so the message names the cause instead of „wrong code“.
+// 0.6.0 used a CI with German role labels and "seamwalk/2", and empty associated data; up to 0.5.0 seamwalk paired
+// with filippo.io/cpace (draft-haase-cpace-01, version "seamwalk/1"), whose first message is exactly oldMsgALen
+// bytes long. Both are recognized here (checkVersion), so the message names the cause instead of "wrong code".
 var channelID = cpace.LVCat([]byte("seamwalk-pair-a"), []byte("seamwalk-pair-b"), version)
 
 const oldMsgALen = 16 + 32
@@ -379,7 +379,7 @@ func (sv *serveRun) handle(ctx context.Context, conn net.Conn, key string) {
 	defer sv.wg.Done()
 	defer sv.free(key)
 	defer conn.Close()
-	stop := context.AfterFunc(ctx, func() { conn.Close() }) // cancelling also ends a running attempt
+	stop := context.AfterFunc(ctx, func() { conn.Close() }) // canceling also ends a running attempt
 	defer stop()
 	remote := conn.RemoteAddr().String()
 	// The joiner sends the first message at once; whoever stays silent only takes its own place.
@@ -414,7 +414,7 @@ func (sv *serveRun) handle(ctx context.Context, conn net.Conn, key string) {
 		return
 	}
 	if ctx.Err() != nil {
-		return // cancelled or already ended: no attempt any more that someone would need to see
+		return // canceled or already ended: no attempt any more that someone would need to see
 	}
 	sv.report(remote, err)
 	if sv.s.State() != Waiting {
@@ -516,7 +516,7 @@ func serveOne(ctx context.Context, conn net.Conn, msgA []byte, s *Session, self 
 		return nil, &Rejected{By: peer.Name, Reason: ui.Clean(c.Reason)}
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err // cancelled: no longer agree, the joiner gets no receipt
+		return nil, err // canceled: no longer agree, the joiner gets no receipt
 	}
 	if st := s.Finish(true); st != Paired {
 		writeFrame(conn, []byte{replyFor(stateErr(st))})
@@ -628,7 +628,7 @@ func JoinCheck(ctx context.Context, addr, code string, self Hello, check func(He
 		c = confirm{Reason: err.Error()}
 	}
 	if c.OK && ctx.Err() != nil {
-		return nil, ctx.Err() // cancelled: no longer agree, then the waiter does not store either
+		return nil, ctx.Err() // canceled: no longer agree, then the waiter does not store either
 	}
 	cb, _ := json.Marshal(c)
 	if err := writeFrame(conn, seal(toServerConfirm, cb)); err != nil {

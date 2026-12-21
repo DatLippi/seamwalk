@@ -103,7 +103,7 @@ done
 
 A neighbors | grep -q "machine-b"; ok "neighbors: $(A neighbors | tr -s ' ' | head -1)"
 A status --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["machine"]=="machine-a" and s["neighbors"][0]["side"]=="left", s'
-ok "status --json: machine-b stands left of machine-a"
+ok "status --json: machine-b is left of machine-a"
 B status --waybar | python3 -c 'import json,sys; w=json.load(sys.stdin); assert w["class"]=="there" and w["text"]=="machine-a", w'
 ok "status --waybar: B knows that the mouse is on the seat machine A"
 
@@ -148,7 +148,7 @@ ok "gui: 403 without a session, a ticket counts once, with a session the state o
 [ "$(curl -s -o /dev/null -w '%{http_code}' -H "X-Seamwalk-Session: $SESS" -X POST "$BASE/api/lock")" = 403 ]
 G -X POST -H 'Content-Type: application/json' -d '{"name":"machine-b","side":"left"}' "$BASE/api/arrange" >/dev/null
 B status --json | grep -q '"side":"right"'
-ok "gui: changes only with the header X-Seamwalk; arranging through the interface → machine-b left, on B machine-a stands right"
+ok "gui: changes only with the header X-Seamwalk; arranging through the interface → machine-b left, on B machine-a is right of it"
 BEFORE=$(ls "$T/machine-b/Downloads/seamwalk" | wc -l)
 G -F to=machine-b -F "file=@$T/hello.txt;filename=from the gui.txt" "$BASE/api/send" | grep -q '"to":"machine-b"'
 cmp "$T/hello.txt" "$T/machine-b/Downloads/seamwalk/from the gui.txt"

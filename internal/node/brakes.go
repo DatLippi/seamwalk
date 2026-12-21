@@ -1,5 +1,5 @@
 // Brakes against floods: rate limits per neighbor (lock, changes from the ping), combined notifications
-// „file from …“ and throttled log lines for refused handshakes.
+// "file from …" and throttled log lines for refused handshakes.
 
 package node
 
@@ -10,10 +10,10 @@ import (
 	"time"
 )
 
-// Limits of the brakes. LockEvery: at most this often the service takes a „lock“ per neighbor. PingLearnEvery: at
+// Limits of the brakes. LockEvery: at most this often the service takes a "lock" per neighbor. PingLearnEvery: at
 // most this often it stores changes from a neighbor's ping (address, port, seat); a service pings every 15 s, so a
-// throttled change comes with the next ping. FileNoteEvery: for this long it combines further notifications „file
-// from …“ of a neighbor into one. RejectLogEvery: at most this often it writes a line „refused“ per sender;
+// throttled change comes with the next ping. FileNoteEvery: for this long it combines further notifications "file
+// from …" of a neighbor into one. RejectLogEvery: at most this often it writes a line "refused" per sender;
 // it remembers rejectLogHosts senders, all others count together.
 const (
 	LockEvery      = 3 * time.Second

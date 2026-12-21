@@ -31,13 +31,13 @@ const (
 // Link is a machine's link to a paired neighbor.
 type Link struct {
 	Peer   string     `json:"r"`           // the neighbor
-	Side   trust.Side `json:"s"`           // where the neighbor stands as seen from the machine
-	There  trust.Side `json:"d,omitempty"` // where the machine stands at the neighbor; empty = opposite side
+	Side   trust.Side `json:"s"`           // where the neighbor is as seen from the machine
+	There  trust.Side `json:"d,omitempty"` // where the machine is on the neighbor; empty = opposite side
 	Away   bool       `json:"a,omitempty"` // away: not next to each other on the map, link closed
 	Online bool       `json:"o,omitempty"` // the neighbor answered the last ping
 }
 
-// ThereSide is the edge at which the machine stands at the neighbor.
+// ThereSide is the edge of the neighbor the machine is at.
 func (l Link) ThereSide() trust.Side {
 	if l.There != "" {
 		return l.There

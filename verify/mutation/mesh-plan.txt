@@ -1,4 +1,4 @@
-$ go test -count=1 -run '^Test(PropPlanMakesMapTheSetting|PropLayoutFitsConsistentNets|PlanMoveNextToOtherMachine|PlanRefusesBadPositions|PlanKeepsCornerWhenUntouched|LayoutKeepsAwayNeighboursApart|LayoutFlagsRingThatDoesNotFit|LayoutHintKeepsLooseMachineWhereDropped|FocusLeavesUntouchedTransitionsAlone|PropFocusChangesOnlyWhatTheMoveTouches|LayoutTakesNeighboursWordOnOnline)$' ./internal/mesh/
+$ go test -count=1 -run '^Test(PropPlanMakesMapTheSetting|PropLayoutFitsConsistentNets|PlanMoveNextToOtherMachine|PlanRefusesBadPositions|PlanKeepsCornerWhenUntouched|LayoutKeepsAwayNeighborsApart|LayoutFlagsRingThatDoesNotFit|LayoutHintKeepsLooseMachineWhereDropped|FocusLeavesUntouchedTransitionsAlone|PropFocusChangesOnlyWhatTheMoveTouches|LayoutTakesNeighborsWordOnOnline)$' ./internal/mesh/
 mutate mesh-plan
 files internal/mesh/map.go
 planted 14 edits from the list you wrote.

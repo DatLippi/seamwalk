@@ -82,7 +82,7 @@ func trayLook(s gui.State) tray.Look {
 func trayMenuKey(s gui.State) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%v|%s|%s|", s.Running, s.Active, s.Dictation)
-	for _, n := range s.Neighbours {
+	for _, n := range s.Neighbors {
 		fmt.Fprintf(&b, "%s/%s/%v;", n.Name, n.Side, n.Online)
 	}
 	return b.String()
@@ -98,7 +98,7 @@ func trayMenu(s gui.State, open func() error, be *guiBackend) []tray.Item {
 		where = "Mouse is on " + s.Active
 	}
 	items = append(items, tray.Item{ID: 3, Label: where, Disabled: true})
-	for i, n := range s.Neighbours {
+	for i, n := range s.Neighbors {
 		dot := "○ "
 		if n.Online {
 			dot = "● "

@@ -1,7 +1,7 @@
 [
   {
     "file": "internal/node/dictation.go",
-    "find": "\tselect {\n\tcase n.transcribeRun <- struct{}{}:\n\tcase <-ctx.Done():\n\t\treturn \"\", fmt.Errorf(\"transcription cancelled before its turn: %w\", ctx.Err())\n\t}\n\tdefer func() { <-n.transcribeRun }()\n",
+    "find": "\tselect {\n\tcase n.transcribeRun <- struct{}{}:\n\tcase <-ctx.Done():\n\t\treturn \"\", fmt.Errorf(\"transcription canceled before its turn: %w\", ctx.Err())\n\t}\n\tdefer func() { <-n.transcribeRun }()\n",
     "replace": "",
     "why": "transcriptions run at the same time"
   },

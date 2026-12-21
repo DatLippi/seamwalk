@@ -124,7 +124,7 @@ func posOf(m Map) map[string]Pos {
 	return out
 }
 
-func TestLayoutChainShowsMachineBehindNeighbour(t *testing.T) {
+func TestLayoutChainShowsMachineBehindNeighbor(t *testing.T) {
 	es := []Entry{
 		{Origin: "machine-a", Stamp: 1, Links: []Link{link("machine-b", trust.Right, false)}},
 		{Origin: "machine-b", Stamp: 1, Links: []Link{link("machine-a", trust.Left, false), link("machine-c", trust.Bottom, false)}},
@@ -163,7 +163,7 @@ func TestLayoutFlagsRingThatDoesNotFit(t *testing.T) {
 	}
 }
 
-func TestLayoutKeepsAwayNeighboursApart(t *testing.T) {
+func TestLayoutKeepsAwayNeighborsApart(t *testing.T) {
 	es := []Entry{
 		{Origin: "machine-a", Stamp: 1, Links: []Link{link("machine-b", trust.Right, false)}},
 		{Origin: "machine-b", Stamp: 1, Links: []Link{link("machine-a", trust.Left, false), link("machine-c", trust.Right, true)}},
@@ -310,7 +310,7 @@ func TestPlanKeepsCornerWhenUntouched(t *testing.T) {
 
 // TestPropPlanMakesMapTheSetting: for random networks (up to 6 machines, random pairings and sides, also ends that
 // disagree, machines without an entry of their own) and random layouts, after running the plan every setting fits the
-// map, at most one machine stands at each edge of a machine, no order concerns unpaired machines, and a second plan
+// map, at most one machine is at each edge of a machine, no order concerns unpaired machines, and a second plan
 // is empty.
 func TestPropPlanMakesMapTheSetting(t *testing.T) {
 	rng := rand.New(rand.NewSource(42))
@@ -410,7 +410,7 @@ func randomPos(rng *rand.Rand, es []Entry) map[string]Pos {
 
 // A paired neighbor (machine-b) lies: it can neither replace the entry of another directly paired machine
 // (machine-d), nor block real reports with a stamp far in the future, nor fill the view with made-up machines.
-func TestMergeFromResistsLyingNeighbour(t *testing.T) {
+func TestMergeFromResistsLyingNeighbor(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	v := NewView("machine-a")
 	v.SetClock(func() time.Time { return now })
@@ -519,7 +519,7 @@ func TestFocusLeavesUntouchedTransitionsAlone(t *testing.T) {
 }
 
 // TestPropFocusChangesOnlyWhatTheMoveTouches: for random networks a machine of the map is dragged to another cell (if
-// one lies there, both swap). After the orders of Focus: every link of a moved machine stands as the map shows it
+// one lies there, both swap). After the orders of Focus: every link of a moved machine is as the map shows it
 // (touching = open on that side, otherwise away); every order is also one of the whole plan; a link without a moved
 // machine changes only if an order needs its edge; and no machine has two neighbors on one edge.
 func TestPropFocusChangesOnlyWhatTheMoveTouches(t *testing.T) {
@@ -600,7 +600,7 @@ func TestPropFocusChangesOnlyWhatTheMoveTouches(t *testing.T) {
 
 // A remote machine that its only neighbor reports as off is off on the map, even if its own entry has not expired
 // yet; if one reports it online, it is. This machine itself is always there.
-func TestLayoutTakesNeighboursWordOnOnline(t *testing.T) {
+func TestLayoutTakesNeighborsWordOnOnline(t *testing.T) {
 	off := Link{Peer: "machine-c", Side: trust.Right}
 	es := []Entry{
 		{Origin: "machine-a", Stamp: 1, Links: []Link{link("machine-b", trust.Right, false)}},

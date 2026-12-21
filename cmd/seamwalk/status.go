@@ -62,7 +62,7 @@ func cmdStatus(ctx context.Context, args []string) error {
 				return lerr
 			}
 			fmt.Println()
-			fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbours(e.store.List(), map[string]bool{})))
+			fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbors(e.store.List(), map[string]bool{})))
 			fmt.Println()
 			ui.Warn(os.Stdout, "service not running – no mouse, no clipboard. Start it: systemctl --user enable --now seamwalk")
 			if len(e.store.List()) == 0 {
@@ -114,9 +114,9 @@ func cmdStatus(ctx context.Context, args []string) error {
 }
 
 func printStatus(st node.Status) {
-	var ns []ui.Neighbour
-	for _, n := range st.Neighbours {
-		ns = append(ns, ui.Neighbour{Name: n.Name, Side: n.Side, There: n.There, Online: n.Online, Active: n.Name == st.Active, Away: n.Away})
+	var ns []ui.Neighbor
+	for _, n := range st.Neighbors {
+		ns = append(ns, ui.Neighbor{Name: n.Name, Side: n.Side, There: n.There, Online: n.Online, Active: n.Name == st.Active, Away: n.Away})
 	}
 	fmt.Println()
 	fmt.Print(ui.Map(st.Name, st.Active == st.Name, ns))
@@ -135,7 +135,7 @@ func printStatus(st node.Status) {
 	}
 	fmt.Printf("  Mouse       %s\n", where)
 	fmt.Printf("  Edge        %s\n", edge)
-	for _, n := range st.Neighbours {
+	for _, n := range st.Neighbors {
 		if n.Edge == "" {
 			continue
 		}
@@ -176,7 +176,7 @@ func Waybar(st node.Status) WaybarOut {
 		out.Text = st.Active + " · " + st.Dictation
 	}
 	var on []string
-	for _, n := range st.Neighbours {
+	for _, n := range st.Neighbors {
 		mark := "off"
 		if n.Online {
 			mark = "online"
@@ -188,12 +188,12 @@ func Waybar(st node.Status) WaybarOut {
 		on = append(on, fmt.Sprintf("%s (%s, %s)", n.Name, side, mark))
 	}
 	sort.Strings(on)
-	neighbours := "none"
+	neighbors := "none"
 	if len(on) > 0 {
-		neighbours = strings.Join(on, ", ")
+		neighbors = strings.Join(on, ", ")
 	}
 	out.Tooltip = fmt.Sprintf("Mouse: %s\nEdge: %s\nMic: %s\nDictation: %s\nNeighbors: %s",
-		st.Active, st.Edge, micWord(st.Mic), st.Dictation, neighbours)
+		st.Active, st.Edge, micWord(st.Mic), st.Dictation, neighbors)
 	return out
 }
 

@@ -2,7 +2,7 @@
 // own channel, watches the clipboard, runs dictation, sets the edge strips for the mouse and reports the state to
 // the display and the commands.
 //
-// Who is „active“ right now (has the mouse) the service learns from the visit controller (internal/visit): when the
+// Who is "active" right now (has the mouse) the service learns from the visit controller (internal/visit): when the
 // pointer crosses an edge, the neighbor is active; the receiver tells the other neighbors, and when the mouse comes
 // back, the sender tells everyone.
 package node
@@ -74,7 +74,7 @@ type Node struct {
 
 	resolve     func(context.Context) ([]discovery.Found, error)
 	visPrev     visit.State       // last reported visit state
-	activeSeq   uint64            // counter for „who is active“: the higher one wins, regardless of clocks
+	activeSeq   uint64            // counter for "who is active": the higher one wins, regardless of clocks
 	lastVisited string            // the neighbor the mouse was at last (target for `send` without --to)
 	misses      map[string]int    // missed pings in a row per neighbor
 	drift       map[string]string // neighbor → note when it sees the layout differently
@@ -117,11 +117,15 @@ type Node struct {
 
 // privateTempDir is the folder for recordings: readable only by this user (0700), not the shared /tmp.
 // Recording programs create their file with their own permissions; the folder still keeps it private. Leftovers of an
-// aborted run are deleted at start.
+// aborted run are deleted at start, and so are the cache folders seamwalk 0.6 used for recordings and uploads
+// (oldCacheDirs).
 func privateTempDir() (string, error) {
 	base, err := os.UserCacheDir()
 	if err != nil {
 		return "", fmt.Errorf("folder for recordings: %w", err)
+	}
+	for _, old := range oldCacheDirs {
+		os.RemoveAll(filepath.Join(base, "seamwalk", old))
 	}
 	d := filepath.Join(base, "seamwalk", "recordings")
 	if err := os.MkdirAll(d, 0o700); err != nil {
@@ -135,6 +139,12 @@ func privateTempDir() (string, error) {
 		os.Remove(f)
 	}
 	return d, nil
+}
+
+// oldCacheDirs are the folders in ~/.cache/seamwalk of seamwalk 0.6 and older; their content is never used again.
+var oldCacheDirs = []string{
+	"aufnahme",    // german-ok: 0.6 cache folder names
+	"hochgeladen", // german-ok: 0.6 cache folder names
 }
 
 type recording struct {
@@ -198,7 +208,7 @@ func New(o Options) (*Node, error) {
 		_, n.keymaps = o.Input.(input.Keymapper)
 		n.vis = visit.New(visit.Config{
 			Backend:    o.Input,
-			Neighbors:  n.neighbourSides,
+			Neighbors:  n.neighborSides,
 			Allowed:    n.sideOpen,
 			Dial:       n.dialInput,
 			Log:        func(f string, a ...any) { n.log.Printf(f, a...) },
@@ -208,7 +218,7 @@ func New(o Options) (*Node, error) {
 			SendKeymap: n.takesKeymap,
 		})
 		n.server.HandleStream("input", func(ctx context.Context, from trust.Peer, _ map[string]string, conn net.Conn) {
-			// Away means closed in both directions: a neighbor with an older seamwalk does not know „away“ and keeps
+			// Away means closed in both directions: a neighbor with an older seamwalk does not know "away" and keeps
 			// its edge open; its mouse still does not get in here.
 			if p, ok := n.store.Get(from.Name); ok && p.Away {
 				conn.Close()
@@ -249,7 +259,7 @@ func (n *Node) Run(ctx context.Context, ln net.Listener) error {
 	if n.cfg.ClipSync && n.desk != nil && n.desk.Clipboard != nil {
 		go func() {
 			// What is already in the clipboard before the start is not sent, even if the desktop reports it once as
-			// „new“ at the start.
+			// "new" at the start.
 			if it, err := n.desk.Clipboard.Read(ctx, n.cfg.ClipMaxBytes); err == nil {
 				n.clip.Baseline(it)
 			}
@@ -461,7 +471,7 @@ func (n *Node) looksOff(name string) bool {
 	return n.misses[name] >= 2
 }
 
-// resetActiveIfLost takes „who has the mouse“ back when the neighbor reported as active missed two pings in a row: a
+// resetActiveIfLost takes "who has the mouse" back when the neighbor reported as active missed two pings in a row: a
 // closed laptop no longer has the mouse. A machine this one is not paired with stays unjudged; its neighbors tell it
 // through the counter in the ping.
 func (n *Node) resetActiveIfLost() {

@@ -73,6 +73,9 @@ var renames = []struct{ old, cur string }{
 	{"peers.json.sperre", ""},
 }
 
+// LocksRemoved is the one line Migrate reports for the old lock files it removed, whichever of them there were.
+const LocksRemoved = "old lock files removed"
+
 // OldSocket is the name of the control socket of seamwalk 0.6.0 and older, in the runtime folder.
 const OldSocket = "steuer.sock"
 
@@ -129,6 +132,7 @@ func Migrate(dir string) ([]string, error) {
 	} else if ok {
 		done = append(done, "peers.json")
 	}
+	locks := false
 	for _, r := range renames {
 		old := filepath.Join(dir, r.old)
 		if _, err := os.Lstat(old); err != nil {
@@ -136,7 +140,7 @@ func Migrate(dir string) ([]string, error) {
 		}
 		if r.cur == "" {
 			if err := os.Remove(old); err == nil {
-				done = append(done, r.old+" removed")
+				locks = true
 			}
 			continue
 		}
@@ -150,17 +154,25 @@ func Migrate(dir string) ([]string, error) {
 		}
 		done = append(done, r.old+" → "+r.cur)
 	}
+	if locks {
+		done = append(done, LocksRemoved)
+	}
 	sort.Strings(done)
 	return done, errors.Join(errs...)
 }
 
 // rewrite applies f to the JSON in path. When f reports a change, the original is kept at path+BackupSuffix (only the
-// first time) and the new content replaces path atomically with the original's permissions.
-func rewrite(path string, f func(any) (any, bool, error)) (bool, error) {
-	data, err := os.ReadFile(path)
+// first time) and the new content replaces path atomically with the original's permissions. A symlinked path is
+// rewritten at its target (backup next to the target), so the link stays a link.
+func rewrite(link string, f func(any) (any, bool, error)) (bool, error) {
+	data, err := os.ReadFile(link)
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
 	}
+	if err != nil {
+		return false, err
+	}
+	path, err := filepath.EvalSymlinks(link)
 	if err != nil {
 		return false, err
 	}
@@ -168,11 +180,11 @@ func rewrite(path string, f func(any) (any, bool, error)) (bool, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
 	if err := dec.Decode(&v); err != nil {
-		return false, fmt.Errorf("%s: not readable as JSON, left as it is: %w", filepath.Base(path), err)
+		return false, fmt.Errorf("%s: not readable as JSON, left as it is: %w", filepath.Base(link), err)
 	}
 	out, changed, err := f(v)
 	if err != nil {
-		return false, fmt.Errorf("%s: %w", filepath.Base(path), err)
+		return false, fmt.Errorf("%s: %w", filepath.Base(link), err)
 	}
 	if !changed {
 		return false, nil

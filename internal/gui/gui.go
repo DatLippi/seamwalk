@@ -99,8 +99,8 @@ const (
 	maxSessions = 16
 )
 
-// Neighbour is a paired machine on the map.
-type Neighbour struct {
+// Neighbor is a paired machine on the map.
+type Neighbor struct {
 	Name   string `json:"name"`
 	Side   string `json:"side"`
 	Online bool   `json:"online"`
@@ -109,7 +109,7 @@ type Neighbour struct {
 	Port   int    `json:"port,omitempty"`
 	Edge   string `json:"edge,omitempty"`   // own mode of the transition there; empty = like all
 	Open   bool   `json:"open"`             // the transition is open right now (only while the service runs)
-	There  string `json:"there,omitempty"`  // across a corner: the edge at which this machine stands over there; empty = opposite
+	There  string `json:"there,omitempty"`  // across a corner: the edge of the other machine this machine is at; empty = opposite
 	Drift  string `json:"drift,omitempty"`  // it sees the layout differently (text from seamwalk neighbors)
 	Why    string `json:"reason,omitempty"` // why it is unreachable (from the service)
 	Away   bool   `json:"away,omitempty"`   // not adjacent on the map: transition closed, pairing stays
@@ -117,25 +117,25 @@ type Neighbour struct {
 
 // State is what the page needs to know about "now".
 type State struct {
-	Running    bool        `json:"service"`   // the seamwalk service runs
-	Unit       string      `json:"unit"`      // systemd state of the service: active, inactive, unknown
-	Name       string      `json:"machine"`   // this machine
-	Seat       bool        `json:"seat"`      // seat machine
-	Desktop    string      `json:"desktop"`   // detected desktop
-	Net        string      `json:"network"`   // lan or tailscale
-	Edge       string      `json:"edge"`      // seamless, hold, toggle
-	EdgeOpen   bool        `json:"edge_open"` // open right now
-	Active     string      `json:"active"`    // who has the mouse
-	Mic        string      `json:"mic"`       // mic mode
-	Dictation  string      `json:"dictation"` // ready, recording, …
-	Neighbours []Neighbour `json:"neighbors"` //
-	ClipSent   int         `json:"clipboard_sent"`
-	ClipRecv   int         `json:"clipboard_received"`
-	Version    string      `json:"version"`
-	Brake      string      `json:"brake"`             // text about the emergency brake
-	BrakeOn    bool        `json:"brake_on"`          // is an emergency brake set
-	Problem    string      `json:"problem,omitempty"` // a broken config.json, say
-	Now        int64       `json:"now"`               // Unix seconds, for showing "… seconds ago"
+	Running   bool       `json:"service"`   // the seamwalk service runs
+	Unit      string     `json:"unit"`      // systemd state of the service: active, inactive, unknown
+	Name      string     `json:"machine"`   // this machine
+	Seat      bool       `json:"seat"`      // seat machine
+	Desktop   string     `json:"desktop"`   // detected desktop
+	Net       string     `json:"network"`   // lan or tailscale
+	Edge      string     `json:"edge"`      // seamless, hold, toggle
+	EdgeOpen  bool       `json:"edge_open"` // open right now
+	Active    string     `json:"active"`    // who has the mouse
+	Mic       string     `json:"mic"`       // mic mode
+	Dictation string     `json:"dictation"` // ready, recording, …
+	Neighbors []Neighbor `json:"neighbors"` //
+	ClipSent  int        `json:"clipboard_sent"`
+	ClipRecv  int        `json:"clipboard_received"`
+	Version   string     `json:"version"`
+	Brake     string     `json:"brake"`             // text about the emergency brake
+	BrakeOn   bool       `json:"brake_on"`          // is an emergency brake set
+	Problem   string     `json:"problem,omitempty"` // a broken config.json, say
+	Now       int64      `json:"now"`               // Unix seconds, for showing "… seconds ago"
 	// Map is the map of the whole network (mesh.Layout): every machine the pings report, with position and links.
 	Map           *mesh.Map `json:"map,omitempty"`
 	ArrangeLocked bool      `json:"arrange_locked,omitempty"` // others may not change the transitions here through the map
@@ -160,7 +160,7 @@ type Found struct {
 
 // PairView is the state of a waiting pairing (this machine shows the code).
 type PairView struct {
-	State    string   `json:"state"` // empty, waiting, paired, error, cancelled
+	State    string   `json:"state"` // empty, waiting, paired, error, canceled
 	Code     string   `json:"code,omitempty"`
 	Targets  []string `json:"addresses,omitempty"` // what the other machine types in
 	Expires  int64    `json:"valid_until,omitempty"`
@@ -604,7 +604,7 @@ func (s *Server) arrange(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Name string `json:"name"`
 		Side string `json:"side"`
-		// There is the edge at which this machine stands over there; empty = opposite (otherwise across a corner).
+		// There is the edge of the other machine this machine is at; empty = opposite (otherwise across a corner).
 		There string `json:"there"`
 	}
 	if !readJSON(w, r, &in) {

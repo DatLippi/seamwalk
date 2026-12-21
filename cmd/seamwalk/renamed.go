@@ -33,6 +33,17 @@ var renamedValues = map[string]map[string]string{
 	"pair":    {"links": "left", "rechts": "right", "oben": "top", "unten": "bottom"},
 }
 
+// valueAt is the position among the plain arguments (1 = the first after the command) at which a command takes one of
+// its renamedValues; 0 means at no position. A machine named like an old value ("links") stays as it is everywhere
+// else.
+var valueAt = map[string]int{"dictation": 1, "edge": 1, "arrange": 2}
+
+// valueFlags are the flags whose value is one of the command's renamedValues.
+var valueFlags = map[string]map[string]bool{"arrange": {"--there": true}, "pair": {"--side": true}}
+
+// flagsWithValue are the current flags that take the next argument as their value (when it is not given with =).
+var flagsWithValue = map[string]bool{"--side": true, "--there": true, "--to": true, "--neighbor": true, "--minutes": true, "--code": true}
+
 // translateOld rewrites args that use old names. changed is false when nothing was old.
 func translateOld(args []string) (out []string, changed bool) {
 	if len(args) == 0 {
@@ -42,27 +53,61 @@ func translateOld(args []string) (out []string, changed bool) {
 	if cur, ok := renamedCommands[out[0]]; ok {
 		out[0], changed = cur, true
 	}
-	values := renamedValues[out[0]]
+	cmd := out[0]
+	values := renamedValues[cmd]
+	value := func(v string) (string, bool) {
+		cur, ok := values[v]
+		if !ok {
+			return v, false
+		}
+		return cur, true
+	}
+	pos := 0
 	for i := 1; i < len(out); i++ {
 		a := out[i]
 		if a == "--" {
 			break
 		}
+		if !strings.HasPrefix(a, "-") || a == "-" {
+			pos++
+			if pos == valueAt[cmd] {
+				if v, ok := value(a); ok {
+					out[i], changed = v, true
+				}
+			}
+			continue
+		}
 		name, val, hasVal := strings.Cut(a, "=")
 		for _, n := range []string{name, "-" + name} { // -seite and --seite both reach the flag package
 			if cur, ok := renamedFlags[n]; ok {
-				out[i], changed = cur, true
+				name, changed = cur, true
+				out[i] = cur
 				if hasVal {
-					if v, ok := values[val]; ok {
-						val = v
-					}
 					out[i] += "=" + val
 				}
 				break
 			}
 		}
-		if v, ok := values[out[i]]; ok {
-			out[i], changed = v, true
+		long := name
+		if !strings.HasPrefix(long, "--") {
+			long = "-" + long
+		}
+		if valueFlags[cmd][long] {
+			if hasVal {
+				if v, ok := value(val); ok {
+					out[i], changed = long+"="+v, true
+					if !strings.HasPrefix(name, "--") {
+						out[i] = name + "=" + v
+					}
+				}
+			} else if i+1 < len(out) {
+				if v, ok := value(out[i+1]); ok {
+					out[i+1], changed = v, true
+				}
+			}
+		}
+		if !hasVal && flagsWithValue[long] {
+			i++ // the next argument is this flag's value, not a plain argument
 		}
 	}
 	return out, changed

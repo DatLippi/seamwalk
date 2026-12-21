@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:0834bd5ef86e -->
+<!-- translated-from: README.md sha256:926e52517477 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -90,7 +90,7 @@ Depois disso, ambas se conhecem de forma permanente e ambas mostram o mapa. Nada
 
 A versão 0.7.0 fala inglês em todo lugar: comandos, mensagens, interface, configurações e o protocolo entre as máquinas.
 
-- **Configurações:** o primeiro comando do seamwalk depois da atualização reescreve uma vez `config.json` e `peers.json` da 0.6 no formato novo, guarda cada original ao lado como `*.v0.6` e renomeia `karte.json` para `map.json`. Os pareamentos continuam válidos.
+- **Configurações:** o primeiro comando do seamwalk depois da atualização reescreve uma vez `config.json` e `peers.json` da 0.6 no formato novo, guarda cada original ao lado como `*.v0.6` (um arquivo com link simbólico é reescrito no destino e continua sendo um link) e renomeia `karte.json` para `map.json`. Os pareamentos continuam válidos. O serviço apaga na primeira inicialização as pastas de cache antigas de gravações e envios.
 - **Reinicie o serviço uma vez:** `systemctl --user restart seamwalk`. Enquanto um serviço da 0.6 ainda estiver rodando, os comandos se recusam a migrar e avisam, porque esse serviço voltaria a gravar o formato antigo.
 - **Atualize todas as máquinas:** máquinas com 0.6 e com 0.7 não conseguem trabalhar juntas – nem mouse, nem área de transferência, nem arquivos, nem pareamento. Uma máquina com 0.7 aponta um vizinho com 0.6 ou anterior como "runs seamwalk 0.6 or older – update it" (em `neighbors`, `check` e na interface), e uma máquina com 0.6 também recebe uma mensagem para atualizar.
 - **Unidades:** execute `seamwalk setup --service` de novo para que as unidades instaladas chamem `seamwalk daemon` (o pacote do Arch traz as unidades novas); o `seamwalk check` aponta uma unidade que ainda chama o nome antigo.
@@ -213,7 +213,7 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 - Layout de teclado: a máquina que envia manda o seu layout no início da visita; a receptora o usa durante essa visita e depois volta ao próprio. Uma máquina com seamwalk v0.1.0 não entende isso; lá continua valendo o layout dela, como antes. A receptora aceita um layout por visita, só logo no início e só depois que o `xkbcli` (libxkbcommon) o compilou como teste; um layout que não compila ou que carrega arquivos (`include`) é recusado, e a visita digita com o layout da própria receptora. Sem `xkbcli`, a receptora fica sempre com o dela; `seamwalk check` avisa.
 - A repetição de teclas acontece na máquina receptora, no ritmo dela. Se a rede travar por mais tempo que o atraso de repetição (normalmente 0,6 s) enquanto uma tecla estiver pressionada, o caractere se repete lá até chegar a soltura.
 - No máximo quatro vizinhos por máquina, um por borda; para um quinto, primeiro desemparelhe um.
-- Arrastar através da borda não existe no Wayland – para arquivos, use `seamwalk send`.
+- No Wayland não dá para arrastar arquivos através da borda – para arquivos, use `seamwalk send`.
 - KDE e GNOME: lá o ditado digita com `ydotool type`, que envia os caracteres como códigos de tecla dos EUA – num layout alemão, y e z podem estar trocados. O `ydotool` não consegue digitar caracteres fora do ASCII (letras acentuadas, tremas): esse texto não é digitado, mas vai para a área de transferência, e uma notificação diz para colá-lo com Ctrl+V. Sob Hyprland, Sway e X11, digitam `wtype` ou `xdotool`, respectivamente.
 - GNOME: a área de transferência compartilhada precisa do protocolo Wayland data-control, que o GNOME não oferece; o `seamwalk check` tenta e informa isso. KDE e GNOME não foram testados em máquinas reais.
 - Interface: a página foi verificada no Chrome e no Chromium sem cabeça, com sequências de cliques (parear, arrastar pelo caminho de arrastar do navegador, arquivos de até 1,5 GiB, configurações, ditado) contra dois serviços reais; o `seamwalk gui` abre uma janela de aplicativo. O Firefox não foi verificado. O ícone na área do sistema se registra na barra do Omarchy e é consultado por ela; a imagem e o clique no menu numa barra real ainda não foram vistos. O GNOME mostra esses ícones só com uma extensão. Sem um navegador Chromium, o navegador padrão abre a página como uma aba comum.

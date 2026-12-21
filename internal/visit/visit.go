@@ -308,12 +308,12 @@ func (c *Controller) runSender(ctx context.Context, s *sender, enter input.Event
 			return
 		case <-tick.C:
 			if wire.Write(conn, wire.Frame{Type: wire.TPing}) != nil {
-				c.endSend(s, "Verbindung verloren", s.last)
+				c.endSend(s, "connection lost", s.last)
 				return
 			}
 		case f := <-s.out:
 			if err := wire.Write(conn, f); err != nil {
-				c.endSend(s, "Verbindung verloren", s.last)
+				c.endSend(s, "connection lost", s.last)
 				return
 			}
 		}
@@ -344,7 +344,7 @@ func (c *Controller) sendKeymap(conn net.Conn, peer string) error {
 	return nil
 }
 
-// sideOf finds the edge name stands at.
+// sideOf finds the edge name is at.
 func sideOf(m map[input.Side]string, name string) (input.Side, bool) {
 	for s, n := range m {
 		if n == name {
@@ -359,7 +359,7 @@ func (c *Controller) readSender(s *sender, conn net.Conn) {
 		conn.SetReadDeadline(time.Now().Add(deadAfter))
 		f, err := wire.Read(conn)
 		if err != nil {
-			c.endSend(s, "Verbindung verloren", s.last)
+			c.endSend(s, "connection lost", s.last)
 			return
 		}
 		if f.Type == wire.TReturn {

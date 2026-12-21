@@ -35,7 +35,7 @@ var commands []command
 func init() {
 	commands = []command{
 		{"pair", "[ADDRESS] [--side SIDE] [--replace]", "show a code and wait, or join ADDRESS with its code", cmdPair},
-		{"neighbors", "", "paired machines, online or not, response time", cmdNeighbours},
+		{"neighbors", "", "paired machines, online or not, response time", cmdNeighbors},
 		{"arrange", "[NAME SIDE] [--there SIDE]", "show the map, or put NAME left/right/top/bottom of here", cmdArrange},
 		{"unpair", "NAME", "forget a machine", cmdUnpair},
 		{"find", "", "look for seamwalk machines (mDNS or Tailscale)", cmdFind},
@@ -120,7 +120,7 @@ const helpColumn = 42
 var examples = []struct{ call, what string }{
 	{"seamwalk pair", "on machine A: show a code and wait"},
 	{"seamwalk pair 192.0.2.10", "on machine B: join A and type its code"},
-	{"seamwalk arrange machine-b left", "machine-b stands left of this one"},
+	{"seamwalk arrange machine-b left", "machine-b is left of this machine"},
 	{"seamwalk send photo.jpg --to machine-b", "send a file"},
 	{"seamwalk demo", "try it out without a second machine"},
 }
@@ -220,7 +220,7 @@ func newFlags(name, usageLine string) *flag.FlagSet {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // parse prints the errors itself, otherwise they came in the flag package's words and twice
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stdout, "Usage: seamwalk %s %s\n", name, usageLine)
+		fmt.Fprintln(os.Stdout, strings.TrimSpace("Usage: seamwalk "+name+" "+usageLine))
 		fs.VisitAll(func(f *flag.Flag) {
 			if f.Name == "help" {
 				return

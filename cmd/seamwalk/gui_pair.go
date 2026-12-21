@@ -99,7 +99,7 @@ func (b *guiBackend) PairWaitStart(ctx context.Context, replace bool) (gui.PairV
 			run.set(func(v *gui.PairView) {
 				switch {
 				case errors.Is(err, context.Canceled):
-					v.State = "cancelled"
+					v.State = "canceled"
 				case errors.Is(err, pairing.ErrExpired):
 					v.State = "expired" // a normal end, not an error: the page offers a new code
 				default:

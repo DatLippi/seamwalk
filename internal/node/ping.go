@@ -1,4 +1,4 @@
-// Ping, „who is active“ (a counter without end, serial-number arithmetic) and matching the layout with the
+// Ping, "who is active" (a counter without end, serial-number arithmetic) and matching the layout with the
 // neighbors; the service stores details from the ping throttled (learnFromPing). Plus helpers of the handlers (readAll,
 // stillPaired).
 
@@ -21,7 +21,7 @@ import (
 
 func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Response {
 	n.setReachable(r.From.Name, nil) // it reported: reachable, an old reason no longer applies
-	// A service always sends „input“. If it is missing, a command (`seamwalk check`, `neighbors`) only asks: then
+	// A service always sends "input". If it is missing, a command (`seamwalk check`, `neighbors`) only asks: then
 	// everything the service there reported last stays – otherwise the edges to it would close here.
 	if _, service := r.Meta["input"]; service {
 		n.learnFromPing(r.From.Name, r.RemoteHost, r.Meta["port"], r.Meta["seat"])
@@ -53,8 +53,8 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 	return channel.Response{Meta: meta}
 }
 
-// pingMeta are the details in the ping to to and in the answer to to. To a refused neighbor „input=no“ says that it
-// should close its edge to here. „proto=3“ names the protocol of seamwalk 0.7.
+// pingMeta are the details in the ping to to and in the answer to to. To a refused neighbor "input=no" says that it
+// should close its edge to here. "proto=3" names the protocol of seamwalk 0.7.
 func (n *Node) pingMeta(to string) map[string]string {
 	n.mu.Lock()
 	active, seq := n.active, n.activeSeq
@@ -78,7 +78,7 @@ func (n *Node) pingMeta(to string) map[string]string {
 	return m
 }
 
-// The counter for „who is active“ has no end: it wraps, and „newer“ means less than seqAhead ahead (serial-number
+// The counter for "who is active" has no end: it wraps, and "newer" means less than seqAhead ahead (serial-number
 // arithmetic as in RFC 1982). So a neighbor cannot push it to a ceiling beyond which no change wins any more; a value
 // further ahead counts as older. Exactly seqAhead apart, which RFC 1982 leaves open, neither is newer; the next real
 // change counts on and resolves that.
@@ -242,7 +242,7 @@ func SideMismatch(self string, p trust.Peer, peers []trust.Peer, theirView, thei
 	return fmt.Sprintf("%s – match it with `%s`", what, cmd)
 }
 
-// sidePhrase says where who stands as seen from other: "a is left of b", "a is above b".
+// sidePhrase says where who is as seen from other: "a is left of b", "a is above b".
 func sidePhrase(who, other string, side trust.Side) string {
 	switch side {
 	case trust.Top:
@@ -261,8 +261,8 @@ func wherePhrase(who, other string, side trust.Side) string {
 // noteSideDrift matches the layout with a neighbor that sees it differently (say because it was off during the
 // change): the newer setting applies. If the neighbor's is newer, this machine adopts it; if the own one is newer, the
 // neighbor adopts it at its next ping. Without a time (older version) it stays a note.
-// refused is „yes“ when the neighbor could not adopt the newer layout from here (side taken there).
-// byMap: the neighbor's setting came from a map. With „arrange_locked“ this machine does not adopt it, otherwise a map
+// refused is "yes" when the neighbor could not adopt the newer layout from here (side taken there).
+// byMap: the neighbor's setting came from a map. With "arrange_locked" this machine does not adopt it, otherwise a map
 // change that a third machine made while this machine was off would get around the lock.
 func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, refused string, theirAway, byMap bool) {
 	msg := SideMismatch(n.cfg.Name, p, n.store.List(), theirView, theirThere)
@@ -288,7 +288,7 @@ func (n *Node) noteSideDrift(p trust.Peer, theirView, theirThere, theirTime, ref
 			mine = t
 		}
 		if at > p.SideSet {
-			// SetLink checks under the file lock that no other machine stands on this side here.
+			// SetLink checks under the file lock that no other machine is on this side here.
 			err := n.store.SetLink(p.Name, mine, their, at, theirAway, byMap)
 			var taken *trust.SideTakenError
 			switch {
@@ -358,7 +358,7 @@ func SeatConflict(selfName string, selfSeat bool, peers []trust.Peer) string {
 	if len(names) < 2 {
 		return ""
 	}
-	return fmt.Sprintf("several machines report as the seat machine: %s – „seat: true“ belongs only on the machine you sit at; the microphone „seat machine“ records only on the one that is controlling this machine right now",
+	return fmt.Sprintf("several machines report as the seat machine: %s – \"seat: true\" belongs only on the machine you sit at; the microphone \"seat machine\" records only on the one that is controlling this machine right now",
 		strings.Join(names, ", "))
 }
 

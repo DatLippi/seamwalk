@@ -27,6 +27,6 @@ every defect
   killed    internal/node/files.go:87  edit: old open default folder stays open (S36). exit 1
   killed    internal/node/files.go:82  edit: the folder the user set gets its permissions changed. exit 1
   killed    internal/node/files.go:109  edit: cleanup deletes a part file that a receive still holds. exit 1
-  killed    internal/node/files.go:109  edit: leftovers of cancelled transfers stay (S37). exit 1
+  killed    internal/node/files.go:109  edit: leftovers of canceled transfers stay (S37). exit 1
   killed    internal/node/files.go:143  edit: part name from the neighbor accepted. exit 1
-  killed    internal/node/files.go:177  edit: a cancelled receive leaves the part file behind. exit 1
+  killed    internal/node/files.go:177  edit: a canceled receive leaves the part file behind. exit 1

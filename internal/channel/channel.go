@@ -285,7 +285,7 @@ func (s *Server) trackIfTrusted(fp string, c net.Conn) error {
 }
 
 // settle says: the payload of c has fully arrived. From here on DropPeer no longer closes the connection, so the
-// answer (to „farewell“, for example, whose handler unpairs itself) arrives; it still counts toward MaxLivePerPeer.
+// answer (to "farewell", for example, whose handler unpairs itself) arrives; it still counts toward MaxLivePerPeer.
 func (s *Server) settle(fp string, c net.Conn) {
 	s.mu.Lock()
 	if _, ok := s.live[fp][c]; ok {

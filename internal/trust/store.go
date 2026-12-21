@@ -10,7 +10,7 @@
 // On reading, fingerprint, side, side there and edge mode of every entry are checked; an invalid value (entered by
 // hand, say) stops loading with a message that names the file and the machine.
 //
-// At most one neighbor stands at an edge: Add, Update and SetSide check who holds it under the same file lock under
+// At most one neighbor is at an edge: Add, Update and SetSide check who holds it under the same file lock under
 // which they write.
 package trust
 
@@ -28,7 +28,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/identity"
 )
 
-// Side is where a neighbor stands as seen from this machine.
+// Side is where a neighbor is as seen from this machine.
 type Side string
 
 const (
@@ -77,7 +77,7 @@ type Peer struct {
 	// Edge is the mode of the transition from here to this neighbor: empty = like all (config edge), otherwise
 	// seamless, hold, toggle or locked. Applies only on this machine.
 	Edge string `json:"edge,omitempty"`
-	// SideThere is the edge at which this machine stands over there on the neighbor, when it is not the opposite of
+	// SideThere is the edge of the neighbor this machine is at, when it is not the opposite of
 	// Side (transition across a corner: out on the left here, in at the bottom there). Empty = opposite side, as with
 	// every pairing.
 	SideThere Side `json:"side_there,omitempty"`
@@ -86,7 +86,7 @@ type Peer struct {
 	Away bool `json:"away,omitempty"`
 }
 
-// There is the edge at which this machine stands on the neighbor: SideThere, otherwise the opposite of Side.
+// There is the edge of the neighbor this machine is at: SideThere, otherwise the opposite of Side.
 func (p Peer) There() Side {
 	if p.SideThere != "" {
 		return p.SideThere
@@ -316,7 +316,7 @@ func (s *Store) Add(p Peer) error {
 }
 
 // Update changes an existing entry. If it has vanished from the file in the meantime, it stays gone. If f puts it at
-// an edge where another one already stands, everything stays as it is (*SideTakenError).
+// an edge where another one already is, everything stays as it is (*SideTakenError).
 func (s *Store) Update(name string, f func(*Peer)) error {
 	return s.mutate(func(m map[string]Peer) error {
 		p, ok := m[name]
@@ -339,7 +339,7 @@ func (s *Store) Update(name string, f func(*Peer)) error {
 	})
 }
 
-// sideFree checks that nobody but name stands at side (empty means: no edge).
+// sideFree checks that nobody but name is at side (empty means: no edge).
 func sideFree(m map[string]Peer, name string, side Side) error {
 	if side == "" {
 		return nil
@@ -355,7 +355,7 @@ func sideFree(m map[string]Peer, name string, side Side) error {
 	return nil
 }
 
-// SideTakenError means: another neighbor already stands at this edge.
+// SideTakenError means: another neighbor is already at this edge.
 type SideTakenError struct {
 	Side   Side
 	Holder string
@@ -366,7 +366,7 @@ func (e *SideTakenError) Error() string {
 }
 
 // SetSide puts name at side (there: the edge there, empty = opposite side; at: time of the setting). If another
-// neighbor already stands there, everything stays as it is (*SideTakenError). Checking and writing run in Update under
+// neighbor is already there, everything stays as it is (*SideTakenError). Checking and writing run in Update under
 // one lock, so two simultaneous layouts never end up on the same edge.
 func (s *Store) SetSide(name string, side, there Side, at int64) error {
 	return s.SetLink(name, side, there, at, false, false)

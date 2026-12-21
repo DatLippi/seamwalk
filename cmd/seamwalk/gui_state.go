@@ -85,7 +85,7 @@ func (p *pairRun) view() gui.PairView {
 // stateFrom builds the page's state from what the service reports (st, only when running) and from what is
 // stored.
 func stateFrom(st *node.Status) gui.State {
-	out := gui.State{Version: Version, Now: time.Now().Unix(), Unit: unitState(), Neighbours: []gui.Neighbour{}}
+	out := gui.State{Version: Version, Now: time.Now().Unix(), Unit: unitState(), Neighbors: []gui.Neighbor{}}
 	e, lerr := load()
 	if lerr != nil {
 		out.Problem = lerr.Error()
@@ -108,7 +108,7 @@ func stateFrom(st *node.Status) gui.State {
 		sort.Strings(names)
 		for _, n := range names {
 			p := peers[n]
-			out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port, Edge: p.Edge, There: string(p.SideThere), Away: p.Away})
+			out.Neighbors = append(out.Neighbors, gui.Neighbor{Name: p.Name, Side: string(p.Side), Seat: p.Seat, Addr: p.Addr, Port: p.Port, Edge: p.Edge, There: string(p.SideThere), Away: p.Away})
 		}
 		if out.Name != "" { // without the service: only this machine and its neighbors from peers.json
 			own := mesh.Entry{Origin: out.Name, Seat: out.Seat, Links: []mesh.Link{}}
@@ -128,9 +128,9 @@ func stateFrom(st *node.Status) gui.State {
 	if e != nil {
 		out.Seat = e.cfg.Seat
 	}
-	for _, n := range st.Neighbours {
+	for _, n := range st.Neighbors {
 		p := peers[n.Name]
-		out.Neighbours = append(out.Neighbours, gui.Neighbour{Name: n.Name, Side: n.Side, Online: n.Online, Seat: n.Seat, Addr: p.Addr, Port: p.Port, There: string(p.SideThere),
+		out.Neighbors = append(out.Neighbors, gui.Neighbor{Name: n.Name, Side: n.Side, Online: n.Online, Seat: n.Seat, Addr: p.Addr, Port: p.Port, There: string(p.SideThere),
 			Edge: n.Edge, Open: n.Open, Why: n.Why, Drift: n.Drift, Away: p.Away})
 	}
 	if len(st.Net) > 0 {

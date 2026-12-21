@@ -87,7 +87,7 @@
   "file": "internal/node/files.go",
   "find": "LOCK_NB) == nil && os.Remove(p) == nil {",
   "replace": "LOCK_NB) == nil && false {",
-  "why": "leftovers of cancelled transfers stay (S37)"
+  "why": "leftovers of canceled transfers stay (S37)"
  },
  {
   "file": "internal/node/files.go",
@@ -99,6 +99,6 @@
   "file": "internal/node/files.go",
   "find": "\t\tos.Remove(part)\n\t\treturn channel.Response{Err: err}",
   "replace": "\t\treturn channel.Response{Err: err}",
-  "why": "a cancelled receive leaves the part file behind"
+  "why": "a canceled receive leaves the part file behind"
  }
 ]

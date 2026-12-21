@@ -2,7 +2,7 @@
   "files": {
     "scripts/check_english.py": {
       "name": "English check",
-      "description": "Finds German left in the repository, skipping the places that stay German on purpose."
+      "description": "Finds German left in the repository (words, umlauts and German quotation marks), skipping the places that stay German on purpose."
     },
     "scripts/copilot_task.py": {
       "name": "Translation task helper",

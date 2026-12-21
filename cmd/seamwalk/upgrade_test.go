@@ -173,3 +173,16 @@ func TestUpgradeSettingsIgnoresOldSocketOnCurrentFolder(t *testing.T) {
 		t.Fatalf("current folder: %v, said %q", err, out.String())
 	}
 }
+
+// TestUpgradeSettingsNamesTheUpgradeInItsError: an error during the upgrade says that it came from the upgrade.
+func TestUpgradeSettingsNamesTheUpgradeInItsError(t *testing.T) {
+	home := fixtureHome(t)
+	if err := os.WriteFile(filepath.Join(home, "config.json"), []byte(`{"name": `), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	err := upgradeSettings(&out)
+	if err == nil || !strings.HasPrefix(err.Error(), "cannot upgrade the settings from 0.6: ") || !strings.Contains(err.Error(), "config.json") {
+		t.Fatalf("err = %v", err)
+	}
+}

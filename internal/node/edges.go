@@ -47,8 +47,8 @@ func sidePeers(ps []trust.Peer) map[input.Side]trust.Peer {
 	return m
 }
 
-// neighbourSides says who stands at which edge.
-func (n *Node) neighbourSides() map[input.Side]string {
+// neighborSides says who is at which edge.
+func (n *Node) neighborSides() map[input.Side]string {
 	m := map[input.Side]string{}
 	for side, p := range sidePeers(n.store.List()) {
 		m[side] = p.Name
@@ -111,7 +111,7 @@ func (n *Node) refreshEdges() {
 	}
 }
 
-// onVisit keeps „who has the mouse“ current. When the pointer goes from here to a neighbor, that one is active. When
+// onVisit keeps "who has the mouse" current. When the pointer goes from here to a neighbor, that one is active. When
 // it comes back or this machine is being controlled, it is this machine, and it tells all the others (each reports
 // only itself). If a visit here ends without the pointer coming back (the sender disappeared), the state stays until
 // the next ping or `resetActiveIfLost` corrects it.
@@ -163,8 +163,8 @@ func (n *Node) EdgeCommand(what string) error {
 		n.edge.Release()
 	case "switch":
 		if n.edge.Kind() == config.EdgeSeamless && !n.anyOwnToggle() {
-			// In seamless mode „switch“ means: lock (toggle, closed). A second press opens again.
-			// If a single transition has „toggle“, the key applies only to it; the others stay seamless.
+			// In seamless mode "switch" means: lock (toggle, closed). A second press opens again.
+			// If a single transition has "toggle", the key applies only to it; the others stay seamless.
 			n.edge.Set(config.EdgeToggle)
 		} else {
 			n.edge.Toggle()
@@ -177,7 +177,7 @@ func (n *Node) EdgeCommand(what string) error {
 	return nil
 }
 
-// anyOwnToggle says whether a transition has its own mode „toggle“.
+// anyOwnToggle says whether a transition has its own mode "toggle".
 func (n *Node) anyOwnToggle() bool {
 	for _, p := range n.store.List() {
 		if p.Edge == config.EdgeToggle {
@@ -210,7 +210,7 @@ const PeerEdgeDefault = "default"
 // ---- Refusing ----
 
 // RefuseVisits ends the visit of name and refuses it for d; d <= 0 lifts the refusal. Without name it applies to the
-// neighbor that is controlling this machine right now. The neighbor learns it at once through the ping („input=no“)
+// neighbor that is controlling this machine right now. The neighbor learns it at once through the ping ("input=no")
 // and closes its edge to here; Accept refuses it anyway. Returns the name and the end of the refusal.
 func (n *Node) RefuseVisits(name string, d time.Duration) (string, time.Time, error) {
 	if n.vis == nil {

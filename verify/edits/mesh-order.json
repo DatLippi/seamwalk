@@ -7,8 +7,8 @@
  },
  {
   "file": "internal/node/meshmap.go",
-  "find": "\tif n.cfg.ArrangeLocked {\n\t\treturn channel.Response{Err: fmt.Errorf(\"on %s, %s (setting „arrange_locked“)\", n.cfg.Name, arrangeOff)}",
-  "replace": "\tif false {\n\t\treturn channel.Response{Err: fmt.Errorf(\"on %s, %s (setting „arrange_locked“)\", n.cfg.Name, arrangeOff)}",
+  "find": "\tif n.cfg.ArrangeLocked {\n\t\treturn channel.Response{Err: fmt.Errorf(\"on %s, %s (setting \\\"arrange_locked\\\")\", n.cfg.Name, arrangeOff)}",
+  "replace": "\tif false {\n\t\treturn channel.Response{Err: fmt.Errorf(\"on %s, %s (setting \\\"arrange_locked\\\")\", n.cfg.Name, arrangeOff)}",
   "why": "locking the layout has no effect"
  },
  {

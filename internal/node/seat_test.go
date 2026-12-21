@@ -1,4 +1,4 @@
-// Seat machine: a neighbor's claim („seat“ in the ping) opens no edge and gets it no microphone. For the microphone
+// Seat machine: a neighbor's claim ("seat" in the ping) opens no edge and gets it no microphone. For the microphone
 // only the machine that is controlling this machine right now counts as the seat machine; the way back is open only
 // during a visit from exactly that neighbor (audit 2026-12-20, S01).
 
@@ -15,7 +15,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
-// receivingFrom says from whom the service is receiving a visit right now (as onVisit records it). „Active“ alone is
+// receivingFrom says from whom the service is receiving a visit right now (as onVisit records it). "Active" alone is
 // not enough as a sign: the sender can report that by ping before the visit has arrived here.
 func receivingFrom(tn *testNode) string {
 	tn.n.mu.Lock()
@@ -40,7 +40,7 @@ func TestSeatClaimByPingKeepsLockedTransitionShut(t *testing.T) {
 	if k := a.edgeKind(input.Left); k != input.EdgeOff {
 		t.Fatalf("locked transition to machine-b is %v", k)
 	}
-	for _, nb := range a.n.Status().Neighbours {
+	for _, nb := range a.n.Status().Neighbors {
 		if nb.Name == "machine-b" && nb.Open {
 			t.Fatal("status reports the locked transition as open")
 		}
@@ -78,7 +78,7 @@ func TestMicOnSeatOnlyWhileSeatControlsThisMachine(t *testing.T) {
 		c.Dictation.Server = "machine-a"
 		c.Dictation.Mic = config.MicSeat
 	})
-	link(a, b, trust.Left) // B stands left of A
+	link(a, b, trust.Left) // B is left of A
 	up(a, b)
 	a.n.Reload()
 	b.n.Reload()
@@ -130,7 +130,7 @@ func TestLockedReturnPathOpenOnlyDuringVisitFromThatPeer(t *testing.T) {
 	a.n.Reload()
 	b.n.Reload()
 	openTo := func(n *testNode, name string) bool {
-		for _, nb := range n.n.Status().Neighbours {
+		for _, nb := range n.n.Status().Neighbors {
 			if nb.Name == name {
 				return nb.Open
 			}

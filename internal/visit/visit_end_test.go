@@ -147,7 +147,7 @@ func TestReturnDoesNotWaitForSenderThatStopsReading(t *testing.T) {
 }
 
 // If the receiver refuses a neighbor, its visit ends, and a new entry is refused until the refusal is lifted.
-func TestRefusedNeighbourCannotEnterAgain(t *testing.T) {
+func TestRefusedNeighborCannotEnterAgain(t *testing.T) {
 	r := newRig(t)
 	waitFor(t, "A sets the strip on the right", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})

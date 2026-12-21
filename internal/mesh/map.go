@@ -55,8 +55,8 @@ func SideTo(a, b Pos) (trust.Side, bool) {
 type Edge struct {
 	A      string     `json:"a"`
 	B      string     `json:"b"`
-	SideA  trust.Side `json:"side_a"` // where B stands as seen from A
-	SideB  trust.Side `json:"side_b"` // where A stands as seen from B
+	SideA  trust.Side `json:"side_a"` // where B is as seen from A
+	SideB  trust.Side `json:"side_b"` // where A is as seen from B
 	Away   bool       `json:"away,omitempty"`
 	Drift  bool       `json:"drift,omitempty"` // A and B report it differently (settles at the ping)
 	Clash  bool       `json:"clash,omitempty"` // does not fit the layout on the map (ring, cell taken twice)
@@ -408,7 +408,7 @@ func contains(xs []string, x string) bool {
 	return false
 }
 
-// Op is an order for a link: A puts B at Side, A then stands at There at B, Away closes it.
+// Op is an order for a link: A puts B at Side, A is then at There on B, Away closes it.
 type Op struct {
 	A     string     `json:"a"`
 	B     string     `json:"b"`
@@ -602,7 +602,7 @@ func Focus(es []Entry, ops []Op, moved []string) []Op {
 }
 
 // Apply runs orders on entries the way the machines would (for tests and the preview): at A and at B the link then
-// stands as the order says. Machines without an entry stay without.
+// is as the order says. Machines without an entry stay without.
 func Apply(es []Entry, ops []Op) []Entry {
 	out := make([]Entry, len(es))
 	idx := map[string]int{}

@@ -2,7 +2,7 @@
 # command: go test -count=1 -run 'TestMigrate|TestPending' ./internal/legacy/
 # defect: internal/legacy/legacy.go:57 edit: a peer's side there is dropped
 # exit: 1
-# digest: 8e1938df03f7c606
+# digest: 3f2ef226f3a34818
 FAIL  settings-migration. a planted defect made the check fail at internal/legacy/legacy.go:57: edit: a peer's side there is dropped (exit 1)
 --- FAIL: TestMigrateKeepsEverySetting (0.00s)
     legacy_test.go:85: machine-d after migration: {Name:machine-d Fingerprint:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa Addr:192.0.2.14 Port:4243 Side:top Seat:true SideSet:1797838019000 SideByMap:true Edge:locked SideThere: Away:true}
@@ -107,22 +107,6 @@ FAIL  settings-migration. a planted defect made the check fail at internal/legac
           }
         ]
 --- FAIL: TestMigrateEveryOldValue (0.00s)
-    legacy_test.go:248: oben: [
-          {
-            "edge": "locked",
-            "name": "b",
-            "seite_drueben": "oben",
-            "side": "top"
-          }
-        ]
-    legacy_test.go:248: unten: [
-          {
-            "edge": "locked",
-            "name": "b",
-            "seite_drueben": "unten",
-            "side": "bottom"
-          }
-        ]
     legacy_test.go:248: links: [
           {
             "edge": "locked",
@@ -137,6 +121,22 @@ FAIL  settings-migration. a planted defect made the check fail at internal/legac
             "name": "b",
             "seite_drueben": "rechts",
             "side": "right"
+          }
+        ]
+    legacy_test.go:248: oben: [
+          {
+            "edge": "locked",
+            "name": "b",
+            "seite_drueben": "oben",
+            "side": "top"
+          }
+        ]
+    legacy_test.go:248: unten: [
+          {
+            "edge": "locked",
+            "name": "b",
+            "seite_drueben": "unten",
+            "side": "bottom"
           }
         ]
 FAIL

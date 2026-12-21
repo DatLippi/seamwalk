@@ -104,7 +104,7 @@ func probeClipWatch(ctx context.Context) error {
 	cmd.Stderr = &stderr
 	err := cmd.Run()
 	if ctx.Err() != nil {
-		return nil // ran until cancelled: changes are reported
+		return nil // ran until canceled: changes are reported
 	}
 	if msg := strings.TrimSpace(stderr.String()); msg != "" {
 		msg, _, _ = strings.Cut(msg, "\n")
@@ -327,7 +327,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 			ui.OK(os.Stdout, "passing mouse and keyboard on: all Wayland protocols present")
 			if n, placed, err := wayland.Monitors(); err == nil && n > 1 {
 				if placed {
-					ui.OK(os.Stdout, "%d monitors: each edge lies at the outermost monitor of its side", n)
+					ui.OK(os.Stdout, "%d monitors: each edge is on the outermost monitor of its side", n)
 				} else {
 					warn("%d monitors, but the compositor does not report their positions (xdg-output missing): the edge strip may lie on the wrong monitor and block the way to one of your own monitors", n)
 				}
@@ -440,7 +440,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 		return errQuiet
 	}
 	if warns > 0 {
-		fmt.Printf("  %s\n\n", ui.Accent("ready, but "+plural(warns, "note", "notes")+" above still wait"))
+		fmt.Printf("  %s\n\n", ui.Accent("ready, but "+plural(warns, "note above still waits", "notes above still wait")))
 		return nil
 	}
 	fmt.Printf("  %s\n\n", ui.Good("all ready"))
@@ -471,11 +471,11 @@ func usesEdgeKey(e *env) bool {
 // Limits are the honest limits; the same ones are in the README.
 var Limits = []string{
 	"Passing mouse and keyboard on and receiving them works only on Hyprland and Sway today (wlroots protocols). X11, KDE and GNOME take part in clipboard, files and dictation, but not in the mouse.",
-	"Several monitors: the edge lies at the outermost monitor of its side, as long as the compositor reports the positions, and moves along when monitors are plugged in or out; checked on headless Sway desktops, not yet on a real multi-monitor setup.",
+	"Several monitors: each edge is on the outermost monitor of its side, as long as the compositor reports the positions, and moves along when monitors are plugged in or out; checked on headless Sway desktops, not yet on a real multi-monitor setup.",
 	"The edge strip is 8 pixels wide and invisible: scroll bars, hot corners and the outermost edge of a bar cannot be reached at edges with a neighbor (locking that transition helps).",
 	"Key repeat happens on the machine over there: if the network stalls longer than the repeat delay, it repeats a held key until the release arrives.",
 	"Your keyboard layout travels along; a machine with seamwalk 0.1.0 keeps its own, and AltGr characters (@, €, {) can be missing there. If the machine you sit at locks, the visit ends; if the other one locks, you type into its lock screen.",
-	"Dragging across the edge does not exist under Wayland – send files with seamwalk send.",
+	"Under Wayland you cannot drag files across the edge – send them with seamwalk send.",
 	"Paired means full trust: a paired neighbor may type and click on your machine.",
 	"seamwalk does not bind dictation keys itself; seamwalk setup shows the lines.",
 }

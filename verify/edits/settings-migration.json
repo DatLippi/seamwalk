@@ -8,5 +8,7 @@
  {"file":"internal/legacy/legacy.go","find":"\tif !changed {\n\t\treturn false, nil\n\t}","replace":"","why":"a current file is rewritten too"},
  {"file":"internal/legacy/legacy.go","find":"\tif err := os.Chmod(tmp, mode); err != nil {","replace":"\tif err := os.Chmod(tmp, 0o644); err != nil {","why":"peers.json becomes world-readable"},
  {"file":"internal/legacy/legacy.go","find":"\t\tif _, err := os.Lstat(cur); err == nil {\n\t\t\tcontinue // the current file wins; the old one stays for the owner to look at\n\t\t}","replace":"","why":"an old map file replaces a current one"},
- {"file":"internal/legacy/legacy.go","find":"\t\tif _, changed, _ := f.fn(v); changed {\n\t\t\treturn true\n\t\t}","replace":"","why":"Pending misses old keys"}
+ {"file":"internal/legacy/legacy.go","find":"\t\tif _, changed, _ := f.fn(v); changed {\n\t\t\treturn true\n\t\t}","replace":"","why":"Pending misses old keys"},
+ {"file": "internal/legacy/legacy.go", "find": "\tpath, err := filepath.EvalSymlinks(link)", "replace": "\tpath, err := link, error(nil)", "why": "a symlinked config.json is replaced by a plain file and the link is lost"},
+ {"file": "internal/legacy/legacy.go", "find": "\t\tdone = append(done, LocksRemoved)\n", "replace": "", "why": "removed lock files go unmentioned"}
 ]

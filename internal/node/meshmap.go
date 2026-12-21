@@ -1,10 +1,10 @@
-// The whole network: every service reports in the ping (key „mesh“) its own entry and the entries it heard from
+// The whole network: every service reports in the ping (key "mesh") its own entry and the entries it heard from
 // others (mesh.View). From that the interface shows all machines, also those this machine is not directly paired
 // with.
 //
 // Arranging from the map: ApplyLayout works out the orders from a new layout (mesh.Plan) and runs them. An order for
-// a transition this machine is not part of goes as „mesh-order“ to one of its ends, over paired stations in between
-// (at most orderTTL), and there through arrangeLink like an own `seamwalk arrange`. A machine with „arrange_locked“
+// a transition this machine is not part of goes as "mesh-order" to one of its ends, over paired stations in between
+// (at most orderTTL), and there through arrangeLink like an own `seamwalk arrange`. A machine with "arrange_locked"
 // refuses such orders; every neighbor brakes orders per sender (orderBurst in orderWindow). An order never pairs or
 // unpairs.
 
@@ -196,7 +196,7 @@ func freeSide(sim []mesh.Entry, m string, want trust.Side) (trust.Side, bool) {
 }
 
 // sideTakenText recognizes from the message that an edge was still taken (here: trust.SideTakenError, at the neighbor:
-// the refusal from handleArrange „on X, Y is already on side SIDE“). Over the network only the text arrives.
+// the refusal from handleArrange "on X, Y is already on side SIDE"). Over the network only the text arrives.
 func sideTakenText(err error) bool {
 	return strings.Contains(err.Error(), "already on side")
 }
@@ -337,7 +337,7 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 	away := r.Meta["away"] == "yes"
 	origin := r.Meta["origin"]
 	if origin == "" {
-		origin = r.From.Name // older version without „origin“
+		origin = r.From.Name // older version without "origin"
 	}
 	if !trust.ValidName(origin) {
 		return channel.Response{Err: errors.New("invalid order")}
@@ -359,13 +359,13 @@ func (n *Node) handleOrder(ctx context.Context, r *channel.Request) channel.Resp
 		}
 		return channel.Response{}
 	}
-	// Executing brakes in addition per origin, counted per station and origin: „origin“ is only the station's claim,
+	// Executing brakes in addition per origin, counted per station and origin: "origin" is only the station's claim,
 	// so a station that names a foreign origin uses up only its own share, never that of the origin.
 	if origin != r.From.Name && !n.brakes.allowN("mesh-order-origin", r.From.Name+"\x00"+origin, orderBurst, orderWindow) {
 		return channel.Response{Err: fmt.Errorf("too many orders from %s – try again later", origin)}
 	}
 	if n.cfg.ArrangeLocked {
-		return channel.Response{Err: fmt.Errorf("on %s, %s (setting „arrange_locked“)", n.cfg.Name, arrangeOff)}
+		return channel.Response{Err: fmt.Errorf("on %s, %s (setting \"arrange_locked\")", n.cfg.Name, arrangeOff)}
 	}
 	if _, ok := n.store.Get(with); !ok {
 		return channel.Response{Err: fmt.Errorf("%s is not paired with %s", n.cfg.Name, with)}

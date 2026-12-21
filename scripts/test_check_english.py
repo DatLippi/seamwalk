@@ -14,6 +14,17 @@ class CheckEnglishTest(unittest.TestCase):
         for line in ['fmt.Println("Rechner nicht erreichbar")', "// Größe der Datei", 'return "fehler"' + " und mehr"]:
             self.assertTrue(ce.findings("x.go", line), line)
 
+    def test_finds_german_quotes_and_words(self):
+        for line in [
+            "// answers \u201eunknown request\u201c in its own field names",
+            "// a lone closing \u201cquote",
+            'c.endSend(s, "Verbindung verloren", s.last)',
+        ]:
+            self.assertTrue(ce.findings("x.go", line), line)
+
+    def test_english_quotes_pass(self):
+        self.assertEqual(ce.findings("x.js", "toast('Another \u201cname\u201d is already paired')"), [])
+
     def test_clean_english_passes(self):
         text = "\n".join(
             [

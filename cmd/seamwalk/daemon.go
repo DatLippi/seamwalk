@@ -158,7 +158,7 @@ func handler(n *node.Node, e *env) ctl.Handler {
 				return err
 			}
 			var there trust.Side
-			if arg(2) != "" { // across a corner: the edge this machine stands at over there
+			if arg(2) != "" { // across a corner: the edge of the other machine this machine is at
 				if there, err = trust.ParseSide(arg(2)); err != nil {
 					return err
 				}

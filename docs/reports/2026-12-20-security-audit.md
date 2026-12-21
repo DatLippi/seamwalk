@@ -42,7 +42,7 @@ Fixed in seven groups (branches `fix/audit-n-*`, merged, one independent review 
 
 | Group | Findings | What changes |
 |---|---|---|
-| Pairing | S11 S12 S20 S21 S27 S28 S39 | Code only through a prompt or standard input; proof of key for the fingerprint in the hello (pairing with 0.3.3 and older is refused with a hint); silent connections, noise and abort before the answer cost nothing and do not fill the list; lock after six refusals; cancelling ends the running attempt |
+| Pairing | S11 S12 S20 S21 S27 S28 S39 | Code only through a prompt or standard input; proof of key for the fingerprint in the hello (pairing with 0.3.3 and older is refused with a hint); silent connections, noise and abort before the answer cost nothing and do not fill the list; lock after six refusals; canceling ends the running attempt |
 | Visit | S10 S15 S16 S23 | One edge, one neighbor (in `trust.Store` under the file lock); no hanging keys after the end of a visit; `seamwalk refuse`; the way back does not wait for a sender that is not reading |
 | Desktop | S13 S14 S17 S18 S26 S35 S44 | Clipboard with size and time limits, no file lists; markup in messages masked; ydotool types only ASCII, otherwise clipboard; the recorder ends with the service |
 | Files and configuration | S19 S36 S37 S38 | Received files private (0700/0600), part name until the last byte; an invalid side or edge in `peers.json` does not load, an unknown mode counts as locked |

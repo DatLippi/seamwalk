@@ -3,5 +3,8 @@
  {"file":"cmd/seamwalk/renamed.go","find":"\"--folgen\": \"--follow\", ","replace":"","why":"Waybar's status --folgen breaks"},
  {"file":"cmd/seamwalk/renamed.go","find":"\t\"arrange\": {\"links\": \"left\", \"rechts\": \"right\", \"oben\": \"top\", \"unten\": \"bottom\"},","replace":"\t\"send\": {\"links\": \"left\", \"rechts\": \"right\", \"oben\": \"top\", \"unten\": \"bottom\"},","why":"a file named links is renamed when sent"},
  {"file":"cmd/seamwalk/renamed.go","find":"\t\t\t\t\tout[i] += \"=\" + val","replace":"","why":"--seite=links loses its value"},
- {"file":"cmd/seamwalk/renamed.go","find":"\"sperren\": \"lock\",","replace":"\"sperren\": \"refuse\",","why":"hypridle's lock command refuses visits instead"}
+ {"file":"cmd/seamwalk/renamed.go","find":"\"sperren\": \"lock\",","replace":"\"sperren\": \"refuse\",","why":"hypridle's lock command refuses visits instead"},
+ {"file": "cmd/seamwalk/renamed.go", "find": "\t\t\tif pos == valueAt[cmd] {", "replace": "\t\t\tif pos > 0 {", "why": "a machine named links is renamed to left"},
+ {"file": "cmd/seamwalk/renamed.go", "find": "\t\t\ti++ // the next argument is this flag's value, not a plain argument", "replace": "", "why": "a flag value counts as a plain argument, so arrange --there unten links oben translates the name"},
+ {"file": "cmd/seamwalk/renamed.go", "find": "\t\tif valueFlags[cmd][long] {", "replace": "\t\tif flagsWithValue[long] {", "why": "edge --neighbor halten renames the machine"}
 ]

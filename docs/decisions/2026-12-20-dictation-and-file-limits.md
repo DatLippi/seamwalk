@@ -64,8 +64,8 @@ and S08 (free space checked per file, not across all running transfers).
 
 ## Check
 
-`TestTranscribeRunsOneAtATimeWithShortQueue`, `TestSilentRequestsOfOneNeighbourLeaveQueueForOthers`,
-`TestTranscribeEndsWhenNeighbourHangsUp`, `TestRefusedRemoteTranscriptionIsNamedInNote`,
+`TestTranscribeRunsOneAtATimeWithShortQueue`, `TestSilentRequestsOfOneNeighborLeaveQueueForOthers`,
+`TestTranscribeEndsWhenNeighborHangsUp`, `TestRefusedRemoteTranscriptionIsNamedInNote`,
 `TestConcurrentFilesShareDiskReserve`, `TestFilesPerPeerAreLimited`, `TestDiskReservationCountsOnlyUnwrittenBytes`
 in `internal/node/node_test.go`, `TestUntilHangupOutlastsReadDeadline` and
 `TestUntilHangupEndsAtOnceOnTruncatedBody` in `internal/channel/channel_test.go`;

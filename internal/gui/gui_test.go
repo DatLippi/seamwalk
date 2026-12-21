@@ -45,7 +45,7 @@ func (f *fake) count() int {
 
 func (f *fake) State(context.Context) State {
 	f.hit()
-	return State{Running: true, Name: "machine-a", Neighbours: []Neighbour{}}
+	return State{Running: true, Name: "machine-a", Neighbors: []Neighbor{}}
 }
 func (f *fake) Follow(ctx context.Context, emit func(State)) {
 	f.hit()
@@ -336,7 +336,7 @@ func TestGuardRefusals(t *testing.T) {
 
 // Property: without a valid key, the right host and (for changes) header and origin no request reaches the backend;
 // with all of them it does. Random mixes over all routes.
-func TestPropGuardNeverLetsUnauthorisedThrough(t *testing.T) {
+func TestPropGuardNeverLetsUnauthorizedThrough(t *testing.T) {
 	_, be, ts := newTest(t)
 	type route struct{ method, path string }
 	routes := []route{

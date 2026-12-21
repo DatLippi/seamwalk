@@ -71,7 +71,7 @@ func TestTrayMenu(t *testing.T) {
 	be := &guiBackend{}
 	opened := 0
 	open := func() error { opened++; return nil }
-	run := gui.State{Running: true, Name: "a", Active: "b", Dictation: node.DictReady, Neighbours: []gui.Neighbour{
+	run := gui.State{Running: true, Name: "a", Active: "b", Dictation: node.DictReady, Neighbors: []gui.Neighbor{
 		{Name: "b", Side: "left", Online: true}, {Name: "c", Side: "right"}}}
 	items := trayMenu(run, open, be)
 	ids := map[int32]bool{}
@@ -121,15 +121,15 @@ func joinLabels(items []tray.Item) string {
 }
 
 func TestTrayMenuKeyChangesWithWhatTheMenuShows(t *testing.T) {
-	base := gui.State{Running: true, Name: "a", Active: "a", Neighbours: []gui.Neighbour{{Name: "b", Side: "left", Online: true}}}
+	base := gui.State{Running: true, Name: "a", Active: "a", Neighbors: []gui.Neighbor{{Name: "b", Side: "left", Online: true}}}
 	if trayMenuKey(base) != trayMenuKey(base) {
 		t.Fatal("key not stable")
 	}
 	for name, f := range map[string]func(s *gui.State){
 		"mouse moves":    func(s *gui.State) { s.Active = "b" },
 		"service off":    func(s *gui.State) { s.Running = false },
-		"neighbor off":   func(s *gui.State) { s.Neighbours = []gui.Neighbour{{Name: "b", Side: "left"}} },
-		"neighbor moves": func(s *gui.State) { s.Neighbours = []gui.Neighbour{{Name: "b", Side: "right", Online: true}} },
+		"neighbor off":   func(s *gui.State) { s.Neighbors = []gui.Neighbor{{Name: "b", Side: "left"}} },
+		"neighbor moves": func(s *gui.State) { s.Neighbors = []gui.Neighbor{{Name: "b", Side: "right", Online: true}} },
 		"dictation":      func(s *gui.State) { s.Dictation = node.DictRecording },
 	} {
 		s := base
@@ -245,7 +245,7 @@ func TestGuiJoinErrSpeaksGUI(t *testing.T) {
 // The reason why a neighbor is unreachable travels from the service into the page's state.
 func TestStateCarriesUnreachableReason(t *testing.T) {
 	t.Setenv("SEAMWALK_HOME", t.TempDir())
-	st := &node.Status{Name: "machine-a", Neighbours: []node.Neighbour{{Name: "machine-b", Side: "left", Why: "service not running there", Drift: "machine-b sees the layout differently"}}}
+	st := &node.Status{Name: "machine-a", Neighbors: []node.Neighbor{{Name: "machine-b", Side: "left", Why: "service not running there", Drift: "machine-b sees the layout differently"}}}
 	b, err := json.Marshal(stateFrom(st))
 	if err != nil {
 		t.Fatal(err)

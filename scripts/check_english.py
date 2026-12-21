@@ -3,7 +3,7 @@
 
 seamwalk is written in English. This check reads every file git tracks (or the paths given), skips the places that
 are German on purpose (the German README translation, the German originals of the docs, released changelog
-entries, the migration of 0.6.0 settings), and reports each line with an umlaut, an ß or a German word.
+entries, the migration of 0.6.0 settings), and reports each line with an umlaut, an ß, German quotation marks or a German word.
 
 Usage:
   scripts/check_english.py            check the repository, exit 1 on a finding
@@ -57,10 +57,26 @@ WORDS = set(
     Notbremse Taste Belegung Aufnahme Karte Netz Platz abseits drueben druecken loslassen wechseln umschalten
     nahtlos halten gesperrt sperren abweisen pruefen einrichten vorfuehren Vorführung kopflos Oberfläche Leiste
     erreichbar Antwort Anfrage Nachricht Grund Hinweis Prüfung prüfen
+    Verbindung Verbindungen verloren Fehlversuch Fehlversuche Anmeldung Ergebnis Einstellung Rechnername Gerät Geraet
+    Bildschirm Fenster Schlüssel Schluessel Zertifikat Sitzung Versuch Versuche abgebrochen Warteschlange Mikrofon
+    Sprache Befehl Befehle Ausgabe Eingabe Benutzer Nutzer Anzeige Schritt Beispiel Ende Wert Werte Zustand Zeit
+    Zeichen Ziel Bereich Pfad Verzeichnis Zugriff Berechtigung Rechte Hersteller Freigabe Neustart Abschnitt Abgleich
+    Auftrag Vorschlag Entscheidung Bericht Meldung Warnung Richtung Bewegung Absturz Kennwort Passwort Schalter
+    verbunden getrennt gefunden geschrieben gespeichert gesendet empfangen
     """.split()
 )
 
 UMLAUT = re.compile(r"[äöüÄÖÜß]")
+# German quotation marks: the low opening „ (U+201E) always, and the closing “ (U+201C) when the line has no English
+# closing ” (U+201D), because English writes “…” and German „…“.
+LOW_QUOTE = "\u201e"
+HIGH_QUOTE = "\u201c"
+ENGLISH_CLOSE = "\u201d"
+
+
+def german_quote(line: str) -> bool:
+    return LOW_QUOTE in line or (HIGH_QUOTE in line and ENGLISH_CLOSE not in line)
+
 # Every letter counts as part of a word, so "demás" (Spanish) stays one token instead of "dem" and "s".
 TOKEN = re.compile(r"[^\W\d_]+")
 # Words of the README translations that are also ordinary words of their own language (Portuguese "das" = "of the").
@@ -79,7 +95,7 @@ def findings(path: str, text: str) -> list[tuple[int, str]]:
     for no, line in enumerate(text.splitlines(), 1):
         if MARKER in line:
             continue
-        hit = UMLAUT.search(line)
+        hit = UMLAUT.search(line) or german_quote(line)
         word = None if hit else next((t for t in TOKEN.findall(line) if t in words), None)
         if hit or word:
             out.append((no, line.strip()[:160]))

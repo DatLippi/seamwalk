@@ -1,11 +1,11 @@
 $ go test -count=1 -run 'TestUpgradeSettings|TestOldServiceRunning' ./cmd/seamwalk/ ./internal/legacy/
 mutate settings-migration-waits
 files cmd/seamwalk/upgrade.go, internal/legacy/legacy.go
-planted 3 edits from the list you wrote.
-killed    3. The check failed on a planted defect.
+planted 4 edits from the list you wrote.
+killed    4. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     3 of 3 caught of the defects that ran, 100%.
+score     4 of 4 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -15,4 +15,5 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 every defect
   killed    cmd/seamwalk/upgrade.go:26  edit: migrates while a 0.6 service still writes the old format. exit 1
   killed    cmd/seamwalk/upgrade.go:23  edit: runs on every start. exit 1
-  killed    internal/legacy/legacy.go:108  edit: looks for the wrong socket. exit 1
+  killed    internal/legacy/legacy.go:111  edit: looks for the wrong socket. exit 1
+  killed    cmd/seamwalk/upgrade.go:35  edit: an upgrade error does not say it came from the upgrade. exit 1

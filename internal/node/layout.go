@@ -40,17 +40,17 @@ func (n *Node) handleActive(_ context.Context, r *channel.Request) channel.Respo
 	return channel.Response{}
 }
 
-// Arrange sets the side of a neighbor and tells the neighbor where this machine stands at its place. there is the edge
+// Arrange sets the side of a neighbor and tells the neighbor where this machine is on its side. there is the edge
 // over there; empty or the opposite side means: opposite as usual. Across a corner (say left here, bottom there) works
-// only toward a neighbor that reports „corner=yes“ in the ping, otherwise it would turn the layout back at the next match.
+// only toward a neighbor that reports "corner=yes" in the ping, otherwise it would turn the layout back at the next match.
 func (n *Node) Arrange(ctx context.Context, name string, side, there trust.Side) error {
 	return n.arrangeLink(ctx, name, side, there, false, false)
 }
 
 // arrangeLink is Arrange with the switch away: the transition stays paired but closed, because the two machines are
-// not next to each other on the map. The neighbor gets the switch in the „arrange“ request. A transition that is away
-// carries no mouse, so even across a corner it needs no „corner“ from the neighbor.
-// viaMap: the change comes from the map (ApplyLayout or an order); a neighbor with „arrange_locked“ then refuses it.
+// not next to each other on the map. The neighbor gets the switch in the "arrange" request. A transition that is away
+// carries no mouse, so even across a corner it needs no "corner" from the neighbor.
+// viaMap: the change comes from the map (ApplyLayout or an order); a neighbor with "arrange_locked" then refuses it.
 func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.Side, away, viaMap bool) error {
 	there = trust.ThereFor(side, there)
 	if there != "" && !away && !n.takesCorner(name) {
@@ -70,7 +70,7 @@ func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.S
 	}
 	p, _ := n.store.Get(name)
 	n.refreshEdges()
-	// Report only after the answer: a refused change should not show briefly as „now stands …“ in the history.
+	// Report only after the answer: a refused change should not show briefly as "now is …" in the history.
 	meta := map[string]string{"side": string(p.There()), "time": strconv.FormatInt(now, 10)}
 	if there != "" {
 		meta["there"] = string(side)
@@ -83,7 +83,7 @@ func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.S
 	}
 	_, _, err := n.client.Call(ctx, p, "arrange", meta, nil, 0, 1<<10)
 	var refused *channel.RemoteError
-	if errors.As(err, &refused) { // the neighbor refused (say: someone stands there already): take it back here
+	if errors.As(err, &refused) { // the neighbor refused (say: someone is there already): take it back here
 		n.store.Update(name, func(x *trust.Peer) {
 			x.Side, x.SideThere, x.SideSet, x.Away, x.SideByMap = before.Side, before.SideThere, before.SideSet, before.Away, before.SideByMap
 		})
@@ -108,7 +108,7 @@ func (n *Node) arrangeLink(ctx context.Context, name string, side, there trust.S
 // interface find it with strings.Contains and show an error instead of a note.
 const nothingChanged = "nothing changed"
 
-// arrangeOff is the refusal of a machine with „arrange_locked“; runOp finds it with strings.Contains.
+// arrangeOff is the refusal of a machine with "arrange_locked"; runOp finds it with strings.Contains.
 const arrangeOff = "arranging from the map is turned off"
 
 // NotReached means: recorded here, but the neighbor was not there. It adopts the layout at the next ping.
@@ -158,14 +158,14 @@ func (n *Node) handleArrange(_ context.Context, r *channel.Request) channel.Resp
 	if err != nil || at <= 0 {
 		at = time.Now().UnixMilli()
 	}
-	// Only one machine stands at an edge: a neighbor may not push another one off its edge here. SetLink checks that
+	// Only one machine fits at an edge: a neighbor may not push another one off its edge here. SetLink checks that
 	// under the same lock under which it writes; two neighbors that want the same edge at once never both end up
-	// there. „away=yes“ closes the transition; without the key (also from older versions) it is open.
+	// there. "away=yes" closes the transition; without the key (also from older versions) it is open.
 	if !n.stillPaired(r) {
 		return channel.Response{Err: errors.New("not paired (any more)")}
 	}
 	if r.Meta["map"] == "yes" && n.cfg.ArrangeLocked {
-		return channel.Response{Err: fmt.Errorf("on %s, %s (setting „arrange_locked“)", n.cfg.Name, arrangeOff)}
+		return channel.Response{Err: fmt.Errorf("on %s, %s (setting \"arrange_locked\")", n.cfg.Name, arrangeOff)}
 	}
 	if err := n.store.SetLink(r.From.Name, side, there, at, r.Meta["away"] == "yes", r.Meta["map"] == "yes"); err != nil {
 		var taken *trust.SideTakenError

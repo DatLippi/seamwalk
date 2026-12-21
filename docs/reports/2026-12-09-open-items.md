@@ -11,7 +11,7 @@ Status: 2026-12-09 · branch `100x/offene-punkte-haerten` · items O355, O356, O
   `/#s=SESSION`. The page keeps the session in `sessionStorage` and sends it as header `X-Seamwalk-Session`
   (for `EventSource` as `?s=`, only on `/api/events`).
 - **Check:** `TestTicketOnceForSessionWithoutCookie`, `TestTicketNeedsProofAndServerProvesKey` (replaces the earlier `TestTicketOnlyForKey`), `TestSessionInQueryOnlyForEvents`,
-  `TestPropGuardNeverLetsUnauthorisedThrough`; ledger `gui-access` 11 of 11 mutations caught; `tests/two-services.sh`.
+  `TestPropGuardNeverLetsUnauthorizedThrough`; ledger `gui-access` 11 of 11 mutations caught; `tests/two-services.sh`.
 
 ## O356 – hardening list
 
@@ -86,12 +86,12 @@ it depends on timing and has no reliable test.
 Fixed: after a successful pairing the listener stayed open, a second pairing from the interface reported "port in
 use"; `ServeCheck` now closes it on every path, `TestRightCodePairs` listens on the port again afterwards, and a new
 mutation in ledger `pairing-protocol` (7 of 8 caught, the survivor is the same as before) holds it (F1). The reason for
-"not reachable" did not arrive on the page because `gui.Neighbour` lacked the field; it now carries `reason`, the map
+"not reachable" did not arrive on the page because `gui.Neighbor` lacked the field; it now carries `reason`, the map
 shows it and, for "no longer paired", the button "Pair again" (F2). `seamwalk check` names the edge key (F3). Page:
 focus stays when the overview is redrawn (F4), the code fits in 320 px (F5), unpairing without a neighbor leaves the
 message until it is closed and writes it into the history (F6), machine names stay small and the dictation result
 runs through `human()` (F7), long names on one line with an ellipsis (F8), address without port (F9), errors at the
-code or address field (F10), if you came via a free spot, the new machine stands there afterwards (F11), lighter
+code or address field (F10), if you came via a free spot, the new machine is there afterwards (F11), lighter
 contrasts for green, red, menu and muted text (F12), transition menu more compact in low windows with an explanation
 under the selection (F13), touch targets 44 px (F14), messages at the bottom on the phone (F15), own corner symbol and
 "across a corner" in the history (F16), "Show code" in one line (F17), emergency brake and clipboard counters stand

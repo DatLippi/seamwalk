@@ -2,7 +2,7 @@
 // stays only if the sender is still paired after the last byte (stillPaired). Until the last byte it sits under a
 // part name (PartPrefix, 0600, held with flock) and only then gets its free final name; RemoveStaleParts clears
 // leftovers of aborted runs at start. EnsureDownloadDir creates the target folder with 0700.
-// The notification „file from …“ is combined per neighbor by noteFile (brakes.go).
+// The notification "file from …" is combined per neighbor by noteFile (brakes.go).
 
 package node
 
@@ -30,8 +30,8 @@ import (
 
 // SafeName turns a transferred file name into a name without a path. Empty means: not acceptable.
 func SafeName(name string) string {
-	// „\“ counts as a separator, even though it is an ordinary character on Linux: better a shortened name than an
-	// escape from the target folder if the sender sends another path style (property „path-escape“).
+	// "\" counts as a separator, even though it is an ordinary character on Linux: better a shortened name than an
+	// escape from the target folder if the sender sends another path style (property "path-escape").
 	name = strings.ReplaceAll(name, "\\", "/")
 	name = filepath.Base(name)
 	name = strings.Map(func(r rune) rune {
@@ -40,13 +40,13 @@ func SafeName(name string) string {
 		}
 		return r
 	}, name)
-	// A name like „-rf“ would look like an option on a command line. Trim dashes and whitespace alternately up to the
-	// fixed point: otherwise „- --x“ becomes „--x“ after one pass.
+	// A name like "-rf" would look like an option on a command line. Trim dashes and whitespace alternately up to the
+	// fixed point: otherwise "- --x" becomes "--x" after one pass.
 	for trimmed := ""; trimmed != name; {
 		trimmed = name
 		name = strings.TrimLeft(strings.TrimSpace(name), "-")
 	}
-	if strings.Trim(name, ".") == "" { // empty, „.“, „..“ and any pure run of dots
+	if strings.Trim(name, ".") == "" { // empty, ".", ".." and any pure run of dots
 		return ""
 	}
 	if len(name) > 200 {
@@ -63,7 +63,7 @@ func SafeName(name string) string {
 	return name
 }
 
-// PartPrefix starts the name of a file that is arriving right now; the interface does not show it under „Received“.
+// PartPrefix starts the name of a file that is arriving right now; the interface does not show it under "Received".
 // handleFile does not take such names from neighbors, so that RemoveStaleParts never takes a finished file for a leftover.
 const PartPrefix = ".seamwalk-part-"
 
@@ -217,7 +217,7 @@ type SendResult struct {
 	Took   time.Duration `json:"took_ns"`
 }
 
-// Target returns the neighbor for „send it where the mouse is“.
+// Target returns the neighbor for "send it where the mouse is".
 func (n *Node) Target(to string) (trust.Peer, error) {
 	if to != "" {
 		p, ok := n.store.Get(to)

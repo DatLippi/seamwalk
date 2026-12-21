@@ -1,7 +1,7 @@
-# One neighbor stands at an edge
+# One neighbor per edge
 
 As of: 2026-12-21 · Occasion: security review 2026-12-20, finding S10. When two neighbors stood at one edge, the release
-(`sideOpen`) checked the first by name, but the visit went to the last (`neighbourSides`), even if its transition was
+(`sideOpen`) checked the first by name, but the visit went to the last (`neighborSides`), even if its transition was
 locked. An edge could be occupied twice by two simultaneous `arrange` calls (check and write in two steps), by a pairing
 that reported the occupancy only as a warning, and by an unknown `side` in peers.json, which counted as "bottom".
 

@@ -268,7 +268,7 @@ func TestDropPeerEndsStream(t *testing.T) {
 	}
 }
 
-// A client without a certificate fails already in the TLS handshake with „certificate required“, not only at the
+// A client without a certificate fails already in the TLS handshake with "certificate required", not only at the
 // trust list: the server demands the certificate itself, the check after it is the second safeguard.
 func TestClientWithoutCertIsRefusedInHandshake(t *testing.T) {
 	a := newID(t, "a")
@@ -281,7 +281,7 @@ func TestClientWithoutCertIsRefusedInHandshake(t *testing.T) {
 		_, err = conn.Read(make([]byte, 1)) // TLS 1.3: the refusal comes after the own Finished
 	}
 	if err == nil || !strings.Contains(err.Error(), "certificate required") {
-		t.Fatalf("refusal without certificate = %v, want „certificate required“", err)
+		t.Fatalf("refusal without certificate = %v, want \"certificate required\"", err)
 	}
 	if calls.Load() != 0 {
 		t.Fatalf("handler ran %d times without a certificate", calls.Load())
@@ -482,7 +482,7 @@ func TestBodyCutShortIsAnError(t *testing.T) {
 	}
 }
 
-// Once the payload has fully arrived, DropPeer no longer closes the request: the answer to „farewell“, whose
+// Once the payload has fully arrived, DropPeer no longer closes the request: the answer to "farewell", whose
 // handler unpairs itself, arrives.
 func TestAnsweredRequestSurvivesDropPeer(t *testing.T) {
 	a, b := newID(t, "a"), newID(t, "b")
@@ -573,7 +573,7 @@ func TestRequestsPerPeerAreLimited(t *testing.T) {
 		return err
 	}
 	if err := call(b); err == nil || !strings.Contains(err.Error(), "too many open") {
-		t.Fatalf("connection above MaxLivePerPeer: %v, want refusal „too many open …“", err)
+		t.Fatalf("connection above MaxLivePerPeer: %v, want refusal \"too many open …\"", err)
 	}
 	if err := call(c); err != nil {
 		t.Fatalf("other paired machine refused: %v", err)
@@ -589,7 +589,7 @@ func TestRequestsPerPeerAreLimited(t *testing.T) {
 	}
 }
 
-// emfileListener reports „too many open files“ on the first Accept, after that it accepts normally.
+// emfileListener reports "too many open files" on the first Accept, after that it accepts normally.
 type emfileListener struct {
 	net.Listener
 	failed atomic.Bool
@@ -821,8 +821,8 @@ func TestUnpairedPeerCannotResumeSession(t *testing.T) {
 	}
 }
 
-// A peer on seamwalk 0.6.0 or older reads the header with German field names: it sees no kind and answers „unknown
-// request“ in its own field names. The client names that as an old version instead of taking the answer for an empty
+// A peer on seamwalk 0.6.0 or older reads the header with German field names: it sees no kind and answers "unknown
+// request" in its own field names. The client names that as an old version instead of taking the answer for an empty
 // success, for requests and for streams.
 func TestOldPeerAnswerIsNamed(t *testing.T) {
 	a, b := newID(t, "a"), newID(t, "b")

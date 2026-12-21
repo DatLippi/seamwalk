@@ -106,14 +106,20 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `errOldServiceRunning` ("restart it once: systemctl --user restart seamwalk"), because that service would write the
   old keys again. Otherwise `legacy.Migrate` rewrites `config.json` and `peers.json` atomically with the original's
   permissions, keeps each original once as `*.v0.6` (`legacy.BackupSuffix`), renames `karte.json` to `map.json` (an <!-- german-ok: old 0.6 file names -->
-  existing `map.json` wins), removes the empty old lock files and prints one line naming what it changed. A current key
+  existing `map.json` wins), removes the empty old lock files and prints one line naming what it changed (the lock files as one entry,
+  `legacy.LocksRemoved`); an error is wrapped as "cannot upgrade the settings from 0.6: …". A symlinked `config.json`
+  or `peers.json` is resolved with `filepath.EvalSymlinks` and rewritten at its target with the backup next to the
+  target, so the link stays a link (`TestMigrateFollowsSymlink`). The service removes the 0.6 cache folders
+  (`node.oldCacheDirs`) where it clears old recordings (`privateTempDir`, `TestOldCacheFoldersRemovedAtStart`). A current key
   that is already set wins over the old one; values that are not in a table (a machine name in `mic`) stay; a file that
   is not valid JSON stays untouched and is named. The package depends on nothing else in seamwalk. Tests
   `TestMigrateKeepsEverySetting`, `TestMigrateLeavesNoOldName`, `TestMigrateCurrentFolderUntouched`,
   `TestMigrateKeepsUnreadableFile`, `TestMigrateKeepsPermissions`, `TestOldServiceRunning`,
   `TestUpgradeSettingsRunsOnceThenStaysSilent`, `TestUpgradeSettingsWaitsForOldService`.
 - Old command names: `cmd/seamwalk/renamed.go` translates the commands, flags and argument values of 0.6.0
-  (`renamedCommands`, `renamedFlags`, `renamedValues`; values only for the commands that take them, never for `send`)
+  (`renamedCommands`, `renamedFlags`, `renamedValues`; a value only for the commands that take it and only where they take
+  it: `valueAt` for the plain argument, `valueFlags` for `arrange --there` and `pair --side`, so a machine named `links`
+  keeps its name; never for `send`)
   and prints a note on stderr (`noteRenamed`); they never show in help. `seamwalk check` names an installed unit that
   still calls the old daemon name (`oldUnits`, `TestOldUnitIsReported`). 0.8.0 removes `cmd/seamwalk/renamed.go`,
   `cmd/seamwalk/upgrade.go` and `internal/legacy` together (with their tests and the `ALLOWED` lines of
@@ -135,7 +141,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   server instead. `main` cancels its context on SIGHUP too (`signalContext`), so closing the terminal cleans up `gui.json`;
   a server removes `gui.json` on exit only while it still holds its own content (`removeIfUnchanged`). The browser opens
   `?t=TICKET`, the guard trades it once for a session and redirects to `/#s=SESSION`; the page keeps that in
-  `sessionStorage`. Tickets live 2 minutes, at most 16 tickets and 16 sessions; `TestPropGuardNeverLetsUnauthorisedThrough`,
+  `sessionStorage`. Tickets live 2 minutes, at most 16 tickets and 16 sessions; `TestPropGuardNeverLetsUnauthorizedThrough`,
   `TestTicketNeedsProofAndServerProvesKey` and the ledger rows `gui-access` (server) and `gui-key` (command)
   secure that.
   Every answer, refusals included, carries `Cross-Origin-Resource-Policy: same-origin` and `nosniff` (set before the Host
@@ -260,7 +266,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   /64, `MaxPending` = 64), then one at a time (`turn`), so a silent stranger blocks nobody and nobody guesses twice at once.
   Only a real guess costs a failure: an invalid first message (`noGuess`) does not, and noise is reported once per
   sender (`maxNoiseReports`), so the attempt list stays short. A refusal after a proven code costs no failure but counts
-  toward `MaxRejections` (6, `Session.Reject`). Cancelling closes the running connection, `serveOne` checks `ctx` right
+  toward `MaxRejections` (6, `Session.Reject`). Canceling closes the running connection, `serveOne` checks `ctx` right
   before `Finish(true)`, and `ServeCheck` returns only after every handler ended (no `onAttempt` afterwards); the GUI
   waits for `pairRun.done`. Ledger rows `pairing-strangers`, `pairing-session`.
 - Proof of key in the hello: each side sends its certificate (`certificate`) and an ECDSA signature (`proof`) over
@@ -287,7 +293,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - One neighbor per edge, enforced in `trust.Store`: `Add`, `Update` (when the side changes) and `SetSide` check under
   the file lock and return `*trust.SideTakenError`; loading refuses a missing or unknown `side`. Code that
   moves a neighbor uses `SetSide`, never a check followed by a separate write. A peers.json of an older version may
-  still hold two on one edge: `sidePeers` takes the first by name for both target (`neighbourSides`) and release
+  still hold two on one edge: `sidePeers` takes the first by name for both target (`neighborSides`) and release
   (`sideOpen`), and `SideConflict` names the other in `check` and the log.
 - `seamwalk arrange` refuses an occupied side (as `pair` does); on a ping each neighbor reports with `side_of_you` and
   `side_time` where it sees the requester and since when. If that differs, the newer setting applies: the machine with the
@@ -402,7 +408,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `node.OldPeerReason`. `Arrange` returns `*NotReached` when the
   change holds here but the neighbor was off; the GUI shows that as a yellow hint (`note` in the answer of POST
   `arrange`), a refusal (text ends with "nothing changed") as an error.
-  The reason reaches the page as `reason` in `gui.Neighbour` (`stateFrom`, `TestStateCarriesUnreachableReason`); a new
+  The reason reaches the page as `reason` in `gui.Neighbor` (`stateFrom`, `TestStateCarriesUnreachableReason`); a new
   status field needs the same step there, or the page never sees it.
 - The trust list is shared by the service and the commands: `Add`/`Update`/`Remove` reread `peers.json` under the file lock
   `peers.json.lock` before writing, so a stale copy never restores a removed peer.
@@ -440,14 +446,14 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `seamwalk arrange` still work. `noteSideDrift` also adopts a newer `away` when the sides are equal. A side set by a
   map is marked (`trust.Peer.SideByMap`, `side_by_map`; ping answer `side_by_map=yes`), so a locked machine that was
   off while a third one moved it does not adopt it through `noteSideDrift` either: it keeps its side, notes the drift
-  "not adopted" and answers `side_refused=yes` (`TestArrangeLockedIgnoresMapDriftFromNeighbour`). A local
+  "not adopted" and answers `side_refused=yes` (`TestArrangeLockedIgnoresMapDriftFromNeighbor`). A local
   `seamwalk arrange` clears the mark; an older neighbor that sends no `side_by_map` is adopted as before.
 - Map in the GUI: POST `/api/map {layout: {name: {x,y}}, moved: [name]}` → `{state, result{done, applied, notes,
   errors}}` (ctl `map`, 55 s). The page shows `applied` at once (`mapApplied`) and keeps the dragged layout
   (`mapHold`) until the state shows it, at most 10 s, because remote machines report only with the next ping; without
   that the card jumped back for about two seconds. Before each redraw it measures a card that did not move and shifts
   the new map so that card stays put (`noteAnchor`/`holdAnchor`); card size stays for the session (`mapSize`). If the
-  kept grid would no longer fit the box, its empty old columns are dropped and a map that fits is centred, and the dropped
+  kept grid would no longer fit the box, its empty old columns are dropped and a map that fits is centered, and the dropped
   card is scrolled into view: keeping the anchor at any price had left it cut off at the edge. A map that scrolls fades
   at the edge that has more and shows a "+N ›" button naming the machines outside (`cue` in drawMap); names split
   before the last hyphen (`nameParts`), so a narrow card shortens the start and keeps the end ("mach…-a"). A remote

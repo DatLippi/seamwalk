@@ -1,5 +1,5 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^Test(PropPlanMakesMapTheSetting|PropLayoutFitsConsistentNets|PlanMoveNextToOtherMachine|PlanRefusesBadPositions|PlanKeepsCornerWhenUntouched|LayoutKeepsAwayNeighboursApart|LayoutFlagsRingThatDoesNotFit|LayoutHintKeepsLooseMachineWhereDropped|FocusLeavesUntouchedTransitionsAlone|PropFocusChangesOnlyWhatTheMoveTouches|LayoutTakesNeighboursWordOnOnline)$' ./internal/mesh/
+# command: go test -count=1 -run '^Test(PropPlanMakesMapTheSetting|PropLayoutFitsConsistentNets|PlanMoveNextToOtherMachine|PlanRefusesBadPositions|PlanKeepsCornerWhenUntouched|LayoutKeepsAwayNeighborsApart|LayoutFlagsRingThatDoesNotFit|LayoutHintKeepsLooseMachineWhereDropped|FocusLeavesUntouchedTransitionsAlone|PropFocusChangesOnlyWhatTheMoveTouches|LayoutTakesNeighborsWordOnOnline)$' ./internal/mesh/
 # defect: internal/mesh/map.go:436 edit: two machines on one cell allowed
 # exit: 1
 # digest: 8cdef95a2ac4fc34

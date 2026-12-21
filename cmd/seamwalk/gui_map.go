@@ -51,7 +51,7 @@ func loadMapHints() map[string]mesh.Pos {
 	return out
 }
 
-// saveMapHints remembers the layout pos relative to self (self lies at 0,0).
+// saveMapHints remembers the layout pos relative to self (self is at 0,0).
 func saveMapHints(self string, pos map[string]mesh.Pos) error {
 	at, ok := pos[self]
 	if !ok {

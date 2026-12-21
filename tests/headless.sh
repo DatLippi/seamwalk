@@ -107,10 +107,10 @@ scenario_monitors() {
   run "two monitors" "$TWO" "$TWO_B" de de back-and-forth || return
   expect "edge at the outer monitor, height stays (47 %)" 'grep -q "^A: .* b (right, 47 %)" <<<"$OUT"'
   run "unplug the outer monitor" "$TWO" "$ONE" de de back-and-forth BEFORE="output HEADLESS-2 disable" || return
-  expect "after unplugging the edge sits at the remaining monitor" 'grep -q "^A: .* b (right, 50 %)" <<<"$OUT"'
+  expect "after unplugging the edge is on the remaining monitor" 'grep -q "^A: .* b (right, 50 %)" <<<"$OUT"'
   run "unplug and plug in again" "$TWO" "$ONE" de de back-and-forth \
     BEFORE="output HEADLESS-2 disable|output HEADLESS-2 enable" || return
-  expect "after plugging in again the edge sits at the outer monitor again" 'grep -q "^A: .* b (right, 47 %)" <<<"$OUT"'
+  expect "after plugging in again the edge is on the outer monitor again" 'grep -q "^A: .* b (right, 47 %)" <<<"$OUT"'
 }
 
 scenario_corner() {

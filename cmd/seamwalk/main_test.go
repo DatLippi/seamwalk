@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -134,5 +135,27 @@ func TestHelpLayout(t *testing.T) {
 			col = i
 			break
 		}
+	}
+}
+
+// A command without arguments has a usage line without a trailing space.
+func TestUsageLineWithoutArgumentsHasNoTrailingSpace(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stdout
+	os.Stdout = w
+	newFlags("daemon", "").Usage()
+	newFlags("arrange", "[NAME SIDE]").Usage()
+	os.Stdout = old
+	w.Close()
+	out, _ := io.ReadAll(r)
+	lines := strings.Split(string(out), "\n")
+	if lines[0] != "Usage: seamwalk daemon" {
+		t.Fatalf("usage line %q", lines[0])
+	}
+	if !strings.Contains(string(out), "Usage: seamwalk arrange [NAME SIDE]\n") {
+		t.Fatalf("usage with arguments changed:\n%s", out)
 	}
 }

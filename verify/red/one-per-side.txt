@@ -1,5 +1,5 @@
 # made by 100x verify mutate
-# command: go test -count=1 -race -run '^Test(AddRefusesOccupiedSide|StaleStoreCannotPutSecondNeighbourOnSide|OpenRefusesUnknownSide|DoubleSideVisitGoesToTheCheckedNeighbour|ArrangeFromPeerRefusesTakenSide)$' ./internal/trust/ ./internal/node/
+# command: go test -count=1 -race -run '^Test(AddRefusesOccupiedSide|StaleStoreCannotPutSecondNeighborOnSide|OpenRefusesUnknownSide|DoubleSideVisitGoesToTheCheckedNeighbor|ArrangeFromPeerRefusesTakenSide)$' ./internal/trust/ ./internal/node/
 # defect: internal/trust/store.go:296 edit: Add puts a second neighbor on a taken edge
 # exit: 1
 # digest: 5b2420ae2dcf2707

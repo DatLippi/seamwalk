@@ -32,7 +32,7 @@ func TestSafeNameNeverStartsWithDash(t *testing.T) {
 			t.Errorf("SafeName(%q) = %q, want %q", in, got, want)
 		}
 	}
-	// All sequences of dash, space, tab and „x“ up to length 6.
+	// All sequences of dash, space, tab and "x" up to length 6.
 	alpha := []string{"-", " ", "\t", "x"}
 	var walk func(prefix string, depth int)
 	walk = func(prefix string, depth int) {
@@ -121,7 +121,7 @@ func TestReceivedFilesPrivateRegardlessOfUmask(t *testing.T) {
 		t.Errorf("file in the configured folder %v, want 0600", got)
 	}
 
-	// Configured, missing folder: created with 0700 (like „Open folder“ in the interface).
+	// Configured, missing folder: created with 0700 (like "Open folder" in the interface).
 	cfg.Downloads = filepath.Join(t.TempDir(), "new", "inbox")
 	dir, err := EnsureDownloadDir(cfg)
 	if err != nil {

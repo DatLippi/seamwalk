@@ -13,9 +13,9 @@
 // their certificate, and the other side checks that the fingerprint belongs to that certificate. So whoever knows the
 // code cannot have a foreign fingerprint registered.
 //
-// Both sides put the protocol version „seamwalk/3“ into CPace's associated data and check it in the other side's
+// Both sides put the protocol version "seamwalk/3" into CPace's associated data and check it in the other side's
 // message before anything else. A machine on seamwalk 0.6 or older sends none, and the message names that instead
-// of „wrong code“.
+// of "wrong code".
 package pairing
 
 import (

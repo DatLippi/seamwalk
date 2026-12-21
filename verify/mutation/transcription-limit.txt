@@ -1,4 +1,4 @@
-$ go test -count=1 -race -run '^(TestTranscribeRunsOneAtATimeWithShortQueue|TestSilentRequestsOfOneNeighbourLeaveQueueForOthers|TestTranscribeEndsWhenNeighbourHangsUp|TestRefusedRemoteTranscriptionIsNamedInNote|TestUntilHangupOutlastsReadDeadline|TestUntilHangupEndsAtOnceOnTruncatedBody)$' ./internal/node/ ./internal/channel/
+$ go test -count=1 -race -run '^(TestTranscribeRunsOneAtATimeWithShortQueue|TestSilentRequestsOfOneNeighborLeaveQueueForOthers|TestTranscribeEndsWhenNeighborHangsUp|TestRefusedRemoteTranscriptionIsNamedInNote|TestUntilHangupOutlastsReadDeadline|TestUntilHangupEndsAtOnceOnTruncatedBody)$' ./internal/node/ ./internal/channel/
 mutate transcription-limit
 files internal/node/dictation.go, internal/node/node.go, internal/channel/channel.go
 planted 14 edits from the list you wrote.

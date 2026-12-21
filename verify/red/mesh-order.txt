@@ -1,5 +1,5 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|ArrangeLockedIgnoresMapDriftFromNeighbour|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbour|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo|OrderWhoseFirstEndIsOffSaysSo|ArrangeLockedRefusesMapOfDirectNeighbour)$' ./internal/node/
+# command: go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|ArrangeLockedIgnoresMapDriftFromNeighbor|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbor|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo|OrderWhoseFirstEndIsOffSaysSo|ArrangeLockedRefusesMapOfDirectNeighbor)$' ./internal/node/
 # defect: internal/node/meshmap.go:367 edit: locking the layout has no effect
 # exit: 1
 # digest: 8766b1319d428876

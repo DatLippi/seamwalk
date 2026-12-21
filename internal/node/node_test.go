@@ -214,7 +214,7 @@ func TestDictationFallsBackWhenServerDown(t *testing.T) {
 }
 
 // If the transcription machine refuses (it answered, say with a full queue or without a backend), the note says so
-// and not „unreachable“.
+// and not "unreachable".
 func TestRefusedRemoteTranscriptionIsNamedInNote(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
 	b := start(t, "machine-b", false, dictation.Fake{}, func(c *config.Config) { c.Dictation.Server = "machine-a" })
@@ -299,11 +299,11 @@ func (b *heldBackend) Transcribe(ctx context.Context, _ string) (string, error) 
 func TestTranscribeRunsOneAtATimeWithShortQueue(t *testing.T) {
 	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 16)}
 	a := start(t, "machine-a", true, be, nil)
-	var neighbours []*testNode
+	var neighbors []*testNode
 	for i, side := range []trust.Side{trust.Left, trust.Right, trust.Top, trust.Bottom} {
 		nb := start(t, "machine-"+string(rune('b'+i)), false, nil, nil)
 		link(a, nb, side)
-		neighbours = append(neighbours, nb)
+		neighbors = append(neighbors, nb)
 	}
 	askWithin := func(ctx context.Context, nb *testNode) error {
 		pa, _ := nb.n.store.Get("machine-a")
@@ -317,15 +317,15 @@ func TestTranscribeRunsOneAtATimeWithShortQueue(t *testing.T) {
 		defer cancel()
 		return askWithin(ctx, nb)
 	}
-	errs := make(chan error, len(neighbours))
-	for _, nb := range neighbours[:1+TranscribeQueue] {
+	errs := make(chan error, len(neighbors))
+	for _, nb := range neighbors[:1+TranscribeQueue] {
 		go func() { errs <- ask(nb) }()
 	}
 	waitUntil(t, "all places taken", func() bool { return len(a.n.transcribeIn) == 1+TranscribeQueue })
-	if err := refused(neighbours[1+TranscribeQueue]); err == nil || !strings.Contains(err.Error(), "queue") || !strings.Contains(err.Error(), "full") {
+	if err := refused(neighbors[1+TranscribeQueue]); err == nil || !strings.Contains(err.Error(), "queue") || !strings.Contains(err.Error(), "full") {
 		t.Fatalf("want a refusal because of a full queue, got %v", err)
 	}
-	if err := refused(neighbours[0]); err == nil || !strings.Contains(err.Error(), "already waiting or running") {
+	if err := refused(neighbors[0]); err == nil || !strings.Contains(err.Error(), "already waiting or running") {
 		t.Fatalf("second request of the same neighbor: want a refusal, got %v", err)
 	}
 	time.Sleep(100 * time.Millisecond)
@@ -341,14 +341,14 @@ func TestTranscribeRunsOneAtATimeWithShortQueue(t *testing.T) {
 	if m := be.max.Load(); m != 1 {
 		t.Fatalf("%d transcriptions ran at once", m)
 	}
-	if err := ask(neighbours[0]); err != nil { // its place is free again
+	if err := ask(neighbors[0]); err != nil { // its place is free again
 		t.Fatalf("refused after its request ended: %v", err)
 	}
 }
 
 // A neighbor takes at most one place in the queue: with silent requests (header without a recording) it does not lock
 // out the other neighbors.
-func TestSilentRequestsOfOneNeighbourLeaveQueueForOthers(t *testing.T) {
+func TestSilentRequestsOfOneNeighborLeaveQueueForOthers(t *testing.T) {
 	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 16)}
 	close(be.release)
 	a := start(t, "machine-a", true, be, nil)
@@ -372,7 +372,7 @@ func TestSilentRequestsOfOneNeighbourLeaveQueueForOthers(t *testing.T) {
 }
 
 // If the neighbor closes the connection, its transcription ends with it instead of running on until the deadline.
-func TestTranscribeEndsWhenNeighbourHangsUp(t *testing.T) {
+func TestTranscribeEndsWhenNeighborHangsUp(t *testing.T) {
 	be := &heldBackend{release: make(chan struct{}), ended: make(chan error, 1)}
 	defer close(be.release)
 	a := start(t, "machine-a", true, be, nil)
@@ -394,7 +394,7 @@ func TestTranscribeEndsWhenNeighbourHangsUp(t *testing.T) {
 	select {
 	case err := <-be.ended:
 		if err == nil {
-			t.Fatal("transcription ended without being cancelled")
+			t.Fatal("transcription ended without being canceled")
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("transcription runs on after the connection closed")
@@ -447,7 +447,7 @@ func TestOnlyPeerItselfClaimsActive(t *testing.T) {
 func TestEdgeModeSetsStrips(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
 	b := start(t, "machine-b", false, nil, nil)
-	link(a, b, trust.Left) // B stands left of A; A stands right of B
+	link(a, b, trust.Left) // B is left of A; A is right of B
 	up(a, b)
 	a.n.Reload()
 	b.n.Reload()
@@ -488,7 +488,7 @@ func TestClipboardBothWaysNoLoop(t *testing.T) {
 	c := start(t, "machine-c", false, nil, nil)
 	link(a, b, trust.Left)
 	link(a, c, trust.Right)
-	link(b, c, trust.Top) // only one neighbor stands at an edge: b has a on the right already, c has a on the left already
+	link(b, c, trust.Top) // only one neighbor fits at an edge: b has a on the right already, c has a on the left already
 	deadline := time.Now().Add(2 * time.Second)
 	for (a.desk.Watching() == 0 || b.desk.Watching() == 0 || c.desk.Watching() == 0) && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
@@ -724,12 +724,12 @@ func TestArrangeFromPeerRefusesTakenSide(t *testing.T) {
 	link(b, c, trust.Left) // b: c left; c: b right
 	up(a, b)
 	up(b, c)
-	// c claims to stand on the right at b – a stands there.
+	// c claims to be right of b – a is there.
 	if err := c.n.Arrange(context.Background(), "machine-b", trust.Left, trust.Right); err == nil {
 		t.Fatal("b let a be pushed off its edge")
 	}
 	if p, _ := b.n.store.Get("machine-a"); p.Side != trust.Right {
-		t.Fatalf("a no longer stands on the right at b: %+v", p)
+		t.Fatalf("a is no longer right of b: %+v", p)
 	}
 	if p, _ := b.n.store.Get("machine-c"); p.Side != trust.Left {
 		t.Fatalf("c changed at b: %+v", p)
@@ -814,7 +814,7 @@ func TestNewerSideWinsAfterDrift(t *testing.T) {
 }
 
 // If the mouse is here and there are several neighbors, `send` without --to goes to the one visited last.
-func TestTargetIsLastVisitedNeighbour(t *testing.T) {
+func TestTargetIsLastVisitedNeighbor(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
 	b := start(t, "machine-b", false, nil, nil)
 	c := start(t, "machine-c", false, nil, nil)
@@ -977,12 +977,12 @@ func TestTargetSkipsOfflineLastVisited(t *testing.T) {
 	a.n.misses["machine-b"] = 2
 	a.n.mu.Unlock()
 	if _, err := a.n.Target(""); err == nil || !strings.Contains(err.Error(), "no neighbor reachable") {
-		t.Fatalf("error %v; want „no neighbor reachable“", err)
+		t.Fatalf("error %v; want \"no neighbor reachable\"", err)
 	}
 }
 
-// If all neighbors are off, send says so instead of assuming the mouse „here“ (round 10, F4).
-func TestTargetSaysWhenNoNeighbourIsUp(t *testing.T) {
+// If all neighbors are off, send says so instead of assuming the mouse "here" (round 10, F4).
+func TestTargetSaysWhenNoNeighborIsUp(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
 	b := start(t, "machine-b", false, nil, nil)
 	c := start(t, "machine-c", false, nil, nil)
@@ -996,7 +996,7 @@ func TestTargetSaysWhenNoNeighbourIsUp(t *testing.T) {
 	}
 }
 
-// A mode setting (not the key) says nothing about where the mouse is: it does not pull „active“ here
+// A mode setting (not the key) says nothing about where the mouse is: it does not pull "active" here
 // (round 11, F2).
 func TestEdgeModeSettingDoesNotClaimMouse(t *testing.T) {
 	p := start(t, "machine-p", true, nil, nil)
@@ -1089,7 +1089,7 @@ func waitUntil(t *testing.T, what string, ok func() bool) {
 }
 
 // A paired neighbor that does not answer gets no open edge: otherwise every touch catches the mouse.
-func TestOfflineNeighbourGetsNoStrip(t *testing.T) {
+func TestOfflineNeighborGetsNoStrip(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
 	b := start(t, "machine-b", false, nil, nil)
 	link(a, b, trust.Left)
@@ -1128,7 +1128,7 @@ func TestSeatKeepsMouseAgainstStaleClaim(t *testing.T) {
 	}
 }
 
-// Without a setting only the seat machine lends its microphone; „off“ locks it too, „all“ opens every one.
+// Without a setting only the seat machine lends its microphone; "off" locks it too, "all" opens every one.
 func TestMicLentOnlyBySeatByDefault(t *testing.T) {
 	ctx := context.Background()
 	for _, c := range []struct {
@@ -1194,8 +1194,40 @@ func TestRecordingDirIsPrivate(t *testing.T) {
 	}
 }
 
+// The cache folders of seamwalk 0.6 (recordings, uploads under their old names) go away at start; other folders stay.
+func TestOldCacheFoldersRemovedAtStart(t *testing.T) {
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	keep := filepath.Join(cache, "seamwalk", "uploads", "up-1")
+	if err := os.MkdirAll(keep, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, old := range oldCacheDirs {
+		if err := os.MkdirAll(filepath.Join(cache, "seamwalk", old, "x"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(cache, "seamwalk", old, "x", "a.wav"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := privateTempDir(); err != nil {
+		t.Fatal(err)
+	}
+	for _, old := range oldCacheDirs {
+		if _, err := os.Stat(filepath.Join(cache, "seamwalk", old)); !os.IsNotExist(err) {
+			t.Errorf("%s still there: %v", old, err)
+		}
+	}
+	if _, err := os.Stat(keep); err != nil {
+		t.Errorf("current uploads folder removed: %v", err)
+	}
+	if strings.Join(oldCacheDirs, ",") != "aufnahme,hochgeladen" { // german-ok: 0.6 cache folder names
+		t.Fatalf("old cache folders: %v", oldCacheDirs)
+	}
+}
+
 // A transition with its own mode: A locks the way to B, the one to C stays seamless. The key does not open a locked
-// transition; „toggle“ for B alone leaves C and the general mode alone.
+// transition; "toggle" for B alone leaves C and the general mode alone.
 func TestPeerEdgeOnlyThatTransition(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
 	b := start(t, "machine-b", false, nil, nil)
@@ -1235,7 +1267,7 @@ func TestPeerEdgeOnlyThatTransition(t *testing.T) {
 		t.Fatal("second switch does not lock the transition to B again")
 	}
 	st := a.n.Status()
-	for _, nb := range st.Neighbours {
+	for _, nb := range st.Neighbors {
 		if nb.Name == "machine-b" && (nb.Edge != config.EdgeToggle || nb.Open) {
 			t.Fatalf("status B: %+v", nb)
 		}
@@ -1254,7 +1286,7 @@ func TestPeerEdgeOnlyThatTransition(t *testing.T) {
 	}
 }
 
-// A neighbor cannot push the counter „who has the mouse“ to a ceiling beyond which no change wins any more: after
+// A neighbor cannot push the counter "who has the mouse" to a ceiling beyond which no change wins any more: after
 // every reported value, also the former limit 2^62−1 and jumps up to just short of half the counter space, the next
 // real change wins again everywhere. A value more than half the space ahead counts as older.
 func TestActiveCounterNeverRunsOut(t *testing.T) {
@@ -1273,7 +1305,7 @@ func TestActiveCounterNeverRunsOut(t *testing.T) {
 			for round := 0; round < 5; round++ {
 				poison := uint64(1<<62 - 1) // the largest value the old limit still accepted
 				if round > 0 {
-					poison = seqOf(a) + seqAhead - 2 // so far ahead that the seat machine's value +1 is still „newer“
+					poison = seqOf(a) + seqAhead - 2 // so far ahead that the seat machine's value +1 is still "newer"
 				}
 				meta := b.n.pingMeta("machine-a")
 				meta["active"], meta["active_seq"] = "machine-b", strconv.FormatUint(poison, 10)
@@ -1460,13 +1492,13 @@ func TestBarePingKeepsCapabilities(t *testing.T) {
 	if got := a.edgeKind(input.Left); got != edge {
 		t.Fatalf("edge to machine-b after a bare ping %v, before %v", got, edge)
 	}
-	if st := a.n.Status(); st.Neighbours[0].Why != "" {
-		t.Fatalf("reachable, but still a reason: %q", st.Neighbours[0].Why)
+	if st := a.n.Status(); st.Neighbors[0].Why != "" {
+		t.Fatalf("reachable, but still a reason: %q", st.Neighbors[0].Why)
 	}
 }
 
 // If a neighbor cannot adopt the newer layout (side taken there), the machine that set it learns that instead of
-// assuming „it adopts it“ any longer; both name a command that works.
+// assuming "it adopts it" any longer; both name a command that works.
 func TestRefusedDriftIsReportedBack(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
 	c := start(t, "machine-c", false, nil, nil)
@@ -1475,7 +1507,7 @@ func TestRefusedDriftIsReportedBack(t *testing.T) {
 	link(a, e, trust.Right)  // a: e right
 	up(a, c)
 	up(a, e)
-	// On c (newer): a stands left of c – then a would see c on the right, where e stands.
+	// On c (newer): a is left of c – then a would see c on the right, where e is.
 	// Real machines always have a time: a older, c newer.
 	a.n.store.Update("machine-c", func(p *trust.Peer) { p.SideSet = time.Now().UnixMilli() })
 	c.n.store.Update("machine-a", func(p *trust.Peer) {
@@ -1512,8 +1544,8 @@ func TestArrangeClearsDrift(t *testing.T) {
 	if err := a.n.Arrange(context.Background(), "machine-b", trust.Top, ""); err != nil {
 		t.Fatal(err)
 	}
-	if st := a.n.Status(); st.Neighbours[0].Drift != "" {
-		t.Fatalf("note still there: %q", st.Neighbours[0].Drift)
+	if st := a.n.Status(); st.Neighbors[0].Drift != "" {
+		t.Fatalf("note still there: %q", st.Neighbors[0].Drift)
 	}
 }
 
@@ -1656,8 +1688,8 @@ func TestOldPeerIsNamedAfterPing(t *testing.T) {
 	}()
 	a.n.store.Add(trust.Peer{Name: "machine-b", Fingerprint: old.Fingerprint, Addr: "127.0.0.1", Port: ln.Addr().(*net.TCPAddr).Port, Side: trust.Left})
 	a.n.PingAll(context.Background())
-	var nb Neighbour
-	for _, x := range a.n.Status().Neighbours {
+	var nb Neighbor
+	for _, x := range a.n.Status().Neighbors {
 		if x.Name == "machine-b" {
 			nb = x
 		}

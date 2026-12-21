@@ -84,8 +84,8 @@ func BigCode(code string) string {
 	return b.String()
 }
 
-// Neighbour is a machine on the map.
-type Neighbour struct {
+// Neighbor is a machine on the map.
+type Neighbor struct {
 	Name   string
 	Side   string // left, right, top, bottom
 	There  string // across a corner: the edge there; empty = opposite
@@ -96,8 +96,8 @@ type Neighbour struct {
 
 // Map draws the layout: this machine in the middle, neighbors at their sides. Several neighbors on the same side
 // stand next to each other or on top of each other.
-func Map(self string, selfActive bool, ns []Neighbour) string {
-	by := map[string][]Neighbour{}
+func Map(self string, selfActive bool, ns []Neighbor) string {
+	by := map[string][]Neighbor{}
 	var away []string
 	for _, n := range ns {
 		if n.Away {

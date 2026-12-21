@@ -20,7 +20,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/ui"
 )
 
-func cmdNeighbours(ctx context.Context, args []string) error {
+func cmdNeighbors(ctx context.Context, args []string) error {
 	if _, err := parse(newFlags("neighbors", ""), args); err != nil {
 		return err
 	}
@@ -72,7 +72,7 @@ func shortErr(err error) string { return node.Reason(err) }
 
 func cmdArrange(ctx context.Context, args []string) error {
 	fs := newFlags("arrange", "[NAME left|right|top|bottom [--there SIDE]]")
-	thereFlag := fs.String("there", "", "across a corner: the edge this machine stands at over there (otherwise the opposite one)")
+	thereFlag := fs.String("there", "", "across a corner: the edge of the other machine this machine is at (otherwise the opposite one)")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -89,14 +89,14 @@ func cmdArrange(ctx context.Context, args []string) error {
 		online := map[string]bool{}
 		active := ""
 		if callDaemon(ctl.Request{Cmd: "status"}, 2*time.Second, &st) == nil {
-			for _, n := range st.Neighbours {
+			for _, n := range st.Neighbors {
 				online[n.Name] = n.Online
 			}
 			active = st.Active
 		} else {
 			online = nil
 		}
-		ns := mapNeighbours(e.store.List(), online)
+		ns := mapNeighbors(e.store.List(), online)
 		for i := range ns {
 			ns[i].Active = ns[i].Name == active
 		}
@@ -124,20 +124,31 @@ func cmdArrange(ctx context.Context, args []string) error {
 	}
 	e.store.Reload()
 	fmt.Println()
-	fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbours(e.store.List(), nil)))
+	fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbors(e.store.List(), nil)))
 	fmt.Println()
 	if note != "" {
 		ui.Warn(os.Stdout, "%s", note)
 		return nil
 	}
-	ui.OK(os.Stdout, "%s stands %s – on %s it now reads: %s stands %s", pos[0], side, pos[0], e.cfg.Name, there)
+	ui.OK(os.Stdout, "%s is %s this machine – %s now has %s %s it", pos[0], relation(side), pos[0], e.cfg.Name, relation(there))
 	return nil
+}
+
+// relation names where a machine is as seen from another: "left of", "right of", "above", "below".
+func relation(side trust.Side) string {
+	switch side {
+	case trust.Top:
+		return "above"
+	case trust.Bottom:
+		return "below"
+	}
+	return string(side) + " of"
 }
 
 // arrangePeer puts the neighbor name on side. An error means: nothing changed. note is a hint when the layout is only
 // stored here (the service is not running) or the neighbor did not take it over.
 //
-// there is the edge this machine stands at over there; empty or the opposite side means facing, otherwise across a
+// there is the edge of the other machine this machine is at; empty or the opposite side means facing, otherwise across a
 // corner.
 func arrangePeer(e *env, name string, side, there trust.Side) (note string, err error) {
 	if there == "" {
@@ -154,7 +165,7 @@ func arrangePeer(e *env, name string, side, there trust.Side) (note string, err 
 		if fs := freeSides(e.store.List(), name); len(fs) > 0 {
 			free = "free: " + strings.Join(fs, ", ")
 		}
-		return "", fmt.Errorf("%s already stands %s – only one machine stands at an edge (%s); nothing changed", other, side, free)
+		return "", fmt.Errorf("%s is already %s this machine – %s (%s); nothing changed", other, relation(side), sideClashMark, free)
 	}
 	if daemonRunning() {
 		args := []string{name, string(side)}

@@ -12,11 +12,11 @@ import (
 
 // ---- Status ----
 
-// Neighbour is a neighbor in the status.
-type Neighbour struct {
+// Neighbor is a neighbor in the status.
+type Neighbor struct {
 	Name   string `json:"name"`
 	Side   string `json:"side"`
-	There  string `json:"there,omitempty"` // across a corner: the edge at which this machine stands over there; empty = opposite
+	There  string `json:"there,omitempty"` // across a corner: the edge of the other machine this machine is at; empty = opposite
 	Online bool   `json:"online"`
 	Seat   bool   `json:"seat,omitempty"`   // it reports as the seat machine (its claim, opens nothing)
 	Edge   string `json:"edge,omitempty"`   // own mode of the transition there; empty = like all
@@ -56,17 +56,17 @@ func Reason(err error) string {
 
 // Status is the state for the display and `seamwalk status`.
 type Status struct {
-	Name       string       `json:"machine"`
-	Active     string       `json:"active"`
-	Mic        string       `json:"mic"`
-	Edge       string       `json:"edge"`
-	EdgeOpen   bool         `json:"edge_open"`
-	Dictation  string       `json:"dictation"`
-	Desktop    string       `json:"desktop"`
-	Neighbours []Neighbour  `json:"neighbors"`
-	ClipSent   int          `json:"clipboard_sent"`
-	ClipRecv   int          `json:"clipboard_received"`
-	Net        []mesh.Entry `json:"mesh"` // own entry first, then the heard ones (the whole network)
+	Name      string       `json:"machine"`
+	Active    string       `json:"active"`
+	Mic       string       `json:"mic"`
+	Edge      string       `json:"edge"`
+	EdgeOpen  bool         `json:"edge_open"`
+	Dictation string       `json:"dictation"`
+	Desktop   string       `json:"desktop"`
+	Neighbors []Neighbor   `json:"neighbors"`
+	ClipSent  int          `json:"clipboard_sent"`
+	ClipRecv  int          `json:"clipboard_received"`
+	Net       []mesh.Entry `json:"mesh"` // own entry first, then the heard ones (the whole network)
 }
 
 // Status returns the current state.
@@ -83,7 +83,7 @@ func (n *Node) Status() Status {
 	}
 	st.Net = append([]mesh.Entry{n.ownEntryLocked(false)}, n.net.Entries()...)
 	for _, p := range n.store.List() {
-		st.Neighbours = append(st.Neighbours, Neighbour{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: n.online[p.Name], Seat: p.Seat,
+		st.Neighbors = append(st.Neighbors, Neighbor{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: n.online[p.Name], Seat: p.Seat,
 			Edge: p.Edge, Open: n.edge.Allowed(p, n.visPrev.ReceivingFrom), Why: n.why[p.Name], Drift: n.drift[p.Name], Away: p.Away})
 	}
 	return st

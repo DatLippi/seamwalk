@@ -51,7 +51,7 @@ As of: 2026-12-21 · Occasion: security audit 2026-12-20, low findings S11, S12,
   With at most three failed attempts and six refusals, the list stays short in terminal and interface instead of growing
   with every connection.
 
-### Cancelling (S21)
+### Canceling (S21)
 
 - When the context ends (Ctrl+C, "Cancel" in the interface), `ServeCheck` also closes the running connection, and
   `serveOne` no longer agrees right before `Finish(true)`. `ServeCheck` returns only when no attempt is running any more.

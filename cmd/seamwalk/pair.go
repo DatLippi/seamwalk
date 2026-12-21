@@ -25,7 +25,7 @@ import (
 
 func cmdPair(ctx context.Context, args []string) error {
 	fs := newFlags("pair", "[ADDRESS] [--side left|right|top|bottom] [--replace]")
-	sideFlag := fs.String("side", "", "where the other machine stands as seen from here (only with ADDRESS)")
+	sideFlag := fs.String("side", "", "side of the other machine as seen from here (only with ADDRESS)")
 	code := fs.String("code", "", "removed: type the code at the prompt or give it on standard input")
 	replace := fs.Bool("replace", false, "replace a machine of the same name paired earlier (after a reinstall, say)")
 	pos, err := parse(fs, args)
@@ -109,7 +109,7 @@ func pairWait(ctx context.Context, e *env, self pairing.Hello, replace bool) err
 	})
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
-			fmt.Println(ui.Dim("  cancelled"))
+			fmt.Println(ui.Dim("  canceled"))
 			return nil
 		}
 		return err
@@ -135,7 +135,7 @@ func pairJoin(ctx context.Context, e *env, self pairing.Hello, target, sideFlag 
 			return err
 		}
 	} else if isTTY() {
-		fmt.Printf("  Where does the other machine (%s) stand as seen from here? %s ", target, ui.Dim("[left/right/top/bottom] ("+string(side)+")"))
+		fmt.Printf("  Where is the other machine (%s) from here? %s ", target, ui.Dim("[left/right/top/bottom] ("+string(side)+")"))
 		line, _ := in.ReadString('\n')
 		if line = strings.TrimSpace(line); line != "" {
 			chosen = true
@@ -175,7 +175,7 @@ func joinWithSides(ctx context.Context, e *env, self pairing.Hello, addr, code s
 			if fs := freeSides(e.store.List(), h.Name); len(fs) > 0 {
 				hint = "pair with --side " + strings.Join(fs, " or --side ")
 			}
-			return fmt.Errorf("on %s, %s already stands %s – "+sideClashMark+"; %s", e.cfg.Name, other, side, hint)
+			return fmt.Errorf("on %s, %s is already %s %s – "+sideClashMark+"; %s", e.cfg.Name, other, relation(side), e.cfg.Name, hint)
 		}
 		return nil
 	}
@@ -205,7 +205,7 @@ func joinWithSides(ctx context.Context, e *env, self pairing.Hello, addr, code s
 
 // sideClashMark is in every message about a taken side; the joining machine recognizes by it that it can try another
 // side. It travels between machines in refusal reasons, so both sides must use the same text (0.7 and newer).
-const sideClashMark = "only one machine stands at an edge"
+const sideClashMark = "only one machine fits at each edge"
 
 // pairCheck checks the hello of the other side before either side stores anything.
 func pairCheck(e *env, replace bool) func(pairing.Hello) error {
@@ -223,7 +223,7 @@ func pairCheck(e *env, replace bool) func(pairing.Hello) error {
 			}
 			return fmt.Errorf("on %s another machine named %q is already paired; newly installed? Then on %s, %s", e.cfg.Name, h.Name, e.cfg.Name, how)
 		}
-		// Waiting side: h.Side says where we stand as seen from the joining machine; so it stands on the opposite side.
+		// Waiting side: h.Side says where we are as seen from the joining machine; so it is on the opposite side.
 		if hs, err := trust.ParseSide(h.Side); err == nil {
 			if other := sideTaken(e.store.List(), hs.Opposite(), h.Name); other != "" {
 				var free []string
@@ -233,9 +233,9 @@ func pairCheck(e *env, replace bool) func(pairing.Hello) error {
 				}
 				hint := "all four sides of " + e.cfg.Name + " are taken – unpair a machine there first"
 				if len(free) > 0 {
-					hint = "give " + strings.Join(free, " or ") + " when joining (so " + h.Name + " stands on a free side of " + e.cfg.Name + ")"
+					hint = "give " + strings.Join(free, " or ") + " when joining (so " + h.Name + " is on a free side of " + e.cfg.Name + ")"
 				}
-				return fmt.Errorf("on %s, %s already stands %s – "+sideClashMark+"; %s", e.cfg.Name, other, hs.Opposite(), hint)
+				return fmt.Errorf("on %s, %s is already %s %s – "+sideClashMark+"; %s", e.cfg.Name, other, relation(hs.Opposite()), e.cfg.Name, hint)
 			}
 		}
 		return nil
@@ -263,7 +263,7 @@ func freeSide(ps []trust.Peer, want trust.Side) trust.Side {
 	return trust.Right
 }
 
-// freeSides names every side on which no neighbor other than name stands.
+// freeSides names every side on which there is no neighbor other than name.
 func freeSides(ps []trust.Peer, name string) []string {
 	var out []string
 	for _, s := range []trust.Side{trust.Left, trust.Right, trust.Top, trust.Bottom} {
@@ -274,7 +274,7 @@ func freeSides(ps []trust.Peer, name string) []string {
 	return out
 }
 
-// sideTaken names the machine that already stands on side (other than name itself).
+// sideTaken names the machine that is already on side (other than name itself).
 func sideTaken(ps []trust.Peer, side trust.Side, name string) string {
 	for _, p := range ps {
 		if p.Side == side && p.Name != name {
@@ -334,20 +334,20 @@ func finishPairing(e *env, p trust.Peer, replace bool) error {
 		ui.Info(os.Stdout, "start the service: systemctl --user enable --now seamwalk")
 	}
 	fmt.Println()
-	fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbours(e.store.List(), nil)))
+	fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbors(e.store.List(), nil)))
 	fmt.Println()
 	fmt.Println(ui.Dim("  change the layout: seamwalk arrange " + p.Name + " left|right|top|bottom"))
 	return nil
 }
 
-func mapNeighbours(ps []trust.Peer, online map[string]bool) []ui.Neighbour {
-	var ns []ui.Neighbour
+func mapNeighbors(ps []trust.Peer, online map[string]bool) []ui.Neighbor {
+	var ns []ui.Neighbor
 	for _, p := range ps {
 		on := true
 		if online != nil {
 			on = online[p.Name]
 		}
-		ns = append(ns, ui.Neighbour{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: on})
+		ns = append(ns, ui.Neighbor{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: on})
 	}
 	return ns
 }
@@ -443,7 +443,7 @@ func isTTY() bool {
 // joinErr turns errors while joining into a next step.
 func joinErr(ctx context.Context, err error, target, addr string) error {
 	if ctx.Err() != nil {
-		fmt.Println(ui.Dim("  cancelled"))
+		fmt.Println(ui.Dim("  canceled"))
 		return nil
 	}
 	if errors.Is(err, pairing.ErrWrongCode) {

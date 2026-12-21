@@ -80,7 +80,7 @@ func (l *Local) start(ctx context.Context, backend dictation.Backend) error {
 	return nil
 }
 
-// Pair are the two nodes: A is the seat machine and transcribes, B stands left of A.
+// Pair are the two nodes: A is the seat machine and transcribes, B is left of A.
 type Pair struct {
 	A, B *Local
 	Code string
@@ -170,7 +170,7 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		if ra.err != nil {
 			return nil, ra.err
 		}
-		// A stands right as seen from B; so B stands left as seen from A.
+		// A is right of B; so B is left of A.
 		side, _ := trust.ParseSide(ra.r.Peer.Side)
 		if err := a.Store.Add(node.PeerFromPairing(ra.r.Peer, ra.r.RemoteAddr, side.Opposite())); err != nil {
 			return nil, err
@@ -214,9 +214,9 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 
 	// 3. Map
 	step("Layout", func() ([]string, error) {
-		var ns []ui.Neighbour
-		for _, n := range a.Node.Neighbours() {
-			ns = append(ns, ui.Neighbour{Name: n.Name, Side: n.Side, Online: true})
+		var ns []ui.Neighbor
+		for _, n := range a.Node.Neighbors() {
+			ns = append(ns, ui.Neighbor{Name: n.Name, Side: n.Side, Online: true})
 		}
 		return strings.Split(strings.TrimRight(ui.Map(a.Name, true, ns), "\n"), "\n"), nil
 	})
@@ -327,12 +327,12 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 			return nil, errors.New("A does not consider itself active")
 		}
 		return []string{
-			"left A on the left at 25 % height → B right edge; motion and key arrived",
-			"left B on the right at 60 % height → back on A left, active: " + a.Node.Status().Active,
+			"out of A on the left at 25 % height → into B at its right edge; motion and key arrived",
+			"out of B on the right at 60 % height → back into A on the left, active: " + a.Node.Status().Active,
 		}, nil
 	})
 
-	// 10. Across a corner: B stands left of A, but A stands below B.
+	// 10. Across a corner: B is left of A, but A is below B.
 	step("Across a corner: out of A on the left, into B at the bottom", func() ([]string, error) {
 		if err := a.Node.Arrange(ctx, b.Name, trust.Left, trust.Bottom); err != nil {
 			return nil, err
@@ -359,7 +359,7 @@ func Run(ctx context.Context, base string, out io.Writer) (Report, *Pair, error)
 		if got := u[len(u)-1].Side; got != input.Left {
 			return nil, fmt.Errorf("pointer back on A at %v, want left", got)
 		}
-		return []string{"left A on the left → B bottom edge; left B at the bottom → back on A left"}, nil
+		return []string{"out of A on the left → into B at its bottom edge; out of B at the bottom → back into A on the left"}, nil
 	})
 
 	// 11. Stranger

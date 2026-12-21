@@ -14,7 +14,7 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   killed    internal/tray/tray.go:197  edit: every menu event (hovering too) triggers the action. exit 1
-  killed    internal/tray/tray.go:203  edit: greyed-out entries and separators can be clicked. exit 1
+  killed    internal/tray/tray.go:203  edit: grayed-out entries and separators can be clicked. exit 1
   killed    internal/tray/tray.go:405  edit: the icon lights up the wrong machine. exit 1
   killed    internal/tray/tray.go:403  edit: with the service off a machine still lights up. exit 1
   killed    internal/tray/tray.go:439  edit: no red dot when the service failed. exit 1

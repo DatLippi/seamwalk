@@ -46,7 +46,7 @@ func TestMigrateKeepsEverySetting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"config.json", "identitaet.sperre removed", "karte.json → map.json", "peers.json", "peers.json.sperre removed"}
+	want := []string{"config.json", "karte.json → map.json", legacy.LocksRemoved, "peers.json"}
 	if !reflect.DeepEqual(done, want) {
 		t.Fatalf("Migrate = %q, want %q", done, want)
 	}
@@ -283,5 +283,58 @@ func TestPendingSeesOldKeysAlone(t *testing.T) {
 		if !legacy.Pending(dir) {
 			t.Errorf("Pending = false with only an old key in %s", file)
 		}
+	}
+}
+
+// TestMigrateFollowsSymlink: a config.json or peers.json that is a symlink (dotfiles kept elsewhere) is rewritten at
+// its target, the backup lies next to the target, and the link stays a link.
+func TestMigrateFollowsSymlink(t *testing.T) {
+	dir := t.TempDir()
+	store := t.TempDir()
+	files := map[string]string{
+		"config.json": `{"kante":"halten"}`,             // german-ok: 0.6 settings
+		"peers.json":  `[{"name":"b","seite":"links"}]`, // german-ok: 0.6 settings
+	}
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(store, name), []byte(body), 0o640); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(filepath.Join(store, name), filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := legacy.Migrate(dir); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range files {
+		st, err := os.Lstat(filepath.Join(dir, name))
+		if err != nil || st.Mode()&os.ModeSymlink == 0 {
+			t.Fatalf("%s is no longer a symlink: %v %v", name, err, st.Mode())
+		}
+		bak, err := os.ReadFile(filepath.Join(store, name+legacy.BackupSuffix))
+		if err != nil || string(bak) != body {
+			t.Fatalf("%s: backup next to the target = %q, %v", name, bak, err)
+		}
+		if _, err := os.Lstat(filepath.Join(dir, name+legacy.BackupSuffix)); err == nil {
+			t.Errorf("%s: backup written next to the link", name)
+		}
+		if _, err := os.Lstat(filepath.Join(store, name+".new")); err == nil {
+			t.Errorf("%s: temporary file left", name)
+		}
+		tgt, err := os.Stat(filepath.Join(store, name))
+		if err != nil || tgt.Mode().Perm() != 0o640 {
+			t.Errorf("%s: target mode %v, %v", name, tgt.Mode(), err)
+		}
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "config.json"))
+	if !strings.Contains(string(b), `"edge": "hold"`) {
+		t.Fatalf("config.json = %s", b)
+	}
+	b, _ = os.ReadFile(filepath.Join(dir, "peers.json"))
+	if !strings.Contains(string(b), `"side": "left"`) {
+		t.Fatalf("peers.json = %s", b)
+	}
+	if legacy.Pending(dir) {
+		t.Fatal("still pending after migrating through the links")
 	}
 }

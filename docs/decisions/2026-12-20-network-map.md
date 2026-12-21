@@ -35,7 +35,7 @@ machines.
   edges those orders need. What did not fit the grid before (a ring with a transition across a corner, a drift somewhere
   in the network) stays until "Apply as shown" runs the whole plan. Before, every move rearranged the whole network to the
   picture of this map, including transitions nobody had touched (judge round 1, F1).
-- Away applies in both directions: the input channel refuses visits from a neighbor that stands away. A neighbor with
+- Away applies in both directions: the input channel refuses visits from a neighbor that is away. A neighbor with
   seamwalk 0.4.0 or older does not know "away" and keeps its edge open (F2).
 - A remote machine counts as reachable when a neighbor reached it last; if every neighbor reports it as off, it is off,
   even if its own entry is still alive (up to 2 min). If the other end of an order is off, the reachable end records it
@@ -75,5 +75,5 @@ view. The orders still land only at paired machines, which check for themselves.
 ## Check
 
 `go test ./internal/mesh ./internal/node` (properties `TestPropPlanMakesMapTheSetting` over 3000 random networks,
-`TestPropLayoutFitsConsistentNets`, `TestMergeFromResistsLyingNeighbour`), ledger rows `mesh-plan`, `mesh-view`,
+`TestPropLayoutFitsConsistentNets`, `TestMergeFromResistsLyingNeighbor`), ledger rows `mesh-plan`, `mesh-view`,
 `mesh-order` and `edge-mode` with mutations, `tests/mesh-services.sh` with five real services.

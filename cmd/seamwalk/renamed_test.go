@@ -49,6 +49,14 @@ func TestTranslateOld(t *testing.T) {
 		{[]string{"senden", "links", "--an", "machine-b"}, []string{"send", "links", "--to", "machine-b"}}, // a file named links stays
 		{[]string{"gui", "--kein-fenster", "--bleiben"}, []string{"gui", "--no-window", "--stay"}},
 		{[]string{"vorfuehren", "--behalten"}, []string{"demo", "--keep"}},
+		{[]string{"anordnen", "links", "rechts"}, []string{"arrange", "links", "right"}},                                  // a machine named links stays
+		{[]string{"anordnen", "--drueben=unten", "links", "oben"}, []string{"arrange", "--there=bottom", "links", "top"}}, // flags before
+		{[]string{"anordnen", "--drueben", "unten", "links", "oben"}, []string{"arrange", "--there", "bottom", "links", "top"}},
+		{[]string{"koppeln", "--seite", "oben", "links"}, []string{"pair", "--side", "top", "links"}}, // an address named links stays
+		{[]string{"kante", "--nachbar", "halten", "gesperrt"}, []string{"edge", "--neighbor", "halten", "locked"}},
+		{[]string{"refuse", "links", "--minuten", "2"}, []string{"refuse", "links", "--minutes", "2"}},
+		{[]string{"senden", "a.txt", "--an=machine-b"}, []string{"send", "a.txt", "--to=machine-b"}}, // a value with = stays
+		{[]string{"koppeln", "192.0.2.2", "--seite=left"}, []string{"pair", "192.0.2.2", "--side=left"}},
 	} {
 		got, changed := translateOld(c.in)
 		if !changed || !reflect.DeepEqual(got, c.want) {
@@ -57,5 +65,14 @@ func TestTranslateOld(t *testing.T) {
 	}
 	if got, changed := translateOld([]string{"pair", "192.0.2.2", "--side", "left"}); changed || got[0] != "pair" {
 		t.Errorf("current call changed: %q", got)
+	}
+	// A value only translates where the command expects one: machine names that look like old values stay.
+	for _, in := range [][]string{
+		{"arrange", "links"}, {"arrange", "links", "left"}, {"pair", "links"}, {"arrange", "machine-b", "left", "rechts"},
+		{"edge", "--neighbor", "halten"}, {"send", "--to", "links", "oben"}, {"pair", "rechts", "--replace"},
+	} {
+		if got, changed := translateOld(in); changed || !reflect.DeepEqual(got, in) {
+			t.Errorf("translateOld(%q) = %q, %v; want it unchanged", in, got, changed)
+		}
 	}
 }

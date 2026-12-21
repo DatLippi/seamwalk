@@ -2,7 +2,7 @@
   "files": {
     "internal/node/node_test.go": {
       "name": "Tests: service",
-      "description": "The main service tests: files, clipboard, pings, sides, dictation, unpairing and who has the mouse."
+      "description": "The main service tests: files, clipboard, pings, sides, dictation, unpairing, who has the mouse and clearing the old cache folders."
     },
     "internal/node/props_test.go": {
       "name": "Property tests: file storage",
@@ -22,7 +22,7 @@
     },
     "internal/pairing/limits_test.go": {
       "name": "Tests: pairing limits",
-      "description": "Checks cancelling, garbage messages, silent strangers and the limits on attempts."
+      "description": "Checks canceling, garbage messages, silent strangers and the limits on attempts."
     },
     "internal/pairing/pairing_test.go": {
       "name": "Tests: pairing",

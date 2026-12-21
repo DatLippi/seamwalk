@@ -31,5 +31,8 @@ func upgradeSettings(w io.Writer) error {
 		fmt.Fprintf(w, "seamwalk: settings upgraded from version 0.6 (%s); the originals are kept as *%s\n",
 			strings.Join(done, ", "), legacy.BackupSuffix)
 	}
-	return err
+	if err != nil {
+		return fmt.Errorf("cannot upgrade the settings from 0.6: %w", err)
+	}
+	return nil
 }

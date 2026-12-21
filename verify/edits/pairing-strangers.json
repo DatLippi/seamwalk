@@ -25,21 +25,21 @@
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\tstop := context.AfterFunc(ctx, func() { conn.Close() }) // cancelling also ends a running attempt",
+  "find": "\tstop := context.AfterFunc(ctx, func() { conn.Close() }) // canceling also ends a running attempt",
   "replace": "\tstop := func() bool { return false }",
-  "why": "cancelling does not close the running connection"
+  "why": "canceling does not close the running connection"
  },
  {
   "file": "internal/pairing/protocol.go",
-  "find": "\tif err := ctx.Err(); err != nil {\n\t\treturn nil, err // cancelled: no longer agree",
-  "replace": "\tif err := ctx.Err(); err != nil && false {\n\t\treturn nil, err // cancelled: no longer agree",
-  "why": "the waiting machine still agrees after cancelling"
+  "find": "\tif err := ctx.Err(); err != nil {\n\t\treturn nil, err // canceled: no longer agree",
+  "replace": "\tif err := ctx.Err(); err != nil && false {\n\t\treturn nil, err // canceled: no longer agree",
+  "why": "the waiting machine still agrees after canceling"
  },
  {
   "file": "internal/pairing/protocol.go",
   "find": "\tif sv.res != nil {\n\t\treturn sv.res, nil\n\t}\n\tif parent.Err() != nil {\n\t\treturn nil, parent.Err()\n\t}",
   "replace": "\tif sv.res != nil {\n\t\treturn sv.res, nil\n\t}",
-  "why": "cancelling is not reported as a cancel"
+  "why": "canceling is not reported as a cancel"
  },
  {
   "file": "internal/pairing/protocol.go",

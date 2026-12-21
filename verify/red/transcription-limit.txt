@@ -1,5 +1,5 @@
 # made by 100x verify mutate
-# command: go test -count=1 -race -run '^(TestTranscribeRunsOneAtATimeWithShortQueue|TestSilentRequestsOfOneNeighbourLeaveQueueForOthers|TestTranscribeEndsWhenNeighbourHangsUp|TestRefusedRemoteTranscriptionIsNamedInNote|TestUntilHangupOutlastsReadDeadline|TestUntilHangupEndsAtOnceOnTruncatedBody)$' ./internal/node/ ./internal/channel/
+# command: go test -count=1 -race -run '^(TestTranscribeRunsOneAtATimeWithShortQueue|TestSilentRequestsOfOneNeighborLeaveQueueForOthers|TestTranscribeEndsWhenNeighborHangsUp|TestRefusedRemoteTranscriptionIsNamedInNote|TestUntilHangupOutlastsReadDeadline|TestUntilHangupEndsAtOnceOnTruncatedBody)$' ./internal/node/ ./internal/channel/
 # defect: internal/node/dictation.go:279 edit: transcriptions run at the same time
 # exit: 1
 # digest: a7ae6316cb78b4cd

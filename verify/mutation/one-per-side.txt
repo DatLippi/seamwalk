@@ -1,4 +1,4 @@
-$ go test -count=1 -race -run '^Test(AddRefusesOccupiedSide|StaleStoreCannotPutSecondNeighbourOnSide|OpenRefusesUnknownSide|DoubleSideVisitGoesToTheCheckedNeighbour|ArrangeFromPeerRefusesTakenSide)$' ./internal/trust/ ./internal/node/
+$ go test -count=1 -race -run '^Test(AddRefusesOccupiedSide|StaleStoreCannotPutSecondNeighborOnSide|OpenRefusesUnknownSide|DoubleSideVisitGoesToTheCheckedNeighbor|ArrangeFromPeerRefusesTakenSide)$' ./internal/trust/ ./internal/node/
 mutate one-per-side
 files internal/trust/store.go, internal/node/edges.go
 planted 9 edits from the list you wrote.

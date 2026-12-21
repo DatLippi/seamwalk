@@ -14,7 +14,7 @@
     },
     "cmd/seamwalk/main_test.go": {
       "name": "Tests: commands",
-      "description": "Checks suggestions, the Waybar line, firewall hints, help for every command and the emergency-brake text."
+      "description": "Checks suggestions, the Waybar line, firewall hints, help and usage lines for every command and the emergency-brake text."
     },
     "cmd/seamwalk/pair_proof_test.go": {
       "name": "Tests: pairing proof",
@@ -38,7 +38,7 @@
     },
     "cmd/seamwalk/upgrade_test.go": {
       "name": "Tests: settings upgrade",
-      "description": "Checks that the upgrade runs once, then stays silent, and waits for an old service."
+      "description": "Checks that the upgrade runs once, then stays silent, waits for an old service and says in its errors that they come from the upgrade."
     },
     "internal/channel/channel_test.go": {
       "name": "Tests: encrypted channel",
@@ -134,7 +134,7 @@
     },
     "internal/legacy/legacy_test.go": {
       "name": "Tests: upgrade from 0.6.0",
-      "description": "Checks that every old setting keeps its meaning and no old name is left."
+      "description": "Checks that every old setting keeps its meaning, no old name is left, and a symlinked settings file stays a link."
     },
     "internal/mesh/fuzz_test.go": {
       "name": "Fuzz test: network view",

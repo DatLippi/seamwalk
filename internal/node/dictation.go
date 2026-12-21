@@ -24,7 +24,7 @@ import (
 // ---- Dictation ----
 
 // micNode returns on which machine to record ("" = here).
-// „seat“ means: on the seat machine, and only a machine that reports as such and is controlling this machine right
+// "seat" means: on the seat machine, and only a machine that reports as such and is controlling this machine right
 // now (running visit from it) counts as that. The claim in the ping alone is not enough, otherwise every neighbor
 // that claims it would take the dictation; the visitor, on the other hand, types here anyway. Without such a visit it
 // records here.
@@ -256,7 +256,7 @@ func (n *Node) transcribe(ctx context.Context, wav []byte) (text, server string,
 }
 
 // fallbackNote says why it was transcribed locally: a transcription machine that answered and refused (say with a
-// full queue) does not mean „unreachable“.
+// full queue) does not mean "unreachable".
 func fallbackNote(why error) string {
 	var re *channel.RemoteError
 	if errors.As(why, &re) {
@@ -274,12 +274,12 @@ const TranscribeQueue = 2
 // it is done or ctx ends.
 func (n *Node) transcribeLocal(ctx context.Context, wav []byte) (string, error) {
 	if err := ctx.Err(); err != nil { // otherwise select picks at random, even if ctx has already ended
-		return "", fmt.Errorf("transcription cancelled before its turn: %w", err)
+		return "", fmt.Errorf("transcription canceled before its turn: %w", err)
 	}
 	select {
 	case n.transcribeRun <- struct{}{}:
 	case <-ctx.Done():
-		return "", fmt.Errorf("transcription cancelled before its turn: %w", ctx.Err())
+		return "", fmt.Errorf("transcription canceled before its turn: %w", ctx.Err())
 	}
 	defer func() { <-n.transcribeRun }()
 	f, err := os.CreateTemp(n.tmp, "seamwalk-transcript-*.wav")
@@ -348,7 +348,7 @@ func (n *Node) handleTranscribe(ctx context.Context, r *channel.Request) channel
 	return channel.Response{Body: []byte(text)}
 }
 
-// lendsMic says whether neighbors may record here (dictation.lend_mic): „all“, „off“, or „seat“ (default): only the
+// lendsMic says whether neighbors may record here (dictation.lend_mic): "all", "off", or "seat" (default): only the
 // seat machine lends its microphone, matching dictation.mic = seat on the other machines.
 func (n *Node) lendsMic() bool {
 	switch n.cfg.Dictation.Lend {

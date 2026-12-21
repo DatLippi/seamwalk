@@ -1,11 +1,11 @@
 $ go test -count=1 -run 'TestMigrate|TestPending' ./internal/legacy/
 mutate settings-migration
 files internal/legacy/legacy.go
-planted 10 edits from the list you wrote.
-killed    10. The check failed on a planted defect.
+planted 12 edits from the list you wrote.
+killed    12. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     10 of 10 caught of the defects that ran, 100%.
+score     12 of 12 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -17,9 +17,11 @@ every defect
   killed    internal/legacy/legacy.go:58  edit: away keeps its old key. exit 1
   killed    internal/legacy/legacy.go:63  edit: a locked transition opens up. exit 1
   killed    internal/legacy/legacy.go:66  edit: lend mic off becomes all. exit 1
-  killed    internal/legacy/legacy.go:249  edit: an old key overwrites a current one. exit 1
-  killed    internal/legacy/legacy.go:185  edit: no backup of the original. exit 1
-  killed    internal/legacy/legacy.go:177  edit: a current file is rewritten too. exit 1
-  killed    internal/legacy/legacy.go:198  edit: peers.json becomes world-readable. exit 1
-  killed    internal/legacy/legacy.go:144  edit: an old map file replaces a current one. exit 1
-  killed    internal/legacy/legacy.go:93  edit: Pending misses old keys. exit 1
+  killed    internal/legacy/legacy.go:261  edit: an old key overwrites a current one. exit 1
+  killed    internal/legacy/legacy.go:197  edit: no backup of the original. exit 1
+  killed    internal/legacy/legacy.go:189  edit: a current file is rewritten too. exit 1
+  killed    internal/legacy/legacy.go:210  edit: peers.json becomes world-readable. exit 1
+  killed    internal/legacy/legacy.go:148  edit: an old map file replaces a current one. exit 1
+  killed    internal/legacy/legacy.go:96  edit: Pending misses old keys. exit 1
+  killed    internal/legacy/legacy.go:175  edit: a symlinked config.json is replaced by a plain file and the link is lost. exit 1
+  killed    internal/legacy/legacy.go:158  edit: removed lock files go unmentioned. exit 1

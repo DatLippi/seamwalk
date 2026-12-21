@@ -210,7 +210,7 @@ func TestVisitorAtWrongEdgeIsRefused(t *testing.T) {
 	r := newRig(t)
 	c1, c2 := net.Pipe()
 	done := make(chan struct{})
-	// "x" stands at no edge of B (not arranged): no entry, whatever edge it names.
+	// "x" is at no edge of B (not arranged): no entry, whatever edge it names.
 	go func() { r.cb.Accept(context.Background(), "x", c2); close(done) }()
 	go func() {
 		defer c1.Close()
@@ -227,7 +227,7 @@ func TestVisitorAtWrongEdgeIsRefused(t *testing.T) {
 }
 
 // The receiver picks the entry edge from its own layout (across a corner it differs from the sender's opposite
-// side): "a" names right but stands on the left at B, so the pointer comes in on the left.
+// side): "a" names right but is left of B, so the pointer comes in on the left.
 func TestVisitorEntersAtOwnArrangedEdge(t *testing.T) {
 	r := newRig(t)
 	c1, c2 := net.Pipe()

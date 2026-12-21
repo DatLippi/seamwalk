@@ -18,7 +18,7 @@ import (
 
 // Two neighbors on the left (peers.json of an older version), the transition to the second locked: the visit goes to
 // the neighbor whose release was checked, never to the locked one.
-func TestDoubleSideVisitGoesToTheCheckedNeighbour(t *testing.T) {
+func TestDoubleSideVisitGoesToTheCheckedNeighbor(t *testing.T) {
 	b := start(t, "machine-b", false, nil, nil)
 	c := start(t, "machine-c", false, nil, nil)
 	dir := t.TempDir()
@@ -57,10 +57,10 @@ func TestDoubleSideVisitGoesToTheCheckedNeighbour(t *testing.T) {
 
 // If the receiver refuses a neighbor, the neighbor closes its edge to here as soon as it learns that in the ping;
 // after the refusal is lifted it opens it again.
-func TestRefusedNeighbourClosesItsEdge(t *testing.T) {
+func TestRefusedNeighborClosesItsEdge(t *testing.T) {
 	a := start(t, "machine-a", true, nil, nil)
 	b := start(t, "machine-b", false, nil, nil)
-	link(a, b, trust.Left) // at b, a stands on the right
+	link(a, b, trust.Left) // a is right of b
 	up(a, b)
 	b.n.Reload()
 	waitUntil(t, "b opens the edge to a", func() bool { return b.edgeKind(input.Right) == input.EdgeGrab })

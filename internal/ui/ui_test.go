@@ -19,7 +19,7 @@ func TestBigCode(t *testing.T) {
 
 func TestMapSides(t *testing.T) {
 	Color = false
-	out := Map("machine-a", false, []Neighbour{
+	out := Map("machine-a", false, []Neighbor{
 		{Name: "machine-b", Side: "left", There: "bottom", Online: true, Active: true},
 		{Name: "machine-c", Side: "top", There: "left", Online: false},
 	})
@@ -70,16 +70,16 @@ func TestCleanStripsControls(t *testing.T) {
 }
 
 // A neighbor that is away sits at no side in the drawing (otherwise it would look as if the mouse went over there),
-// but stands below it as away.
-func TestMapPutsAwayNeighbourBelow(t *testing.T) {
+// but is below it as away.
+func TestMapPutsAwayNeighborBelow(t *testing.T) {
 	Color = false
-	out := Map("machine-a", false, []Neighbour{
+	out := Map("machine-a", false, []Neighbor{
 		{Name: "machine-b", Side: "right", Online: true},
 		{Name: "machine-c", Side: "left", Online: true, Away: true},
 	})
 	for _, l := range strings.Split(out, "\n") {
 		if strings.Contains(l, "machine-a") && strings.Contains(l, "machine-c") {
-			t.Fatalf("machine-c stands next to machine-a although away:\n%s", out)
+			t.Fatalf("machine-c is next to machine-a although away:\n%s", out)
 		}
 	}
 	if !strings.Contains(out, "away (paired, transition closed): machine-c") {

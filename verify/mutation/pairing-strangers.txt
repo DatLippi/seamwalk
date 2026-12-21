@@ -17,9 +17,9 @@ every defect
   killed    internal/pairing/protocol.go:301  edit: connections one after another: silent ones block the port. timed out after 10 s
   killed    internal/pairing/protocol.go:342  edit: no limit per sender. exit 1
   killed    internal/pairing/protocol.go:370  edit: every connection without a guess is reported. exit 1
-  killed    internal/pairing/protocol.go:382  edit: cancelling does not close the running connection. exit 1
-  killed    internal/pairing/protocol.go:518  edit: the waiting machine still agrees after cancelling. exit 1
-  killed    internal/pairing/protocol.go:309  edit: cancelling is not reported as a cancel. exit 1
+  killed    internal/pairing/protocol.go:382  edit: canceling does not close the running connection. exit 1
+  killed    internal/pairing/protocol.go:518  edit: the waiting machine still agrees after canceling. exit 1
+  killed    internal/pairing/protocol.go:309  edit: canceling is not reported as a cancel. exit 1
   killed    internal/pairing/protocol.go:491  edit: refusals of the waiting machine are unlimited. exit 1
   killed    internal/pairing/protocol.go:419  edit: a locked session keeps running. timed out after 10 s
   killed    internal/pairing/protocol.go:460  edit: RST after the first message is reported every time (S28). exit 1

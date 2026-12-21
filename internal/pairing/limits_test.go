@@ -1,7 +1,7 @@
 package pairing
 
 // Limits of the waiter against strangers and code knowers (security audit 2026-12-20, S20, S21, S27, S28, S39):
-// cancelling ends a running attempt, garbage and silent connections lock and block nothing, the reports stay few,
+// canceling ends a running attempt, garbage and silent connections lock and block nothing, the reports stay few,
 // refusals are limited, foreign refusal reasons arrive cleaned. Older seamwalk versions are named, not counted.
 
 import (
@@ -49,7 +49,7 @@ func dialFrom(t *testing.T, from, addr string) net.Conn {
 	return c
 }
 
-// S21: „Cancel“ (Ctrl+C, button in the interface) during a running attempt ends it; neither side pairs.
+// S21: "Cancel" (Ctrl+C, button in the interface) during a running attempt ends it; neither side pairs.
 func TestCancelEndsRunningAttempt(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -71,13 +71,13 @@ func TestCancelEndsRunningAttempt(t *testing.T) {
 	cancel()
 	res, err := <-sv.res, <-sv.err
 	if res != nil || !errors.Is(err, context.Canceled) {
-		t.Fatalf("after cancelling: result %v, error %v", res, err)
+		t.Fatalf("after canceling: result %v, error %v", res, err)
 	}
 	if jerr := <-joined; jerr == nil {
-		t.Fatal("joiner paired after cancelling")
+		t.Fatal("joiner paired after canceling")
 	}
 	if s.State() == Paired {
-		t.Fatal("code used up after cancelling")
+		t.Fatal("code used up after canceling")
 	}
 }
 
@@ -295,7 +295,7 @@ func TestStrangerConnectionsAreCappedPerSender(t *testing.T) {
 	<-sv.err
 }
 
-// Cancelling also ends an attempt that is waiting for the joiner right now: ServeCheck returns at once, not only
+// Canceling also ends an attempt that is waiting for the joiner right now: ServeCheck returns at once, not only
 // after the deadline for the answer.
 func TestCancelEndsStalledAttempt(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -322,11 +322,11 @@ func TestCancelEndsStalledAttempt(t *testing.T) {
 			t.Fatalf("Serve: %v", err)
 		}
 	case <-time.After(ioTimeout / 2):
-		t.Fatal("cancelling waits for the deadline of the running attempt")
+		t.Fatal("canceling waits for the deadline of the running attempt")
 	}
 }
 
-// Once cancelled, the waiter no longer agrees, even at the end of an otherwise successful attempt.
+// Once canceled, the waiter no longer agrees, even at the end of an otherwise successful attempt.
 func TestNoConsentAfterCancel(t *testing.T) {
 	ln := listen(t)
 	defer ln.Close()
@@ -346,13 +346,13 @@ func TestNoConsentAfterCancel(t *testing.T) {
 		got <- err
 	}()
 	if _, err := Join(context.Background(), ln.Addr().String(), "481207", helloB); err == nil {
-		t.Fatal("joiner paired after cancelling")
+		t.Fatal("joiner paired after canceling")
 	}
 	if err := <-got; !errors.Is(err, context.Canceled) {
 		t.Fatalf("serveOne: %v", err)
 	}
 	if s.State() != Waiting {
-		t.Fatalf("code used up after cancelling: %v", s.State())
+		t.Fatalf("code used up after canceling: %v", s.State())
 	}
 }
 

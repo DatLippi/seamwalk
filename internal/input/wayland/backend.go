@@ -211,7 +211,7 @@ func Open() (*Backend, error) {
 		return nil, err
 	}
 	b.installHandlers(rel)
-	b.trackOutputs() // every edge sits at the outermost monitor of its side, also after plugging and unplugging
+	b.trackOutputs() // every edge is on the outermost monitor of its side, also after plugging and unplugging
 	if err := s.Roundtrip(); err != nil {
 		return nil, err
 	}

@@ -130,7 +130,7 @@ const TOAST_MAX = 2;
 function human(msg) {
   let s = String(msg || '').trim();
   s = s.replace(/ – say where with --to NAME/, ' – choose a machine under "Send to" above')
-    .replace(/"([^"]{1,80})"/g, '“$1”');
+    .replace(/"([^"]{1,80})"/g, '\u201c$1\u201d');
   const names = state ? [state.machine, ...(state.neighbors || []).map((n) => n.name), ...mapNodes(state).map((n) => n.name)].filter(Boolean) : [];
   if (names.some((n) => s.startsWith(n))) return s; // machine names stay as they are
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -454,7 +454,7 @@ function positions(s) {
   return out;
 }
 
-// How the transition between two machines stands right now, in one word and one class.
+// How the transition between two machines is right now, in one word and one class.
 function seamState(s, e) {
   if (e.clash && !settling()) return { cls: 'clash', word: 'does not fit the map' };
   if (!e.online) return { cls: 'off', word: 'offline' };
@@ -592,9 +592,9 @@ function drawMap() {
   mapAnchorAt = null;
   // If the map does not fit the width: on the first draw, scroll this machine into the middle.
   const sc = box.parentElement;
-  if (!sc.dataset.centred && sc.scrollWidth > sc.clientWidth && pos[s.machine]) {
+  if (!sc.dataset.centered && sc.scrollWidth > sc.clientWidth && pos[s.machine]) {
     sc.scrollLeft = (px(pos[s.machine].x) + w / 2) * k - sc.clientWidth / 2;
-    sc.dataset.centred = '1';
+    sc.dataset.centered = '1';
   }
   // When the map scrolls sideways, it fades out at the edge where more comes: otherwise a machine that shows only as a
   // strip at the edge looks like none (judge round 2, F2).
@@ -631,9 +631,9 @@ function nameParts(name) {
   return h('span', { class: 'nm split', title: name }, h('span', { class: 'pre' }, name.slice(0, i)), h('span', { class: 'suf' }, name.slice(i)));
 }
 
-// Anchor: after a drag nothing should wander under the pointer. Before redrawing the page notes where a card stands
+// Anchor: after a drag nothing should wander under the pointer. Before redrawing the page notes where a card is
 // that did not move (this machine, or another one if this one was dragged), and then shifts the new map so that the
-// card stands exactly there again.
+// card is exactly there again.
 let mapAnchorAt = null;
 function noteAnchor() {
   if (!state || mapAnchorAt) return;
@@ -661,7 +661,7 @@ function holdAnchor(box) {
     // empty right half.
     if (want < 0 && box.offsetWidth <= sc.clientWidth) box.style.marginLeft = '';
     else if (want < 0) sc.scrollLeft += -want;
-    sc.dataset.centred = '1';
+    sc.dataset.centered = '1';
   }
   if (Math.abs(dy) >= 1) window.scrollBy({ top: dy, behavior: 'instant' });
   // The machine just dropped stays fully visible, even if the map has to scroll sideways for it.
@@ -673,7 +673,7 @@ function holdAnchor(box) {
   }
 }
 
-// seamStyle puts the seam between cells p and q (q lies at side of p) into the gap between them.
+// seamStyle puts the seam between cells p and q (q is at side of p) into the gap between them.
 function seamStyle(p, q, side) {
   const { X, Y, W, H, g } = mapGeo;
   const a = side === 'left' || side === 'top' ? q : p; // left or top cell
@@ -923,7 +923,7 @@ function unpairedMenu(a, b) {
   const other = a === me ? b : b === me ? a : null;
   sheet(a + ' and ' + b + ' are not paired', other ? [
     { label: 'Pair with ' + other, icon: 'pair', run: () => { location.hash = '#/pair?show=1'; } },
-  ] : [], other ? 'After pairing, ' + other + ' stands right here, and the mouse crosses at this edge.'
+  ] : [], other ? 'After pairing, ' + other + ' is right here, and the mouse crosses at this edge.'
     : 'Only the two machines themselves can pair: open seamwalk on ' + a + ' or ' + b + ', show the code under "Pair" and enter it on the other. Then the mouse crosses at this edge.');
 }
 
@@ -931,7 +931,7 @@ function unpairedMenu(a, b) {
 function nodeMenu(name) {
   const s = state;
   const nb = (s.neighbors || []).find((x) => x.name === name);
-  if (nb) { neighbourMenu(nb); return; }
+  if (nb) { neighborMenu(nb); return; }
   const links = mapEdges(s).filter((e) => e.a === name || e.b === name).map((e) => (e.a === name ? e.b : e.a));
   if (name === s.machine) {
     sheet(name + ' (this machine)', [
@@ -998,7 +998,7 @@ function driftText(t) {
   return human(first) + ' Set it again with •••.';
 }
 
-function neighbourMenu(n) {
+function neighborMenu(n) {
   const taken = new Set((state.neighbors || []).map((x) => x.side));
   const items = [{ label: 'Transition: ' + transitionWord(n) + ' …', icon: 'lock', run: () => transitionMenu(n) }];
   items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Move to the ' + x + ' ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
@@ -1023,7 +1023,7 @@ function neighbourMenu(n) {
 // Across a corner: the mouse leaves this machine at the neighbor's side and arrives over there at another edge than
 // the opposite one (out on the left here, in at the bottom there, say). Both machines need a seamwalk with corners.
 const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
-// blocked: the edge over there where another machine already stands (from a refusal); it cannot be chosen.
+// blocked: the edge over there where another machine already is (from a refusal); it cannot be chosen.
 function cornerMenu(n, blocked) {
   const opp = OPPOSITE[n.side];
   const now = blocked ? null : n.there || opp;
@@ -1145,7 +1145,7 @@ function renderPair() {
     if (!v) {
       try {
         v = await api('GET', 'pair/wait');
-        // Only the tab that showed the code sees the end of an attempt (paired, expired, error, cancelled). Reloaded,
+        // Only the tab that showed the code sees the end of an attempt (paired, expired, error, canceled). Reloaded,
         // a second window or an attempt from the terminal: start at "Show code" again.
         if (v.state && v.state !== 'waiting' && !ownWait()) v = await api('DELETE', 'pair/wait');
       } catch (e) { // interface closed: say so instead of showing an empty card
@@ -1174,7 +1174,7 @@ function renderPair() {
       // Attempts, told from this machine's view: "on machine-a another … is already paired" reads "Here …" here.
       const attempt = (a) => {
         const m = /another machine named "([^"]+)" is already paired/.exec(a);
-        return m ? 'Another “' + m[1] + '” is already paired here. Newly installed? Then:' : human(a);
+        return m ? 'Another \u201c' + m[1] + '\u201d is already paired here. Newly installed? Then:' : human(a);
       };
       if (v.attempts && v.attempts.length) kids.push(h('ul', { class: 'check' }, v.attempts.map((a) => h('li', {}, h('span', { class: 'ic note' }, icon('note')), h('span', { class: 'txt' }, attempt(a))))));
       const clash = !v.replace && (v.attempts || []).some((a) => a.includes('"Replace"'));
@@ -1199,7 +1199,7 @@ function renderPair() {
     } else if (v.state === 'paired') {
       stopTimer();
       kids.push(h('div', { class: 'banner', style: 'border-color:var(--good)' }, h('span', { class: 'dot good' }), h('div', { class: 'msg' }, h('strong', {}, 'Paired with ' + v.machine + '.'))));
-      // Coming from a free place on the map, the new machine stands there if the place is still free.
+      // Coming from a free place on the map, the new machine goes there if the place is still free.
       if (joinSide && !placed) {
         placed = true;
         const n = ((state && state.neighbors) || []).find((x) => x.name === v.machine);
@@ -1213,7 +1213,7 @@ function renderPair() {
     } else {
       stopTimer();
       if (v.state === 'error') kids.push(h('div', { class: 'banner bad' }, h('div', { class: 'msg' }, human(v.error))));
-      if (v.state === 'cancelled') kids.push(h('p', { class: 'dim' }, 'Cancelled.'));
+      if (v.state === 'canceled') kids.push(h('p', { class: 'dim' }, 'Canceled.'));
       if (v.state === 'expired') kids.push(h('p', { class: 'dim' }, 'The code has expired. To try again, just show a new code.'));
       const waitReplace = h('input', { type: 'checkbox', id: 'wait-replace' });
       kids.push(h('label', { class: 'switch' }, waitReplace, h('span', { class: 'track' }), h('span', { class: 'small' }, 'Replace a machine of the same name paired before (after a reinstall)')));
@@ -1231,10 +1231,10 @@ function renderPair() {
     code.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d;
   });
   const replace = h('input', { type: 'checkbox', id: 'join-replace' });
-  const sideRow = h('div', { class: 'seg tight side-seg', role: 'group', 'aria-label': 'Where the other machine stands' });
+  const sideRow = h('div', { class: 'seg tight side-seg', role: 'group', 'aria-label': 'Where the other machine is' });
   function drawSides() {
     sideRow.replaceChildren(h('button', { type: 'button', 'aria-pressed': String(joinSide === ''), onclick: () => { joinSide = ''; drawSides(); } }, 'Automatic'),
-      ...SIDES.map((s) => h('button', { type: 'button', 'data-side-btn': s, 'aria-pressed': String(joinSide === s), disabled: takenSides.has(s), title: takenSides.has(s) ? 'a machine already stands there' : null, onclick: () => { joinSide = s; drawSides(); } },
+      ...SIDES.map((s) => h('button', { type: 'button', 'data-side-btn': s, 'aria-pressed': String(joinSide === s), disabled: takenSides.has(s), title: takenSides.has(s) ? 'a machine is already there' : null, onclick: () => { joinSide = s; drawSides(); } },
         SIDE_ARROW[s] + ' ' + s, takenSides.has(s) ? h('small', { class: 'taken' }, 'taken') : null)));
   }
   refreshTakenSides();
@@ -1298,7 +1298,7 @@ function renderPair() {
   const full = ((state && state.neighbors) || []).length >= SIDES.length && SIDES.every((x) => (state.neighbors || []).some((n) => n.side === x));
   page.replaceChildren(head('Pair', 'Pair once; after that the machines talk to each other encrypted.'),
     full ? h('div', { class: 'banner', style: 'margin-bottom:16px' }, h('span', { class: 'dot warn' }), h('div', { class: 'msg' },
-      h('strong', {}, 'All four sides are taken.'), ' A machine already stands at every edge; unpair one on the overview with ••• first, then there is room here again.')) : null,
+      h('strong', {}, 'All four sides are taken.'), ' Every edge already has a machine; unpair one on the overview with ••• first, then there is room here again.')) : null,
     h('div', { class: 'grid cols-2' }, pw, joinCard));
   if (routeQuery.get('show')) startWait(); else drawWait();
   search();
@@ -1334,7 +1334,7 @@ function renderFiles() {
     const files = [];
     items.forEach((it, i) => {
       const entry = it.webkitGetAsEntry && it.webkitGetAsEntry();
-      if (entry && entry.isDirectory) toast('“' + entry.name + '” is a folder – pack folders first.', 'warn');
+      if (entry && entry.isDirectory) toast('\u201c' + entry.name + '\u201d is a folder – pack folders first.', 'warn');
       else if (it.kind === 'file') files.push(e.dataTransfer.files[i] || it.getAsFile());
     });
     enqueue(files.filter(Boolean));
@@ -1421,7 +1421,7 @@ async function renderSettings() {
   }
   if (currentPage !== 'settings') return;
   const orig = JSON.stringify(cfg);
-  // Fields with a rule: the error stands below the field, in the page's words; while one is open, nothing saves.
+  // Fields with a rule: the error shows below the field, in the page's words; while one is open, nothing saves.
   const checks = [];
   const validated = (input, check) => {
     const err = h('p', { class: 'field-err', role: 'alert' });
@@ -1508,7 +1508,7 @@ async function renderSettings() {
     });
   };
   const group = (title, ...rows) => h('div', { class: 'card' }, h('h2', {}, title), h('div', { class: 'set-group', style: 'margin-top:6px' }, rows));
-  const neighbours = ((state && state.neighbors) || []).map((n) => n.name);
+  const neighbors = ((state && state.neighbors) || []).map((n) => n.name);
   cfg.dictation = cfg.dictation || {};
 
   page.replaceChildren(
@@ -1533,8 +1533,8 @@ async function renderSettings() {
         row('Shared lock', 'When a neighbor locks, this machine locks too.', toggle(() => cfg.shared_lock, (v) => (cfg.shared_lock = v)))),
       group('Dictation',
         row('Program', 'whisper.cpp is open source; Superwhisper is an add-on.', select([['whisper', 'whisper.cpp'], ['superwhisper', 'Superwhisper']], () => cfg.dictation.backend || 'whisper', (v) => (cfg.dictation.backend = v))),
-        row('Transcribes on', 'The machine with the GPU; if it is down, this one takes over.', select([['', 'This machine'], ...neighbours.map((n) => [n, n])], () => cfg.dictation.server || '', (v) => (cfg.dictation.server = v))),
-        row('Microphone', null, select([['target', 'Of the machine with the mouse'], ['seat', 'Of the seat machine'], ...neighbours.map((n) => [n, n])], () => cfg.dictation.mic || 'target', (v) => (cfg.dictation.mic = v))),
+        row('Transcribes on', 'The machine with the GPU; if it is down, this one takes over.', select([['', 'This machine'], ...neighbors.map((n) => [n, n])], () => cfg.dictation.server || '', (v) => (cfg.dictation.server = v))),
+        row('Microphone', null, select([['target', 'Of the machine with the mouse'], ['seat', 'Of the seat machine'], ...neighbors.map((n) => [n, n])], () => cfg.dictation.mic || 'target', (v) => (cfg.dictation.mic = v))),
         row('Language', 'A code like en or de, auto for automatic.', (() => {
           const t = text(() => cfg.dictation.language, (v) => (cfg.dictation.language = v), 'en');
           return validated(t, () => (/^(|auto|[a-z]{2,3})$/.test(t.value.trim()) ? '' : 'Two or three lowercase letters like en or de, or auto.'));
