@@ -1,23 +1,23 @@
-# seamwalk-Film (README), 2026-12-21
+# seamwalk film (README), 2026-12-21
 
-Erstellt mit cinetic-studio (https://github.com/Leonxlnx/cinetic, MIT). 20 s, 1920×1080, 60 fps, Stereo-AAC, −15 LUFS, True Peak −0,9 dBTP.
+Made with cinetic-studio (https://github.com/Leonxlnx/cinetic, MIT). 20 s, 1920×1080, 60 fps, stereo AAC, −15 LUFS, true peak −0.9 dBTP.
 
-Quelle des Films oben in der README (`docs/media/seamwalk-film.gif`, Video mit Ton `docs/media/seamwalk-film.mp4`).
+Source of the film at the top of the README (`docs/media/seamwalk-film.gif`, video with sound `docs/media/seamwalk-film.mp4`).
 
-- `film.py`: Bild (Skia). Szenen: Maus über die Naht → Tastatur folgt (DE-Layout auf US-Laptop) →
-  Strg+C / Strg+V mit Bild → `seamwalk senden … --an rechner-a` → neuer Rechner per 6-stelligem Code →
-  Bildschirme werden zum Logo.
-- `audio.py`: Musik und Geräusche, komplett synthetisch erzeugt (keine fremden Aufnahmen, keine Lizenzpflichten).
-- Bedienoberfläche ist nachgestellt (Farben und Schrift aus `internal/gui/web/app.css`), Befehle und
-  Meldungen folgen der README. Der fliegende Datei-Ausweis ist eine Veranschaulichung.
+- `film.py`: picture (Skia). Scenes: mouse across the seam → keyboard follows (DE layout on a US laptop) →
+  Ctrl+C / Ctrl+V with an image → `seamwalk send … --to machine-a` → new machine by 6-digit code →
+  the screens turn into the logo.
+- `audio.py`: music and sounds, generated entirely synthetically (no foreign recordings, no license obligations).
+- The interface is a re-creation (colors and font from `internal/gui/web/app.css`), commands and
+  messages follow the README. The flying file badge is an illustration.
 
-Neu bauen:
+Rebuild:
 
     export CINETIC_SCRIPTS=<cinetic-studio>/scripts   # https://github.com/Leonxlnx/cinetic
-    PY=python   # mit numpy, scipy, skia-python, opencv-python-headless
-    # Arbeitsordner mit film.py und audio.py; Ergebnis danach nach docs/media/ kopieren
+    PY=python   # with numpy, scipy, skia-python, opencv-python-headless
+    # working folder with film.py and audio.py; copy the result to docs/media/ afterwards
     rm -f out/picture.mp4 out/seamwalk-film.mp4
     $PY film.py render out/picture.mp4 && $PY audio.py
     ffmpeg -i out/seamwalk-film.mp4 -vf "fps=20,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle" -loop 0 out/seamwalk-film.gif
 
-Prüfung: `review.py --web` ohne Fehler; Tempo-Prüfung meldet ruhige Stellen bei 5,4–6,8 s und 9,3–10,7 s (Tipp- und Einfüge-Ergebnis stehen bewusst).
+Check: `review.py --web` without errors; the tempo check reports calm spots at 5.4–6.8 s and 9.3–10.7 s (typing and paste results stay on purpose).
