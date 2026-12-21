@@ -30,8 +30,8 @@ const (
 
 // Mikro-Modi fürs Diktat.
 const (
-	MicTarget = "ziel"  // Mikro des Rechners, der gerade die Maus hat
-	MicSeat   = "platz" // Mikro des Platz-Rechners
+	MicTarget = "target" // Mikro des Rechners, der gerade die Maus hat
+	MicSeat   = "seat"   // Mikro des Platz-Rechners
 )
 
 // MinClipBytes ist die kleinste erlaubte Grenze für eine geteilte Kopie.
@@ -55,11 +55,11 @@ func validLang(l string) bool {
 
 // Kantenmodi.
 const (
-	EdgeSeamless = "nahtlos"
-	EdgeHold     = "halten"
-	EdgeToggle   = "umschalten"
+	EdgeSeamless = "seamless"
+	EdgeHold     = "hold"
+	EdgeToggle   = "toggle"
 	// EdgeLocked gibt es nur für einen einzelnen Übergang: zu, auch mit Taste.
-	EdgeLocked = "gesperrt"
+	EdgeLocked = "locked"
 )
 
 // ValidPeerEdge sagt, ob kind als Modus für einen einzelnen Übergang taugt ("" = wie alle).
@@ -73,47 +73,47 @@ func ValidPeerEdge(kind string) bool {
 
 // Werte für diktat.mikro_verleihen.
 const (
-	LendSeat = "platz"
-	LendAll  = "alle"
-	LendOff  = "aus"
+	LendSeat = "seat"
+	LendAll  = "all"
+	LendOff  = "off"
 )
 
 // Dictation sind die Diktat-Einstellungen.
 type Dictation struct {
-	Server  string `json:"server"`                    // Name des Transkriptions-Rechners; leer = dieser Rechner
-	Backend string `json:"backend"`                   // whisper, superwhisper, fake
-	Model   string `json:"modell,omitempty"`          // Pfad zum whisper.cpp-Modell
-	Mic     string `json:"mikro"`                     // ziel, platz oder Rechnername
-	Lend    string `json:"mikro_verleihen,omitempty"` // platz (Standard), alle oder aus: wer hier aufnehmen darf
+	Server  string `json:"server"`             // Name des Transkriptions-Rechners; leer = dieser Rechner
+	Backend string `json:"backend"`            // whisper, superwhisper, fake
+	Model   string `json:"model,omitempty"`    // Pfad zum whisper.cpp-Modell
+	Mic     string `json:"mic"`                // ziel, platz oder Rechnername
+	Lend    string `json:"lend_mic,omitempty"` // platz (Standard), alle oder aus: wer hier aufnehmen darf
 	// Lang ist die Sprache, z. B. de; leer = automatisch. Ohne omitempty: Sonst wird ein geleertes Feld beim
 	// Speichern weggelassen und beim nächsten Laden wieder zur Vorgabe de (Fuzz-Fund 2026-12-21).
-	Lang string `json:"sprache"`
+	Lang string `json:"language"`
 }
 
 // Config ist config.json.
 type Config struct {
 	Name         string    `json:"name"`
 	Port         int       `json:"port"`
-	PairPort     int       `json:"kopplungs_port"`
-	Net          string    `json:"netz"`
-	Seat         bool      `json:"platz"` // hier sitzt man: Maus beim Start hier, Mikrofon für diktat.mikro = platz der gesteuerten Nachbarn
-	Edge         string    `json:"kante"`
-	ClipMaxBytes int64     `json:"zwischenablage_max_bytes"`
-	ClipSync     bool      `json:"zwischenablage"`
-	Dictation    Dictation `json:"diktat"`
+	PairPort     int       `json:"pair_port"`
+	Net          string    `json:"network"`
+	Seat         bool      `json:"seat"` // hier sitzt man: Maus beim Start hier, Mikrofon für diktat.mikro = platz der gesteuerten Nachbarn
+	Edge         string    `json:"edge"`
+	ClipMaxBytes int64     `json:"clipboard_max_bytes"`
+	ClipSync     bool      `json:"clipboard"`
+	Dictation    Dictation `json:"dictation"`
 	Desktop      string    `json:"desktop,omitempty"` // leer = erkennen; sonst hyprland, wlroots, kde, gnome, x11, fake
-	Announce     bool      `json:"im_netz_melden"`    // per mDNS sichtbar (nur Netz lan)
-	SharedLock   bool      `json:"sperre_gemeinsam"`  // sperrt ein Nachbar, sperrt dieser mit
+	Announce     bool      `json:"announce"`          // per mDNS sichtbar (nur Netz lan)
+	SharedLock   bool      `json:"shared_lock"`       // sperrt ein Nachbar, sperrt dieser mit
 	Downloads    string    `json:"downloads,omitempty"`
 	// ReleaseKey ist die Notbremse: evdev-Code der Taste, die beim Weitergeben den Besuch beendet, statt weitergereicht
 	// zu werden (119 = Pause). 0 schaltet sie ab.
-	ReleaseKey uint32 `json:"notbremse_taste"`
+	ReleaseKey uint32 `json:"brake_key"`
 	// ReleaseEsc: dreimal Esc binnen einer Sekunde beendet den Besuch wie die Notbremse-Taste (für Tastaturen ohne
 	// Pause). Wer Esc oft mehrfach hintereinander drückt, schaltet es ab.
-	ReleaseEsc bool `json:"notbremse_esc"`
+	ReleaseEsc bool `json:"brake_esc"`
 	// ArrangeLocked: Andere Rechner im Netz dürfen die Übergänge dieses Rechners nicht über die Karte umstellen.
 	// Ein direkter Nachbar kann seinen eigenen Übergang hierher trotzdem setzen (wie bisher mit seamwalk anordnen).
-	ArrangeLocked bool `json:"anordnung_sperren,omitempty"`
+	ArrangeLocked bool `json:"arrange_locked,omitempty"`
 }
 
 // Default liefert die Standard-Einstellungen für einen Rechner namens name.
@@ -130,7 +130,7 @@ func Default(name string) Config {
 		SharedLock:   true,
 		ReleaseKey:   DefaultReleaseKey,
 		ReleaseEsc:   true,
-		Dictation:    Dictation{Backend: "whisper", Mic: MicTarget, Lang: "de"},
+		Dictation:    Dictation{Backend: "whisper", Mic: MicTarget, Lang: "auto"},
 	}
 }
 
@@ -163,7 +163,7 @@ func ControlSocket() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(d, "steuer.sock"), nil
+	return filepath.Join(d, "control.sock"), nil
 }
 
 // DownloadDir liefert den Zielordner für empfangene Dateien.

@@ -380,11 +380,11 @@ func cmdSend(ctx context.Context, args []string) error {
 }
 
 func cmdDictation(ctx context.Context, args []string) error {
-	pos, err := parse(newFlags("diktat", "umschalten"), args)
+	pos, err := parse(newFlags("dictation", "toggle"), args)
 	if err != nil {
 		return err
 	}
-	if len(pos) != 1 || pos[0] != "umschalten" {
+	if len(pos) != 1 || pos[0] != "toggle" {
 		return errors.New("Aufruf: seamwalk diktat umschalten (einmal: Aufnahme an, noch einmal: aus und einfügen)")
 	}
 	if !daemonRunning() {
@@ -442,14 +442,14 @@ func cmdEdge(ctx context.Context, args []string) error {
 		if err := config.Save(e.dir, e.cfg); err != nil {
 			return err
 		}
-	case "druecken", "loslassen", "wechseln":
+	case "press", "release", "switch":
 	case config.EdgeLocked:
 		return errors.New("gesperrt gibt es nur für einen Übergang: seamwalk kante gesperrt --nachbar NAME")
 	default:
 		return fmt.Errorf("unbekannt: %q – Modus: nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln", what)
 	}
 	if !daemonRunning() {
-		if what == "druecken" || what == "loslassen" || what == "wechseln" {
+		if what == "press" || what == "release" || what == "switch" {
 			return errNoDaemon
 		}
 		ui.OK(os.Stdout, "Kantenmodus %s gespeichert; gilt beim nächsten Start des Dienstes", what)
@@ -458,7 +458,7 @@ func cmdEdge(ctx context.Context, args []string) error {
 	if err := callDaemon(ctl.Request{Cmd: "kante", Args: []string{what}}, 5*time.Second, nil); err != nil {
 		return err
 	}
-	if what != "druecken" && what != "loslassen" {
+	if what != "press" && what != "release" {
 		var st node.Status
 		callDaemon(ctl.Request{Cmd: "status"}, 2*time.Second, &st)
 		if e, err := load(); err == nil && st.Edge != "" && e.cfg.Edge != st.Edge {

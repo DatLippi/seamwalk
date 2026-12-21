@@ -35,23 +35,23 @@ var commands []command
 
 func init() {
 	commands = []command{
-		{"koppeln", "[ADRESSE] [--seite|--ersetzen]", "ohne Adresse: Code zeigen und warten · mit Adresse: Code dort eingeben", cmdPair},
-		{"nachbarn", "", "gekoppelte Rechner, erreichbar ja/nein, Antwortzeit", cmdNeighbours},
-		{"anordnen", "[NAME SEITE] [--drueben]", "Karte zeigen · NAME steht links/rechts/oben/unten von hier · --drueben SEITE: über Eck, dort an dieser Kante", cmdArrange},
-		{"entkoppeln", "NAME", "Rechner vergessen", cmdUnpair},
-		{"finden", "", "seamwalk-Rechner im Netz suchen (mDNS bzw. Tailscale)", cmdFind},
+		{"pair", "[ADRESSE] [--seite|--ersetzen]", "ohne Adresse: Code zeigen und warten · mit Adresse: Code dort eingeben", cmdPair},
+		{"neighbors", "", "gekoppelte Rechner, erreichbar ja/nein, Antwortzeit", cmdNeighbours},
+		{"arrange", "[NAME SEITE] [--drueben]", "Karte zeigen · NAME steht links/rechts/oben/unten von hier · --drueben SEITE: über Eck, dort an dieser Kante", cmdArrange},
+		{"unpair", "NAME", "Rechner vergessen", cmdUnpair},
+		{"find", "", "seamwalk-Rechner im Netz suchen (mDNS bzw. Tailscale)", cmdFind},
 		{"status", "[--folgen] [--json|--waybar]", "wer hat die Maus, Kante, Mikro, Diktat", cmdStatus},
-		{"senden", "DATEI… [--an NAME]", "Dateien dorthin schicken, wo die Maus ist oder zuletzt war (~/Downloads/seamwalk)", cmdSend},
-		{"diktat", "umschalten", "Aufnahme starten bzw. beenden und Text hier einfügen", cmdDictation},
-		{"kante", "MODUS|TASTE [--nachbar NAME]", "nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln · ein Übergang: auch gesperrt", cmdEdge},
-		{"sperren", "", "die gekoppelten Rechner mitsperren (für hypridle: lock_cmd)", cmdLock},
-		{"abweisen", "[NAME] [--minuten N]", "Besuch beenden und den Nachbarn eine Weile nicht hereinlassen (ohne NAME: wer gerade steuert)", cmdRefuse},
+		{"send", "DATEI… [--an NAME]", "Dateien dorthin schicken, wo die Maus ist oder zuletzt war (~/Downloads/seamwalk)", cmdSend},
+		{"dictation", "toggle", "Aufnahme starten bzw. beenden und Text hier einfügen", cmdDictation},
+		{"edge", "MODUS|TASTE [--nachbar NAME]", "nahtlos, halten, umschalten · Taste: druecken, loslassen, wechseln · ein Übergang: auch gesperrt", cmdEdge},
+		{"lock", "", "die gekoppelten Rechner mitsperren (für hypridle: lock_cmd)", cmdLock},
+		{"refuse", "[NAME] [--minuten N]", "Besuch beenden und den Nachbarn eine Weile nicht hereinlassen (ohne NAME: wer gerade steuert)", cmdRefuse},
 		{"gui", "[--kein-fenster] [--bleiben]", "grafische Oberfläche: Anordnung, Koppeln, Dateien, Einstellungen, Prüfung", cmdGUI},
 		{"tray", "", "Symbol im Systemabschnitt der Leiste: Maus-Stand, Menü, Klick öffnet die Oberfläche", cmdTray},
-		{"dienst", "", "den Dienst im Vordergrund starten (sonst per systemd)", cmdDaemon},
-		{"einrichten", "[--dienst]", "Firewall-Vorschlag, systemd-Unit, Tastenbindungen", cmdSetup},
-		{"pruefen", "", "alles durchsehen: Eingabe, Desktop, Diktat, Nachbarn, Grenzen", cmdCheck},
-		{"vorfuehren", "", "zwei Rechner auf diesem Gerät nachstellen und alles einmal durchspielen", cmdDemo},
+		{"daemon", "", "den Dienst im Vordergrund starten (sonst per systemd)", cmdDaemon},
+		{"setup", "[--dienst]", "Firewall-Vorschlag, systemd-Unit, Tastenbindungen", cmdSetup},
+		{"check", "", "alles durchsehen: Eingabe, Desktop, Diktat, Nachbarn, Grenzen", cmdCheck},
+		{"demo", "", "zwei Rechner auf diesem Gerät nachstellen und alles einmal durchspielen", cmdDemo},
 	}
 }
 
@@ -65,12 +65,16 @@ func main() {
 	ctx, stop := signalContext()
 	defer stop()
 	args := os.Args[1:]
+	if cur, changed := translateOld(args); changed {
+		noteRenamed(os.Stderr, args, cur)
+		args = cur
+	}
 	if len(args) == 0 {
 		usage(os.Stdout)
 		return
 	}
 	switch args[0] {
-	case "hilfe", "-h", "--help", "help":
+	case "-h", "--help", "help":
 		usage(os.Stdout)
 		return
 	case "version", "--version":

@@ -15,7 +15,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
-const mapHintsFile = "karte.json"
+const mapHintsFile = "map.json"
 
 // maxHints begrenzt, wie viele Rechner karte.json hält.
 const maxHints = 64

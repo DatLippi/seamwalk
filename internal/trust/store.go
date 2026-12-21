@@ -32,10 +32,10 @@ import (
 type Side string
 
 const (
-	Left   Side = "links"
-	Right  Side = "rechts"
-	Top    Side = "oben"
-	Bottom Side = "unten"
+	Left   Side = "left"
+	Right  Side = "right"
+	Top    Side = "top"
+	Bottom Side = "bottom"
 )
 
 // ParseSide akzeptiert links/rechts/oben/unten.
@@ -65,24 +65,24 @@ func (s Side) Opposite() Side {
 // Peer ist ein gekoppelter Rechner.
 type Peer struct {
 	Name        string `json:"name"`
-	Fingerprint string `json:"fingerabdruck"` // seamwalk-Zertifikat
-	Addr        string `json:"adresse"`       // Host oder IP ohne Port
-	Port        int    `json:"port"`          // eigener Kanal
-	Side        Side   `json:"seite"`
-	Seat        bool   `json:"platz,omitempty"`         // dieser Nachbar ist der Platz-Rechner
-	SideSet     int64  `json:"seite_gesetzt,omitempty"` // wann die Seite zuletzt gesetzt wurde (Unix-Millisekunden); bei Abweichung gilt die neuere
+	Fingerprint string `json:"fingerprint"` // seamwalk-Zertifikat
+	Addr        string `json:"address"`     // Host oder IP ohne Port
+	Port        int    `json:"port"`        // eigener Kanal
+	Side        Side   `json:"side"`
+	Seat        bool   `json:"seat,omitempty"`     // dieser Nachbar ist der Platz-Rechner
+	SideSet     int64  `json:"side_set,omitempty"` // wann die Seite zuletzt gesetzt wurde (Unix-Millisekunden); bei Abweichung gilt die neuere
 	// SideByMap heißt: Die Seite stammt von der Netzkarte (ApplyLayout, Auftrag), nicht von einem Befehl. Der Ping
 	// meldet es als „seite_karte“; ein Nachbar mit „anordnung_sperren“ übernimmt eine solche Änderung nicht.
-	SideByMap bool `json:"seite_von_karte,omitempty"`
+	SideByMap bool `json:"side_by_map,omitempty"`
 	// Edge ist der Modus des Übergangs von hier zu diesem Nachbarn: leer = wie alle (config.kante), sonst nahtlos,
 	// halten, umschalten oder gesperrt. Gilt nur auf diesem Rechner.
-	Edge string `json:"kante,omitempty"`
+	Edge string `json:"edge,omitempty"`
 	// SideThere ist die Kante, an der dieser Rechner drüben beim Nachbarn steht, wenn sie nicht die Gegenseite von Side
 	// ist (Übergang über Eck: hier links hinaus, drüben unten hinein). Leer = Gegenseite, wie bei jeder Kopplung.
-	SideThere Side `json:"seite_drueben,omitempty"`
+	SideThere Side `json:"side_there,omitempty"`
 	// Away heißt abseits: Auf der Karte liegen die beiden Rechner nicht nebeneinander, der Übergang ist zu, die Kopplung
 	// bleibt. Side und SideThere halten nur die Kante frei, die der Übergang belegt.
-	Away bool `json:"abseits,omitempty"`
+	Away bool `json:"away,omitempty"`
 }
 
 // There ist die Kante, an der dieser Rechner beim Nachbarn steht: SideThere, sonst die Gegenseite von Side.
@@ -218,7 +218,7 @@ func (s *Store) mutate(f func(m map[string]Peer) error) error {
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
 		return err
 	}
-	lk, err := os.OpenFile(s.path+".sperre", os.O_CREATE|os.O_RDWR, 0o600)
+	lk, err := os.OpenFile(s.path+".lock", os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return err
 	}

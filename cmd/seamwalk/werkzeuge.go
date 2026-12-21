@@ -418,7 +418,7 @@ func edgeKeyName(cfg config.Config) string {
 
 // usesEdgeKey: Steht eine Kante auf „halten“ oder „umschalten“ (allgemein oder für einen Übergang), braucht sie die Taste.
 func usesEdgeKey(e *env) bool {
-	if e.cfg.Edge == "halten" || e.cfg.Edge == "umschalten" {
+	if e.cfg.Edge == config.EdgeHold || e.cfg.Edge == config.EdgeToggle {
 		return true
 	}
 	for _, p := range e.store.List() {

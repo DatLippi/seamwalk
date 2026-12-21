@@ -74,7 +74,7 @@ func LoadOrCreate(dir, name string) (*Identity, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	lk, err := os.OpenFile(filepath.Join(dir, "identitaet.sperre"), os.O_RDWR|os.O_CREATE, 0o600)
+	lk, err := os.OpenFile(filepath.Join(dir, "identity.lock"), os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
 		return nil, err
 	}

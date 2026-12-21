@@ -157,11 +157,11 @@ func (n *Node) EdgeCommand(what string) error {
 		if err := n.edge.Set(what); err != nil {
 			return err
 		}
-	case "druecken":
+	case "press":
 		n.edge.Press()
-	case "loslassen":
+	case "release":
 		n.edge.Release()
-	case "wechseln":
+	case "switch":
 		if n.edge.Kind() == config.EdgeSeamless && !n.anyOwnToggle() {
 			// Im nahtlosen Modus heißt „wechseln“: sperren (umschalten, zu). Ein zweiter Druck öffnet wieder.
 			// Hat ein einzelner Übergang „umschalten“, gilt die Taste nur ihm; die übrigen bleiben nahtlos.

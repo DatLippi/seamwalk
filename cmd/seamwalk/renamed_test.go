@@ -1,0 +1,59 @@
+package main
+
+import (
+	"bytes"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+// TestEveryOldCommandHasOneCurrentCommand: each old name maps to a command that exists, no two old names share a
+// current one, and help lists none of the old names.
+func TestEveryOldCommandHasOneCurrentCommand(t *testing.T) {
+	names := map[string]bool{"help": true, "version": true}
+	for _, c := range commands {
+		names[c.name] = true
+	}
+	seen := map[string]string{}
+	for old, cur := range renamedCommands {
+		if !names[cur] {
+			t.Errorf("%s → %s: no such command", old, cur)
+		}
+		if names[old] {
+			t.Errorf("old name %s is still a command", old)
+		}
+		if o, dup := seen[cur]; dup {
+			t.Errorf("%s and %s both map to %s", o, old, cur)
+		}
+		seen[cur] = old
+	}
+	var b bytes.Buffer
+	usage(&b)
+	for old := range renamedCommands {
+		if strings.Contains(b.String(), " "+old+" ") {
+			t.Errorf("help shows old name %q", old)
+		}
+	}
+}
+
+func TestTranslateOld(t *testing.T) {
+	for _, c := range []struct{ in, want []string }{
+		{[]string{"dienst"}, []string{"daemon"}},
+		{[]string{"diktat", "umschalten"}, []string{"dictation", "toggle"}},
+		{[]string{"kante", "druecken"}, []string{"edge", "press"}},
+		{[]string{"kante", "halten", "--nachbar", "machine-b"}, []string{"edge", "hold", "--neighbor", "machine-b"}},
+		{[]string{"koppeln", "192.0.2.2", "--seite=links"}, []string{"pair", "192.0.2.2", "--side=left"}},
+		{[]string{"anordnen", "machine-b", "oben", "--drueben", "rechts"}, []string{"arrange", "machine-b", "top", "--there", "right"}},
+		{[]string{"status", "--folgen", "--waybar"}, []string{"status", "--follow", "--waybar"}},
+		{[]string{"senden", "links", "--an", "machine-b"}, []string{"send", "links", "--to", "machine-b"}}, // a file named links stays
+		{[]string{"gui", "--kein-fenster", "--bleiben"}, []string{"gui", "--no-window", "--stay"}},
+	} {
+		got, changed := translateOld(c.in)
+		if !changed || !reflect.DeepEqual(got, c.want) {
+			t.Errorf("translateOld(%q) = %q, %v; want %q", c.in, got, changed, c.want)
+		}
+	}
+	if got, changed := translateOld([]string{"pair", "192.0.2.2", "--side", "left"}); changed || got[0] != "pair" {
+		t.Errorf("current call changed: %q", got)
+	}
+}

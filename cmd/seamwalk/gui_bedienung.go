@@ -69,12 +69,12 @@ func (b *guiBackend) SetEdge(ctx context.Context, what string) error {
 		if err := config.Save(e.dir, e.cfg); err != nil {
 			return err
 		}
-	case "druecken", "loslassen", "wechseln":
+	case "press", "release", "switch":
 	default:
 		return fmt.Errorf("unbekannter Kantenmodus %q", what)
 	}
 	if !daemonRunning() {
-		if what == "druecken" || what == "loslassen" || what == "wechseln" {
+		if what == "press" || what == "release" || what == "switch" {
 			return errNoDaemon
 		}
 		return nil // gespeichert; gilt beim nächsten Start
@@ -82,7 +82,7 @@ func (b *guiBackend) SetEdge(ctx context.Context, what string) error {
 	if err := callDaemon(ctl.Request{Cmd: "kante", Args: []string{what}}, 5*time.Second, nil); err != nil {
 		return err
 	}
-	if what == "wechseln" { // „wechseln“ aus nahtlos schaltet auf umschalten; das bleibt über den Neustart
+	if what == "switch" { // „wechseln“ aus nahtlos schaltet auf umschalten; das bleibt über den Neustart
 		var st node.Status
 		callDaemon(ctlReq("status"), 2*time.Second, &st)
 		if e, err := load(); err == nil && st.Edge != "" && e.cfg.Edge != st.Edge {

@@ -463,20 +463,20 @@ func TestEdgeModeSetsStrips(t *testing.T) {
 	if open(b, input.Right) { // ohne laufenden Besuch gilt der Modus auch zum Platz-Rechner
 		t.Fatal("halten: Kante zum Platz-Rechner offen, obwohl kein Besuch läuft")
 	}
-	a.n.EdgeCommand("druecken")
+	a.n.EdgeCommand("press")
 	if !open(a, input.Left) {
 		t.Fatal("halten + gedrückt: Kante zu")
 	}
-	a.n.EdgeCommand("loslassen")
+	a.n.EdgeCommand("release")
 	if open(a, input.Left) {
 		t.Fatal("losgelassen: Kante offen")
 	}
 	a.n.EdgeCommand(config.EdgeSeamless)
-	a.n.EdgeCommand("wechseln")
+	a.n.EdgeCommand("switch")
 	if open(a, input.Left) || a.n.Status().Edge != config.EdgeToggle {
 		t.Fatal("wechseln aus nahtlos sperrt nicht")
 	}
-	a.n.EdgeCommand("wechseln")
+	a.n.EdgeCommand("switch")
 	if !open(a, input.Left) {
 		t.Fatal("zweites wechseln öffnet nicht")
 	}
@@ -1051,7 +1051,7 @@ func TestCrossingMovesActiveAndEndsHeldEdge(t *testing.T) {
 	if err := a.n.EdgeCommand(config.EdgeHold); err != nil {
 		t.Fatal(err)
 	}
-	a.n.EdgeCommand("druecken")
+	a.n.EdgeCommand("press")
 	deadline := time.Now().Add(2 * time.Second)
 	for a.edgeKind(input.Left) != input.EdgeGrab && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
@@ -1218,19 +1218,19 @@ func TestPeerEdgeOnlyThatTransition(t *testing.T) {
 	if p, _ := a.n.store.Get("rechner-b"); p.Edge != config.EdgeLocked {
 		t.Fatalf("nicht in peers.json: %q", p.Edge)
 	}
-	a.n.EdgeCommand("druecken")
+	a.n.EdgeCommand("press")
 	if open(input.Left) {
 		t.Fatal("gesperrt öffnet mit der Taste")
 	}
-	a.n.EdgeCommand("loslassen")
+	a.n.EdgeCommand("release")
 	if err := a.n.SetPeerEdge("rechner-b", config.EdgeToggle); err != nil {
 		t.Fatal(err)
 	}
-	a.n.EdgeCommand("wechseln")
+	a.n.EdgeCommand("switch")
 	if !open(input.Left) || !open(input.Right) || a.n.Status().Edge != config.EdgeSeamless {
 		t.Fatalf("wechseln mit eigenem umschalten: links %v, rechts %v, allgemein %s", open(input.Left), open(input.Right), a.n.Status().Edge)
 	}
-	a.n.EdgeCommand("wechseln")
+	a.n.EdgeCommand("switch")
 	if open(input.Left) || !open(input.Right) {
 		t.Fatal("zweites wechseln sperrt den Übergang zu B nicht wieder")
 	}
