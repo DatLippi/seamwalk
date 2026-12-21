@@ -95,9 +95,9 @@ def out_back(t, a, b, k=1.4):
 
 # ---------------------------------------------------------------- world layout
 SW, SH = 500, 312
-SCR = {"rechner-b": (120, 384), "rechner-a": (710, 384), "laptop": (1300, 384)}
+SCR = {"machine-b": (120, 384), "machine-a": (710, 384), "laptop": (1300, 384)}
 SEAM_BA, SEAM_AL = 665, 1255
-LAYOUT = {"rechner-b": "de", "rechner-a": "de", "laptop": "us"}
+LAYOUT = {"machine-b": "de", "machine-a": "de", "laptop": "us"}
 
 # Copy (one sentence broken where an image finishes the thought)
 LINES = [
@@ -113,7 +113,7 @@ PTR = [
     (0.00, 905, 548), (0.80, 1206, 478),      # A -> edge
     (0.82, 1304, 478), (1.55, 1478, 540),     # appears on laptop
     (2.05, 1478, 540), (2.40, 1304, 512),     # back to the seam
-    (2.42, 1206, 512), (3.05, 1010, 560),     # on rechner-a
+    (2.42, 1206, 512), (3.05, 1010, 560),     # on machine-a
     (3.30, 1206, 500), (3.32, 1304, 500),     # cross to laptop for typing
     (3.85, 1430, 568), (6.90, 1430, 568),
     (7.30, 1304, 520), (7.32, 1206, 520),     # back to A to copy
@@ -219,7 +219,7 @@ def screen(c, name, t, alpha=1.0, glow=0.0):
     c.drawRect(skia.Rect.MakeXYWH(x, y, SW, 20), paint(0xFF0B0D11, alpha))
     for i in range(4):
         c.drawCircle(x + 14 + i * 13, y + 10, 3, paint(ACCENT if i == 0 else 0xFF3A4150, alpha))
-    hot = arr(t, 5.55, 5.75) * (1 - ph(t, 6.75, 7.0)) if name in ("rechner-a", "laptop") else 0
+    hot = arr(t, 5.55, 5.75) * (1 - ph(t, 6.75, 7.0)) if name in ("machine-a", "laptop") else 0
     c.drawRRect(rrect(x + SW - 92, y + 3, 30, 14, 4), paint(BORDER2, alpha))
     if hot:
         c.drawRRect(rrect(x + SW - 92, y + 3, 30, 14, 4), paint(ACCENT, alpha * hot))
@@ -256,21 +256,21 @@ def type_out(s, t, a, rate=15):
 
 
 # ---------------------------------------------------------------- screen contents
-TYPED = "Grüße aus Zürich – 20 €"
+TYPED = "Crème brûlée in Zürich – 20 €"  # german-ok: place name; accents show that the keyboard layout travels
 CODE = "481207"
 
 
 def contents(c, t, frame):
-    ax, ay = SCR["rechner-a"]
+    ax, ay = SCR["machine-a"]
     lx, ly = SCR["laptop"]
-    bx, by = SCR["rechner-b"]
+    bx, by = SCR["machine-b"]
 
-    # rechner-a: photo viewer (copy source), then terminal for pairing
+    # machine-a: photo viewer (copy source), then terminal for pairing
     c.save()
     c.clipRect(skia.Rect.MakeXYWH(ax, ay + 20, SW, SH - 20))
     va = 1 - ph(t, 13.6, 13.9)
     if va > 0:
-        window(c, ax + 26, ay + 40, 300, 236, "Bilder – abend.jpg", va)
+        window(c, ax + 26, ay + 40, 300, 236, "Photos – evening.jpg", va)
         photo(c, ax + 40, ay + 76, 272, 186, va)
         if 7.72 <= t < 13.6:  # selection after the click
             k = arr(t, 7.72, 7.9)
@@ -278,29 +278,29 @@ def contents(c, t, frame):
         if 7.9 <= t < 8.75:
             k = arr(t, 7.9, 8.05) * (1 - ph(t, 8.5, 8.75))
             c.drawRRect(rrect(ax + 120, ay + 274 - 6, 110, 26, 6), paint(INK, .92 * k))
-            text(c, "Strg + C", ax + 175, ay + 286, "monom", 13, ACCENT, k, "c")
-        window(c, ax + 342, ay + 40, 140, 236, "Notizen", va)
+            text(c, "Ctrl + C", ax + 175, ay + 286, "monom", 13, ACCENT, k, "c")
+        window(c, ax + 342, ay + 40, 140, 236, "Notes", va)
         for i in range(7):
             c.drawRRect(rrect(ax + 356, ay + 76 + i * 24, 112 - (i * 17) % 50, 7, 3.5),
                         paint(BORDER2, va))
     if t >= 13.75:
         vb = arr(t, 13.75, 14.05)
         window(c, ax + 40, ay + 46, 420, 230, "Terminal", vb)
-        text(c, "$ seamwalk koppeln rechner-b", ax + 58, ay + 98, "mono", 15, TEXT, vb)
+        text(c, "$ seamwalk pair machine-b", ax + 58, ay + 98, "mono", 15, TEXT, vb)
         if t >= 14.45:
-            text(c, "Code von rechner-b:", ax + 58, ay + 132, "mono", 15, DIM, vb)
+            text(c, "Code from machine-b:", ax + 58, ay + 132, "mono", 15, DIM, vb)
             n = min(6, int(max(0, (t - 14.55) / 0.15)))
             s = CODE[:n]
             text(c, s[:3] + (" " + s[3:] if n > 3 else ""), ax + 252, ay + 132, "monom", 15, ACCENT, vb)
         if t >= 15.5:
             k = arr(t, 15.5, 15.7)
-            text(c, "✓ gekoppelt – links: rechner-b", ax + 58, ay + 168, "mono", 15, GOOD, k)
+            text(c, "✓ paired – left: machine-b", ax + 58, ay + 168, "mono", 15, GOOD, k)
     c.restore()
 
     # laptop: editor (typing), document (paste), terminal (send)
     c.save()
     c.clipRect(skia.Rect.MakeXYWH(lx, ly + 20, SW, SH - 20))
-    window(c, lx + 30, ly + 38, 440, 250, "Notiz.txt – Editor")
+    window(c, lx + 30, ly + 38, 440, 250, "note.txt – Editor")
     s, caret = type_out(TYPED, t, 4.05, 9.5)
     text(c, s, lx + 52, ly + 102, "mono", 24, TEXT)
     w = font("mono", 24).measureText(s)
@@ -315,20 +315,20 @@ def contents(c, t, frame):
         if t < 9.7:
             kk = arr(t, 8.95, 9.05) * (1 - ph(t, 9.4, 9.7))
             c.drawRRect(rrect(lx + 300, ly + 248, 110, 26, 6), paint(INK, .92 * kk))
-            text(c, "Strg + V", lx + 355, ly + 266, "monom", 13, ACCENT, kk, "c")
+            text(c, "Ctrl + V", lx + 355, ly + 266, "monom", 13, ACCENT, kk, "c")
     if t >= 10.75:
         k = arr(t, 10.75, 11.05)
         c.drawRRect(rrect(lx + 18, ly + 150 + 80 * (1 - k), 464, 150, 7), paint(0xFF0B0D11, .97 * k))
         c.drawRRect(rrect(lx + 18, ly + 150 + 80 * (1 - k), 464, 150, 7), paint(BORDER2, k, stroke=1))
-        cmd = "$ seamwalk senden urlaub.jpg --an rechner-a"
+        cmd = "$ seamwalk send holiday.jpg --to machine-a"
         s, caret = type_out(cmd, t, 10.95, 46)
         text(c, s, lx + 34, ly + 186 + 80 * (1 - k), "mono", 14, TEXT, k)
         if t >= 12.75:
-            text(c, "✓ urlaub.jpg → rechner-a  (2,4 MB)", lx + 34, ly + 214, "mono", 14, GOOD,
+            text(c, "✓ holiday.jpg → machine-a  (2.4 MB)", lx + 34, ly + 214, "mono", 14, GOOD,
                  arr(t, 12.75, 12.95))
     c.restore()
 
-    # rechner-a receives the file
+    # machine-a receives the file
     if t >= 12.36 and t < 13.9:
         k = arr(t, 12.36, 12.5) * (1 - ph(t, 13.6, 13.9))
         c.save()
@@ -336,34 +336,34 @@ def contents(c, t, frame):
         c.drawRRect(rrect(ax + 150, ay + 196, 330, 92, 8), paint(0xFF1F232C, .98 * k))
         c.drawRRect(rrect(ax + 150, ay + 196, 330, 92, 8), paint(ACCENT, k, stroke=1.5))
         text(c, "~/Downloads/seamwalk/", ax + 166, ay + 222, "mono", 13, DIM, k)
-        text(c, "urlaub.jpg", ax + 166, ay + 250, "med", 16, TEXT, k)
+        text(c, "holiday.jpg", ax + 166, ay + 250, "med", 16, TEXT, k)
         prog = ph(t, 12.4, 12.75)
         c.drawRRect(rrect(ax + 166, ay + 264, 298, 6, 3), paint(BORDER2, k))
         c.drawRRect(rrect(ax + 166, ay + 264, 298 * prog, 6, 3), paint(GOOD if prog >= 1 else ACCENT, k))
         c.restore()
 
-    # rechner-b: big pairing code
+    # machine-b: big pairing code
     if t >= 13.5:
         c.save()
         c.clipRect(skia.Rect.MakeXYWH(bx, by + 20, SW, SH - 20))
         k = 1 - ph(t, 15.55, 15.85)
-        text(c, "seamwalk koppeln", bx + SW / 2, by + 92, "mono", 15, DIM, k, "c")
+        text(c, "seamwalk pair", bx + SW / 2, by + 92, "mono", 15, DIM, k, "c")
         for i, d in enumerate(CODE):
             a0 = 13.95 + i * 0.06
             if t >= a0:
                 kk = arr(t, a0, a0 + 0.18)
                 xx = bx + 98 + i * 54 + (24 if i > 2 else 0)
                 text(c, d, xx, by + 196 + 18 * (1 - kk), "med", 64, ACCENT, kk * k, "c")
-        text(c, "gültig 2:00 · 192.0.2.20", bx + SW / 2, by + 246, "mono", 13, DIM, k, "c")
+        text(c, "valid 2:00 · 192.0.2.20", bx + SW / 2, by + 246, "mono", 13, DIM, k, "c")
         if t >= 15.6:
             kk = arr(t, 15.6, 15.85)
             window(c, bx + 60, by + 60, 380, 200, "Terminal", kk)
-            text(c, "✓ gekoppelt – rechts: rechner-a", bx + 80, by + 122, "mono", 15, GOOD, kk)
+            text(c, "✓ paired – right: machine-a", bx + 80, by + 122, "mono", 15, GOOD, kk)
         c.restore()
 
 
 def flying_file(c, t):
-    """File card travels laptop -> rechner-a across the seam (artistic visualization)."""
+    """File card travels laptop -> machine-a across the seam (artistic visualization)."""
     if not 11.98 <= t < 12.5:
         return
     p = ease(t, 11.98, 12.43)
@@ -376,7 +376,7 @@ def flying_file(c, t):
     c.drawRRect(rrect(x - 46, y - 30, 92, 60, 8), paint(0xFF1F232C, a))
     c.drawRRect(rrect(x - 46, y - 30, 92, 60, 8), paint(ACCENT, a, stroke=1.6))
     photo(c, x - 38, y - 22, 26, 26, a)
-    text(c, "urlaub", x - 6, y - 4, "med", 12, TEXT, a)
+    text(c, "holiday", x - 6, y - 4, "med", 12, TEXT, a)
     text(c, ".jpg", x - 6, y + 12, "mono", 11, DIM, a)
 
 
@@ -433,7 +433,7 @@ def finale(c, t):
     gx = 960 - total / 2
     gy = 540 - icon / 2 - 10
     # sources (screen space at t)
-    ax0, ay0 = world_to_screen(t, *SCR["rechner-a"])
+    ax0, ay0 = world_to_screen(t, *SCR["machine-a"])
     lx0, ly0 = world_to_screen(t, *SCR["laptop"])
     s = camera(t)[0]
     srcA = (ax0, ay0, SW * s, SH * s, 5 * s)
@@ -499,9 +499,9 @@ def scene(t, frame):
         if b_in > 0:
             c.save()
             c.translate(-160 * (1 - b_in), 0)
-            screen(c, "rechner-b", t, b_in * b_on)
+            screen(c, "machine-b", t, b_in * b_on)
             c.restore()
-        screen(c, "rechner-a", t)
+        screen(c, "machine-a", t)
         screen(c, "laptop", t)
         contents(c, t, frame)
         seam(c, SEAM_AL, 1.0, jump_glow(t, SEAM_AL))
@@ -525,7 +525,7 @@ def scene(t, frame):
             c.translate(-cx, -cy)
             c.save()
             c.translate(-220 * (1 - k), 0)
-            screen(c, "rechner-b", t, k)
+            screen(c, "machine-b", t, k)
             c.restore()
             seam(c, SEAM_BA, k, 0)
             c.restore()
@@ -537,7 +537,7 @@ def scene(t, frame):
             c.translate(960, 588)
             c.scale(s, s)
             c.translate(-cx, -cy)
-            screen(c, "rechner-a", t)
+            screen(c, "machine-a", t)
             screen(c, "laptop", t)
             contents(c, t, frame)
             c.restore()

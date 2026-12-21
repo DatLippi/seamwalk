@@ -25,12 +25,15 @@ ALLOWED = (
     "docs/plaene/",  # German originals, kept next to the English main variants
     "docs/entscheidungen/",
     "docs/berichte/",
-    "docs/media/",
+    "docs/media/film/README.de.md",
     "sessions/",
     "work/",
     ".100x/",
     "internal/legacy/",  # reads the German keys of 0.6.0 settings
     "cmd/seamwalk/renamed.go",  # old command names of 0.6.0
+    "verify/edits/settings-migration.json",  # mutations of internal/legacy quote its old names
+    "verify/edits/settings-migration-waits.json",
+    "verify/edits/command-aliases.json",  # mutations of renamed.go
     "cmd/seamwalk/renamed_test.go",
     "scripts/check_english.py",  # its own word list
     "scripts/test_check_english.py",
