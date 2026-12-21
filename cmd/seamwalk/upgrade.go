@@ -13,7 +13,7 @@ import (
 )
 
 // errOldServiceRunning: a service of 0.6 still holds the folder and would write the old format again.
-var errOldServiceRunning = errors.New("the seamwalk service of version 0.6 is still running – restart it once: systemctl --user restart seamwalk")
+var errOldServiceRunning = errors.New("the seamwalk service of version 0.6 is still running – restart it once: systemctl --user restart seamwalk seamwalk-tray")
 
 // upgradeSettings rewrites the settings of 0.6.0 or older in the current format, once, and says so on w. A folder
 // that is current costs one look at two files. While a service of 0.6 still answers on its old control socket it

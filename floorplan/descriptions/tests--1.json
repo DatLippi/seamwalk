@@ -28,6 +28,10 @@
       "name": "Tests: old command names",
       "description": "Checks that each old name maps to exactly one existing command."
     },
+    "cmd/seamwalk/setup_test.go": {
+      "name": "Tests: service setup",
+      "description": "Checks that setup restarts a service that already runs and enables a new one."
+    },
     "cmd/seamwalk/systemd_test.go": {
       "name": "Tests: systemd units",
       "description": "Checks that the built-in units match contrib/, that the service unit is hardened, and that an old unit is reported."

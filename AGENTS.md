@@ -84,6 +84,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `./check.sh` runs it when both are installed and otherwise prints that it skipped it (CI has no sway, so CI does
   not cover the Wayland backend). Each run uses its own folder under `$XDG_RUNTIME_DIR` (`swk.XXXXXX`, passed to the
   helper as `HEADLESS_RUN`) and stops only the PIDs it started. It never touches the real desktop.
+- `verify/history.tsv` is the verifier's append-only log: its rows from before 0.7 keep their German ids and texts and are never rewritten (the scanner allows the file); the current ids are in `verify/ledger.tsv`.
 - Fuzz targets (`fuzz_test.go` next to the code; `go test ./...` runs only their seed corpus and `testdata/fuzz/`):
   `wire` FuzzRead, FuzzKeymapStream, FuzzKeymapRoundtrip, FuzzCheckKeymap; `pairing` FuzzReadFrame, FuzzServeOne;
   `config` FuzzLoad; `trust` FuzzOpen; `mesh` FuzzMergeFrom; `ctl` FuzzServeConn; `identity` FuzzLoad,
@@ -106,7 +107,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   with `"root":null` (the local path does not belong in the repo). The build also rewrites `floorplan/.gitignore` with a
   German comment (keep it English: `.cache/` stays out, the map is committed) and inlines minified vendor code in which
   `scripts/check_english.py` finds false hits (`und`, `zu`, `ins`): end each such line with `/* german-ok */` and
-  translate the local dark-mode comment, so `scripts/check_english.py $(git ls-files floorplan)` reports 0. Before the push, run
+  translate the local dark-mode comment, so `scripts/check_english.py $(git ls-files floorplan)` reports 0. These edits change inline scripts after the build hashed them, so last recompute the `script-src` hashes of the `Content-Security-Policy` meta tag from the current `<script>` contents, otherwise the browser blocks the map's scripts. Before the push, run
   `vor-veroeffentlichung.sh .` from the filing template `oeffentlich`. <!-- german-ok: names of external tools -->
 
 ## Pitfalls
@@ -116,7 +117,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   and the control socket was `steuer.sock`. `main` runs `upgradeSettings` (`cmd/seamwalk/upgrade.go`) before every <!-- german-ok: old 0.6 file names -->
   command except help and version: `legacy.Pending` looks for anything old without writing, `legacy.OldServiceRunning`
   dials the old control socket, and while a 0.6 service answers there the command fails with
-  `errOldServiceRunning` ("restart it once: systemctl --user restart seamwalk"), because that service would write the
+  `errOldServiceRunning` ("restart it once: systemctl --user restart seamwalk seamwalk-tray"), because that service would write the
   old keys again. Otherwise `legacy.Migrate` (under an flock on the settings folder, because service, tray and a command often start at once after the update; `TestMigrateConcurrently`) rewrites `config.json` and `peers.json` atomically with the original's
   permissions, keeps each original once as `*.v0.6` (`legacy.BackupSuffix`), renames `karte.json` to `map.json` (an <!-- german-ok: old 0.6 file names -->
   existing `map.json` wins), removes the empty old lock files; `upgradeNote` turns its list into two short lines ("settings upgraded from

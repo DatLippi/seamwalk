@@ -193,6 +193,7 @@ function action(label, fn, cls = 'btn', ic) {
 
 const SIDES = ['left', 'right', 'top', 'bottom'];
 const SIDE_ARROW = { left: '←', right: '→', top: '↑', bottom: '↓' };
+const MOVE_LABEL = { left: 'Move left of this machine', right: 'Move right of this machine', top: 'Move above this machine', bottom: 'Move below this machine' };
 
 // ---------- State ----------
 let state = null;
@@ -1044,7 +1045,7 @@ function driftText(t) {
 function neighborMenu(n) {
   const taken = new Set((state.neighbors || []).map((x) => x.side));
   const items = [{ label: 'Edge mode: ' + transitionWord(n) + ' …', icon: n.edge === 'locked' ? 'lock' : 'edge', run: () => transitionMenu(n) }];
-  items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: 'Move to the ' + x + ' ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
+  items.push(...SIDES.filter((x) => !taken.has(x)).map((x) => ({ label: MOVE_LABEL[x] + ' ' + SIDE_ARROW[x], run: () => moveTo(n.name, x) })));
   items.push({ label: 'Across a corner …', run: () => cornerMenu(n) });
   items.push({
     label: 'Unpair ' + n.name + ' …', danger: true, run: async () => {
@@ -1134,7 +1135,7 @@ function controls(s, alone) {
 
   const rec = s.dictation === 'recording';
   const busyDict = s.dictation === 'transcribing';
-  const micName = s.mic === 'target' ? 'Machine with the mouse' : s.mic === 'seat' ? 'Seat machine' : s.mic;
+  const micName = s.mic === 'target' ? 'machine with the mouse' : s.mic === 'seat' ? 'seat machine' : s.mic;
   const dictCard = h('div', { class: 'card ctl' },
     h('h3', {}, 'Dictation'),
     action(rec ? 'Stop and paste' : busyDict ? 'Transcribing …' : 'Start recording', async () => {

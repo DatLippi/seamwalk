@@ -1979,3 +1979,9 @@ ts	id	event	commit	hash	note	result
 2026-12-21T19:05:34Z	type-ascii	sync	3c860b5	df172431dd41fb93	internal/desktop/desktop.go: only the no-session error became ErrNoSession plus NoSessionFix; cmdTyper and asciiOnly untouched; check rerun green	holds
 2026-12-21T19:05:34Z	units-hardened	sync	3c860b5	5897ebfa6fc151f7	cmd/seamwalk/tools.go: check names the old command of a 0.6 unit (oldUnits returns name, old and new command) with the fix on its own line, the desktop error splits into sentence and fix, a duplicated settings error line is gone, one Limits sentence updated; Unit and TrayUnit untouched; check rerun green	holds
 2026-12-21T19:05:34Z	unpair-service	sync	3c860b5	2fb18d0baa1d9b48	cmd/seamwalk/commands.go: only the wording of the edge command's usage and unknown-mode errors changed; unpair untouched; check rerun green	holds
+2026-12-21T19:22:44Z	units-hardened	run	02d4310	9b9e9a992a4bd404	exit 0, 0.4 s	holds
+2026-12-21T19:22:45Z	units-hardened	sync	02d4310	9b9e9a992a4bd404	text only: restart line names seamwalk-tray, setup restarts existing units	holds
+2026-12-21T19:22:45Z	settings-migration-waits	run	02d4310	3fff14d5d0530894	exit 0, 0.5 s	holds
+2026-12-21T19:22:46Z	settings-migration-waits	sync	02d4310	3fff14d5d0530894	text only: restart line names seamwalk-tray, setup restarts existing units	holds
+2026-12-21T19:22:48Z	units-hardened	run	02d4310	9b9e9a992a4bd404	exit 0, 0.4 s	holds
+2026-12-21T19:22:49Z	settings-migration-waits	run	02d4310	3fff14d5d0530894	exit 0, 0.4 s	holds

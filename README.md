@@ -34,7 +34,7 @@ Mouse, keyboard, clipboard, files and dictation across several Linux machines �
 
 Run: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk demo`
 
-Checked: 2026-12-20 – `./check.sh`
+Checked: 2026-12-21 – `./check.sh`
 
 ## Trying it out without a second machine
 
@@ -90,8 +90,8 @@ Afterwards both know each other permanently and both show the map. Nothing is sa
 Version 0.7.0 speaks English everywhere: commands, messages, interface, settings and the protocol between machines.
 
 - **Settings:** the first seamwalk command after the update rewrites `config.json` and `peers.json` of 0.6 once in the new format, keeps each original next to it as `*.v0.6` (a symlinked file is rewritten at its target and stays a link), and renames `karte.json` to `map.json`; it says so in two lines. Pairings stay valid. The service removes the old cache folders of recordings and uploads at its first start.
-- **Restart the service once:** `systemctl --user restart seamwalk`. While a 0.6 service is still running, commands refuse to migrate and say so, because that service would write the old format again.
-- **Update every machine:** 0.6 and 0.7 machines cannot work together – neither mouse, clipboard, files nor pairing. A 0.7 machine names a neighbor on 0.6 or older as "runs seamwalk 0.6 or older – update it" (in `neighbors`, `check` and the interface), and a 0.6 machine gets a message to update as well.
+- **Restart the service once:** `systemctl --user restart seamwalk seamwalk-tray`. While a 0.6 service is still running, commands refuse to migrate and say so, because that service would write the old format again.
+- **Update every machine:** 0.6 and 0.7 machines cannot work together – neither mouse, clipboard, files nor pairing. A 0.7 machine names a neighbor on 0.6 or older as "runs seamwalk 0.6 or older – update it" (in `neighbors`, `check` and the interface), and a 0.6 machine gets a message to update as well; only when a 0.6 machine joins a waiting 0.7 one does it blame a wrong port or version 0.5, and the real cause is the version.
 - **Units:** run `seamwalk setup --service` again, so the installed units call `seamwalk daemon` (the Arch package ships the new units); `seamwalk check` names a unit that still calls the old name.
 - **Old command names** (`koppeln`, `dienst`, `kante wechseln`, `--seite` …) still work in 0.7.x with a note on stderr and go away in 0.8.0. Update key bindings, hypridle's `lock_cmd` and scripts to the new names (see "Commands"). <!-- german-ok: old 0.6 names -->
 - **Scripts reading `status --json`:** every key and value is English now (`machine`, `active`, `mic`, `edge`, `neighbors`, `mesh` …; values such as `seamless`, `locked`, `left`). Check the fields your script reads against `seamwalk status --json`.

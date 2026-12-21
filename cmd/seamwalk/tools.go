@@ -44,6 +44,8 @@ func cmdSetup(ctx context.Context, args []string) error {
 	if *writeUnit {
 		dir, _ := userUnitDir()
 		p := filepath.Join(dir, "seamwalk.service")
+		_, statErr := os.Stat(p)
+		existed := statErr == nil // a running service (perhaps 0.6) needs a restart, enable --now would leave it as it is
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			return err
 		}
@@ -62,7 +64,7 @@ func cmdSetup(ctx context.Context, args []string) error {
 		}
 		ui.OK(os.Stdout, "written: %s %s", apps, ui.Dim("(seamwalk in the app launcher)"))
 		ui.OK(os.Stdout, "written: %s", icon)
-		fmt.Println("  systemctl --user daemon-reload && systemctl --user enable --now seamwalk seamwalk-tray")
+		fmt.Println("  " + startUnitsLine(existed))
 	} else {
 		fmt.Println(ui.Dim("  The Arch package ships the unit; otherwise `seamwalk setup --service` writes it. Then:"))
 		fmt.Println("  systemctl --user enable --now seamwalk")
@@ -608,4 +610,13 @@ func micWord(m string) string {
 		return "seat machine"
 	}
 	return m
+}
+
+// startUnitsLine is the command setup --service prints after writing the units. If a unit existed before, a service
+// (perhaps still 0.6) may be running, and enable --now would leave it running as it is, so the line restarts it.
+func startUnitsLine(existed bool) string {
+	if existed {
+		return "systemctl --user daemon-reload && systemctl --user restart seamwalk seamwalk-tray"
+	}
+	return "systemctl --user daemon-reload && systemctl --user enable --now seamwalk seamwalk-tray"
 }

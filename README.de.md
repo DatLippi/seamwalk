@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:3f77df665912 -->
+<!-- translated-from: README.md sha256:baf9a813e18c -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -54,7 +54,7 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 
 Start: `go build -o seamwalk ./cmd/seamwalk && ./seamwalk demo`
 
-Prüflauf: 2026-12-20 – `./check.sh`
+Prüflauf: 2026-12-21 – `./check.sh`
 
 ## Ausprobieren ohne zweiten Rechner
 
@@ -131,8 +131,8 @@ dann weiter.
 Version 0.7.0 spricht überall Englisch: Befehle, Meldungen, Oberfläche, Einstellungen und das Protokoll zwischen den Rechnern.
 
 - **Einstellungen:** Der erste seamwalk-Befehl nach dem Update schreibt `config.json` und `peers.json` von 0.6 einmal ins neue Format um, behält jedes Original daneben als `*.v0.6` (eine verlinkte Datei wird an ihrem Ziel umgeschrieben und bleibt ein Link) und benennt `karte.json` in `map.json` um; es sagt das in zwei Zeilen. Kopplungen bleiben gültig. Der Dienst löscht beim ersten Start die alten Cache-Ordner für Aufnahmen und hochgeladene Dateien.
-- **Dienst einmal neu starten:** `systemctl --user restart seamwalk`. Solange noch ein Dienst von 0.6 läuft, lehnen die Befehle das Umschreiben ab und sagen das, weil dieser Dienst sonst wieder das alte Format schreiben würde.
-- **Alle Rechner aktualisieren:** Rechner mit 0.6 und 0.7 arbeiten nicht zusammen – weder Maus, Zwischenablage, Dateien noch Koppeln. Ein Rechner mit 0.7 nennt einen Nachbarn mit 0.6 oder älter „runs seamwalk 0.6 or older – update it“ (in `neighbors`, `check` und der Oberfläche), und ein Rechner mit 0.6 bekommt ebenfalls den Hinweis, zu aktualisieren.
+- **Dienst einmal neu starten:** `systemctl --user restart seamwalk seamwalk-tray`. Solange noch ein Dienst von 0.6 läuft, lehnen die Befehle das Umschreiben ab und sagen das, weil dieser Dienst sonst wieder das alte Format schreiben würde.
+- **Alle Rechner aktualisieren:** Rechner mit 0.6 und 0.7 arbeiten nicht zusammen – weder Maus, Zwischenablage, Dateien noch Koppeln. Ein Rechner mit 0.7 nennt einen Nachbarn mit 0.6 oder älter „runs seamwalk 0.6 or older – update it“ (in `neighbors`, `check` und der Oberfläche), und ein Rechner mit 0.6 bekommt ebenfalls den Hinweis, zu aktualisieren; nur wenn ein Rechner mit 0.6 einem wartenden mit 0.7 beitritt, nennt er einen falschen Port oder Version 0.5, und die wahre Ursache ist die Version.
 - **Units:** `seamwalk setup --service` noch einmal aufrufen, damit die installierten Units `seamwalk daemon` aufrufen (das Arch-Paket bringt die neuen Units mit); `seamwalk check` nennt eine Unit, die noch den alten Namen aufruft.
 - **Alte Befehlsnamen** (`koppeln`, `dienst`, `kante wechseln`, `--seite` …) gehen in 0.7.x weiter, mit einem Hinweis auf stderr, und fallen in 0.8.0 weg. Tastenbindungen, `lock_cmd` von hypridle und Skripte auf die neuen Namen umstellen (siehe „Befehle“).
 - **Skripte, die `status --json` lesen:** Alle Schlüssel und Werte sind jetzt englisch (`machine`, `active`, `mic`, `edge`, `neighbors`, `mesh` …; Werte wie `seamless`, `locked`, `left`). Die Felder, die ein Skript liest, mit `seamwalk status --json` abgleichen.
