@@ -13,7 +13,7 @@ Quelle des Films oben in der README (`docs/media/seamwalk-film.gif`, 15 fps, 800
 - `film.py`: gemeinsame Farben, Schrift und Zeichenhilfen (rendert für sich allein noch den früheren 20-s-Film).
 - `audio_devices.py`: Musik und Geräusche. Klicks, Tasten und Wischgeräusche sind synthetisch; die Musik ist ein
   eigener Lofi-Track (88 BPM), erzeugt mit Google Flow Music (Lyria 4). Der bezahlte Tarif erlaubt die Nutzung; die
-  Nennung „Music generated with Google Flow Music (Lyria 4)“ steht freiwillig unter dem Film.
+  Nennung ist freiwillig, die README zeigt keine.
 - **Auf den Takt geschnitten:** Jedes Ereignis (Gerätewechsel, Klick, Kopieren/Einfügen, Dateiversand, Logo) liegt auf
   dem Beat-Raster des Tracks; das Bild läuft über eine stückweise lineare Zeitkarte (`film_time`/`out_time` in
   `film_devices.py`). Der Groove setzt bei 0:02,7 ein, bei 0:35,5 wird der Track ruhig und das Logo erscheint.
