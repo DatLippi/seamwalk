@@ -1,0 +1,26 @@
+[
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif r.kmShut {\n\t\treturn\n\t}\n\tkm, done, err := r.asm.Add(f)",
+  "replace": "\tkm, done, err := r.asm.Add(f)",
+  "why": "keymaps are taken during the whole visit"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\t\tr.kmShut = true\n\t\t\tc.inject(r, f.Event)",
+  "replace": "\t\t\tc.inject(r, f.Event)",
+  "why": "a keymap after the first input frame is taken"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tdefault:\n\t\t\tr.kmShut = true\n",
+  "replace": "",
+  "why": "a keymap after a ping is taken"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tr.kmShut = true\n\tif err != nil {\n\t\tc.logf(\"keymap from %s dropped: %v\", r.peer, err)",
+  "replace": "\tif err != nil {\n\t\tc.logf(\"keymap from %s dropped: %v\", r.peer, err)",
+  "why": "a second keymap in the same visit is taken"
+ }
+]

@@ -1,0 +1,52 @@
+{
+  "files": {
+    "internal/ctl/ctl.go": {
+      "name": "Control socket",
+      "description": "The local line between the commands and the running service: sends a request, returns answers, and only answers the own user account."
+    },
+    "internal/node/brakes.go": {
+      "name": "Flood brakes",
+      "description": "Limits per neighbor: how often it may ask to lock, how often its ping may change saved details, combined file notifications and fewer repeated log lines for refused connections."
+    },
+    "internal/node/clipboard.go": {
+      "name": "Clipboard sharing",
+      "description": "Watches the clipboard and sends new copies to every neighbor; writes received copies into the local clipboard, only text and images."
+    },
+    "internal/node/dictation.go": {
+      "name": "Dictation in the service",
+      "description": "Starts and stops a recording, lends the microphone to neighbors if allowed, has the recording transcribed (one at a time, a short queue) and types or pastes the text."
+    },
+    "internal/node/edges.go": {
+      "name": "Edges and visits",
+      "description": "Sets the edges toward the neighbors, handles `seamwalk edge`, the edge mode per neighbor, and refusing a neighbor's visits for a while."
+    },
+    "internal/node/files.go": {
+      "name": "Sending and receiving files",
+      "description": "Sends files to a neighbor and receives them into the download folder: safe names, private permissions, a check for free disk space, and no half-written file left behind."
+    },
+    "internal/node/layout.go": {
+      "name": "Arranging neighbors",
+      "description": "Sets on which side a neighbor stands (also across a corner), tells the neighbor, and says so when the neighbor was not there."
+    },
+    "internal/node/meshmap.go": {
+      "name": "Network map in the service",
+      "description": "Passes the whole-network view along with every ping, and turns a dragged map into changes, some of them carried out by other machines on its behalf."
+    },
+    "internal/node/node.go": {
+      "name": "The service",
+      "description": "The service of one machine: takes requests from paired machines over the encrypted channel, watches the clipboard, and starts the visit controller and the ping loop."
+    },
+    "internal/node/ping.go": {
+      "name": "Ping and who is active",
+      "description": "Pings the neighbors, learns their address and abilities, keeps track of who has the mouse with a counter that never runs out, and settles differing layouts."
+    },
+    "internal/node/status.go": {
+      "name": "Service status",
+      "description": "The state shown by status, the window and the tray, why a neighbor does not answer, and a feed of changes."
+    },
+    "internal/node/upkeep.go": {
+      "name": "Reload and forget",
+      "description": "Rereads the trust list after a pairing, forgets unpaired machines, turns a pairing result into a trust entry and asks all neighbors to lock."
+    }
+  }
+}

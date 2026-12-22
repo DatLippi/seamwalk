@@ -1,0 +1,16 @@
+{
+  "files": {
+    "scripts/check_english.py": {
+      "name": "English check",
+      "description": "Finds German left in the repository (words, umlauts and German quotation marks), skipping the places that stay German on purpose."
+    },
+    "scripts/copilot_task.py": {
+      "name": "Translation task helper",
+      "description": "Builds the task that asks Copilot to update the README translations, and checks its pull requests touch only translations."
+    },
+    "scripts/readme_languages.py": {
+      "name": "README languages",
+      "description": "Keeps the language bar and stamps in the README translations and reports stale ones."
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestListenHostNeverFallsBackToAll$' ./cmd/seamwalk/
+# defect: cmd/seamwalk/pair.go:396 edit: an empty or IPv6 answer listens on all interfaces
+# exit: 1
+# digest: d607fe2747c146b6
+FAIL  listen-tailnet. a planted defect made the check fail at cmd/seamwalk/pair.go:396: edit: an empty or IPv6 answer listens on all interfaces (exit 1)
+--- FAIL: TestListenHostNeverFallsBackToAll (0.00s)
+    pair_test.go:54: output ""/<nil>: listens on "<nil>" instead of refusing
+FAIL
+FAIL	github.com/datlippi/seamwalk/cmd/seamwalk	0.003s
+FAIL

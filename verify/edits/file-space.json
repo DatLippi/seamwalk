@@ -1,0 +1,50 @@
+[
+  {
+    "file": "internal/node/files.go",
+    "find": "\tif size > free-DiskReserve-pending {",
+    "replace": "\tif size > free-DiskReserve {",
+    "why": "running transfers not reserved"
+  },
+  {
+    "file": "internal/node/files.go",
+    "find": "\t\tpending += in.size - in.written.Load()",
+    "replace": "\t\tpending += in.size",
+    "why": "what was written stays reserved"
+  },
+  {
+    "file": "internal/node/files.go",
+    "find": "\tc.n.Add(int64(k))",
+    "replace": "",
+    "why": "what was written is not counted"
+  },
+  {
+    "file": "internal/node/files.go",
+    "find": "\tif open >= MaxFilesPerPeer {",
+    "replace": "\tif false {",
+    "why": "no limit per neighbor"
+  },
+  {
+    "file": "internal/node/files.go",
+    "find": "\tif open >= MaxFilesPerPeer {",
+    "replace": "\tif open > MaxFilesPerPeer {",
+    "why": "one file too many per neighbor"
+  },
+  {
+    "file": "internal/node/files.go",
+    "find": "\tdefer n.releaseDisk(in)\n",
+    "replace": "",
+    "why": "the reservation is never released"
+  },
+  {
+    "file": "internal/node/files.go",
+    "find": "\tn.incoming[in] = true",
+    "replace": "\t_ = in",
+    "why": "the reservation is not recorded"
+  },
+  {
+    "file": "internal/node/files.go",
+    "find": "\tn.diskMu.Lock()\n\tdefer n.diskMu.Unlock()\n\topen, pending",
+    "replace": "\topen, pending",
+    "why": "check and reserve without a lock"
+  }
+]

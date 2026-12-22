@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestPropSession$' ./internal/pairing/
+# defect: internal/pairing/session.go:166 edit: locked only after the 4th failed guess
+# exit: 1
+# digest: a5bffb5d20cacd42
+FAIL  pairing-session. a planted defect made the check fail at internal/pairing/session.go:166: edit: locked only after the 4th failed guess (exit 1)
+--- FAIL: TestPropSession (0.00s)
+    props_test.go:136: sequence [0 0 0], step 2: state waiting/3/0, want locked/3/0
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/pairing	0.004s
+FAIL

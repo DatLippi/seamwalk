@@ -1,0 +1,13 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(PropFileStaysInside|SafeName|SafeNameNeverStartsWithDash|FileStaysInDownloadDir|FileTruncatedIsRemoved|FileSizeAndDiskLimits|FileShorterThanAnnouncedIsRemoved|ReceivedFilesPrivateRegardlessOfUmask|FileArrivesUnderPartNameUntilComplete|StalePartsRemovedAtStart)$' ./internal/node/
+# defect: internal/node/files.go:35 edit: backslash stays
+# exit: 1
+# digest: 4774d505dafc3cbe
+FAIL  file-storage. a planted defect made the check fail at internal/node/files.go:35: edit: backslash stays (exit 1)
+--- FAIL: TestSafeName (0.00s)
+    node_test.go:52: SafeName("a\\..\\..\\b.txt") = "a\\..\\..\\b.txt", want "b.txt"
+--- FAIL: TestPropFileStaysInside (0.01s)
+    props_test.go:42: SafeName("..\\..\\win") = "..\\..\\win"
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	0.174s
+FAIL

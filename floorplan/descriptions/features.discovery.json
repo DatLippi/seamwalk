@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/discovery/discovery.go": {
+      "name": "Finding machines",
+      "description": "Looks for seamwalk machines on the home network or in a tailnet and picks the best address."
+    }
+  }
+}

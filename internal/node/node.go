@@ -1,10 +1,10 @@
-// Package node ist der Dienst eines Rechners (`seamwalk dienst`): Er nimmt Anfragen gekoppelter Rechner über
-// den eigenen Kanal an, beobachtet die Zwischenablage, führt das Diktat, setzt die Randstreifen für die Maus und
-// meldet den Zustand an Anzeige und Befehle.
+// Package node is the service of one machine (`seamwalk daemon`): it takes requests from paired machines over its
+// own channel, watches the clipboard, runs dictation, sets the edge strips for the mouse and reports the state to
+// the display and the commands.
 //
-// Wer gerade „aktiv“ ist (die Maus hat), erfährt der Dienst vom Besuchs-Controller (internal/visit): Geht der Zeiger
-// über eine Kante, ist der Nachbar aktiv; der Empfänger sagt es den übrigen Nachbarn, kommt die Maus zurück, sagt es
-// der Sender allen.
+// Who is "active" right now (has the mouse) the service learns from the visit controller (internal/visit): when the
+// pointer crosses an edge, the neighbor is active; the receiver tells the other neighbors, and when the mouse comes
+// back, the sender tells everyone.
 package node
 
 import (
@@ -29,63 +29,63 @@ import (
 	"github.com/datlippi/seamwalk/internal/edge"
 	"github.com/datlippi/seamwalk/internal/identity"
 	"github.com/datlippi/seamwalk/internal/input"
-	"github.com/datlippi/seamwalk/internal/netz"
+	"github.com/datlippi/seamwalk/internal/mesh"
 	"github.com/datlippi/seamwalk/internal/trust"
 	"github.com/datlippi/seamwalk/internal/visit"
 )
 
-// Options baut einen Knoten.
+// Options build a node.
 type Options struct {
 	Cfg   config.Config
 	ID    *identity.Identity
 	Store *trust.Store
 	Desk  *desktop.Desktop
-	// Input fängt Maus und Tastatur ab und spielt sie ein; nil = dieser Rechner wird nur gesteuert (oder hat keinen
-	// unterstützten Desktop) und kann die Maus nicht weitergeben.
+	// Input captures mouse and keyboard and injects them; nil = this machine is only controlled (or has no supported
+	// desktop) and cannot pass the mouse on.
 	Input input.Backend
-	// ReleaseKey ist die Notbremse-Taste (evdev-Code), 0 = keine.
+	// ReleaseKey is the brake key (evdev code), 0 = none.
 	ReleaseKey uint32
-	ReleaseEsc bool // dreimal Esc als zweite Notbremse
-	// Backend fürs Diktat auf diesem Rechner; nil = keins (BackendErr sagt, warum).
+	ReleaseEsc bool // three Esc as a second emergency brake
+	// Backend for dictation on this machine; nil = none (BackendErr says why).
 	Backend    dictation.Backend
 	BackendErr error
 	Log        *log.Logger
 	TempDir    string
-	// Resolve sucht gekoppelte Rechner im Netz (mDNS bzw. Tailscale), wenn ein Nachbar nach mehreren Pings nicht
-	// antwortet. nil = keine neue Suche.
+	// Resolve looks for paired machines on the network (mDNS or Tailscale) when a neighbor does not answer after
+	// several pings. nil = no new search.
 	Resolve func(context.Context) ([]discovery.Found, error)
 }
 
-// Node ist ein laufender Dienst.
+// Node is a running service.
 type Node struct {
-	// firstPing schließt pingLoop nach der ersten Runde; Tests warten darauf, damit diese Runde nicht später
-	// neben ihren eigenen PingAll-Aufrufen läuft.
+	// firstPing is closed by pingLoop after the first round; tests wait for it so that this round does not run later
+	// beside their own PingAll calls.
 	firstPing chan struct{}
 	cfg       config.Config
 	id        *identity.Identity
 	store     *trust.Store
 	desk      *desktop.Desktop
 	vis       *visit.Controller
-	keymaps   bool // das Eingabe-Backend kann die Belegung des Senders übernehmen
+	keymaps   bool // the input backend can take the sender's keymap
 	backend   dictation.Backend
 	backErr   error
 	log       *log.Logger
 	tmp       string
 
 	resolve     func(context.Context) ([]discovery.Found, error)
-	visPrev     visit.State       // letzter gemeldeter Besuchsstand
-	activeSeq   uint64            // Zähler für „wer ist aktiv“: der höhere gewinnt, unabhängig von Uhren
-	lastVisited string            // der Nachbar, bei dem die Maus zuletzt war (Ziel für `senden` ohne --an)
-	misses      map[string]int    // verpasste Pings in Folge je Nachbar
-	drift       map[string]string // Nachbar → Hinweis, wenn er die Anordnung anders sieht
+	visPrev     visit.State       // last reported visit state
+	activeSeq   uint64            // counter for "who is active": the higher one wins, regardless of clocks
+	lastVisited string            // the neighbor the mouse was at last (target for `send` without --to)
+	misses      map[string]int    // missed pings in a row per neighbor
+	drift       map[string]string // neighbor → note when it sees the layout differently
 
-	maxRecord time.Duration // Aufnahmegrenze, 0 = dictation.MaxRecording (Tests setzen weniger)
-	pingEvery time.Duration // Takt von pingLoop (PingEvery; Tests setzen ihn vor Run kürzer)
-	brakes    *brakes       // Ratenbegrenzung je Nachbar und gedrosselte Protokollzeilen (bremse.go)
-	layoutMu  sync.Mutex    // eine Karte nach der anderen: zwei Züge zugleich planten auf derselben alten Sicht
-	net       *netz.View    // das ganze Netz: Einträge, die andere Rechner im Ping melden (netzkarte.go)
-	netStand  int64         // letzter Stand des eigenen Eintrags (Unix-Millisekunden, steigt immer)
-	netKick   chan struct{} // eine sichtbare Änderung im Netz: pingLoop pingt gleich (höchstens alle netKickEvery)
+	maxRecord time.Duration // recording limit, 0 = dictation.MaxRecording (tests set less)
+	pingEvery time.Duration // pace of pingLoop (PingEvery; tests set it shorter before Run)
+	brakes    *brakes       // rate limits per neighbor and throttled log lines (brakes.go)
+	layoutMu  sync.Mutex    // one map after the other: two drags at once planned on the same old view
+	net       *mesh.View    // the whole network: entries that other machines report in the ping (meshmap.go)
+	netStamp  int64         // last stamp of the own entry (Unix milliseconds, always rising)
+	netKick   chan struct{} // a visible change in the network: pingLoop pings at once (at most every netKickEvery)
 
 	client *channel.Client
 	server *channel.Server
@@ -96,34 +96,38 @@ type Node struct {
 	active     string
 	dict       dictState
 	online     map[string]bool
-	why        map[string]string // Grund, warum ein Nachbar nicht erreichbar ist
-	canInput   map[string]bool   // Nachbar meldet im Ping, dass er die Maus empfangen kann
-	canKeymap  map[string]bool   // Nachbar meldet im Ping, dass er die Tastaturbelegung des Senders annimmt
-	canCorner  map[string]bool   // Nachbar meldet im Ping, dass er Übergänge über Eck kennt (ueber_eck=ja)
+	why        map[string]string // reason why a neighbor is unreachable
+	canInput   map[string]bool   // neighbor reports in the ping that it can receive the mouse
+	canKeymap  map[string]bool   // neighbor reports in the ping that it takes the sender's keymap
+	canCorner  map[string]bool   // neighbor reports in the ping that it knows transitions across a corner (corner=yes)
 	subs       map[chan Status]struct{}
 	recordings map[string]*recording
-	recMu      sync.Mutex // macht Prüfen, Starten und Eintragen einer Nachbar-Aufnahme zu einem Schritt
+	recMu      sync.Mutex // makes checking, starting and recording a neighbor's recording one step
 
-	transcribeIn  chan struct{}   // Plätze für Transkriptionen von Nachbarn: eine läuft, TranscribeQueue warten
-	transcribeRun chan struct{}   // eine Transkription zur Zeit, eigene und die von Nachbarn
-	transcribeMu  sync.Mutex      // macht Prüfen und Nehmen eines Platzes in transcribeIn zu einem Schritt
-	transcribeBy  map[string]bool // Nachbarn, die gerade einen Platz in transcribeIn halten (höchstens einen je Nachbar)
+	transcribeIn  chan struct{}   // places for transcriptions from neighbors: one runs, TranscribeQueue wait
+	transcribeRun chan struct{}   // one transcription at a time, own ones and those of neighbors
+	transcribeMu  sync.Mutex      // makes checking and taking a place in transcribeIn one step
+	transcribeBy  map[string]bool // neighbors that hold a place in transcribeIn right now (at most one per neighbor)
 
-	diskMu   sync.Mutex             // macht Prüfen und Vormerken einer ankommenden Datei zu einem Schritt
-	incoming map[*incomingFile]bool // laufende Dateiübertragungen hierher
+	diskMu   sync.Mutex             // makes checking and reserving an incoming file one step
+	incoming map[*incomingFile]bool // running file transfers to here
 	clipSent int
 	clipRecv int
 }
 
-// privateTempDir ist der Ordner für Aufnahmen: nur für diesen Nutzer lesbar (0700), nicht das gemeinsame /tmp.
-// Aufnahme-Programme legen ihre Datei mit eigenen Rechten an; der Ordner hält sie trotzdem privat. Reste eines
-// abgebrochenen Laufs werden beim Start gelöscht.
+// privateTempDir is the folder for recordings: readable only by this user (0700), not the shared /tmp.
+// Recording programs create their file with their own permissions; the folder still keeps it private. Leftovers of an
+// aborted run are deleted at start, and so are the cache folders seamwalk 0.6 used for recordings and uploads
+// (oldCacheDirs).
 func privateTempDir() (string, error) {
 	base, err := os.UserCacheDir()
 	if err != nil {
-		return "", fmt.Errorf("Ordner für Aufnahmen: %w", err)
+		return "", fmt.Errorf("folder for recordings: %w", err)
 	}
-	d := filepath.Join(base, "seamwalk", "aufnahme")
+	for _, old := range oldCacheDirs {
+		os.RemoveAll(filepath.Join(base, "seamwalk", old))
+	}
+	d := filepath.Join(base, "seamwalk", "recordings")
 	if err := os.MkdirAll(d, 0o700); err != nil {
 		return "", err
 	}
@@ -137,26 +141,32 @@ func privateTempDir() (string, error) {
 	return d, nil
 }
 
+// oldCacheDirs are the folders in ~/.cache/seamwalk of seamwalk 0.6 and older; their content is never used again.
+var oldCacheDirs = []string{
+	"aufnahme",    // german-ok: 0.6 cache folder names
+	"hochgeladen", // german-ok: 0.6 cache folder names
+}
+
 type recording struct {
 	path string
 	stop func() error
 }
 
 type dictState struct {
-	phase    string // bereit, nimmt auf, transkribiert
+	phase    string // ready, recording, transcribing
 	micNode  string
 	stopSelf func() error
 	path     string
 }
 
-// Diktat-Phasen.
+// Dictation phases.
 const (
-	DictReady        = "bereit"
-	DictRecording    = "nimmt auf"
-	DictTranscribing = "transkribiert"
+	DictReady        = "ready"
+	DictRecording    = "recording"
+	DictTranscribing = "transcribing"
 )
 
-// New baut einen Knoten und meldet alle Anfragen an.
+// New builds a node and registers all requests.
 func New(o Options) (*Node, error) {
 	if o.Log == nil {
 		o.Log = log.New(io.Discard, "", 0)
@@ -187,18 +197,18 @@ func New(o Options) (*Node, error) {
 		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1), transcribeBy: map[string]bool{},
 		incoming:  map[*incomingFile]bool{},
 		pingEvery: PingEvery, brakes: newBrakes(),
-		net:     netz.NewView(o.Cfg.Name),
+		net:     mesh.NewView(o.Cfg.Name),
 		netKick: make(chan struct{}, 1),
 	}
 	n.net.SetDirect(func(name string) bool { _, ok := n.store.Get(name); return ok })
 	if o.Cfg.Seat {
-		n.activeSeq = 1 // der Platz-Rechner gilt zu Beginn als aktiv; die anderen lernen es beim ersten Ping
+		n.activeSeq = 1 // the seat machine counts as active at the start; the others learn it at the first ping
 	}
 	if o.Input != nil {
 		_, n.keymaps = o.Input.(input.Keymapper)
 		n.vis = visit.New(visit.Config{
 			Backend:    o.Input,
-			Neighbors:  n.neighbourSides,
+			Neighbors:  n.neighborSides,
 			Allowed:    n.sideOpen,
 			Dial:       n.dialInput,
 			Log:        func(f string, a ...any) { n.log.Printf(f, a...) },
@@ -207,12 +217,12 @@ func New(o Options) (*Node, error) {
 			ReleaseEsc: o.ReleaseEsc,
 			SendKeymap: n.takesKeymap,
 		})
-		n.server.HandleStream("eingabe", func(ctx context.Context, from trust.Peer, _ map[string]string, conn net.Conn) {
-			// Abseits heißt in beide Richtungen zu: Ein Nachbar mit älterem seamwalk kennt „abseits“ nicht und hält
-			// seine Kante offen, seine Maus kommt hier trotzdem nicht herein.
+		n.server.HandleStream("input", func(ctx context.Context, from trust.Peer, _ map[string]string, conn net.Conn) {
+			// Away means closed in both directions: a neighbor with an older seamwalk does not know "away" and keeps
+			// its edge open; its mouse still does not get in here.
 			if p, ok := n.store.Get(from.Name); ok && p.Away {
 				conn.Close()
-				n.log.Printf("Besuch von %s abgewiesen: steht abseits (Übergang zu)", from.Name)
+				n.log.Printf("visit from %s refused: it is away (edge closed)", from.Name)
 				return
 			}
 			n.vis.Accept(ctx, from.Name, conn)
@@ -220,52 +230,52 @@ func New(o Options) (*Node, error) {
 	}
 	n.server.Rejected = n.logRejected
 	n.server.Handle("ping", n.handlePing)
-	n.server.Handle("zwischenablage", n.handleClip)
-	n.server.Handle("datei", n.handleFile)
-	n.server.Handle("transkribieren", n.handleTranscribe)
-	n.server.Handle("aufnahme", n.handleRecord)
-	n.server.Handle("aktiv", n.handleActive)
-	n.server.Handle("anordnen", n.handleArrange)
-	n.server.Handle("sperren", n.handleLock)
-	n.server.Handle("abmelden", n.handleFarewell)
-	n.server.Handle("netzauftrag", n.handleOrder)
+	n.server.Handle("clipboard", n.handleClip)
+	n.server.Handle("file", n.handleFile)
+	n.server.Handle("transcribe", n.handleTranscribe)
+	n.server.Handle("record", n.handleRecord)
+	n.server.Handle("active", n.handleActive)
+	n.server.Handle("arrange", n.handleArrange)
+	n.server.Handle("lock", n.handleLock)
+	n.server.Handle("farewell", n.handleFarewell)
+	n.server.Handle("mesh-order", n.handleOrder)
 	return n, nil
 }
 
-// Name liefert den Rechnernamen.
+// Name returns the machine name.
 func (n *Node) Name() string { return n.cfg.Name }
 
-// Store liefert die Vertrauensliste.
+// Store returns the trust list.
 func (n *Node) Store() *trust.Store { return n.store }
 
-// Run bedient den eigenen Kanal auf ln und beobachtet die Zwischenablage, bis ctx endet.
+// Run serves the own channel on ln and watches the clipboard until ctx ends.
 func (n *Node) Run(ctx context.Context, ln net.Listener) error {
-	// Vor dem ersten Empfang: Teildateien eines abgebrochenen Laufs sind nie fertig geworden.
+	// Before the first receipt: part files of an aborted run never got finished.
 	if k := RemoveStaleParts(n.cfg.DownloadDir()); k > 0 {
-		n.log.Printf("%d unvollständige Dateien eines früheren Laufs gelöscht", k)
+		n.log.Printf("%d incomplete files of an earlier run deleted", k)
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- n.server.Serve(ctx, ln) }()
 	if n.cfg.ClipSync && n.desk != nil && n.desk.Clipboard != nil {
 		go func() {
-			// Was schon vor dem Start in der Zwischenablage liegt, wird nicht geschickt, auch wenn der Desktop es beim
-			// Start einmal als „neu“ meldet.
+			// What is already in the clipboard before the start is not sent, even if the desktop reports it once as
+			// "new" at the start.
 			if it, err := n.desk.Clipboard.Read(ctx, n.cfg.ClipMaxBytes); err == nil {
 				n.clip.Baseline(it)
 			}
 			err := n.desk.Clipboard.Watch(ctx, n.cfg.ClipMaxBytes, func() { n.onLocalClipboard(ctx) })
 			if err != nil && ctx.Err() == nil {
-				n.log.Printf("Zwischenablage beobachten: %v", err)
+				n.log.Printf("watching the clipboard: %v", err)
 			}
 		}()
 	}
 	if n.vis != nil {
 		go func() {
 			if err := n.vis.Run(ctx); err != nil && ctx.Err() == nil {
-				n.log.Printf("Eingabe: %v", err)
-				// Ohne Eingabekern ist die Maus-Weitergabe tot: Dienst beenden, systemd startet ihn neu.
+				n.log.Printf("input: %v", err)
+				// Without the input core, passing the mouse is dead: end the service, systemd restarts it.
 				select {
-				case errc <- fmt.Errorf("Eingabe beendet: %w", err):
+				case errc <- fmt.Errorf("input ended: %w", err):
 				default:
 				}
 			}
@@ -280,18 +290,18 @@ func (n *Node) Run(ctx context.Context, ln net.Listener) error {
 	}
 }
 
-// PingEvery ist der Takt, in dem der Dienst alle Nachbarn anpingt und die Vertrauensliste von der Platte neu liest.
+// PingEvery is the pace at which the service pings all neighbors and rereads the trust list from disk.
 const PingEvery = 15 * time.Second
 
-// pingLoop liest in jedem Takt die Vertrauensliste neu (syncStore): Hat ein Befehl einen Nachbarn entkoppelt und kam
-// sein `neuladen` nicht an, verliert der Nachbar den Zugang spätestens hier. Danach pingt er alle Nachbarn.
+// pingLoop rereads the trust list on every tick (syncStore): if a command unpaired a neighbor and its `reload` did not
+// arrive, the neighbor loses access here at the latest. Then it pings all neighbors.
 func (n *Node) pingLoop(ctx context.Context) {
 	t := time.NewTicker(n.pingEvery)
 	defer t.Stop()
 	first := true
 	for {
 		if gone, err := n.syncStore(); err != nil {
-			n.log.Printf("Vertrauensliste neu lesen: %v", err)
+			n.log.Printf("rereading the trust list: %v", err)
 		} else if gone > 0 {
 			n.publish()
 		}
@@ -309,8 +319,8 @@ func (n *Node) pingLoop(ctx context.Context) {
 			return
 		case <-t.C:
 		case <-n.netKick:
-			// Das Netz hat sich sichtbar geändert: gleich weitersagen, damit eine Umstellung in Sekunden auf allen
-			// Rechnern ankommt statt nach PingEvery je Station. Die Pause fasst mehrere Meldungen zusammen.
+			// The network changed visibly: pass it on at once, so that a change reaches all machines within seconds
+			// instead of after PingEvery per station. The pause combines several reports.
 			select {
 			case <-ctx.Done():
 				return
@@ -320,10 +330,10 @@ func (n *Node) pingLoop(ctx context.Context) {
 	}
 }
 
-// netKickEvery ist der kürzeste Abstand zweier Ping-Runden, die eine Änderung im Netz anstößt.
+// netKickEvery is the shortest gap between two ping rounds that a change in the network triggers.
 const netKickEvery = 700 * time.Millisecond
 
-// kickNet stößt eine Ping-Runde an, ohne zu warten.
+// kickNet triggers a ping round without waiting.
 func (n *Node) kickNet() {
 	select {
 	case n.netKick <- struct{}{}:
@@ -331,7 +341,7 @@ func (n *Node) kickNet() {
 	}
 }
 
-// PingAll fragt alle Nachbarn an und merkt sich, wer erreichbar ist. Liefert die Antwortzeiten.
+// PingAll pings all neighbors and notes who is reachable. Returns the response times.
 func (n *Node) PingAll(ctx context.Context) map[string]time.Duration {
 	res := map[string]time.Duration{}
 	var mu sync.Mutex
@@ -353,7 +363,7 @@ func (n *Node) PingAll(ctx context.Context) map[string]time.Duration {
 	return res
 }
 
-// pingPeer pingt einen Nachbarn, übernimmt seine Angaben und merkt sich, ob er erreichbar ist. Liefert die Antwortzeit.
+// pingPeer pings a neighbor, takes over its details and notes whether it is reachable. Returns the response time.
 func (n *Node) pingPeer(ctx context.Context, p trust.Peer) (time.Duration, error) {
 	start := time.Now()
 	cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
@@ -361,23 +371,23 @@ func (n *Node) pingPeer(ctx context.Context, p trust.Peer) (time.Duration, error
 	cancel()
 	d := time.Since(start)
 	if err == nil {
-		n.learnSeat(p.Name, hdr.Meta["platz"])
-		n.learnActive(hdr.Meta["aktiv"], hdr.Meta["aktiv_zaehler"])
-		n.noteSideDrift(p, hdr.Meta["seite_von_dir"], hdr.Meta["seite_bei_dir"], hdr.Meta["seite_zeit"], hdr.Meta["seite_abgelehnt"], hdr.Meta["abseits_bei_dir"] == "ja", hdr.Meta["seite_karte"] == "ja")
-		n.learnNet(p.Name, hdr.Meta["netz"])
-		n.setCanCorner(p.Name, hdr.Meta["ueber_eck"] == "ja")
-		n.setCanInput(p.Name, hdr.Meta["eingabe"] == "ja")
-		n.setCanKeymap(p.Name, hdr.Meta["belegung"] == "ja")
+		n.learnSeat(p.Name, hdr.Meta["seat"])
+		n.learnActive(hdr.Meta["active"], hdr.Meta["active_seq"])
+		n.noteSideDrift(p, hdr.Meta["side_of_you"], hdr.Meta["side_at_you"], hdr.Meta["side_time"], hdr.Meta["side_refused"], hdr.Meta["away_at_you"] == "yes", hdr.Meta["side_by_map"] == "yes")
+		n.learnNet(p.Name, hdr.Meta["mesh"])
+		n.setCanCorner(p.Name, hdr.Meta["corner"] == "yes")
+		n.setCanInput(p.Name, hdr.Meta["input"] == "yes")
+		n.setCanKeymap(p.Name, hdr.Meta["keymap"] == "yes")
 	}
 	n.setReachable(p.Name, err)
 	n.noteMiss(ctx, p, err != nil)
 	return d, err
 }
 
-// noteMiss zählt verpasste Pings. Nach drei in Folge (und dann alle drei) sucht der Dienst den Nachbarn im Netz
-// unter seinem Namen neu: Haben beide Rechner eine neue Adresse bekommen, kennt keiner den Weg zum anderen, und
-// ein Ping kann sie nicht mehr nachtragen. Gespeichert wird nur ein Fund, der einen Ping mit dem gespeicherten
-// Fingerabdruck beantwortet (probeFound); falsche mDNS-Einträge unter demselben Namen verdrängen den echten nicht.
+// noteMiss counts missed pings. After three in a row (and then every three) the service looks for the neighbor on the
+// network under its name again: if both machines got a new address, neither knows the way to the other, and a ping
+// can no longer fill it in. Only a find that answers a ping with the stored fingerprint is stored (probeFound); fake
+// mDNS entries under the same name do not push the real one aside.
 func (n *Node) noteMiss(ctx context.Context, p trust.Peer, missed bool) {
 	n.mu.Lock()
 	if !missed {
@@ -395,28 +405,28 @@ func (n *Node) noteMiss(ctx context.Context, p trust.Peer, missed bool) {
 	defer cancel()
 	found, err := n.resolve(rctx)
 	if err != nil {
-		n.log.Printf("%s im Netz suchen: %v", p.Name, err)
+		n.log.Printf("looking for %s on the network: %v", p.Name, err)
 		return
 	}
-	pctx, pcancel := context.WithTimeout(ctx, probeTimeout) // eigene Frist: die Suche darf die Proben nicht aufbrauchen
+	pctx, pcancel := context.WithTimeout(ctx, probeTimeout) // own deadline: the search must not use up the probes
 	defer pcancel()
 	addr, port, ok := n.probeFound(pctx, p, found)
 	if !ok {
 		return
 	}
-	n.log.Printf("%s antwortet nicht mehr unter %s, im Netz gefunden unter %s", p.Name, p.Addr, addr)
+	n.log.Printf("%s no longer answers at %s, found on the network at %s", p.Name, p.Addr, addr)
 	n.learnEndpoint(p.Name, addr, port)
 }
 
-// maxProbes ist die Zahl der Funde je Name, die noteMiss höchstens prüft; probeTimeout die Frist für alle Proben.
+// maxProbes is the number of finds per name that noteMiss checks at most; probeTimeout the deadline for all probes.
 const (
 	maxProbes    = 16
 	probeTimeout = 3 * time.Second
 )
 
-// probeFound pingt alle Funde unter dem Namen von p (andere Adresse als die gespeicherte, höchstens maxProbes) zugleich
-// an und liefert die Adresse des ersten, der mit dem gespeicherten Fingerabdruck antwortet, samt dem Port aus seiner
-// Antwort. Wer einen falschen Eintrag ins Netz stellt, scheitert am Handschlag und hält den echten nicht auf.
+// probeFound pings all finds under the name of p (an address other than the stored one, at most maxProbes) at once and
+// returns the address of the first that answers with the stored fingerprint, along with the port from its answer.
+// Whoever puts a fake entry on the network fails at the handshake and does not hold up the real one.
 func (n *Node) probeFound(ctx context.Context, p trust.Peer, found []discovery.Found) (addr, port string, ok bool) {
 	seen := map[string]bool{p.Addr: true}
 	var cands []string
@@ -454,16 +464,16 @@ func (n *Node) probeFound(ctx context.Context, p trust.Peer, found []discovery.F
 	return h.addr, h.port, ok
 }
 
-// looksOff sagt, ob ein Nachbar zwei Pings in Folge verpasst hat.
+// looksOff says whether a neighbor missed two pings in a row.
 func (n *Node) looksOff(name string) bool {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return n.misses[name] >= 2
 }
 
-// resetActiveIfLost holt „wer hat die Maus“ zurück, wenn der als aktiv gemeldete Nachbar zwei Pings in Folge verpasst
-// hat: Ein zugeklappter Laptop hat die Maus nicht mehr. Ein Rechner, mit dem dieser hier nicht gekoppelt ist, bleibt
-// unbeurteilt; dessen Nachbarn sagen es über den Zähler im Ping.
+// resetActiveIfLost takes "who has the mouse" back when the neighbor reported as active missed two pings in a row: a
+// closed laptop no longer has the mouse. A machine this one is not paired with stays unjudged; its neighbors tell it
+// through the counter in the ping.
 func (n *Node) resetActiveIfLost() {
 	n.mu.Lock()
 	active := n.active
@@ -474,8 +484,8 @@ func (n *Node) resetActiveIfLost() {
 	}
 }
 
-// dropActive gibt die Maus an den Sitz-Rechner (sonst an diesen Rechner) zurück, falls name sie gerade hat. Der
-// erhöhte Zähler trägt das über die Pings zu den anderen.
+// dropActive gives the mouse back to the seat machine (otherwise to this machine) if name has it right now. The raised
+// counter carries that to the others through the pings.
 func (n *Node) dropActive(name string) {
 	n.mu.Lock()
 	active := n.active
@@ -495,7 +505,7 @@ func (n *Node) dropActive(name string) {
 			}
 		}
 	}
-	n.log.Printf("%s hat die Maus nicht mehr (nicht erreichbar oder entkoppelt) – zurück auf %s", name, back)
+	n.log.Printf("%s no longer has the mouse (unreachable or unpaired) – back to %s", name, back)
 	n.setActive(back)
 	n.mu.Lock()
 	if n.lastVisited == name {
@@ -505,7 +515,7 @@ func (n *Node) dropActive(name string) {
 	n.refreshEdges()
 }
 
-// setCanInput merkt sich, ob der Nachbar die Maus empfangen kann; nur dann öffnet sich die Kante zu ihm.
+// setCanInput notes whether the neighbor can receive the mouse; only then does the edge to it open.
 func (n *Node) setCanInput(name string, can bool) {
 	n.mu.Lock()
 	changed := n.canInput[name] != can
@@ -516,14 +526,14 @@ func (n *Node) setCanInput(name string, can bool) {
 	}
 }
 
-// setCanKeymap merkt sich, ob der Nachbar die Tastaturbelegung des Senders annimmt.
+// setCanKeymap notes whether the neighbor takes the sender's keymap.
 func (n *Node) setCanKeymap(name string, can bool) {
 	n.mu.Lock()
 	n.canKeymap[name] = can
 	n.mu.Unlock()
 }
 
-// setCanCorner merkt sich, ob der Nachbar Übergänge über Eck kennt.
+// setCanCorner notes whether the neighbor knows transitions across a corner.
 func (n *Node) setCanCorner(name string, can bool) {
 	n.mu.Lock()
 	n.canCorner[name] = can
@@ -536,15 +546,17 @@ func (n *Node) takesCorner(name string) bool {
 	return n.canCorner[name]
 }
 
-// takesKeymap sagt dem Besuch, ob er die Belegung mitschicken darf.
+// takesKeymap tells the visit whether it may send the keymap along.
 func (n *Node) takesKeymap(name string) bool {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return n.canKeymap[name]
 }
 
-// setReachable hält Erreichbarkeit und Grund nach einem Aufruf fest. Eine Absage des Nachbarn (RemoteError) heißt:
-// er ist da; nur Verbindungsfehler machen ihn unerreichbar.
+// setReachable records reachability and reason after a call. A refusal by the neighbor (RemoteError) means: it is
+// there; only connection errors make it unreachable. A neighbor that runs seamwalk 0.6 or older answers in the old
+// header format (channel.OldPeerError, not a RemoteError): it counts as offline, so its edge stays closed, and Reason
+// names the version.
 func (n *Node) setReachable(name string, err error) {
 	var refused *channel.RemoteError
 	if errors.As(err, &refused) {
@@ -572,6 +584,6 @@ func (n *Node) setOnline(name string, on bool) {
 	n.mu.Unlock()
 	if changed {
 		n.publish()
-		n.refreshEdges() // die Kante zu diesem Nachbarn öffnet oder schließt mit seiner Erreichbarkeit
+		n.refreshEdges() // the edge to this neighbor opens or closes with its reachability
 	}
 }

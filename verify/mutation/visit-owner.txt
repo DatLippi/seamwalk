@@ -1,0 +1,33 @@
+$ go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|VisitorEntersAtOwnArrangedEdge|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn|NoKeyStuckWhenVisitEndsDuringInject|NoKeyInjectedAfterVisitEnded|ReturnDoesNotWaitForSenderThatStopsReading)$' ./internal/visit/
+mutate visit-owner
+files internal/visit/visit.go
+planted 18 edits from the list you wrote.
+killed    18. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     18 of 18 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/visit/visit.go:239  edit: the emergency-brake key does not end the visit. exit 1
+  killed    internal/visit/visit.go:385  edit: the pointer is not released when the visit ends. exit 1
+  killed    internal/visit/visit.go:218  edit: a closed edge still sends across. exit 1
+  killed    internal/visit/visit.go:468  edit: a visitor at the wrong edge is accepted. exit 1
+  killed    internal/visit/visit.go:278  edit: no release on a dial error. exit 1
+  killed    internal/visit/visit.go:195  edit: a lost grab does not end the visit. exit 1
+  killed    internal/visit/visit.go:266  edit: a full queue blocks the event loop, the emergency brake does not work. exit 1
+  killed    internal/visit/visit.go:252  edit: three Esc do not end the visit (only the fourth press). exit 1
+  killed    internal/visit/visit.go:652  edit: chain: forwarding on B stays after A's visit ends. exit 1
+  killed    internal/visit/visit.go:327  edit: the keymap also goes to receivers that did not agree. exit 1
+  killed    internal/visit/visit.go:492  edit: a new visit without a keymap types with the keymap of the previous one. exit 1
+  killed    internal/visit/visit.go:575  edit: a replaced visit still applies its keymap. exit 1
+  killed    internal/visit/visit.go:674  edit: after the last visit the foreign keymap stays. exit 1
+  killed    internal/visit/visit.go:582  edit: the foreign keymap is not recorded and never reset. exit 1
+  killed    internal/visit/visit.go:536  edit: applying runs outside the lock: if the visit ends meanwhile, the key stays down. exit 1
+  killed    internal/visit/visit.go:538  edit: after the visit ends inject keeps applying. exit 1
+  killed    internal/visit/visit.go:657  edit: endReceive does not mark the visit as ended. exit 1
+  killed    internal/visit/visit.go:638  edit: the way back waits in the Run loop for a sender that does not read. exit 1

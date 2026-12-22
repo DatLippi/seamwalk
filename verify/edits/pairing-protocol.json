@@ -1,0 +1,56 @@
+[
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif err != nil || peer.Name == \"\" || peer.Fingerprint == \"\" {",
+  "replace": "\tif err != nil && peer.Name == \"\" {",
+  "why": "wrong key is not noticed"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif errors.Is(err, io.EOF) {\n\t\treturn // probe\n\t}",
+  "replace": "\tif errors.Is(err, io.EOF) {\n\t\tsv.report(remote, err)\n\t\treturn // probe\n\t}",
+  "why": "a probe is reported as an attempt"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif errors.Is(err, io.EOF) {\n\t\treturn // probe\n\t}",
+  "replace": "\tif errors.Is(err, io.EOF) {\n\t\tsv.s.Finish(false)\n\t\treturn // probe\n\t}",
+  "why": "a probe counts as a failed guess"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tcode, err := s.Begin()\n\tif err != nil {",
+  "replace": "\tcode, err := s.Begin()\n\tif err != nil && false {",
+  "why": "Begin error ignored"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\t\terr = check(peer)\n\t}\n\tif err != nil {\n\t\twriteFrame(conn, append([]byte{replyRejected}",
+  "replace": "\t\t_ = check\n\t}\n\tif err != nil {\n\t\twriteFrame(conn, append([]byte{replyRejected}",
+  "why": "the waiting machine's refusal is ignored"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif !c.OK {\n\t\ts.Reject()\n\t\treturn nil, &Rejected{By: peer.Name, Reason: ui.Clean(c.Reason)}\n\t}",
+  "replace": "",
+  "why": "the waiting machine saves although the joining one refuses"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif err != nil {\n\t\tc = confirm{Reason: err.Error()}\n\t}",
+  "replace": "\tif err != nil && false {\n\t\tc = confirm{Reason: err.Error()}\n\t}",
+  "why": "the joining machine does not check the waiting one"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\t\twriteFrame(conn, append([]byte{replyRejected}, seal(toClient, []byte(err.Error()))...))\n\t\ts.Reject()",
+  "replace": "\t\twriteFrame(conn, append([]byte{replyRejected}, seal(toClient, []byte(err.Error()))...))\n\t\ts.Finish(false)",
+  "why": "a refusal costs a failed guess"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\tcase Paired:\n\t\treturn \"\", ErrUsed",
+  "replace": "\tcase Paired:\n\t\treturn s.code, nil",
+  "why": "a used code pairs again"
+ }
+]

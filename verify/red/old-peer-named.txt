@@ -1,0 +1,10 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestOldPeerIsNamedAfterPing$' ./internal/node/ && go test -count=1 -run '^TestOldPeer(AnswerIsNamed|RequestGetsReadableAnswer)$' ./internal/channel/
+# defect: internal/node/status.go:39 edit: a neighbor on 0.6 shows a raw error instead of the version
+# exit: 1
+# digest: 4829f5abcdcd9fa8
+FAIL  old-peer-named. a planted defect made the check fail at internal/node/status.go:39: edit: a neighbor on 0.6 shows a raw error instead of the version (exit 1)
+# github.com/datlippi/seamwalk/internal/node [github.com/datlippi/seamwalk/internal/node.test]
+internal/node/status.go:38:6: declared and not used: old
+FAIL	github.com/datlippi/seamwalk/internal/node [build failed]
+FAIL

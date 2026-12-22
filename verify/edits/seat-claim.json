@@ -1,0 +1,50 @@
+[
+ {
+  "file": "internal/node/dictation.go",
+  "find": "\t\tn.mu.Lock()\n\t\tfrom := n.visPrev.ReceivingFrom\n\t\tn.mu.Unlock()\n\t\tif p, ok := n.store.Get(from); ok && from != \"\" && p.Seat {\n\t\t\treturn from\n\t\t}",
+  "replace": "\t\tfor _, p := range n.store.List() {\n\t\t\tif p.Seat {\n\t\t\t\treturn p.Name\n\t\t\t}\n\t\t}",
+  "why": "the seat claim from the ping takes the microphone (S01)"
+ },
+ {
+  "file": "internal/node/dictation.go",
+  "find": "ok && from != \"\" && p.Seat {",
+  "replace": "ok && from != \"\" {",
+  "why": "every visitor gets the microphone, even without a seat claim"
+ },
+ {
+  "file": "internal/node/edges.go",
+  "find": "\treturn up && n.edge.Allowed(p, \"\")",
+  "replace": "\treturn up && (p.Seat || n.edge.Allowed(p, \"\"))",
+  "why": "the seat claim opens the strip of a locked transition (S01)"
+ },
+ {
+  "file": "internal/node/status.go",
+  "find": "Open: n.edge.Allowed(p, n.visPrev.ReceivingFrom)",
+  "replace": "Open: p.Seat || n.edge.Allowed(p, n.visPrev.ReceivingFrom)",
+  "why": "status reports the transition to a claimed seat machine as open"
+ },
+ {
+  "file": "internal/node/status.go",
+  "find": "Open: n.edge.Allowed(p, n.visPrev.ReceivingFrom)",
+  "replace": "Open: n.edge.Allowed(p, \"\")",
+  "why": "status does not know the way back of the running visit"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\tif len(names) < 2 {",
+  "replace": "\tif len(names) < 3 {",
+  "why": "two seat machines do not count as a conflict"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\tif len(names) < 2 {",
+  "replace": "\tif len(names) < 1 {",
+  "why": "a single seat machine counts as a conflict"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\tif selfSeat {\n\t\tnames = append(names, selfName+\" (this machine)\")",
+  "replace": "\tif false {\n\t\tnames = append(names, selfName+\" (this machine)\")",
+  "why": "this machine does not count toward the conflict"
+ }
+]

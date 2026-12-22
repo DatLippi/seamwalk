@@ -1,9 +1,10 @@
-# Release: release-please liest die Commit-Nachrichten (feat:, fix:, feat!:) seit dem letzten Release,
-# hält einen Release-PR mit Versionsnummer und CHANGELOG aktuell und legt beim Merge Tag und GitHub-Release an.
-# Einstellungen in release-please-config.json (Typ go; die Versionsnummer steht zusätzlich in cmd/seamwalk/main.go und
-# PKGBUILD, markiert mit x-release-please-version), letzte Version in .release-please-manifest.json.
-# Token: das Secret RELEASE_PLEASE_TOKEN (fine-grained PAT, nur dieses Repo), damit der Release-PR die Pflichtprüfungen
-# auslöst; mit dem Standard-Token startet GitHub für ihn keine Workflows. Fehlt das Secret (Fork), gilt github.token.
+# Release: release-please reads the commit messages (feat:, fix:, feat!:) since the last release,
+# keeps a release PR with version number and CHANGELOG up to date, and creates the tag and GitHub release on merge.
+# Settings in release-please-config.json (type go; the version number also sits in cmd/seamwalk/main.go and
+# PKGBUILD, marked with x-release-please-version), last version in .release-please-manifest.json.
+# Token: the secret RELEASE_PLEASE_TOKEN (fine-grained PAT, this repo only), so that the release PR triggers the
+# required checks; with the default token GitHub starts no workflows for it. Without the secret (fork), github.token
+# applies.
 name: Release
 
 on:

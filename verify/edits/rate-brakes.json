@@ -1,0 +1,50 @@
+[
+  {
+    "file": "internal/node/upkeep.go",
+    "find": "if !n.brakes.allow(\"lock\", r.From.Name, LockEvery) {",
+    "replace": "if false {",
+    "why": "every \"lock\" starts the lock command"
+  },
+  {
+    "file": "internal/node/ping.go",
+    "find": "if !n.brakes.allow(\"ping\", name, PingLearnEvery) {",
+    "replace": "if false {",
+    "why": "every ping with new details writes peers.json"
+  },
+  {
+    "file": "internal/node/brakes.go",
+    "find": "\tif at, ok := b.last[key]; ok && now.Sub(at) < every {",
+    "replace": "\tif at, ok := b.last[key]; ok && now.Sub(at) < 0 {",
+    "why": "the brake per neighbor lets everything through"
+  },
+  {
+    "file": "internal/node/brakes.go",
+    "find": "\t} else if now.Sub(e.at) < RejectLogEvery {",
+    "replace": "\t} else if false {",
+    "why": "every refusal writes a line"
+  },
+  {
+    "file": "internal/node/brakes.go",
+    "find": "\t\tb.pruneRejects(now)\n\t\tif len(b.rejects) >= rejectLogHosts {",
+    "replace": "\t\tb.pruneRejects(now)\n\t\tif false {",
+    "why": "the throttle remembers any number of senders, each new one writes a line"
+  },
+  {
+    "file": "internal/node/brakes.go",
+    "find": "\tif _, open := b.files[from]; open {",
+    "replace": "\tif _, open := b.files[from]; false && open {",
+    "why": "one notification per file"
+  },
+  {
+    "file": "internal/node/brakes.go",
+    "find": "\tcase more > 1:",
+    "replace": "\tcase more > 100:",
+    "why": "summary at the end of the window missing"
+  },
+  {
+    "file": "internal/node/files.go",
+    "find": "\tn.noteFile(r.From.Name, filepath.Base(path))",
+    "replace": "\tif n.desk != nil {\n\t\tn.desk.Notify(\"File from \"+r.From.Name, filepath.Base(path))\n\t}",
+    "why": "notification bypasses the brake"
+  }
+]

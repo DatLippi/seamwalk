@@ -13,7 +13,7 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
-// pixel liest die Farbe an einer Stelle: A, R, G, B.
+// pixel reads the color at a spot: A, R, G, B.
 func pixel(buf []byte, size, x, y int) [4]byte {
 	i := (y*size + x) * 4
 	return [4]byte{buf[i], buf[i+1], buf[i+2], buf[i+3]}
@@ -27,35 +27,35 @@ func TestDrawLightsTheRightMachine(t *testing.T) {
 	down := Draw(size, Look{Down: true})
 	amberPx := [4]byte{255, 245, 165, 36}
 	if got := pixel(here, size, lx, cy); got != amberPx {
-		t.Errorf("Maus hier: linker Rechner %v, erwartet Bernstein", got)
+		t.Errorf("mouse here: left machine %v, expected amber", got)
 	}
 	if got := pixel(there, size, rx, cy); got[1] < 200 || got[3] > 80 {
-		t.Errorf("Maus woanders: rechter Rechner %v, erwartet Bernstein", got)
+		t.Errorf("mouse elsewhere: right machine %v, expected amber", got)
 	}
 	if got := pixel(there, size, lx, cy); got == amberPx {
-		t.Errorf("Maus woanders: linker Rechner leuchtet noch")
+		t.Errorf("mouse elsewhere: left machine still lit")
 	}
 	if got := pixel(down, size, lx, cy); got == amberPx {
-		t.Errorf("Dienst aus: Rechner leuchtet")
+		t.Errorf("service off: machine lit")
 	}
 	if got := pixel(down, size, size*78/100, size*78/100); got[1] < 200 || got[2] > 140 {
-		t.Errorf("Dienst aus: kein roter Punkt (%v)", got)
+		t.Errorf("service off: no red dot (%v)", got)
 	}
 	if got := pixel(here, size, 0, 0); got[0] != 0 {
-		t.Errorf("Ecke nicht durchsichtig: %v", got)
+		t.Errorf("corner not transparent: %v", got)
 	}
 	for _, p := range Pixmaps(Look{}) {
 		if len(p.Pix) != int(p.W*p.H*4) {
-			t.Errorf("Größe %dx%d: %d Bytes", p.W, p.H, len(p.Pix))
+			t.Errorf("size %dx%d: %d bytes", p.W, p.H, len(p.Pix))
 		}
 	}
 }
 
-// startBus startet einen eigenen D-Bus, damit der Test den der Sitzung nicht berührt.
+// startBus starts a D-Bus of its own, so the test does not touch the session's.
 func startBus(t *testing.T) string {
 	t.Helper()
 	if _, err := exec.LookPath("dbus-daemon"); err != nil {
-		t.Skip("dbus-daemon fehlt")
+		t.Skip("dbus-daemon missing")
 	}
 	sock := filepath.Join(t.TempDir(), "bus")
 	cmd := exec.Command("dbus-daemon", "--session", "--nofork", "--print-address=1", "--address=unix:path="+sock)
@@ -64,7 +64,7 @@ func startBus(t *testing.T) string {
 		t.Fatal(err)
 	}
 	if err := cmd.Start(); err != nil {
-		t.Skip("dbus-daemon startet nicht: ", err)
+		t.Skip("dbus-daemon does not start: ", err)
 	}
 	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
 	line, err := bufio.NewReader(out).ReadString('\n')
@@ -84,7 +84,7 @@ func connect(t *testing.T, addr string) *dbus.Conn {
 	return c
 }
 
-// watcher ist ein Systemabschnitt zum Ausprobieren: er merkt sich, was angemeldet wird.
+// watcher is a system tray for trying things out: it remembers what registers.
 type watcher struct {
 	mu   sync.Mutex
 	seen []string
@@ -111,7 +111,7 @@ func waitFor(t *testing.T, what string, f func() bool) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	t.Fatalf("Zeitüberschreitung: %s", what)
+	t.Fatalf("timed out: %s", what)
 }
 
 func TestTrayRegistersAndAnswers(t *testing.T) {
@@ -120,7 +120,7 @@ func TestTrayRegistersAndAnswers(t *testing.T) {
 	w := &watcher{}
 	wconn.Export(w, watchPath, watchKDE)
 	if r, err := wconn.RequestName(watchKDE, dbus.NameFlagDoNotQueue); err != nil || r != dbus.RequestNameReplyPrimaryOwner {
-		t.Fatalf("Watcher-Name: %v %v", r, err)
+		t.Fatalf("watcher name: %v %v", r, err)
 	}
 
 	var mu sync.Mutex
@@ -128,9 +128,9 @@ func TestTrayRegistersAndAnswers(t *testing.T) {
 	var ran []string
 	menu := func() []Item {
 		return []Item{
-			{ID: 1, Label: "seamwalk öffnen", Run: func() { mu.Lock(); ran = append(ran, "oeffnen"); mu.Unlock() }},
+			{ID: 1, Label: "Open seamwalk", Run: func() { mu.Lock(); ran = append(ran, "open"); mu.Unlock() }},
 			{ID: 2, Separator: true},
-			{ID: 3, Label: "Maus: hier", Disabled: true, Run: func() { mu.Lock(); ran = append(ran, "darf-nicht"); mu.Unlock() }},
+			{ID: 3, Label: "Mouse: here", Disabled: true, Run: func() { mu.Lock(); ran = append(ran, "must-not"); mu.Unlock() }},
 		}
 	}
 	tconn := connect(t, addr)
@@ -140,7 +140,7 @@ func TestTrayRegistersAndAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "Anmeldung beim Systemabschnitt", func() bool { n := w.names(); return len(n) == 1 && n[0] == tr.Name() })
+	waitFor(t, "registration with the system tray", func() bool { n := w.names(); return len(n) == 1 && n[0] == tr.Name() })
 
 	client := connect(t, addr)
 	item := client.Object(tr.Name(), sniPath)
@@ -150,14 +150,14 @@ func TestTrayRegistersAndAnswers(t *testing.T) {
 	}
 	var pix []pixmap
 	if err := item.StoreProperty(sniIface+".IconPixmap", &pix); err != nil || len(pix) != 3 {
-		t.Fatalf("IconPixmap: %d Stück, %v", len(pix), err)
+		t.Fatalf("IconPixmap: %d of them, %v", len(pix), err)
 	}
 	var menuPathGot dbus.ObjectPath
 	if err := item.StoreProperty(sniIface+".Menu", &menuPathGot); err != nil || menuPathGot != menuPath {
 		t.Fatalf("Menu: %q %v", menuPathGot, err)
 	}
 
-	// Menü lesen
+	// Read the menu
 	m := client.Object(tr.Name(), menuPath)
 	var rev uint32
 	var root layout
@@ -165,56 +165,56 @@ func TestTrayRegistersAndAnswers(t *testing.T) {
 		t.Fatalf("GetLayout: %v", err)
 	}
 	if len(root.Children) != 3 {
-		t.Fatalf("Menü hat %d Einträge, erwartet 3", len(root.Children))
+		t.Fatalf("menu has %d entries, expected 3", len(root.Children))
 	}
 	var first layout
-	if err := dbus.Store([]any{root.Children[0].Value()}, &first); err != nil || first.ID != 1 || first.Props["label"].Value() != "seamwalk öffnen" {
-		t.Fatalf("erster Eintrag: %+v %v", first, err)
+	if err := dbus.Store([]any{root.Children[0].Value()}, &first); err != nil || first.ID != 1 || first.Props["label"].Value() != "Open seamwalk" {
+		t.Fatalf("first entry: %+v %v", first, err)
 	}
 	var sep layout
 	dbus.Store([]any{root.Children[1].Value()}, &sep)
 	if sep.Props["type"].Value() != "separator" {
-		t.Errorf("zweiter Eintrag ist kein Trenner: %+v", sep)
+		t.Errorf("second entry is not a separator: %+v", sep)
 	}
 	var off layout
 	dbus.Store([]any{root.Children[2].Value()}, &off)
 	if off.Props["enabled"].Value() != false {
-		t.Errorf("grauer Eintrag ist nicht ausgegraut: %+v", off)
+		t.Errorf("disabled entry is not grayed out: %+v", off)
 	}
 
-	// Klicks
+	// Clicks
 	m.Call(menuIface+".Event", 0, int32(1), "clicked", dbus.MakeVariant(""), uint32(0))
 	m.Call(menuIface+".Event", 0, int32(3), "clicked", dbus.MakeVariant(""), uint32(0))
 	m.Call(menuIface+".Event", 0, int32(1), "hovered", dbus.MakeVariant(""), uint32(0))
-	waitFor(t, "Klick im Menü", func() bool { mu.Lock(); defer mu.Unlock(); return len(ran) >= 1 })
+	waitFor(t, "click in the menu", func() bool { mu.Lock(); defer mu.Unlock(); return len(ran) >= 1 })
 	time.Sleep(100 * time.Millisecond)
 	mu.Lock()
-	if len(ran) != 1 || ran[0] != "oeffnen" {
-		t.Errorf("Menü-Aktionen: %v, erwartet nur oeffnen (ausgegraut und Schweben zählen nicht)", ran)
+	if len(ran) != 1 || ran[0] != "open" {
+		t.Errorf("menu actions: %v, expected only open (grayed out and hover do not count)", ran)
 	}
 	mu.Unlock()
 	item.Call(sniIface+".Activate", 0, int32(0), int32(0))
-	waitFor(t, "Linksklick", func() bool { mu.Lock(); defer mu.Unlock(); return activated == 1 })
+	waitFor(t, "left click", func() bool { mu.Lock(); defer mu.Unlock(); return activated == 1 })
 
-	// Aussehen ändern: IconPixmap wechselt und das Signal kommt an.
+	// Change the look: IconPixmap changes and the signal arrives.
 	if err := client.AddMatchSignal(dbus.WithMatchObjectPath(sniPath), dbus.WithMatchInterface(sniIface), dbus.WithMatchMember("NewIcon")); err != nil {
 		t.Fatal(err)
 	}
 	sig := make(chan *dbus.Signal, 8)
 	client.Signal(sig)
-	tr.SetLook(Look{Remote: true, Tooltip: "Maus bei rechner-b"})
+	tr.SetLook(Look{Remote: true, Tooltip: "Mouse at machine-b"})
 	select {
 	case <-sig:
 	case <-time.After(2 * time.Second):
-		t.Fatal("kein NewIcon")
+		t.Fatal("no NewIcon")
 	}
 	var pix2 []pixmap
 	item.StoreProperty(sniIface+".IconPixmap", &pix2)
 	if len(pix2) != 3 || string(pix2[2].Pix) == string(pix[2].Pix) {
-		t.Errorf("Symbol hat sich nicht geändert")
+		t.Errorf("icon did not change")
 	}
 	var tip tooltip
-	if err := item.StoreProperty(sniIface+".ToolTip", &tip); err != nil || tip.Desc != "Maus bei rechner-b" {
+	if err := item.StoreProperty(sniIface+".ToolTip", &tip); err != nil || tip.Desc != "Mouse at machine-b" {
 		t.Errorf("ToolTip: %+v %v", tip, err)
 	}
 }
@@ -226,15 +226,15 @@ func TestStartWaitsForLateWatcher(t *testing.T) {
 	defer cancel()
 	tr, err := StartOn(ctx, tconn, Options{Title: "seamwalk"})
 	if err != nil {
-		t.Fatalf("ohne Systemabschnitt darf Start nicht scheitern: %v", err)
+		t.Fatalf("Start must not fail without a system tray: %v", err)
 	}
 	time.Sleep(200 * time.Millisecond)
-	// Die Leiste startet später: das Symbol meldet sich von selbst.
+	// The bar starts later: the icon registers by itself.
 	wconn := connect(t, addr)
 	w := &watcher{}
 	wconn.Export(w, watchPath, watchKDE)
 	if _, err := wconn.RequestName(watchKDE, dbus.NameFlagDoNotQueue); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "späte Anmeldung", func() bool { n := w.names(); return len(n) == 1 && n[0] == tr.Name() })
+	waitFor(t, "late registration", func() bool { n := w.names(); return len(n) == 1 && n[0] == tr.Name() })
 }

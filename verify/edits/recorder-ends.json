@@ -1,0 +1,14 @@
+[
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "\tcmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}\n",
+  "replace": "",
+  "why": "recorder outlives the service (finding S44)"
+ },
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "Pdeathsig: syscall.SIGTERM}",
+  "replace": "Setpgid: true}",
+  "why": "own process group instead of a signal when the service dies"
+ }
+]

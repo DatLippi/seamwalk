@@ -1,0 +1,26 @@
+[
+ {
+  "file": "internal/node/dictation.go",
+  "find": "\treturn strings.TrimSpace(ui.Clean(s))",
+  "replace": "\treturn strings.TrimSpace(s)",
+  "why": "transcript types Enter and control characters"
+ },
+ {
+  "file": "internal/node/dictation.go",
+  "find": "\ttext = typedText(text) // also local: the own backend may be hearing a neighbor's recording",
+  "replace": "",
+  "why": "transcript goes to the keyboard uncleaned"
+ },
+ {
+  "file": "internal/node/dictation.go",
+  "find": "\ttext = typedText(text) // also local: the own backend may be hearing a neighbor's recording",
+  "replace": "\tif server != n.cfg.Name {\n\t\ttext = typedText(text)\n\t}",
+  "why": "only the remote transcript is cleaned, the local one from a foreign recording is not (finding S13)"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "\tn.server.Handle(\"farewell\", n.handleFarewell)",
+  "replace": "\tn.server.Handle(\"farewell\", n.handleFarewell)\n\tn.server.Handle(\"paste\", n.handleClip)",
+  "why": "a neighbor can again have something pasted on request"
+ }
+]

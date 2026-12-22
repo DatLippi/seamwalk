@@ -1,6 +1,5 @@
-// Package ui ist das Aussehen von seamwalk im Terminal: große Ziffern für den Kopplungs-Code, die Karte der
-// Anordnung und knappe Zeilen mit Markierung. Farben nur, wenn die Ausgabe ein Terminal ist und NO_COLOR nicht
-// gesetzt ist.
+// Package ui is how seamwalk looks in the terminal: big digits for the pairing code, the map of the layout and
+// short lines with a marker. Colors only when the output is a terminal and NO_COLOR is not set.
 package ui
 
 import (
@@ -11,7 +10,7 @@ import (
 	"unicode"
 )
 
-// Color schaltet Farben ein oder aus.
+// Color turns colors on or off.
 var Color = isTerminal(os.Stdout) && os.Getenv("NO_COLOR") == ""
 
 func isTerminal(f *os.File) bool {
@@ -26,14 +25,14 @@ func paint(code, s string) string {
 	return "\x1b[" + code + "m" + s + "\x1b[0m"
 }
 
-// Farbtöne: Bernstein für Hervorhebung, Grün für gelungen, Rot für Fehler, gedämpft für Nebensachen.
+// Shades: amber for emphasis, green for success, red for errors, dimmed for side notes.
 func Accent(s string) string { return paint("38;5;214;1", s) }
 func Good(s string) string   { return paint("38;5;114", s) }
 func Bad(s string) string    { return paint("38;5;203;1", s) }
 func Dim(s string) string    { return paint("38;5;245", s) }
 func Bold(s string) string   { return paint("1", s) }
 
-// Zeilen mit Markierung.
+// Lines with a marker.
 func OK(w io.Writer, format string, a ...any) {
 	fmt.Fprintln(w, Good("  ✓ ")+fmt.Sprintf(format, a...))
 }
@@ -47,7 +46,12 @@ func Warn(w io.Writer, format string, a ...any) {
 	fmt.Fprintln(w, Accent("  ! ")+fmt.Sprintf(format, a...))
 }
 
-// Ziffern, fünf Zeilen hoch.
+// Fix is the fix for the line above it, on a line of its own ("    → run …").
+func Fix(w io.Writer, format string, a ...any) {
+	fmt.Fprintln(w, Dim("    → ")+fmt.Sprintf(format, a...))
+}
+
+// Digits, five lines high.
 var digits = [10][5]string{
 	{"█████", "█   █", "█   █", "█   █", "█████"},
 	{"  █  ", " ██  ", "  █  ", "  █  ", " ███ "},
@@ -61,7 +65,7 @@ var digits = [10][5]string{
 	{"█████", "█   █", "█████", "    █", "█████"},
 }
 
-// BigCode setzt einen Code in großen Ziffern, nach drei Ziffern eine Lücke.
+// BigCode sets a code in big digits, with a gap after three digits.
 func BigCode(code string) string {
 	var rows [5]strings.Builder
 	for i, r := range code {
@@ -85,20 +89,20 @@ func BigCode(code string) string {
 	return b.String()
 }
 
-// Neighbour ist ein Rechner auf der Karte.
-type Neighbour struct {
+// Neighbor is a machine on the map.
+type Neighbor struct {
 	Name   string
-	Side   string // links, rechts, oben, unten
-	There  string // über Eck: Kante drüben; leer = gegenüber
+	Side   string // left, right, top, bottom
+	There  string // across a corner: the edge there; empty = opposite
 	Online bool
 	Active bool
-	Away   bool // gekoppelt, Übergang zu: steht nicht an einer Seite, sondern unter der Anordnung
+	Away   bool // paired, transition closed: not at a side, but below the layout
 }
 
-// Map zeichnet die Anordnung: dieser Rechner in der Mitte, Nachbarn an ihren Seiten. Mehrere Nachbarn auf
-// derselben Seite stehen nebeneinander bzw. übereinander.
-func Map(self string, selfActive bool, ns []Neighbour) string {
-	by := map[string][]Neighbour{}
+// Map draws the layout: this machine in the middle, neighbors at their sides. Several neighbors on the same side
+// stand next to each other or on top of each other.
+func Map(self string, selfActive bool, ns []Neighbor) string {
+	by := map[string][]Neighbor{}
 	var away []string
 	for _, n := range ns {
 		if n.Away {
@@ -110,12 +114,12 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 	box := func(name, there string, active, online, me bool) [3]string {
 		label := name
 		if there != "" {
-			label += " ↪ " + there // über Eck: kommt drüben an dieser Kante an
+			label += " ↪ " + there // across a corner: arrives at this edge there
 		}
 		if me {
 			label = "▸ " + name + " ◂"
 		} else if !online && !active {
-			label += " · aus"
+			label += " · off"
 		}
 		w := len([]rune(label)) + 4
 		top := "┌" + strings.Repeat("─", w-2) + "┐"
@@ -149,13 +153,13 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 		}
 		return join(bs, " ")
 	}
-	left, right := group("links"), group("rechts")
+	left, right := group("left"), group("right")
 	center := box(self, "", selfActive, true, true)
 	arrowL, arrowR := "", ""
-	if len(by["links"]) > 0 {
+	if len(by["left"]) > 0 {
 		arrowL = Dim(" ◀▶ ")
 	}
-	if len(by["rechts"]) > 0 {
+	if len(by["right"]) > 0 {
 		arrowR = Dim(" ◀▶ ")
 	}
 	leftW := width(left[0]) + width(arrowL)
@@ -180,7 +184,7 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 			b.WriteString("  " + pad(off) + g[r] + "\n")
 		}
 	}
-	vertical("oben", false)
+	vertical("top", false)
 	for r := 0; r < 3; r++ {
 		al, ar := pad(width(arrowL)), pad(width(arrowR))
 		if r == 1 {
@@ -192,9 +196,9 @@ func Map(self string, selfActive bool, ns []Neighbour) string {
 		}
 		b.WriteString("  " + lb + al + center[r] + ar + right[r] + "\n")
 	}
-	vertical("unten", true)
+	vertical("bottom", true)
 	if len(away) > 0 {
-		b.WriteString("  " + Dim("abseits (gekoppelt, Übergang zu): "+strings.Join(away, ", ")) + "\n")
+		b.WriteString("  " + Dim("away (paired, edge closed): "+strings.Join(away, ", ")) + "\n")
 	}
 	return b.String()
 }
@@ -215,14 +219,14 @@ func stripANSI(s string) string {
 	return b.String()
 }
 
-// Plain entfernt Farbcodes (für Tests und Dateien).
+// Plain removes color codes (for tests and files).
 func Plain(s string) string { return stripANSI(s) }
 
-// Clean macht fremden Text (Namen aus dem Netz, Fehlertexte eines Nachbarn, Dateinamen, Transkripte) sicher für
-// Terminal und Meldungen: Steuerzeichen (C0, DEL, C1 – darunter ESC und CSI) und unsichtbare Formatzeichen (Unicode Cf:
-// Schreibrichtung, Nullbreiten, weiches Trennzeichen) fallen weg, Zeilenumbrüche, Tabs und die Unicode-Zeilen- und
-// Absatztrenner werden zu Leerzeichen, ungültiges UTF-8 zu „�“. Umlaute und übriges Unicode bleiben, auch die
-// Verbinder U+200C und U+200D (Emoji-Folgen, persische und indische Schriften).
+// Clean makes foreign text (names from the network, a neighbor's error texts, file names, transcripts) safe for the
+// terminal and notifications: control characters (C0, DEL, C1 – among them ESC and CSI) and invisible format
+// characters (Unicode Cf: writing direction, zero widths, soft hyphen) are dropped, line breaks, tabs and the Unicode
+// line and paragraph separators become spaces, invalid UTF-8 becomes "�". Accented letters and other Unicode stay,
+// as do the joiners U+200C and U+200D (emoji sequences, Persian and Indic scripts).
 func Clean(s string) string {
 	s = strings.ToValidUTF8(s, "\uFFFD")
 	return strings.Map(func(r rune) rune {

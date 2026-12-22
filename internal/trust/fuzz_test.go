@@ -1,6 +1,6 @@
 package trust
 
-// Fuzz-Ziel für peers.json aus beliebigen Bytes. Ohne -fuzz läuft es nur mit dem Saat-Korpus. Länger laufen lassen:
+// Fuzz target for peers.json from arbitrary bytes. Without -fuzz it runs only with the seed corpus. Run it longer:
 //
 //	go test -run '^$' -fuzz '^FuzzOpen$' -fuzztime 10m ./internal/trust/
 
@@ -14,17 +14,17 @@ import (
 	"github.com/datlippi/seamwalk/internal/identity"
 )
 
-// FuzzOpen: Open übersteht beliebige Bytes. Jeder angenommene Eintrag hat einen gültigen Fingerabdruck, eine
-// bekannte Seite, eine bekannte oder leere Seite drüben und einen bekannten Kantenmodus; was der Store schreibt, liest
-// er unverändert wieder, und ein weiterer Eintrag an einer freien Kante geht danach durch.
+// FuzzOpen: Open survives arbitrary bytes. Every accepted entry has a valid fingerprint, a known side, a known or
+// empty side there and a known edge mode; what the Store writes it reads back unchanged, and one more entry at a free
+// edge goes through afterwards.
 func FuzzOpen(f *testing.F) {
-	ok := `{"name":"rechner-b","fingerabdruck":"` + fp("ab") + `","adresse":"192.0.2.2","port":4243,"seite":"links"`
+	ok := `{"name":"machine-b","fingerprint":"` + fp("ab") + `","address":"192.0.2.2","port":4243,"side":"left"`
 	f.Add([]byte(`[` + ok + `}]`))
-	f.Add([]byte(`[` + ok + `,"kante":"gesperrt","seite_drueben":"unten","abseits":true,"platz":true,"seite_gesetzt":1}]`))
-	f.Add([]byte(`[` + ok + `,"kante":"Gesperrt"}]`))
-	f.Add([]byte(`[` + ok + `,"seite_drueben":"quer"}]`))
+	f.Add([]byte(`[` + ok + `,"edge":"locked","side_there":"bottom","away":true,"seat":true,"side_set":1}]`))
+	f.Add([]byte(`[` + ok + `,"edge":"Locked"}]`))
+	f.Add([]byte(`[` + ok + `,"side_there":"across"}]`))
 	f.Add([]byte(`[` + ok + `},` + ok + `}]`))
-	f.Add([]byte(`[{"name":"rechner-c","fingerabdruck":"AB:` + fp("ab")[3:] + `","seite":"oben"}]`))
+	f.Add([]byte(`[{"name":"machine-c","fingerprint":"AB:` + fp("ab")[3:] + `","side":"top"}]`))
 	f.Add([]byte(`null`))
 	f.Add([]byte(`{`))
 	f.Fuzz(func(t *testing.T, data []byte) {
@@ -40,21 +40,21 @@ func FuzzOpen(f *testing.F) {
 		used := map[Side]bool{}
 		for _, p := range list {
 			if !identity.ValidFingerprint(p.Fingerprint) {
-				t.Fatalf("Fingerabdruck %q angenommen", p.Fingerprint)
+				t.Fatalf("fingerprint %q accepted", p.Fingerprint)
 			}
 			if _, err := ParseSide(string(p.Side)); err != nil {
-				t.Fatalf("Seite %q angenommen", p.Side)
+				t.Fatalf("side %q accepted", p.Side)
 			}
 			if p.SideThere != "" {
 				if _, err := ParseSide(string(p.SideThere)); err != nil {
-					t.Fatalf("Seite drüben %q angenommen", p.SideThere)
+					t.Fatalf("side there %q accepted", p.SideThere)
 				}
 			}
 			if _, err := ParseSide(string(p.There())); err != nil {
-				t.Fatalf("Kante drüben %q", p.There())
+				t.Fatalf("edge there %q", p.There())
 			}
 			if !config.ValidPeerEdge(p.Edge) {
-				t.Fatalf("Kantenmodus %q angenommen", p.Edge)
+				t.Fatalf("edge mode %q accepted", p.Edge)
 			}
 			used[p.Side] = true
 		}
@@ -62,20 +62,20 @@ func FuzzOpen(f *testing.F) {
 		err = s.save()
 		s.mu.Unlock()
 		if err != nil {
-			t.Fatalf("angenommene Liste nicht speicherbar: %v", err)
+			t.Fatalf("accepted list cannot be saved: %v", err)
 		}
 		again, err := Open(dir)
 		if err != nil {
-			t.Fatalf("gespeicherte Liste nicht ladbar: %v", err)
+			t.Fatalf("saved list cannot be loaded: %v", err)
 		}
 		if got := again.List(); !reflect.DeepEqual(got, list) && !(len(got) == 0 && len(list) == 0) {
-			t.Fatalf("Speichern verändert: %+v → %+v", list, got)
+			t.Fatalf("saving changed: %+v → %+v", list, got)
 		}
 		for _, side := range []Side{Left, Right, Top, Bottom} {
 			if used[side] {
 				continue
 			}
-			np := Peer{Name: "fuzz-neu", Fingerprint: fp("fe"), Side: side}
+			np := Peer{Name: "fuzz-new", Fingerprint: fp("fe"), Side: side}
 			if _, taken := again.ByFingerprint(np.Fingerprint); taken {
 				break
 			}
@@ -83,7 +83,7 @@ func FuzzOpen(f *testing.F) {
 				break
 			}
 			if err := again.Add(np); err != nil {
-				t.Fatalf("freie Kante %s: %v", side, err)
+				t.Fatalf("free edge %s: %v", side, err)
 			}
 			break
 		}

@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/clip/clip.go": {
+      "name": "Clipboard memory",
+      "description": "Remembers what was just sent and received so a copy is not sent back and forth forever."
+    }
+  }
+}

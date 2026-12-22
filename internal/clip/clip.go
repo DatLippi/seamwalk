@@ -1,9 +1,8 @@
-// Package clip ist der Schleifenschutz der gemeinsamen Zwischenablage.
+// Package clip is the loop guard of the shared clipboard.
 //
-// Jeder Rechner schickt nur eigene Änderungen an alle Nachbarn; Empfangenes wird nie weitergereicht. Schreibt
-// seamwalk einen empfangenen Inhalt in die lokale Zwischenablage, meldet der Desktop das als Änderung – Sync
-// erkennt sie am Hash und schickt sie nicht zurück. Inhalte über der Größengrenze werden weder geschickt noch
-// angenommen.
+// Every machine sends only its own changes to all neighbors; what it received is never passed on. When seamwalk
+// writes received content into the local clipboard, the desktop reports that as a change – Sync recognizes it by its
+// hash and does not send it back. Content above the size limit is neither sent nor accepted.
 package clip
 
 import (
@@ -15,12 +14,12 @@ import (
 	"github.com/datlippi/seamwalk/internal/desktop"
 )
 
-// Hash ist der Fingerabdruck eines Inhalts (Typ und Daten).
+// Hash is the fingerprint of a piece of content (type and data).
 type Hash [32]byte
 
-// HashOf berechnet ihn.
+// HashOf computes it.
 func HashOf(it desktop.Item) Hash {
-	// Nur der Inhalt zählt: wl-copy meldet denselben Text mal als text/plain, mal mit charset – das ist kein neuer Inhalt.
+	// Only the content counts: wl-copy reports the same text sometimes as text/plain, sometimes with a charset – that is no new content.
 	h := sha256.New()
 	h.Write(it.Data)
 	var out Hash
@@ -28,14 +27,14 @@ func HashOf(it desktop.Item) Hash {
 	return out
 }
 
-// Gründe, aus denen ein Inhalt nicht geschickt wird.
+// Reasons for not sending a piece of content.
 const (
-	ReasonEcho  = "eben empfangen"
-	ReasonSame  = "unverändert"
-	ReasonEmpty = "leer"
+	ReasonEcho  = "just received"
+	ReasonSame  = "unchanged"
+	ReasonEmpty = "empty"
 )
 
-// Sync merkt sich, was empfangen und was geschickt wurde.
+// Sync remembers what was received and what was sent.
 type Sync struct {
 	mu       sync.Mutex
 	max      int64
@@ -44,12 +43,12 @@ type Sync struct {
 	now      func() time.Time
 }
 
-// EchoWindow ist, wie lange ein empfangener Inhalt als Echo gilt. Es fängt den Beobachter der Zwischenablage
-// ab, der einen eben geschriebenen Inhalt verspätet meldet (auch nach einem neueren). Länger darf es nicht
-// sein: Kopiert man denselben Inhalt später bewusst noch einmal, muss er wieder hinübergehen.
+// EchoWindow is how long received content counts as an echo. It catches the clipboard watcher that reports content
+// just written with a delay (even after newer content). It must not be longer: when someone deliberately copies the
+// same content again later, it has to go over again.
 const EchoWindow = 3 * time.Second
 
-// New baut einen Sync mit Größengrenze max (Bytes).
+// New builds a Sync with size limit max (bytes).
 func New(max int64, now func() time.Time) *Sync {
 	if now == nil {
 		now = time.Now
@@ -57,15 +56,15 @@ func New(max int64, now func() time.Time) *Sync {
 	return &Sync{max: max, applied: map[Hash]time.Time{}, now: now}
 }
 
-// TooBig liefert einen Fehler, wenn it die Grenze überschreitet.
+// TooBig returns an error when it exceeds the limit.
 func (s *Sync) TooBig(it desktop.Item) error {
 	if int64(len(it.Data)) > s.max {
-		return fmt.Errorf("Zwischenablage zu groß: %.1f MB (Grenze %.0f MB)", float64(len(it.Data))/(1<<20), float64(s.max)/(1<<20))
+		return fmt.Errorf("clipboard too large: %.1f MB (limit %.0f MB)", float64(len(it.Data))/(1<<20), float64(s.max)/(1<<20))
 	}
 	return nil
 }
 
-// Local entscheidet über eine lokale Änderung: send=true heißt an alle Nachbarn schicken.
+// Local decides on a local change: send=true means send it to all neighbors.
 func (s *Sync) Local(it desktop.Item) (send bool, reason string, err error) {
 	if len(it.Data) == 0 {
 		return false, ReasonEmpty, nil
@@ -87,8 +86,8 @@ func (s *Sync) Local(it desktop.Item) (send bool, reason string, err error) {
 	return true, "", nil
 }
 
-// Baseline merkt sich den Inhalt, der schon beim Start in der Zwischenablage liegt, ohne ihn zu schicken: Ein
-// Passwort, das vor dem Anmelden kopiert wurde, geht nicht an alle Rechner.
+// Baseline notes the content that is already in the clipboard at start, without sending it: a password copied before
+// logging in does not go to all machines.
 func (s *Sync) Baseline(it desktop.Item) {
 	if len(it.Data) == 0 || s.TooBig(it) != nil {
 		return
@@ -98,8 +97,8 @@ func (s *Sync) Baseline(it desktop.Item) {
 	s.mu.Unlock()
 }
 
-// Remote nimmt einen empfangenen Inhalt an (apply=true heißt in die lokale Zwischenablage schreiben) und merkt
-// sich seinen Hash, damit das folgende Änderungs-Ereignis nicht zurückgeschickt wird.
+// Remote accepts received content (apply=true means write it into the local clipboard) and notes its hash, so the
+// change event that follows is not sent back.
 func (s *Sync) Remote(it desktop.Item) (apply bool, err error) {
 	if err := s.TooBig(it); err != nil {
 		return false, err
@@ -109,7 +108,7 @@ func (s *Sync) Remote(it desktop.Item) (apply bool, err error) {
 	defer s.mu.Unlock()
 	s.pruneLocked()
 	s.applied[h] = s.now()
-	// Was gerade von außen kam, gilt auch als „zuletzt geschickt“: kopiert man es hier erneut, geht nichts raus.
+	// What just came from outside also counts as "last sent": copying it here again sends nothing.
 	s.lastSent = h
 	return true, nil
 }

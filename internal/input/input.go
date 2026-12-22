@@ -1,18 +1,18 @@
-// Package input fängt Maus und Tastatur dieses Rechners ab und spielt Eingaben eines anderen Rechners ein.
+// Package input captures the mouse and keyboard of this machine and injects input from another machine.
 //
-// Ein Backend gehört zu einem Desktop (heute: Wayland mit wlroots-Protokollen, etwa Hyprland). Der Kern kennt nur
-// diese Schnittstelle. Das Backend kennt keine Nachbarn und keine Kantenmodi: Es meldet, wo der Zeiger einen Rand
-// berührt, fängt auf Befehl ab und spielt auf Befehl ein. Wer die Maus hat, entscheidet der Kern.
+// A backend belongs to one desktop (today: Wayland with wlroots protocols, such as Hyprland). The core knows only
+// this interface. The backend knows no neighbors and no edge modes: it reports where the pointer touches an edge,
+// captures on command and injects on command. The core decides who has the mouse.
 //
-// Ablauf Weitergabe: Rechner A hat an der rechten Kante einen Streifen im Modus EdgeGrab. Berührt der Zeiger ihn,
-// fängt das Backend sofort ab und meldet Cross. Danach kommen Bewegung, Tasten, Modifier, Maustasten und Scrollen als
-// Ereignisse. Rechner B bekommt Warp(Left, frac) und spielt Inject ein; sein linker Streifen steht im Modus EdgeWatch
-// und meldet Cross, wenn der Zeiger den Rand erreicht. Daraufhin ruft A Ungrab(Right, frac) auf.
+// Handover: machine A has a strip in mode EdgeGrab at its right edge. When the pointer touches it, the backend
+// captures at once and reports Cross. Then motion, keys, modifiers, mouse buttons and scrolling follow as events.
+// Machine B gets Warp(Left, frac) and injects with Inject; its left strip is in mode EdgeWatch and reports Cross
+// when the pointer reaches the edge. A then calls Ungrab(Right, frac).
 package input
 
 import "fmt"
 
-// Side ist eine Bildschirmkante.
+// Side is a screen edge.
 type Side int
 
 const (
@@ -25,18 +25,18 @@ const (
 func (s Side) String() string {
 	switch s {
 	case Left:
-		return "links"
+		return "left"
 	case Right:
-		return "rechts"
+		return "right"
 	case Top:
-		return "oben"
+		return "top"
 	case Bottom:
-		return "unten"
+		return "bottom"
 	}
-	return fmt.Sprintf("Kante(%d)", int(s))
+	return fmt.Sprintf("edge(%d)", int(s))
 }
 
-// Opposite ist die gegenüberliegende Kante: Wer rechts hinausgeht, kommt drüben links hinein.
+// Opposite is the facing edge: whoever leaves on the right comes in on the left over there.
 func (s Side) Opposite() Side {
 	switch s {
 	case Left:
@@ -49,43 +49,43 @@ func (s Side) Opposite() Side {
 	return Top
 }
 
-// EdgeKind sagt, was ein Randstreifen tut.
+// EdgeKind says what an edge strip does.
 type EdgeKind int
 
 const (
-	// EdgeOff: kein Streifen, der Zeiger läuft ungehindert am Rand entlang.
+	// EdgeOff: no strip, the pointer runs along the edge unhindered.
 	EdgeOff EdgeKind = iota
-	// EdgeGrab: Berührt der Zeiger den Streifen, fängt das Backend ab und meldet Cross.
+	// EdgeGrab: when the pointer touches the strip, the backend captures and reports Cross.
 	EdgeGrab
-	// EdgeWatch: Der Streifen meldet Cross, fängt aber nicht ab (Rückweg auf dem Empfänger).
+	// EdgeWatch: the strip reports Cross but does not capture (the way back on the receiver).
 	EdgeWatch
 )
 
-// Kind unterscheidet die Ereignisse.
+// Kind tells the events apart.
 type Kind int
 
 const (
-	// Cross: Der Zeiger hat einen Streifen berührt (Side, Frac). Bei EdgeGrab ist bereits abgefangen.
+	// Cross: the pointer touched a strip (Side, Frac). With EdgeGrab it is already captured.
 	Cross Kind = iota
-	// Move: relative Bewegung ohne Beschleunigung (DX, DY), nur während des Abfangens.
+	// Move: relative motion without acceleration (DX, DY), only while capturing.
 	Move
-	// Key: Taste (Code als evdev-Code, State 1 gedrückt, 0 losgelassen).
+	// Key: a key (Code as evdev code, State 1 pressed, 0 released).
 	Key
-	// Mods: Stand der Modifier (Depressed, Latched, Locked, Group).
+	// Mods: state of the modifiers (Depressed, Latched, Locked, Group).
 	Mods
-	// Button: Maustaste (Code evdev, State).
+	// Button: a mouse button (Code evdev, State).
 	Button
-	// Axis: Scrollrad (AxisID 0 senkrecht, 1 waagerecht; Value).
+	// Axis: scroll wheel (AxisID 0 vertical, 1 horizontal; Value).
 	Axis
-	// Lost: Der Compositor hat das Abfangen beendet (Sperre oder Tastaturfokus verloren).
+	// Lost: the compositor ended the capture (lock or keyboard focus lost).
 	Lost
 )
 
-// Event ist eine Eingabe oder ein Randereignis. Nur die Felder zur jeweiligen Kind sind belegt.
+// Event is an input or an edge event. Only the fields for its Kind are set.
 type Event struct {
 	Kind   Kind
 	Side   Side    // Cross
-	Frac   float64 // Cross: Anteil entlang der Kante, 0 bis 1
+	Frac   float64 // Cross: share along the edge, 0 to 1
 	DX     float64 // Move
 	DY     float64
 	Code   uint32    // Key, Button
@@ -95,29 +95,29 @@ type Event struct {
 	Value  float64   // Axis
 }
 
-// Backend verbindet den Kern mit dem Desktop.
+// Backend connects the core with the desktop.
 type Backend interface {
-	// SetEdges legt fest, welche Kanten einen Streifen haben. Nicht genannte Kanten sind EdgeOff.
+	// SetEdges sets which edges have a strip. Edges not named are EdgeOff.
 	SetEdges(kinds map[Side]EdgeKind) error
-	// Events liefert Cross, Lost und, solange abgefangen wird, die Eingaben. Wird beim Schließen geschlossen.
+	// Events delivers Cross, Lost and, while capturing, the input. It is closed on Close.
 	Events() <-chan Event
-	// Ungrab gibt das Abfangen frei und setzt den Zeiger bei side an Anteil frac knapp in den Bildschirm.
+	// Ungrab releases the capture and puts the pointer just inside the screen at side, at share frac.
 	Ungrab(side Side, frac float64) error
-	// Warp setzt den Zeiger knapp hinter die Kante side bei Anteil frac (Eintritt auf dem Empfänger).
+	// Warp puts the pointer just past the edge side at share frac (entry on the receiver).
 	Warp(side Side, frac float64) error
-	// Inject spielt Move, Key, Mods, Button oder Axis ein.
+	// Inject injects Move, Key, Mods, Button or Axis.
 	Inject(Event) error
-	// Close beendet das Backend; ein laufendes Abfangen wird freigegeben.
+	// Close ends the backend; a running capture is released.
 	Close() error
 }
 
-// Keymapper ist ein Backend, das die Tastaturbelegung tauschen kann. Der Sender schickt seine Belegung mit, der
-// Empfänger spielt die Tasten des Besuchs damit ein: So tippt die Tastatur drüben wie hier, auch bei verschiedenen
-// Belegungen (AltGr, Layout-Wechsel). Modifier-Masken gehören immer zu der Belegung, aus der sie stammen.
+// Keymapper is a backend that can swap the keyboard layout. The sender sends its keymap along, the receiver injects
+// the visit's keys with it: so the keyboard types over there as it does here, also with different keymaps (AltGr,
+// layout switching). Modifier masks always belong to the keymap they come from.
 type Keymapper interface {
-	// Keymap ist die eigene Belegung als XKB-Text; nil, wenn unbekannt.
+	// Keymap is the own keymap as XKB text; nil if unknown.
 	Keymap() []byte
-	// UseKeymap spielt ab jetzt mit km ein; nil stellt die eigene Belegung wieder her. Bei einem Fehler (etwa eine
-	// fremde Belegung, die die Prüfung nicht besteht) gilt weiter die bisherige.
+	// UseKeymap injects with km from now on; nil restores the own keymap. On an error (such as a foreign keymap that
+	// fails the check) the previous one stays in effect.
 	UseKeymap(km []byte) error
 }

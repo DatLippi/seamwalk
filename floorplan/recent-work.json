@@ -1,25 +1,19 @@
 {
+  "updatedAt": "2026-12-21T12:00:00Z",
   "tasks": [
     {
-      "title": "Neuer README-Film",
-      "request": "Das kannst du dann direkt für die Repo-Readme verwenden.",
-      "summary": "Der Film oben in der README ist jetzt die 41-Sekunden-Fassung mit drei Geräten, englischen Bildschirmtexten und eigener Lofi-Musik im Takt. Der alte Ton (audio.py) ist entfernt.",
+      "title": "Judge fixes for 0.7.0",
+      "request": "Fix the judge's findings on the English rework",
+      "summary": "Last German text and German quotation marks removed and the scanner now catches them; placement messages read naturally; American spelling everywhere; the 0.6 settings upgrade follows symlinks and names its errors; old command values translate only where a side or mode is expected. Stale proof files of old ledger ids were deleted.",
       "items": [
-        {
-          "ref": "docs/media/film/film_geraete.py",
-          "change": "new",
-          "note": "Zeichnet den neuen Film mit Notebook, Desktop und Laptop und legt jeden Klick und Gerätewechsel auf den Takt der Musik."
-        },
-        {
-          "ref": "docs/media/film/audio_geraete.py",
-          "change": "new",
-          "note": "Ersetzt den alten, rein synthetischen Ton: legt den eigenen Lofi-Track mit Klicks und Tastengeräuschen unter das Bild."
-        },
-        {
-          "ref": "docs/media/film/film.py",
-          "change": "changed",
-          "note": "Dient jetzt vor allem als Sammlung der Farben und Zeichenhilfen für den neuen Film."
-        }
+        { "ref": "cmd/seamwalk/renamed.go", "change": "changed", "note": "Old side and mode words are now translated only where the command expects them, so a machine named like an old word keeps its name." },
+        { "ref": "cmd/seamwalk/upgrade.go", "change": "changed", "note": "An error during the settings upgrade now says it came from the upgrade." },
+        { "ref": "internal/legacy/legacy.go", "change": "changed", "note": "A symlinked settings file is rewritten at its target and stays a link; removed lock files are reported in one line." },
+        { "ref": "internal/node/node.go", "change": "changed", "note": "The service clears the old 0.6 cache folders for recordings and uploads at start." },
+        { "ref": "cmd/seamwalk/commands.go", "change": "changed", "note": "Arrange messages say where a machine is (left of, above) in plain English." },
+        { "ref": "cmd/seamwalk/pair.go", "change": "changed", "note": "Pairing prompts and side-taken messages use the same plain placement wording." },
+        { "ref": "internal/visit/visit.go", "change": "changed", "note": "A visit that ends on a lost connection now says so in English." },
+        { "ref": "scripts/check_english.py", "change": "changed", "note": "The scan now also flags German quotation marks and many more German words." }
       ]
     }
   ]

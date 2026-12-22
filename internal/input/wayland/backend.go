@@ -1,14 +1,14 @@
-// Package wayland ist das Eingabe-Backend für Wayland-Compositoren mit den wlroots-Protokollen (Hyprland, Sway, ...).
+// Package wayland is the input backend for Wayland compositors with the wlroots protocols (Hyprland, Sway, ...).
 //
-// Abfangen: Ein Layer-Shell-Streifen (8 px, Overlay) liegt an der Kante. Berührt der Zeiger ihn, sperrt das Backend den
-// Zeiger (zwp_pointer_constraints, persistent), liest die rohe Bewegung (zwp_relative_pointer), blendet das Zeigerbild
-// aus und verlangt exklusiven Tastaturfokus für denselben Streifen.
+// Capturing: a layer-shell strip (8 px, overlay) sits at the edge. When the pointer touches it, the backend locks the
+// pointer (zwp_pointer_constraints, persistent), reads the raw motion (zwp_relative_pointer), hides the cursor image
+// and requests exclusive keyboard focus for the same strip.
 //
-// Einspielen: zwlr_virtual_pointer für Bewegung, Tasten und Scrollen, zwp_virtual_keyboard für Tasten und Modifier.
-// Die Keymap für die virtuelle Tastatur stammt vom eigenen Seat, damit rohe evdev-Codes richtig gedeutet werden. Die
-// Belegung eines Senders bekommt sie nur, wenn sie die Prüfung in keymapcheck.go besteht.
+// Injecting: zwlr_virtual_pointer for motion, buttons and scrolling, zwp_virtual_keyboard for keys and modifiers.
+// The keymap for the virtual keyboard comes from the own seat, so raw evdev codes are read correctly. It gets a
+// sender's keymap only if that keymap passes the check in keymapcheck.go.
 //
-// Alle Aufrufe und Handler laufen unter wl.Session.Mu (siehe dort).
+// All calls and handlers run under wl.Session.Mu (see there).
 package wayland
 
 import (
@@ -33,15 +33,15 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// StripWidth ist die Breite des Randstreifens in Pixeln. 1 px reicht nicht: Der Zeiger kommt nur bis Breite-3.
+// StripWidth is the width of the edge strip in pixels. 1 px is not enough: the pointer only reaches width-3.
 const StripWidth = 8
 
-// lockGrace: So lange darf die Zeigersperre oder der Tastaturfokus beim Abfangen fehlen, bevor das Backend Lost meldet.
-// Sway aktiviert die Sperre erst, wenn der Streifen den Tastaturfokus hat, und meldet das Verlassen aus dem vorigen
-// Besuch manchmal erst beim nächsten; ein Sperrbildschirm dagegen nimmt beides dauerhaft.
+// lockGrace: how long the pointer lock or the keyboard focus may be missing while capturing before the backend
+// reports Lost. Sway activates the lock only once the strip has keyboard focus, and sometimes reports the leave from
+// the previous visit only during the next one; a lock screen, on the other hand, takes both for good.
 const lockGrace = 400 * time.Millisecond
 
-// warpInset ist der Abstand vom Rand beim Eintritt, in Zehntausendsteln der Bildschirmgröße (1,5 %): knapp außerhalb des Streifens.
+// warpInset is the distance from the edge on entry, in ten-thousandths of the screen size (1.5 %): just outside the strip.
 const warpInset = 150
 
 type strip struct {
@@ -56,7 +56,7 @@ type strip struct {
 	buf        *client.Buffer
 }
 
-// Outputs nennt die erkannten Monitore (Name, logische Größe); leer, wenn der Compositor xdg-output nicht anbietet.
+// Outputs names the detected monitors (name, logical size); empty if the compositor does not offer xdg-output.
 func (b *Backend) Outputs() []Output {
 	b.s.Mu.Lock()
 	defer b.s.Mu.Unlock()
@@ -67,7 +67,7 @@ func (b *Backend) Outputs() []Output {
 	return r
 }
 
-// Backend implementiert input.Backend für Wayland.
+// Backend implements input.Backend for Wayland.
 type Backend struct {
 	s      *wl.Session
 	events chan input.Event
@@ -83,25 +83,25 @@ type Backend struct {
 	ptr  *client.Pointer
 	kb   *client.Keyboard
 
-	outs    []*Output // Monitore mit Lage; leer, wenn der Compositor xdg-output nicht anbietet
+	outs    []*Output // monitors with position; empty if the compositor does not offer xdg-output
 	xmgr    *xdgout.OutputManagerV1
-	started bool // Open ist fertig: Monitoränderungen setzen die Streifen neu
-	rebuild bool // Monitore haben sich während eines Abfangens geändert: Streifen nach dem Freigeben neu setzen
+	started bool // Open is done: monitor changes rebuild the strips
+	rebuild bool // monitors changed during a capture: rebuild the strips after the release
 	strips  map[input.Side]*strip
 	grabbed *strip
 	locked  *constraints.LockedPointer
-	inh     *inhibit.KeyboardShortcutsInhibitManager // darf nil sein: nicht jeder Compositor bietet es an
-	inhibit *inhibit.KeyboardShortcutsInhibitor      // solange abgefangen wird, gehören Tastenkürzel dem Streifen
-	lost    bool                                     // Lost für diese Sperre schon gemeldet
-	kbIn    bool                                     // der Streifen hat für dieses Abfangen den Tastaturfokus
-	ptrIn   bool                                     // die Zeigersperre ist für dieses Abfangen aktiv
-	gen     uint64                                   // zählt jedes Abfangen; Wächter-Zeitgeber prüfen, ob ihres noch läuft
-	retried bool                                     // dieses Abfangen hat die Sperre nach Fristablauf schon einmal neu angefordert
-	ownKm   []byte                                   // eigene Belegung (XKB-Text ohne Nullbyte), für Keymap und UseKeymap(nil)
+	inh     *inhibit.KeyboardShortcutsInhibitManager // may be nil: not every compositor offers it
+	inhibit *inhibit.KeyboardShortcutsInhibitor      // while capturing, keyboard shortcuts belong to the strip
+	lost    bool                                     // Lost already reported for this lock
+	kbIn    bool                                     // the strip has keyboard focus for this capture
+	ptrIn   bool                                     // the pointer lock is active for this capture
+	gen     uint64                                   // counts every capture; watch timers check whether theirs still runs
+	retried bool                                     // this capture already re-requested the lock once after the grace ran out
+	ownKm   []byte                                   // own keymap (XKB text without null byte), for Keymap and UseKeymap(nil)
 	kmFmt   uint32
-	foreign bool   // die virtuelle Tastatur spielt gerade mit der Belegung eines Senders ein
-	sentKm  []byte // die Belegung, die die virtuelle Tastatur gerade hat; dieselbe geht nicht noch einmal hin
-	vetted  []byte // die zuletzt geprüfte fremde Belegung (checkForeignKeymap); dieselbe wird nicht noch einmal geprüft
+	foreign bool   // the virtual keyboard is injecting with a sender's keymap right now
+	sentKm  []byte // the keymap the virtual keyboard has right now; the same one is not sent again
+	vetted  []byte // the foreign keymap checked last (checkForeignKeymap); the same one is not checked again
 
 	t0      time.Time
 	dropped atomic.Int64
@@ -112,12 +112,12 @@ var (
 	_ input.Keymapper = (*Backend)(nil)
 )
 
-// Available sagt, ob eine Wayland-Sitzung läuft.
+// Available says whether a Wayland session is running.
 func Available() bool {
 	return os.Getenv("WAYLAND_DISPLAY") != "" && os.Getenv("XDG_RUNTIME_DIR") != ""
 }
 
-// Open verbindet sich mit dem Compositor und prüft, dass alle nötigen Protokolle da sind.
+// Open connects to the compositor and checks that every needed protocol is there.
 func Open() (*Backend, error) {
 	s, err := wl.Connect()
 	if err != nil {
@@ -127,7 +127,7 @@ func Open() (*Backend, error) {
 	bind := func(iface string, v uint32, mk func(*client.Context) client.Proxy) (client.Proxy, error) {
 		p, err := s.Bind(iface, v, mk)
 		if err != nil {
-			return nil, fmt.Errorf("%w (dieser Compositor eignet sich nicht für das Abfangen)", err)
+			return nil, fmt.Errorf("%w (this compositor is not suited for capturing)", err)
 		}
 		return p, nil
 	}
@@ -164,7 +164,7 @@ func Open() (*Backend, error) {
 		return nil, err
 	}
 	vkm := p.(*vkbd.VirtualKeyboardManager)
-	if s.Has(ShortcutsInhibit) { // ohne ihn lösen die Tastenkürzel des Desktops auch beim Weitergeben aus
+	if s.Has(ShortcutsInhibit) { // without it the desktop's keyboard shortcuts fire during a handover too
 		if ip, err := s.Bind(ShortcutsInhibit, 1, func(c *client.Context) client.Proxy { return inhibit.NewKeyboardShortcutsInhibitManager(c) }); err == nil {
 			b.inh = ip.(*inhibit.KeyboardShortcutsInhibitManager)
 		}
@@ -173,9 +173,9 @@ func Open() (*Backend, error) {
 	if b.vp, err = vpm.CreateVirtualPointer(b.seat); err != nil {
 		return nil, err
 	}
-	// Keymap des eigenen Seats für die virtuelle Tastatur übernehmen. Dafür dient dieselbe wl_keyboard wie fürs
-	// Abfangen (installHandlers setzt danach ihren eigentlichen Keymap-Handler): Eine zweite bekäme jeden
-	// Belegungswechsel mit, und go-wayland reicht je Lesevorgang nur einen Deskriptor weiter – der zweite bliebe offen.
+	// Take the own seat's keymap for the virtual keyboard. This uses the same wl_keyboard as capturing
+	// (installHandlers sets its real keymap handler afterwards): a second one would receive every keymap change too,
+	// and go-wayland passes on only one descriptor per read, so the second one would stay open.
 	if b.kb, err = b.seat.GetKeyboard(); err != nil {
 		return nil, err
 	}
@@ -193,7 +193,7 @@ func Open() (*Backend, error) {
 		return nil, err
 	}
 	if kmFd < 0 {
-		return nil, errors.New("Wayland: der Seat liefert keine Tastaturbelegung")
+		return nil, errors.New("Wayland: the seat provides no keymap")
 	}
 	b.ownKm, b.kmFmt = readKeymap(kmFd, kmSize), kmFmt
 	b.sentKm = b.ownKm
@@ -202,7 +202,7 @@ func Open() (*Backend, error) {
 		return nil, err
 	}
 	err = b.vk.Keymap(kmFmt, kmFd, kmSize)
-	unix.Close(kmFd) // der Compositor hat nach dem Senden eine eigene Kopie
+	unix.Close(kmFd) // the compositor has its own copy after sending
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +211,7 @@ func Open() (*Backend, error) {
 		return nil, err
 	}
 	b.installHandlers(rel)
-	b.trackOutputs() // jede Kante liegt am äußersten Monitor dieser Seite, auch nach An- und Abstecken
+	b.trackOutputs() // every edge is on the outermost monitor of its side, also after plugging and unplugging
 	if err := s.Roundtrip(); err != nil {
 		return nil, err
 	}
@@ -240,7 +240,7 @@ func mustPointer(b *Backend) *client.Pointer {
 
 func (b *Backend) now() uint32 { return uint32(time.Since(b.t0).Milliseconds()) }
 
-// emit legt ein Ereignis in die Warteschlange; Aufrufer halten Mu. Ist sie voll, geht das Ereignis verloren.
+// emit puts an event into the queue; callers hold Mu. If the queue is full, the event is lost.
 func (b *Backend) emit(e input.Event) {
 	if b.closed {
 		return
@@ -252,7 +252,7 @@ func (b *Backend) emit(e input.Event) {
 	}
 }
 
-// Dropped zählt Ereignisse, die verloren gingen, weil der Kern zu langsam las.
+// Dropped counts events that were lost because the core read too slowly.
 func (b *Backend) Dropped() int64 { return b.dropped.Load() }
 
 func (b *Backend) installHandlers(rel *relptr.RelativePointer) {
@@ -292,8 +292,8 @@ func (b *Backend) installHandlers(rel *relptr.RelativePointer) {
 			b.emit(input.Event{Kind: input.Mods, Mods: [4]uint32{e.ModsDepressed, e.ModsLatched, e.ModsLocked, e.Group}})
 		}
 	})
-	// Tastaturfokus: Kommt er, fordert das Backend die Zeigersperre neu an, falls sie fehlt (Sway aktiviert sie nur
-	// mit Fokus). Geht er, hat der Compositor lockGrace Zeit, ihn zurückzugeben.
+	// Keyboard focus: when it arrives, the backend re-requests the pointer lock if it is missing (Sway activates it
+	// only with focus). When it leaves, the compositor has lockGrace to give it back.
 	b.kb.SetEnterHandler(func(client.KeyboardEnterEvent) {
 		if b.grabbed == nil {
 			return
@@ -309,9 +309,9 @@ func (b *Backend) installHandlers(rel *relptr.RelativePointer) {
 			b.watch()
 		}
 	})
-	// Ändert sich die eigene Belegung (Konfiguration neu geladen), schickt der nächste Besuch die neue mit. Der Compositor
-	// meldet aber auch die Belegung, die wir selbst der virtuellen Tastatur gegeben haben: Solange eine fremde gilt, zählt
-	// keine Meldung als eigene.
+	// If the own keymap changes (configuration reloaded), the next visit sends the new one. But the compositor also
+	// reports the keymap we gave the virtual keyboard ourselves: while a foreign one is in effect, no report counts as
+	// the own one.
 	b.kb.SetKeymapHandler(func(e client.KeyboardKeymapEvent) {
 		if km := readKeymap(e.Fd, e.Size); km != nil && !b.foreign {
 			b.ownKm, b.kmFmt = km, e.Format
@@ -320,7 +320,7 @@ func (b *Backend) installHandlers(rel *relptr.RelativePointer) {
 	})
 }
 
-// readKeymap liest den XKB-Text aus dem Dateideskriptor des Compositors; nil, wenn das nicht geht.
+// readKeymap reads the XKB text from the compositor's file descriptor; nil if that fails.
 func readKeymap(fd int, size uint32) []byte {
 	if fd < 0 || size == 0 || size > 4<<20 {
 		return nil
@@ -337,29 +337,29 @@ func readKeymap(fd int, size uint32) []byte {
 	return km
 }
 
-// Keymap siehe input.Keymapper.
+// Keymap see input.Keymapper.
 func (b *Backend) Keymap() []byte {
 	b.s.Mu.Lock()
 	defer b.s.Mu.Unlock()
 	return b.ownKm
 }
 
-// UseKeymap siehe input.Keymapper: gibt der virtuellen Tastatur eine andere Belegung (nil: die eigene). Eine fremde
-// Belegung geht erst nach checkForeignKeymap an den Compositor; fällt sie durch, bleibt die bisherige, und die
-// Verbindung zum Compositor besteht weiter. Gleicht sie der eigenen oder der schon eingespielten, geht nichts hin;
-// die zuletzt geprüfte wird nicht noch einmal geprüft.
+// UseKeymap see input.Keymapper: gives the virtual keyboard another keymap (nil: the own one). A foreign keymap goes
+// to the compositor only after checkForeignKeymap; if it fails, the previous one stays and the connection to the
+// compositor lives on. If it equals the own one or the one already in use, nothing is sent; the one checked last is
+// not checked again.
 func (b *Backend) UseKeymap(km []byte) error {
 	b.s.Mu.Lock()
 	own, vetted := b.ownKm, b.vetted
 	b.s.Mu.Unlock()
 	if km != nil && bytes.Equal(km, own) {
-		km = nil // gleiche Belegung wie hier: nichts zu übersetzen
+		km = nil // same keymap as here: nothing to translate
 	}
-	if km != nil && !bytes.Equal(km, vetted) { // ohne Mu: xkbcli darf dauern, die Ereignisschleife läuft weiter
+	if km != nil && !bytes.Equal(km, vetted) { // without Mu: xkbcli may take a while, the event loop keeps running
 		if err := checkForeignKeymap(km); err != nil {
 			return fmt.Errorf("Wayland: %w", err)
 		}
-		km = append([]byte(nil), km...) // eigene Kopie: der Aufrufer darf seine ändern
+		km = append([]byte(nil), km...) // own copy: the caller may change theirs
 		b.s.Mu.Lock()
 		b.vetted = km
 		b.s.Mu.Unlock()
@@ -367,14 +367,14 @@ func (b *Backend) UseKeymap(km []byte) error {
 	b.s.Mu.Lock()
 	defer b.s.Mu.Unlock()
 	if b.closed {
-		return errors.New("Wayland: Verbindung geschlossen")
+		return errors.New("Wayland: connection closed")
 	}
 	b.foreign = km != nil
 	if km == nil {
 		km = b.ownKm
 	}
 	if km == nil {
-		return errors.New("Wayland: keine eigene Belegung bekannt")
+		return errors.New("Wayland: no own keymap known")
 	}
 	if bytes.Equal(km, b.sentKm) {
 		return nil
@@ -383,7 +383,7 @@ func (b *Backend) UseKeymap(km []byte) error {
 	if err != nil {
 		return err
 	}
-	defer unix.Close(fd) // der Compositor hat nach dem Senden eine eigene Kopie
+	defer unix.Close(fd) // the compositor has its own copy after sending
 	data := append(append([]byte(nil), km...), 0)
 	if _, err := unix.Write(fd, data); err != nil {
 		return err
@@ -395,7 +395,7 @@ func (b *Backend) UseKeymap(km []byte) error {
 	return nil
 }
 
-// markLost meldet einmal je Sperre, dass der Compositor das Abfangen beendet hat.
+// markLost reports once per lock that the compositor ended the capture.
 func (b *Backend) markLost() {
 	if b.grabbed != nil && !b.lost {
 		b.lost = true
@@ -440,9 +440,9 @@ func clamp01(f float64) float64 {
 	return f
 }
 
-// grab sperrt den Zeiger auf dem Streifen und fordert die Tastatur exklusiv an. Mu gehalten.
+// grab locks the pointer on the strip and requests the keyboard exclusively. Mu held.
 func (b *Backend) grab(st *strip, serial uint32) {
-	b.ptr.SetCursor(serial, nil, 0, 0) // Zeigerbild aus
+	b.ptr.SetCursor(serial, nil, 0, 0) // cursor image off
 	b.grabbed, b.lost, b.kbIn, b.ptrIn, b.retried = st, false, false, false, false
 	b.gen++
 	if err := b.lockOn(st); err != nil {
@@ -450,7 +450,7 @@ func (b *Backend) grab(st *strip, serial uint32) {
 		b.emit(input.Event{Kind: input.Lost})
 		return
 	}
-	b.watch() // ohne Sperre und Fokus binnen lockGrace: Lost
+	b.watch() // without lock and focus within lockGrace: Lost
 	st.ls.SetKeyboardInteractivity(1)
 	if b.inh != nil {
 		if ih, err := b.inh.InhibitShortcuts(st.surf, b.seat); err == nil {
@@ -460,7 +460,7 @@ func (b *Backend) grab(st *strip, serial uint32) {
 	st.surf.Commit()
 }
 
-// lockOn fordert die Zeigersperre auf dem Streifen an. Mu gehalten.
+// lockOn requests the pointer lock on the strip. Mu held.
 func (b *Backend) lockOn(st *strip) error {
 	lk, err := b.pc.LockPointer(st.surf, b.ptr, nil, uint32(constraints.PointerConstraintsLifetimePersistent))
 	if err != nil {
@@ -481,7 +481,7 @@ func (b *Backend) lockOn(st *strip) error {
 	return nil
 }
 
-// relock ersetzt die Zeigersperre durch eine neue (Neuaufnahme nach Entzug oder nach spätem Tastaturfokus). Mu gehalten.
+// relock replaces the pointer lock with a new one (taken again after it was withdrawn or after late keyboard focus). Mu held.
 func (b *Backend) relock() {
 	if b.grabbed == nil {
 		return
@@ -497,7 +497,7 @@ func (b *Backend) relock() {
 	b.grabbed.surf.Commit()
 }
 
-// watch prüft nach lockGrace, ob dieses Abfangen Zeigersperre und Tastaturfokus (wieder) hat; sonst Lost. Mu gehalten.
+// watch checks after lockGrace whether this capture has pointer lock and keyboard focus (again); otherwise Lost. Mu held.
 func (b *Backend) watch() {
 	gen := b.gen
 	time.AfterFunc(lockGrace, func() {
@@ -506,7 +506,7 @@ func (b *Backend) watch() {
 		if b.closed || b.grabbed == nil || b.gen != gen || (b.ptrIn && b.kbIn) {
 			return
 		}
-		if b.kbIn && !b.ptrIn && !b.retried { // Fokus da, Sperre nicht: einmal neu anfordern
+		if b.kbIn && !b.ptrIn && !b.retried { // focus there, lock not: request it once more
 			b.retried = true
 			b.relock()
 			b.watch()
@@ -516,7 +516,7 @@ func (b *Backend) watch() {
 	})
 }
 
-// release gibt Sperre und Tastatur frei. Mu gehalten.
+// release releases the lock and the keyboard. Mu held.
 func (b *Backend) release() {
 	if b.grabbed == nil {
 		return
@@ -539,8 +539,8 @@ func (b *Backend) release() {
 	}
 }
 
-// outputsChanged setzt die Streifen an die jetzt äußersten Monitore; während eines Abfangens erst nach dem Freigeben.
-// Mu gehalten.
+// outputsChanged moves the strips to the monitors that are outermost now; during a capture only after the release.
+// Mu held.
 func (b *Backend) outputsChanged() {
 	if b.grabbed != nil {
 		b.rebuild = true
@@ -549,7 +549,7 @@ func (b *Backend) outputsChanged() {
 	b.rebuildStrips()
 }
 
-// rebuildStrips legt alle Streifen neu an (gleiche Art), etwa wenn ihr Monitor abgesteckt wurde. Mu gehalten.
+// rebuildStrips creates all strips anew (same kind), for example when their monitor was unplugged. Mu held.
 func (b *Backend) rebuildStrips() {
 	b.rebuild = false
 	if b.closed {
@@ -566,12 +566,12 @@ func (b *Backend) rebuildStrips() {
 	}
 }
 
-// SetEdges legt Streifen an und entfernt sie.
+// SetEdges creates and removes strips.
 func (b *Backend) SetEdges(kinds map[input.Side]input.EdgeKind) error {
 	b.s.Mu.Lock()
 	defer b.s.Mu.Unlock()
 	if b.closed {
-		return errors.New("Wayland: Verbindung geschlossen")
+		return errors.New("Wayland: connection closed")
 	}
 	for _, side := range []input.Side{input.Left, input.Right, input.Top, input.Bottom} {
 		kind := kinds[side]
@@ -601,7 +601,7 @@ func (b *Backend) create(side input.Side, kind input.EdgeKind) (*strip, error) {
 	if err != nil {
 		return nil, err
 	}
-	var out *client.Output // nil: der Compositor wählt (nur mit einem Monitor sicher richtig)
+	var out *client.Output // nil: the compositor picks (reliably right only with one monitor)
 	if o := OuterOutput(side, b.outs); o != nil {
 		out = o.out
 	}
@@ -627,7 +627,7 @@ func (b *Backend) create(side input.Side, kind input.EdgeKind) (*strip, error) {
 	}
 	ls.SetExclusiveZone(-1)
 	ls.SetKeyboardInteractivity(0)
-	// Der Compositor schließt den Streifen, etwa wenn sein Monitor abgesteckt wird: neu anlegen.
+	// The compositor closes the strip, for example when its monitor is unplugged: create it anew.
 	ls.SetClosedHandler(func(layershell.LayerSurfaceClosedEvent) {
 		if b.strips[side] != st {
 			return
@@ -649,7 +649,7 @@ func (b *Backend) create(side input.Side, kind input.EdgeKind) (*strip, error) {
 	return st, nil
 }
 
-// attach hängt einen durchsichtigen Puffer in der Größe des Streifens an. Mu gehalten.
+// attach attaches a transparent buffer the size of the strip. Mu held.
 func (b *Backend) attach(st *strip) {
 	if st.w == 0 || st.h == 0 {
 		return
@@ -699,26 +699,26 @@ func (b *Backend) destroy(st *strip) {
 	b.freeBuffer(st)
 }
 
-// Events siehe input.Backend.
+// Events see input.Backend.
 func (b *Backend) Events() <-chan input.Event { return b.events }
 
-// Ungrab siehe input.Backend.
+// Ungrab see input.Backend.
 func (b *Backend) Ungrab(side input.Side, frac float64) error {
 	b.s.Mu.Lock()
 	defer b.s.Mu.Unlock()
 	if b.closed {
-		return errors.New("Wayland: Verbindung geschlossen")
+		return errors.New("Wayland: connection closed")
 	}
 	b.release()
 	return b.warp(side, frac)
 }
 
-// Warp siehe input.Backend.
+// Warp see input.Backend.
 func (b *Backend) Warp(side input.Side, frac float64) error {
 	b.s.Mu.Lock()
 	defer b.s.Mu.Unlock()
 	if b.closed {
-		return errors.New("Wayland: Verbindung geschlossen")
+		return errors.New("Wayland: connection closed")
 	}
 	return b.warp(side, frac)
 }
@@ -731,12 +731,12 @@ func (b *Backend) warp(side input.Side, frac float64) error {
 	return b.vp.Frame()
 }
 
-// Inject siehe input.Backend.
+// Inject see input.Backend.
 func (b *Backend) Inject(e input.Event) error {
 	b.s.Mu.Lock()
 	defer b.s.Mu.Unlock()
 	if b.closed {
-		return errors.New("Wayland: Verbindung geschlossen")
+		return errors.New("Wayland: connection closed")
 	}
 	now := b.now()
 	switch e.Kind {
@@ -760,10 +760,10 @@ func (b *Backend) Inject(e input.Event) error {
 	case input.Mods:
 		return b.vk.Modifiers(e.Mods[0], e.Mods[1], e.Mods[2], e.Mods[3])
 	}
-	return fmt.Errorf("Wayland: Ereignis %d lässt sich nicht einspielen", e.Kind)
+	return fmt.Errorf("Wayland: event %d cannot be injected", e.Kind)
 }
 
-// Close siehe input.Backend.
+// Close see input.Backend.
 func (b *Backend) Close() error {
 	b.s.Mu.Lock()
 	defer b.s.Mu.Unlock()

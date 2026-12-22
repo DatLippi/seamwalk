@@ -1,2 +1,2 @@
-# Lokal (Lippi): Die Karte wird mit committet, nur die Zwischenablage bleibt draussen.
+# Local: the map is committed; only the scratch folder .cache/ stays out.
 .cache/

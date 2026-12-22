@@ -1,0 +1,50 @@
+[
+ {
+  "file": "internal/mesh/mesh.go",
+  "find": "\t\tif direct && !self {\n\t\t\tcontinue",
+  "replace": "\t\tif direct && !self && false {\n\t\t\tcontinue",
+  "why": "a neighbor replaces the entry of a directly paired machine"
+ },
+ {
+  "file": "internal/mesh/mesh.go",
+  "find": "e.Check() != nil || e.Stamp > limit {",
+  "replace": "e.Check() != nil || (e.Stamp > limit && false) {",
+  "why": "a version from the future is accepted"
+ },
+ {
+  "file": "internal/mesh/mesh.go",
+  "find": "v.countVia(from) >= MaxPerVia {",
+  "replace": "v.countVia(from) >= MaxEntries {",
+  "why": "a neighbor fills the view"
+ },
+ {
+  "file": "internal/mesh/mesh.go",
+  "find": "\t\tif ok && e.Stamp <= old.e.Stamp && !(direct && !old.fromSelf) {",
+  "replace": "\t\tif ok && e.Stamp < old.e.Stamp && !(direct && !old.fromSelf) {",
+  "why": "an equal version replaces"
+ },
+ {
+  "file": "internal/mesh/mesh.go",
+  "find": "\t\t\tif e.Stamp <= d.stamp && !direct {",
+  "replace": "\t\t\tif e.Stamp <= d.stamp && false {",
+  "why": "tombstone has no effect"
+ },
+ {
+  "file": "internal/mesh/mesh.go",
+  "find": "\t\tif e.Origin == v.self || e.Check() != nil",
+  "replace": "\t\tif e.Check() != nil",
+  "why": "an entry about itself is accepted"
+ },
+ {
+  "file": "internal/mesh/mesh.go",
+  "find": "\t\tif now.Sub(h.seen) > Expiry {",
+  "replace": "\t\tif now.Sub(h.seen) > 100*Expiry {",
+  "why": "entries do not expire"
+ },
+ {
+  "file": "internal/mesh/mesh.go",
+  "find": "\t\t\tif len(v.entries) >= MaxEntries && !(direct && v.evictRemote()) {",
+  "replace": "\t\t\tif len(v.entries) >= MaxEntries && !direct {",
+  "why": "a directly paired machine does not evict, the view grows"
+ }
+]

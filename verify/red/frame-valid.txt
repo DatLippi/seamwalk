@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(RoundtripAllKinds|ReadRejectsBadFrames|FracIsClamped|ReadRejectsOutOfRangeValues|Keymap.*)$' ./internal/wire/
+# defect: internal/wire/wire.go:107 edit: frames that are too long are accepted
+# exit: 1
+# digest: 8018138ae30c8206
+FAIL  frame-valid. a planted defect made the check fail at internal/wire/wire.go:107: edit: frames that are too long are accepted (exit 1)
+--- FAIL: TestReadRejectsBadFrames (0.00s)
+    wire_test.go:77: too long frame accepted
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/wire	0.084s
+FAIL

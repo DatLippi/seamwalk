@@ -1,0 +1,26 @@
+$ go test -count=1 -race -run '^Test(CornerCrossingAndBack|CornerNeedsPeerSupport|ArrangeFromPeerRefusesTakenSide|NewerCornerWinsAfterDrift|SideMismatch|SideDriftNoticedByPing|NewerSideWinsAfterDrift|EqualCounterTiesAreSettled|ActiveCounterNeverRunsOut|RefusedDriftIsReportedBack|ArrangeClearsDrift)$' ./internal/node/
+mutate layout-corner
+files internal/node/layout.go, internal/node/ping.go
+planted 11 edits from the list you wrote.
+killed    11. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     11 of 11 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/node/layout.go:56  edit: across a corner to a neighbor that cannot do it. exit 1
+  killed    internal/node/layout.go:86  edit: the neighbor's refusal is not taken back. exit 1
+  killed    internal/node/layout.go:170  edit: a neighbor pushes another one off the edge: the refusal of the taken side is swallowed. exit 1
+  killed    internal/node/layout.go:76  edit: the edge across the corner is not told to the neighbor. exit 1
+  killed    internal/node/ping.go:290  edit: the older layout wins. exit 1
+  killed    internal/node/ping.go:287  edit: the edge across the corner is skipped when settling. exit 1
+  killed    internal/node/ping.go:307  edit: the neighbor's refusal is ignored. exit 1
+  killed    internal/node/layout.go:100  edit: the hint stays after settling. exit 1
+  killed    internal/node/ping.go:95  edit: old counter with a ceiling: a neighbor drives it to the end, no change wins any more. exit 1
+  killed    internal/node/ping.go:96  edit: a value more than half the counter space ahead counts as newer. exit 1
+  killed    internal/node/ping.go:304  edit: settling onto a taken side is dropped silently instead of reported. exit 1

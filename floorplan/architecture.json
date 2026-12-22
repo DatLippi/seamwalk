@@ -2,7 +2,7 @@
   "$schema": "floorplan/architecture@1",
   "project": {
     "name": "seamwalk",
-    "summary": "Ein Programm, das Maus, Tastatur, Zwischenablage, Dateien und Diktat zwischen mehreren Linux-Rechnern teilt. Rechner koppeln sich einmal mit einem 6-stelligen Code; danach reden sie nur noch verschlüsselt miteinander, und die Maus geht über die Bildschirmkante, ohne Zusatzprogramm.",
+    "summary": "One program that shares mouse, keyboard, clipboard, files and dictation between several Linux machines. Machines pair once with a 6-digit code; after that they only talk encrypted, and the mouse crosses the screen edge without any extra program.",
     "entrypoints": [
       "cmd/seamwalk/main.go"
     ]
@@ -11,9 +11,9 @@
   "nodes": [
     {
       "id": "cli",
-      "label": "Befehle",
+      "label": "Commands",
       "kind": "ui",
-      "summary": "Alles, was man im Terminal tippt: koppeln, status, senden, kante, diktat, pruefen, vorfuehren und der Dienst selbst.",
+      "summary": "Everything typed in the terminal: pair, arrange, status, send, edge, dictation, check, demo, and starting the background service itself.",
       "paths": [
         "cmd/seamwalk"
       ],
@@ -22,10 +22,10 @@
       ]
     },
     {
-      "id": "oberflaeche",
-      "label": "Oberfläche",
+      "id": "gui",
+      "label": "Window and tray icon",
       "kind": "ui",
-      "summary": "Das Fenster und das Symbol in der Leiste: Karte der Rechner mit Anordnen per Ziehen, Koppeln mit Code, Dateien senden, Einstellungen und Prüfung. Eine kleine Web-Seite im Programm selbst, nur auf diesem Rechner erreichbar und durch einen Schlüssel geschützt.",
+      "summary": "The window and the icon in the system area: a map of the machines to arrange by dragging, pairing with a code, sending files, settings and the check. A small web page served by the program itself, reachable only on this machine and protected by a key.",
       "paths": [
         "internal/gui",
         "internal/tray"
@@ -35,28 +35,28 @@
       ],
       "children": [
         {
-          "id": "oberflaeche.server",
-          "label": "Server und Zugangsschutz",
+          "id": "gui.server",
+          "label": "Page server and access guard",
           "kind": "service",
-          "summary": "Liefert die Seite aus und beantwortet ihre Anfragen; prüft bei jeder Anfrage Schlüssel, Adresse und bei Änderungen die Herkunft.",
+          "summary": "Serves the page and answers its requests; checks the session, the address and, for changes, where the request came from.",
           "paths": [
             "internal/gui/gui.go"
           ]
         },
         {
-          "id": "oberflaeche.seite",
-          "label": "Die Seite",
+          "id": "gui.page",
+          "label": "The page",
           "kind": "ui",
-          "summary": "Das Aussehen und die Bedienung: Übersicht mit Karte, Koppeln, Dateien, Einstellungen, Prüfung. Hell und dunkel, auch in schmalen Fenstern.",
+          "summary": "Look and controls: overview with the map, pairing, files, settings, check. Dark design, works in narrow windows too.",
           "paths": [
             "internal/gui/web"
           ]
         },
         {
-          "id": "oberflaeche.symbol",
-          "label": "Symbol in der Leiste",
+          "id": "gui.tray",
+          "label": "Tray icon",
           "kind": "feature",
-          "summary": "Zeigt in der Leiste, wo die Maus ist, mit Menü für Diktat, Sperren und Dienst starten; ein Klick öffnet das Fenster.",
+          "summary": "Shows in the system area where the mouse is, with a menu for dictation, locking and starting the service; a click opens the window.",
           "paths": [
             "internal/tray"
           ]
@@ -64,10 +64,10 @@
       ]
     },
     {
-      "id": "dienst",
-      "label": "Dienst",
+      "id": "service",
+      "label": "Background service",
       "kind": "service",
-      "summary": "Läuft im Hintergrund auf jedem Rechner: hält die Nachbarn erreichbar, gleicht die Zwischenablage ab, nimmt Dateien und Diktate an und steuert, wer die Maus hat.",
+      "summary": "Runs on every machine: keeps neighbors reachable, syncs the clipboard, receives files and dictations, applies the map and tracks who has the mouse. Commands talk to it through a local control socket.",
       "paths": [
         "internal/node",
         "internal/ctl"
@@ -77,10 +77,10 @@
       ]
     },
     {
-      "id": "sicherheit",
-      "label": "Koppeln und Vertrauen",
+      "id": "trust",
+      "label": "Pairing and trust",
       "kind": "library",
-      "summary": "Der Code zum Koppeln, die Liste der vertrauten Rechner, das eigene Zertifikat und der verschlüsselte Kanal zwischen den Rechnern.",
+      "summary": "Pairing by code, the list of trusted machines, this machine's own certificate and the encrypted channel between machines.",
       "paths": [
         "internal/pairing",
         "internal/cpace",
@@ -93,117 +93,117 @@
       ]
     },
     {
-      "id": "sicherheit.koppeln",
-      "parent": "sicherheit",
-      "label": "Kopplung per Code",
+      "id": "trust.pairing",
+      "parent": "trust",
+      "label": "Pairing by code",
       "kind": "feature",
-      "summary": "Zeigt einen 6-stelligen Code, prüft ihn ohne ihn zu verraten und tauscht die Fingerabdrücke aus; gespeichert wird nur, wenn beide Seiten zustimmen.",
+      "summary": "Shows a 6-digit code, checks it without revealing it and swaps fingerprints; it saves only when both sides agree.",
       "paths": [
         "internal/pairing",
         "internal/cpace"
       ]
     },
     {
-      "id": "sicherheit.vertrauen",
-      "parent": "sicherheit",
-      "label": "Vertraute Rechner",
+      "id": "trust.store",
+      "parent": "trust",
+      "label": "Trusted machines",
       "kind": "data",
-      "summary": "Die Liste der gekoppelten Rechner mit Name, Fingerabdruck, Adresse und Seite, und das eigene Zertifikat.",
+      "summary": "The list of paired machines with name, fingerprint, address and side, and this machine's own certificate.",
       "paths": [
         "internal/trust",
         "internal/identity"
       ]
     },
     {
-      "id": "sicherheit.kanal",
-      "parent": "sicherheit",
-      "label": "Verschlüsselter Kanal",
+      "id": "trust.channel",
+      "parent": "trust",
+      "label": "Encrypted channel",
       "kind": "feature",
-      "summary": "Verbindet nur gekoppelte Rechner: beide prüfen den Fingerabdruck des anderen, Fremde kommen nicht durch.",
+      "summary": "Connects only paired machines: both check the other's fingerprint, strangers get nowhere.",
       "paths": [
         "internal/channel"
       ]
     },
     {
-      "id": "funktionen",
-      "label": "Funktionen",
+      "id": "features",
+      "label": "Features",
       "kind": "library",
-      "summary": "Die eigentlichen Fähigkeiten: Kantenmodus, Zwischenablage, Diktat, das Finden anderer Rechner und die Karte des ganzen Netzes.",
+      "summary": "The actual abilities: edge mode, clipboard, dictation, finding other machines and the map of the whole network.",
       "paths": [
         "internal/edge",
         "internal/clip",
         "internal/dictation",
         "internal/discovery",
-        "internal/netz"
+        "internal/mesh"
       ],
       "exclude": [
         "**/*_test.go"
       ]
     },
     {
-      "id": "funktionen.kante",
-      "parent": "funktionen",
-      "label": "Kantenmodus",
+      "id": "features.edge",
+      "parent": "features",
+      "label": "Edge mode",
       "kind": "feature",
-      "summary": "Entscheidet, ob die Maus über die Kante darf: nahtlos, halten oder umschalten; der Weg zurück zum Platz-Rechner bleibt offen.",
+      "summary": "Decides whether the mouse may cross an edge: seamless, hold or toggle; the way back to the machine it came from stays open.",
       "paths": [
         "internal/edge"
       ]
     },
     {
-      "id": "funktionen.ablage",
-      "parent": "funktionen",
-      "label": "Zwischenablage",
+      "id": "features.clipboard",
+      "parent": "features",
+      "label": "Clipboard",
       "kind": "feature",
-      "summary": "Merkt sich, was zuletzt gesendet und empfangen wurde, damit keine Kopie im Kreis läuft.",
+      "summary": "Remembers what was last sent and received, so no copy goes round in circles.",
       "paths": [
         "internal/clip"
       ]
     },
     {
-      "id": "funktionen.diktat",
-      "parent": "funktionen",
-      "label": "Diktat",
+      "id": "features.dictation",
+      "parent": "features",
+      "label": "Dictation",
       "kind": "feature",
-      "summary": "Aufnahme in Text verwandeln mit whisper.cpp oder einem anderen Werkzeug.",
+      "summary": "Turns a recording into text with whisper.cpp or another tool.",
       "paths": [
         "internal/dictation"
       ]
     },
     {
-      "id": "funktionen.finden",
-      "parent": "funktionen",
-      "label": "Rechner finden",
+      "id": "features.discovery",
+      "parent": "features",
+      "label": "Finding machines",
       "kind": "feature",
-      "summary": "Sucht andere seamwalk-Rechner im Heimnetz (mDNS) oder im Tailnet.",
+      "summary": "Looks for other seamwalk machines on the home network (mDNS) or in a tailnet.",
       "paths": [
         "internal/discovery"
       ]
     },
     {
-      "id": "funktionen.netz",
-      "parent": "funktionen",
-      "label": "Netzkarte",
+      "id": "features.mesh",
+      "parent": "features",
+      "label": "Network map",
       "kind": "feature",
-      "summary": "Sammelt, was jeder Rechner über seine Übergänge meldet, legt das ganze Netz auf ein Raster und macht aus einer gezogenen Karte die Umstell-Aufträge.",
+      "summary": "Collects what each machine reports about its edges, lays the whole network on a grid and turns a dragged map into orders that rearrange the machines.",
       "paths": [
-        "internal/netz"
+        "internal/mesh"
       ]
     },
     {
       "id": "desktop",
-      "label": "Desktop-Adapter",
+      "label": "Desktop adapters",
       "kind": "library",
-      "summary": "Spricht mit dem jeweiligen Desktop (Hyprland, Sway, KDE, GNOME, X11): Zwischenablage, Text einfügen, Zeiger setzen, Aufnahme, Meldungen; dazu ein Nachbau für Tests.",
+      "summary": "Talks to the desktop at hand (Hyprland, Sway, KDE, GNOME, X11): clipboard, typing text, moving the pointer, recording, notifications; plus a stand-in for tests.",
       "paths": [
         "internal/desktop"
       ]
     },
     {
-      "id": "eingabe",
-      "label": "Maus und Tastatur weitergeben",
+      "id": "input",
+      "label": "Passing on mouse and keyboard",
       "kind": "library",
-      "summary": "Fängt Maus und Tastatur an der Bildschirmkante ab, schickt sie als Strom über den gesicherten Kanal und spielt sie auf dem anderen Rechner ein. Der Zugriff auf Wayland läuft unter Hyprland und anderen wlroots-Desktops; der Besuchs-Controller entscheidet, wer die Maus hat, und hat die Notbremse-Taste. Eine Kante öffnet nur zu Nachbarn, die antworten; hängt die Leitung, endet der Besuch nach 2 Sekunden.",
+      "summary": "Catches mouse and keyboard at the screen edge, sends them as a stream over the secured channel and plays them back on the other machine. The Wayland part runs on Hyprland and other wlroots desktops; the visit controller decides who has the mouse and owns the emergency-brake key. An edge opens only toward neighbors that answer; if the line hangs, the visit ends after 2 seconds.",
       "paths": [
         "internal/input",
         "internal/visit",
@@ -211,26 +211,65 @@
       ],
       "exclude": [
         "**/*_test.go"
+      ],
+      "children": [
+        {
+          "id": "input.wayland",
+          "label": "Wayland backend",
+          "kind": "library",
+          "summary": "Edge strips, pointer lock, virtual pointer and keyboard, monitor layout and keymap vetting on wlroots desktops, plus the generated protocol bindings.",
+          "paths": [
+            "internal/input/wayland"
+          ]
+        },
+        {
+          "id": "input.visit",
+          "label": "Visit controller",
+          "kind": "feature",
+          "summary": "Owns who has the mouse during a visit, on the sending and the receiving side: emergency brake, pings, the return strip and the visitor's keymap.",
+          "paths": [
+            "internal/visit"
+          ]
+        },
+        {
+          "id": "input.wire",
+          "label": "Input stream format",
+          "kind": "library",
+          "summary": "The small frames that carry pointer moves, keys and the keymap over the channel, with strict checks on everything that arrives.",
+          "paths": [
+            "internal/wire"
+          ]
+        },
+        {
+          "id": "input.core",
+          "label": "Input interface",
+          "kind": "library",
+          "summary": "The interface every input backend fulfils, and a stand-in backend for tests.",
+          "paths": [
+            "internal/input/*.go"
+          ]
+        }
       ]
     },
     {
-      "id": "basis",
-      "label": "Einstellungen und Anzeige",
+      "id": "base",
+      "label": "Settings and display",
       "kind": "config",
-      "summary": "Liest die Einstellungsdatei und zeichnet Karte, große Code-Ziffern und Farben im Terminal.",
+      "summary": "Reads the settings file, carries over settings from version 0.6.0, and draws the map, big code digits and colors in the terminal.",
       "paths": [
         "internal/config",
-        "internal/ui"
+        "internal/ui",
+        "internal/legacy"
       ],
       "exclude": [
         "**/*_test.go"
       ]
     },
     {
-      "id": "vorfuehrung",
-      "label": "Vorführung",
+      "id": "demo",
+      "label": "Demo",
       "kind": "script",
-      "summary": "Startet zwei Rechner auf einem Gerät und spielt alles einmal durch, ohne Maus, Tastatur oder Mikrofon anzufassen.",
+      "summary": "Starts two machines on one device and plays everything through once, without touching the real mouse, keyboard or microphone.",
       "paths": [
         "internal/demo"
       ],
@@ -240,54 +279,84 @@
     },
     {
       "id": "tests",
-      "label": "Tests und Prüfungen",
+      "label": "Tests and checks",
       "kind": "test",
-      "summary": "Go-Tests, Eigenschaftsprüfungen und Skripte, die zwei echte Dienste auf einem Rechner laufen lassen.",
+      "summary": "Go tests, property checks, fuzz targets, the full check script and scripts that run real services side by side, including headless Sway desktops.",
       "paths": [
         "**/*_test.go",
         "tests",
-        "pruefen.sh",
-        "scripts"
+        "check.sh",
+        "scripts/test_*.py"
       ]
     },
     {
-      "id": "waybar",
-      "label": "Waybar-Modul",
+      "id": "repo",
+      "label": "Repository tooling",
+      "kind": "script",
+      "summary": "Scripts around the repository: the English check and the README translations through Copilot.",
+      "paths": [
+        "scripts"
+      ],
+      "exclude": [
+        "scripts/test_*.py"
+      ]
+    },
+    {
+      "id": "contrib",
+      "label": "Desktop integration",
       "kind": "config",
-      "summary": "Farben für die Anzeige in der Leiste.",
+      "summary": "systemd user units, the desktop launcher entry and a Waybar module with its colors.",
       "paths": [
         "contrib"
       ]
     },
     {
       "id": "film",
-      "label": "README-Film",
+      "label": "README film",
       "kind": "script",
-      "summary": "Der 20-Sekunden-Film oben in der README: Bild und Ton als Python-Skripte (Skia, selbst erzeugte Musik), gebaut mit cinetic-studio; Ergebnis liegt als GIF und MP4 in docs/media/.",
+      "summary": "The 20-second film at the top of the README: picture and sound as Python scripts (Skia, self-made music); the result sits as GIF and MP4 in docs/media/.",
       "paths": [
         "docs/media/film"
       ]
     },
     {
       "id": "ext.desktop",
-      "label": "Desktop-Werkzeuge",
+      "label": "Desktop tools",
       "kind": "external",
-      "summary": "wl-clipboard, wtype, ydotool, xclip, xdotool, hyprctl, pw-record, notify-send."
+      "summary": "wl-clipboard, wtype, ydotool, xclip, xdotool, hyprctl, pw-record, notify-send, xkbcli."
     },
     {
       "id": "ext.whisper",
       "label": "whisper.cpp",
       "kind": "external",
-      "summary": "Wandelt Sprache in Text, auf dem Rechner mit der Grafikkarte."
+      "summary": "Turns speech into text, on the machine with the graphics card."
     },
     {
-      "id": "ext.krypto",
-      "label": "Krypto-Bausteine",
+      "id": "ext.crypto",
+      "label": "Crypto building blocks",
       "kind": "external",
-      "summary": "CPace für die Kopplung per Code, HKDF zum Ableiten der Schlüssel.",
+      "summary": "Ristretto255 group math for the pairing code exchange, HKDF to derive keys.",
       "packages": [
-        "go:filippo.io/cpace",
+        "go:github.com/gtank/ristretto255",
         "go:golang.org/x/crypto"
+      ]
+    },
+    {
+      "id": "ext.wayland",
+      "label": "Wayland library",
+      "kind": "external",
+      "summary": "go-wayland, the Go library that talks the Wayland protocol to the compositor.",
+      "packages": [
+        "go:github.com/rajveermalviya/go-wayland"
+      ]
+    },
+    {
+      "id": "ext.dbus",
+      "label": "D-Bus",
+      "kind": "external",
+      "summary": "The desktop's built-in way for programs to talk to each other; the tray icon uses it to appear in the system area.",
+      "packages": [
+        "go:github.com/godbus/dbus"
       ]
     }
   ],
@@ -296,64 +365,71 @@
       "from": "desktop",
       "to": "ext.desktop",
       "kind": "call",
-      "label": "ruft Programme auf"
+      "label": "runs programs"
     },
     {
-      "from": "funktionen.diktat",
+      "from": "features.dictation",
       "to": "ext.whisper",
       "kind": "call",
-      "label": "transkribiert"
+      "label": "transcribes"
     },
     {
-      "from": "dienst",
-      "to": "dienst",
+      "from": "service",
+      "to": "service",
       "kind": "http",
-      "label": "Kanal zum Nachbarn",
-      "description": "Ping, Zwischenablage, Datei, Diktat, Betreten, Sperre gehen über den verschlüsselten Kanal zum Dienst des anderen Rechners."
+      "label": "channel to the neighbor",
+      "description": "Ping, clipboard, file, dictation, visit and lock go over the encrypted channel to the service on the other machine."
+    },
+    {
+      "from": "cli",
+      "to": "service",
+      "kind": "call",
+      "label": "control socket",
+      "description": "Commands and the window ask the running service through a Unix socket that only answers the own user."
     }
   ],
   "flows": [
     {
-      "id": "koppeln",
-      "title": "Zwei Rechner koppeln",
+      "id": "pairing",
+      "title": "Pairing two machines",
       "steps": [
         {
-          "node": "cmd/seamwalk/koppeln.go",
-          "note": "Rechner A zeigt einen Code; Rechner B tippt ihn ein."
+          "node": "cmd/seamwalk/pair.go",
+          "note": "Machine A shows a code; machine B types it in."
         },
         {
           "node": "internal/pairing/protocol.go",
-          "note": "Beide leiten aus dem Code denselben Schlüssel ab, tauschen Namen und Fingerabdrücke und stimmen beide zu."
+          "note": "Both derive the same key from the code, swap names and fingerprints, and both agree."
         },
         {
           "node": "internal/trust/store.go",
-          "note": "Erst dann trägt jeder den anderen in seine Liste vertrauter Rechner ein."
+          "note": "Only then does each one add the other to its list of trusted machines."
         },
         {
           "node": "internal/visit/visit.go",
-          "note": "Ab jetzt kann die Maus hinübergehen: Der Dienst setzt einen Randstreifen zum neuen Nachbarn."
+          "note": "From now on the mouse can cross over: the service sets an edge strip toward the new neighbor."
         }
       ]
     },
     {
-      "id": "ablage",
-      "title": "Strg+C hier, Strg+V dort",
+      "id": "clipboard",
+      "title": "Copy here, paste there",
       "steps": [
         {
           "node": "internal/desktop/adapters.go",
-          "note": "Der Desktop meldet: etwas Neues in der Zwischenablage."
+          "note": "The desktop reports: something new in the clipboard."
         },
         {
           "node": "internal/clip/clip.go",
-          "note": "Ist es nur das Echo von gerade Empfangenem? Dann bleibt es hier."
+          "note": "Is it only the echo of what just arrived? Then it stays here."
         },
         {
-          "node": "internal/node/node.go",
-          "note": "Sonst geht es an jeden Nachbarn."
+          "node": "internal/node/clipboard.go",
+          "note": "Otherwise it goes to every neighbor."
         },
         {
           "node": "internal/channel/channel.go",
-          "note": "Über den verschlüsselten Kanal; nur gekoppelte Rechner nehmen an."
+          "note": "Over the encrypted channel; only paired machines accept it."
         }
       ]
     }
@@ -361,28 +437,28 @@
   "tour": [
     {
       "node": "cli",
-      "title": "Was man tippt",
-      "note": "Alles beginnt im Terminal: seamwalk koppeln, seamwalk status, seamwalk senden."
+      "title": "What you type",
+      "note": "Everything starts in the terminal: seamwalk pair, seamwalk status, seamwalk send."
     },
     {
-      "node": "sicherheit",
-      "title": "Wer darf rein",
-      "note": "Rechner koppeln sich einmal mit einem Code; danach redet jeder nur mit Rechnern auf seiner Liste."
+      "node": "trust",
+      "title": "Who gets in",
+      "note": "Machines pair once with a code; after that each one talks only to machines on its list."
     },
     {
-      "node": "dienst",
-      "title": "Der Hintergrunddienst",
-      "note": "Auf jedem Rechner läuft ein Dienst, der Zwischenablage, Dateien, Diktat und die Kanten verwaltet."
+      "node": "service",
+      "title": "The background service",
+      "note": "Every machine runs a service that handles clipboard, files, dictation and the edges."
     },
     {
-      "node": "eingabe",
-      "title": "Maus und Tastatur",
-      "note": "seamwalk fängt die Maus am Rand ab und schickt sie über den gesicherten Kanal; die Pause-Taste holt sie sofort zurück."
+      "node": "input",
+      "title": "Mouse and keyboard",
+      "note": "seamwalk catches the mouse at the edge and sends it over the secured channel; the Pause key brings it straight back."
     },
     {
-      "node": "vorfuehrung",
-      "title": "Ausprobieren",
-      "note": "seamwalk vorfuehren spielt alles mit zwei Rechnern auf einem Gerät durch."
+      "node": "demo",
+      "title": "Try it",
+      "note": "seamwalk demo plays everything through with two machines on one device."
     }
   ]
 }

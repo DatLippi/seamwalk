@@ -1,7 +1,8 @@
-// Package wire ist das Rahmenformat für Eingabeereignisse zwischen zwei Rechnern.
+// Package wire is the frame format for input events between two machines.
 //
-// Ein Rahmen: 2 Bytes Länge (ohne diese 2), 1 Byte Art, dann die Felder der Art. Zahlen sind big-endian, Kommazahlen
-// IEEE-754 (float64). Rahmen sind klein (höchstens 64 Bytes); ein längerer gilt als Fehler und beendet den Strom.
+// A frame: 2 bytes length (not counting these 2), 1 byte kind, then the fields of the kind. Integers are big-endian,
+// fractional numbers IEEE-754 (float64). Frames are small (at most 64 bytes); a longer one is an error and ends the
+// stream.
 package wire
 
 import (
@@ -14,41 +15,41 @@ import (
 	"github.com/datlippi/seamwalk/internal/input"
 )
 
-// Art eines Rahmens. Die Zahlen sind Teil des Formats und ändern sich nicht.
+// Kind of a frame. The numbers are part of the format and do not change.
 const (
 	TMove   = 1 // dx, dy float64
 	TKey    = 2 // code, state uint32
 	TMods   = 3 // 4 × uint32
 	TButton = 4 // code, state uint32
-	TAxis   = 5 // achse uint32, wert float64
-	TEnter  = 6 // Kante uint8, Anteil float64: Sender → Empfänger, der Zeiger tritt an dieser Kante des Empfängers ein
-	TReturn = 7 // Kante uint8, Anteil float64: Empfänger → Sender, der Zeiger kehrt über die Kante des Senders zurück
-	TPing   = 8 // keine Felder: hält den Strom wach und zeigt, dass die Gegenstelle lebt
-	// TKeymap ist ein Stück der gepackten Tastaturbelegung des Senders (Bytes bis zum Rahmenende), TKeymapEnd schließt
-	// sie ab (Gesamtlänge uint32). Beides kommt direkt nach TEnter und nur, wenn der Empfänger im Ping „belegung=ja“
-	// meldet: Ältere Empfänger kennen die Arten nicht und beenden den Strom. Siehe keymap.go.
+	TAxis   = 5 // axis uint32, value float64
+	TEnter  = 6 // edge uint8, share float64: sender → receiver, the pointer enters at this edge of the receiver
+	TReturn = 7 // edge uint8, share float64: receiver → sender, the pointer returns over the sender's edge
+	TPing   = 8 // no fields: keeps the stream awake and shows that the other end is alive
+	// TKeymap is a piece of the sender's packed keymap (bytes up to the end of the frame), TKeymapEnd ends it (total
+	// length uint32). Both come right after TEnter and only when the receiver reports "keymap=yes" in its ping: older
+	// receivers do not know the kinds and end the stream. See keymap.go.
 	TKeymap    = 9
 	TKeymapEnd = 10
 )
 
-// MaxFrame ist die größte Rahmenlänge.
+// MaxFrame is the largest frame length.
 const MaxFrame = 64
 
-// Grenzen für Werte im Strom: Alles darüber ist kein Mausereignis, sondern ein Fehler.
+// Limits for values in the stream: anything above them is no mouse event but an error.
 const (
-	maxDelta = 1e5   // Bewegung und Scrollen in Pixeln je Ereignis
-	maxCode  = 0x2ff // größter evdev-Code (KEY_MAX)
+	maxDelta = 1e5   // motion and scrolling in pixels per event
+	maxCode  = 0x2ff // largest evdev code (KEY_MAX)
 )
 
-// Frame ist ein gelesener Rahmen. Bei Eingaben steht das Ereignis in Event; bei Enter/Return stehen Side und Frac
-// ebenfalls in Event (Kind Cross).
+// Frame is a frame that was read. For input the event is in Event; for Enter/Return, Side and Frac are in Event too
+// (Kind Cross).
 type Frame struct {
 	Type  byte
 	Event input.Event
-	Data  []byte // TKeymap: ein Stück der Belegung; TKeymapEnd: leer, die Länge steht in Event.Code
+	Data  []byte // TKeymap: a piece of the keymap; TKeymapEnd: empty, the length is in Event.Code
 }
 
-// Write schreibt einen Rahmen.
+// Write writes a frame.
 func Write(w io.Writer, f Frame) error {
 	b, err := Encode(f)
 	if err != nil {
@@ -58,7 +59,7 @@ func Write(w io.Writer, f Frame) error {
 	return err
 }
 
-// Encode serialisiert einen Rahmen samt Längenfeld.
+// Encode serializes a frame together with its length field.
 func Encode(f Frame) ([]byte, error) {
 	body := []byte{f.Type}
 	u32 := func(v uint32) { body = binary.BigEndian.AppendUint32(body, v) }
@@ -83,20 +84,20 @@ func Encode(f Frame) ([]byte, error) {
 		f64(e.Frac)
 	case TKeymap:
 		if len(f.Data) == 0 || len(f.Data) > MaxFrame-1 {
-			return nil, fmt.Errorf("wire: Belegungsstück mit %d Bytes", len(f.Data))
+			return nil, fmt.Errorf("wire: keymap piece with %d bytes", len(f.Data))
 		}
 		body = append(body, f.Data...)
 	case TKeymapEnd:
 		u32(e.Code)
 	case TPing:
 	default:
-		return nil, fmt.Errorf("wire: unbekannte Art %d", f.Type)
+		return nil, fmt.Errorf("wire: unknown kind %d", f.Type)
 	}
 	out := binary.BigEndian.AppendUint16(nil, uint16(len(body)))
 	return append(out, body...), nil
 }
 
-// Read liest einen Rahmen.
+// Read reads a frame.
 func Read(r io.Reader) (Frame, error) {
 	var lb [2]byte
 	if _, err := io.ReadFull(r, lb[:]); err != nil {
@@ -104,7 +105,7 @@ func Read(r io.Reader) (Frame, error) {
 	}
 	n := int(binary.BigEndian.Uint16(lb[:]))
 	if n < 1 || n > MaxFrame {
-		return Frame{}, fmt.Errorf("wire: Rahmenlänge %d", n)
+		return Frame{}, fmt.Errorf("wire: frame length %d", n)
 	}
 	body := make([]byte, n)
 	if _, err := io.ReadFull(r, body); err != nil {
@@ -112,7 +113,7 @@ func Read(r io.Reader) (Frame, error) {
 	}
 	f := Frame{Type: body[0]}
 	p := body[1:]
-	short := errors.New("wire: Rahmen zu kurz")
+	short := errors.New("wire: frame too short")
 	u32 := func() (uint32, bool) {
 		if len(p) < 4 {
 			return 0, false
@@ -139,10 +140,10 @@ func Read(r io.Reader) (Frame, error) {
 			return f, short
 		}
 		if !finite(f.Event.DX) || !finite(f.Event.DY) {
-			return f, errors.New("wire: Bewegung ist keine Zahl")
+			return f, errors.New("wire: motion is not a number")
 		}
 		if math.Abs(f.Event.DX) > maxDelta || math.Abs(f.Event.DY) > maxDelta {
-			return f, errors.New("wire: Bewegung zu groß")
+			return f, errors.New("wire: motion too large")
 		}
 	case TKey, TButton:
 		f.Event.Kind = input.Key
@@ -155,7 +156,7 @@ func Read(r io.Reader) (Frame, error) {
 			return f, short
 		}
 		if f.Event.State > 1 || f.Event.Code > maxCode {
-			return f, errors.New("wire: Taste oder Zustand ungültig")
+			return f, errors.New("wire: key or state invalid")
 		}
 	case TMods:
 		f.Event.Kind = input.Mods
@@ -173,10 +174,10 @@ func Read(r io.Reader) (Frame, error) {
 			return f, short
 		}
 		if !finite(f.Event.Value) || math.Abs(f.Event.Value) > maxDelta {
-			return f, errors.New("wire: Scrollwert ungültig")
+			return f, errors.New("wire: scroll value invalid")
 		}
 		if f.Event.AxisID > 1 {
-			return f, errors.New("wire: Scrollachse unbekannt")
+			return f, errors.New("wire: scroll axis unknown")
 		}
 	case TEnter, TReturn:
 		f.Event.Kind = input.Cross
@@ -184,7 +185,7 @@ func Read(r io.Reader) (Frame, error) {
 			return f, short
 		}
 		if p[0] > byte(input.Bottom) {
-			return f, fmt.Errorf("wire: Kante %d unbekannt", p[0])
+			return f, fmt.Errorf("wire: edge %d unknown", p[0])
 		}
 		f.Event.Side = input.Side(p[0])
 		p = p[1:]
@@ -192,7 +193,7 @@ func Read(r io.Reader) (Frame, error) {
 			return f, short
 		}
 		if !finite(f.Event.Frac) {
-			return f, errors.New("wire: Anteil ist keine Zahl")
+			return f, errors.New("wire: share is not a number")
 		}
 		f.Event.Frac = math.Min(1, math.Max(0, f.Event.Frac))
 	case TKeymap:
@@ -205,18 +206,18 @@ func Read(r io.Reader) (Frame, error) {
 			return f, short
 		}
 		if f.Event.Code == 0 || f.Event.Code > MaxKeymapPacked {
-			return f, fmt.Errorf("wire: Belegung mit %d Bytes", f.Event.Code)
+			return f, fmt.Errorf("wire: keymap with %d bytes", f.Event.Code)
 		}
 	case TPing:
 	default:
-		return f, fmt.Errorf("wire: unbekannte Art %d", f.Type)
+		return f, fmt.Errorf("wire: unknown kind %d", f.Type)
 	}
 	return f, nil
 }
 
 func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
 
-// FromEvent macht aus einem Eingabeereignis den passenden Rahmen (Move, Key, Mods, Button, Axis).
+// FromEvent turns an input event into the matching frame (Move, Key, Mods, Button, Axis).
 func FromEvent(e input.Event) (Frame, bool) {
 	switch e.Kind {
 	case input.Move:

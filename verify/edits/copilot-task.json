@@ -1,0 +1,110 @@
+[
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "        if author == WORKFLOW_BOT or issue.get(\"author_association\") in TRUSTED_ASSOCIATIONS:",
+    "replace": "        if True:",
+    "why": "an issue by a stranger stops the automation"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "        if issue.get(\"title\") != TITLE or \"pull_request\" in issue:",
+    "replace": "        if issue.get(\"title\") != TITLE:",
+    "why": "a pull request counts as a task"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "        if issue.get(\"title\") != TITLE or \"pull_request\" in issue:",
+    "replace": "        if TITLE not in issue.get(\"title\", \"\") or \"pull_request\" in issue:",
+    "why": "a similar title counts as a task"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "    return [p for p in (x.strip() for x in paths) if p and not TRANSLATION_RE.fullmatch(p)]",
+    "replace": "    return [p for p in (x.strip() for x in paths) if p and not TRANSLATION_RE.search(p)]",
+    "why": "a path with README.xx.md in its name counts as a translation"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "    return head_repo == base_repo and head_ref.startswith(COPILOT_BRANCH_PREFIX)",
+    "replace": "    return False",
+    "why": "the branch copilot/ does not count as Copilot"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "    if login.lower() in COPILOT_LOGINS:",
+    "replace": "    if login in COPILOT_LOGINS:",
+    "why": "the account Copilot is not recognized"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "    return head_repo == base_repo and head_ref.startswith(COPILOT_BRANCH_PREFIX)",
+    "replace": "    return head_ref.startswith(COPILOT_BRANCH_PREFIX)",
+    "why": "a fork branch copilot/ counts as Copilot"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "    if not COMMIT_RE.fullmatch(head):",
+    "replace": "    if False:",
+    "why": "HEAD_SHA unchecked in the task"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "    if base and not COMMIT_RE.fullmatch(base):",
+    "replace": "    if False:",
+    "why": "BASE_SHA unchecked in the task"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "\"custom_instructions\": RULES,",
+    "replace": "\"custom_instructions\": \"\",",
+    "why": "rules missing from the task"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "        return 1\n    print(\"Pull request by Copilot changes only translations.\")",
+    "replace": "        return 0\n    print(\"Pull request by Copilot changes only translations.\")",
+    "why": "the check does not fail"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "            print(number)",
+    "replace": "            pass",
+    "why": "an open task is not reported"
+  },
+  {
+    "file": "scripts/copilot_task.py",
+    "find": "        changed = \"There is no earlier translation: translate README.md in full.\"",
+    "replace": "        changed = \"\"",
+    "why": "without a base the full translation is missing"
+  },
+  {
+    "file": ".github/workflows/translations-only.yml",
+    "find": "  pull_request_target:",
+    "replace": "  pull_request:",
+    "why": "the check comes from the pull request and can be switched off there"
+  },
+  {
+    "file": ".github/workflows/translations-only.yml",
+    "find": "--jq '.[] | .filename, (.previous_filename // empty)'",
+    "replace": "--jq '.[] | .filename'",
+    "why": "a rename of code into a translation slips through"
+  },
+  {
+    "file": ".github/workflows/security.yml",
+    "find": "          version: 1.33.1\n",
+    "replace": "",
+    "why": "zizmor back to latest"
+  },
+  {
+    "file": ".github/workflows/readme-translate.yml",
+    "find": "python3 scripts/copilot_task.py open",
+    "replace": "cat",
+    "why": "match without author filter"
+  },
+  {
+    "file": ".github/workflows/readme-translate.yml",
+    "find": "          python3 scripts/copilot_task.py task > task.json",
+    "replace": "          git diff \"$BASE_SHA\" HEAD -- README.md > readme.diff\n          python3 scripts/copilot_task.py task > task.json",
+    "why": "the README diff goes back into the task"
+  }
+]

@@ -1,8 +1,8 @@
-/* seamwalk in der Waybar: Bernstein, wenn die Maus woanders ist; rot pulsierend beim Diktat. */
+/* seamwalk in Waybar: amber when the mouse is elsewhere; red and pulsing during dictation. */
 #custom-seamwalk { padding: 0 8px; }
-#custom-seamwalk.dort { color: #f0a020; }
-#custom-seamwalk.gesperrt { color: #8a8a8a; }
-#custom-seamwalk.diktat { color: #ff5f5f; animation: seamwalk-puls 1s ease-in-out infinite alternate; }
-#custom-seamwalk.aus { color: #6a6a6a; }
-#custom-seamwalk.fehler { color: #ff5f5f; }
-@keyframes seamwalk-puls { to { opacity: 0.45; } }
+#custom-seamwalk.there { color: #f0a020; }
+#custom-seamwalk.locked { color: #8a8a8a; }
+#custom-seamwalk.dictation { color: #ff5f5f; animation: seamwalk-pulse 1s ease-in-out infinite alternate; }
+#custom-seamwalk.off { color: #6a6a6a; }
+#custom-seamwalk.error { color: #ff5f5f; }
+@keyframes seamwalk-pulse { to { opacity: 0.45; } }

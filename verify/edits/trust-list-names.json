@@ -1,0 +1,56 @@
+[
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif q, ok := m[p.Name]; ok && q.Fingerprint != p.Fingerprint {",
+  "replace": "\t\tif q, ok := m[p.Name]; false && ok && q.Fingerprint != p.Fingerprint {",
+  "why": "a taken name pushes out the first one"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif !ValidName(p.Name) {",
+  "replace": "\tif p.Name == \"\" {",
+  "why": "name from the network unchecked"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {",
+  "replace": "\t\tif !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == ' ') {",
+  "why": "space in the name"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif q.Fingerprint == p.Fingerprint && n != p.Name {",
+  "replace": "\t\tif q.Fingerprint == p.Fingerprint && n == p.Name {",
+  "why": "rename leaves the old entry in place"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\ts.replaceLocked(m)\n\tif err := f(s.peers); err != nil {",
+  "replace": "\tif err := f(s.peers); err != nil {",
+  "why": "a stale list in memory brings an unpaired machine back"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif err := checkLayout(p); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"%s: %w\", s.path, err)\n\t\t}\n",
+  "replace": "",
+  "why": "peers.json loaded without checking side and edge mode (S38)"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif _, err := ParseSide(string(p.Side)); err != nil {",
+  "replace": "\tif _, err := ParseSide(string(p.Side)); false && err != nil {",
+  "why": "invalid side accepted"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif !config.ValidPeerEdge(p.Edge) {",
+  "replace": "\tif false {",
+  "why": "unknown edge mode accepted"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif s.path == \"\" {\n\t\treturn nil\n\t}\n\treturn checkLayout(p)",
+  "replace": "\treturn nil",
+  "why": "Add/Update save what fails on reading"
+ }
+]

@@ -1,4 +1,4 @@
-// seamwalk status: Karte, wer die Maus hat, Kante, Mikro; dazu die Ausgabe für Waybar.
+// seamwalk status: map, who has the mouse, edge, mic; plus the output for Waybar.
 
 package main
 
@@ -19,10 +19,10 @@ import (
 )
 
 func cmdStatus(ctx context.Context, args []string) error {
-	fs := newFlags("status", "[--folgen] [--json|--waybar]")
-	follow := fs.Bool("folgen", false, "bei jeder Änderung eine neue Zeile")
-	asJSON := fs.Bool("json", false, "JSON statt Text")
-	waybar := fs.Bool("waybar", false, "Ausgabe für ein Waybar-Modul (custom, return-type json)")
+	fs := newFlags("status", "[--follow] [--json|--waybar]")
+	follow := fs.Bool("follow", false, "a new line on every change")
+	asJSON := fs.Bool("json", false, "JSON instead of text")
+	waybar := fs.Bool("waybar", false, "output for a Waybar module (custom, return-type json)")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -53,43 +53,43 @@ func cmdStatus(ctx context.Context, args []string) error {
 				return err
 			}
 			if *asJSON {
-				fmt.Println(`{"dienst":false}`)
+				fmt.Println(`{"service":false}`)
 				return nil
 			}
-			// Ohne Dienst: was gespeichert ist, als Karte; alle Nachbarn grau.
+			// Without the service: what is stored, as a map; all neighbors gray.
 			e, lerr := load()
 			if lerr != nil {
 				return lerr
 			}
 			fmt.Println()
-			fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbours(e.store.List(), map[string]bool{})))
+			fmt.Print(ui.Map(e.cfg.Name, false, mapNeighbors(e.store.List(), map[string]bool{})))
 			fmt.Println()
-			ui.Warn(os.Stdout, "Dienst läuft nicht – keine Maus, keine Zwischenablage. Starten: systemctl --user enable --now seamwalk")
+			ui.Warn(os.Stdout, "service not running – no mouse, no clipboard. Start it: systemctl --user enable --now seamwalk")
 			if len(e.store.List()) == 0 {
-				ui.Info(os.Stdout, "noch kein Rechner gekoppelt: seamwalk koppeln")
+				ui.Info(os.Stdout, "no machine paired yet: seamwalk pair")
 			}
 			fmt.Println()
 			return nil
 		}
-		// Der Dienst hat seinen Stand im Speicher; ist die Datei inzwischen kaputt, scheitert der nächste Start.
+		// The service keeps its state in memory; if the file broke since, the next start fails.
 		if _, lerr := load(); lerr != nil {
 			switch {
 			case *waybar:
-				b, _ := json.Marshal(WaybarOut{Text: "fehler", Alt: "fehler", Class: "fehler", Tooltip: "seamwalk: " + lerr.Error() + " – der Dienst läuft noch mit altem Stand, der nächste Start scheitert"})
+				b, _ := json.Marshal(WaybarOut{Text: "error", Alt: "error", Class: "error", Tooltip: "seamwalk: " + lerr.Error() + " – the service still runs with the old state, the next start fails"})
 				fmt.Println(string(b))
 				return nil
 			case *asJSON:
-				fmt.Fprintln(os.Stderr, "seamwalk status: "+lerr.Error()+" – der Dienst läuft noch mit altem Stand, der nächste Start scheitert")
+				fmt.Fprintln(os.Stderr, "seamwalk status: "+lerr.Error()+" – the service still runs with the old state, the next start fails")
 			default:
-				defer ui.Warn(os.Stdout, "%v – der Dienst läuft noch mit altem Stand, der nächste Start scheitert", lerr)
+				defer ui.Warn(os.Stdout, "%v – the service still runs with the old state, the next start fails", lerr)
 			}
 		}
 		print(st)
 		return nil
 	}
-	// Bei --folgen: läuft der Dienst (noch) nicht, alle zwei Sekunden neu versuchen – Waybar startet oft früher.
+	// With --follow: if the service is not running (yet), try again every two seconds – Waybar often starts earlier.
 	for {
-		err := ctl.Stream(ctx, sock, ctl.Request{Cmd: "folgen"}, 0, func(d json.RawMessage) bool {
+		err := ctl.Stream(ctx, sock, ctl.Request{Cmd: "follow"}, 0, func(d json.RawMessage) bool {
 			var st node.Status
 			if json.Unmarshal(d, &st) == nil {
 				print(st)
@@ -114,47 +114,47 @@ func cmdStatus(ctx context.Context, args []string) error {
 }
 
 func printStatus(st node.Status) {
-	var ns []ui.Neighbour
-	for _, n := range st.Neighbours {
-		ns = append(ns, ui.Neighbour{Name: n.Name, Side: n.Side, There: n.There, Online: n.Online, Active: n.Name == st.Active, Away: n.Away})
+	var ns []ui.Neighbor
+	for _, n := range st.Neighbors {
+		ns = append(ns, ui.Neighbor{Name: n.Name, Side: n.Side, There: n.There, Online: n.Online, Active: n.Name == st.Active, Away: n.Away})
 	}
 	fmt.Println()
 	fmt.Print(ui.Map(st.Name, st.Active == st.Name, ns))
 	fmt.Println()
-	where := "hier"
+	where := "here"
 	if st.Active != st.Name {
 		where = ui.Accent(st.Active)
 	}
 	edge := st.Edge
 	if st.Edge != config.EdgeSeamless {
 		if st.EdgeOpen {
-			edge += ", gerade offen"
+			edge += ", open right now"
 		} else {
-			edge += ", gesperrt"
+			edge += ", locked"
 		}
 	}
-	fmt.Printf("  Maus       %s\n", where)
-	fmt.Printf("  Kante      %s\n", edge)
-	for _, n := range st.Neighbours {
+	fmt.Printf("  Mouse       %s\n", where)
+	fmt.Printf("  Edge        %s\n", edge)
+	for _, n := range st.Neighbors {
 		if n.Edge == "" {
 			continue
 		}
-		word := peerEdgeWord(n.Edge) + map[bool]string{true: ", gerade offen", false: ", zu"}[n.Open]
+		word := peerEdgeWord(n.Edge) + map[bool]string{true: ", open right now", false: ", closed"}[n.Open]
 		switch {
 		case n.Open && n.Edge == config.EdgeLocked:
-			word = peerEdgeWord(n.Edge) + " – gerade offen als Rückweg: von dort wird dieser Rechner gesteuert"
+			word = peerEdgeWord(n.Edge) + " – open right now as the way back: this machine is controlled from there"
 		case n.Edge == config.EdgeSeamless, n.Edge == config.EdgeLocked:
-			word = peerEdgeWord(n.Edge) // gesperrt ist immer zu; „gesperrt, zu“ sagte es doppelt
+			word = peerEdgeWord(n.Edge) // locked is always closed; "locked, closed" said it twice
 		}
-		fmt.Printf("  Übergang   zu %s: %s\n", n.Name, word)
+		fmt.Printf("  Edge        to %s: %s\n", n.Name, word)
 	}
-	fmt.Printf("  Mikro      %s\n", micWord(st.Mic))
-	fmt.Printf("  Diktat     %s\n", st.Dictation)
-	fmt.Printf("  Ablage     %d gesendet, %d empfangen\n", st.ClipSent, st.ClipRecv)
+	fmt.Printf("  Mic         %s\n", micWord(st.Mic))
+	fmt.Printf("  Dictation   %s\n", st.Dictation)
+	fmt.Printf("  Clipboard   %d sent, %d received\n", st.ClipSent, st.ClipRecv)
 	fmt.Println()
 }
 
-// WaybarOut ist eine Zeile für ein Waybar-Modul mit "return-type": "json".
+// WaybarOut is one line for a Waybar module with "return-type": "json".
 type WaybarOut struct {
 	Text    string `json:"text"`
 	Alt     string `json:"alt"`
@@ -162,50 +162,50 @@ type WaybarOut struct {
 	Class   string `json:"class"`
 }
 
-// Waybar übersetzt den Status für die Leiste. alt (für format-icons): hier, dort, gesperrt, diktat, aus.
+// Waybar turns the status into a line for the bar. alt (for format-icons): here, there, locked, dictation, off, error.
 func Waybar(st node.Status) WaybarOut {
-	out := WaybarOut{Text: st.Active, Alt: "hier", Class: "hier"}
+	out := WaybarOut{Text: st.Active, Alt: "here", Class: "here"}
 	if st.Active != st.Name {
-		out.Alt, out.Class = "dort", "dort"
+		out.Alt, out.Class = "there", "there"
 	}
 	if st.Edge != config.EdgeSeamless && !st.EdgeOpen {
-		out.Alt, out.Class = "gesperrt", out.Class+" gesperrt"
+		out.Alt, out.Class = "locked", out.Class+" locked"
 	}
-	if st.Dictation != "bereit" {
-		out.Alt, out.Class = "diktat", out.Class+" diktat"
+	if st.Dictation != node.DictReady {
+		out.Alt, out.Class = "dictation", out.Class+" dictation"
 		out.Text = st.Active + " · " + st.Dictation
 	}
 	var on []string
-	for _, n := range st.Neighbours {
-		mark := "aus"
+	for _, n := range st.Neighbors {
+		mark := "off"
 		if n.Online {
-			mark = "erreichbar"
+			mark = "online"
 		}
 		side := n.Side
 		if n.Away {
-			side = "abseits"
+			side = "away"
 		}
 		on = append(on, fmt.Sprintf("%s (%s, %s)", n.Name, side, mark))
 	}
 	sort.Strings(on)
-	neighbours := "keine"
+	neighbors := "none"
 	if len(on) > 0 {
-		neighbours = strings.Join(on, ", ")
+		neighbors = strings.Join(on, ", ")
 	}
-	out.Tooltip = fmt.Sprintf("Maus: %s\nKante: %s\nMikro: %s\nDiktat: %s\nNachbarn: %s",
-		st.Active, st.Edge, micWord(st.Mic), st.Dictation, neighbours)
+	out.Tooltip = fmt.Sprintf("Mouse: %s\nEdge: %s\nMic: %s\nDictation: %s\nNeighbors: %s",
+		st.Active, st.Edge, micWord(st.Mic), st.Dictation, neighbors)
 	return out
 }
 
-// waybarDown: Dienst nicht erreichbar. Ist die Einstellung kaputt, sagt die Leiste das statt „läuft nicht“.
+// waybarDown: the service cannot be reached. If the settings are broken, the bar says so instead of "not running".
 func waybarDown() WaybarOut {
 	if _, err := load(); err != nil {
-		return WaybarOut{Text: "fehler", Alt: "fehler", Class: "fehler", Tooltip: "seamwalk: " + err.Error()}
+		return WaybarOut{Text: "error", Alt: "error", Class: "error", Tooltip: "seamwalk: " + err.Error()}
 	}
 	return WaybarOff()
 }
 
-// WaybarOff ist die Zeile, wenn der Dienst nicht läuft.
+// WaybarOff is the line when the service is not running.
 func WaybarOff() WaybarOut {
-	return WaybarOut{Text: "aus", Alt: "aus", Class: "aus", Tooltip: "seamwalk-Dienst läuft nicht"}
+	return WaybarOut{Text: "off", Alt: "off", Class: "off", Tooltip: "seamwalk service not running"}
 }

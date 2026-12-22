@@ -1,0 +1,38 @@
+$ go test -count=1 -run 'TestPropGuard|TestGuardRefusals|TestGuardHeaders|TestHTTPServer|TestTicket|TestSession|TestSend|TestStatic' ./internal/gui/
+mutate gui-access
+files internal/gui/gui.go
+planted 23 edits from the list you wrote.
+killed    23. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     23 of 23 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/gui/gui.go:421  edit: wrong host is accepted (DNS rebinding). exit 1
+  killed    internal/gui/gui.go:458  edit: changing request without the header is accepted. exit 1
+  killed    internal/gui/gui.go:462  edit: foreign origin is accepted. exit 1
+  killed    internal/gui/gui.go:457  edit: changing requests are not checked at all. exit 1
+  killed    internal/gui/gui.go:733  edit: uploads stay on disk. exit 1
+  killed    internal/gui/gui.go:453  edit: requests without a session get through. exit 1
+  killed    internal/gui/gui.go:310  edit: a ticket is valid more than once. exit 1
+  killed    internal/gui/gui.go:311  edit: an expired ticket is valid. exit 1
+  killed    internal/gui/gui.go:451  edit: a session in the address is valid for every route. exit 1
+  killed    internal/gui/gui.go:333  edit: an empty session is valid. exit 1
+  killed    internal/gui/gui.go:473  edit: every non-empty proof gets a ticket. exit 1
+  killed    internal/gui/gui.go:473  edit: the nonce is not checked (short, not hex). exit 1
+  killed    internal/gui/gui.go:480  edit: the permanent key in the header still works. exit 1
+  killed    internal/gui/gui.go:489  edit: answer without server proof. exit 1
+  killed    internal/gui/gui.go:79  edit: server proof equal to the client proof: a foreign server mirrors the proof back. exit 1
+  killed    internal/gui/gui.go:71  edit: label missing: client proof and server proof are the same. exit 1
+  killed    internal/gui/gui.go:416  edit: answers without Cross-Origin-Resource-Policy: foreign pages recognize the interface by loading it. exit 1
+  killed    internal/gui/gui.go:417  edit: answers without nosniff. exit 1
+  killed    internal/gui/gui.go:414  edit: refusal of a wrong host without protective headers. exit 1
+  killed    internal/gui/gui.go:376  edit: idle keep-alive connections stay open forever. exit 1
+  killed    internal/gui/gui.go:376  edit: a connection without a header stays open. exit 1
+  killed    internal/gui/gui.go:373  edit: the server of seamwalk gui has no idle limit. exit 1
+  killed    internal/gui/gui.go:373  edit: the server of seamwalk gui has no header limit. exit 1

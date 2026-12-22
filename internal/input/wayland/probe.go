@@ -4,18 +4,18 @@ import (
 	"github.com/datlippi/seamwalk/internal/input/wayland/wl"
 )
 
-// Required sind die Protokolle, die das Backend braucht.
+// Required are the protocols the backend needs.
 var Required = []string{
 	"wl_compositor", "wl_shm", "wl_seat",
 	"zwlr_layer_shell_v1", "zwp_pointer_constraints_v1", "zwp_relative_pointer_manager_v1",
 	"zwlr_virtual_pointer_manager_v1", "zwp_virtual_keyboard_manager_v1",
 }
 
-// ShortcutsInhibit unterdrückt die Tastenkürzel des Desktops, solange die Tastatur weitergereicht wird. Optional: Fehlt
-// es, lösen Kürzel wie SUPER+… auch auf dem sendenden Rechner aus und erreichen den anderen nie.
+// ShortcutsInhibit suppresses the desktop's keyboard shortcuts while the keyboard is passed on. Optional: without it,
+// shortcuts like SUPER+… also fire on the sending machine and never reach the other one.
 const ShortcutsInhibit = "zwp_keyboard_shortcuts_inhibit_manager_v1"
 
-// HasShortcutsInhibit sagt, ob der Compositor ShortcutsInhibit anbietet.
+// HasShortcutsInhibit says whether the compositor offers ShortcutsInhibit.
 func HasShortcutsInhibit() (bool, error) {
 	s, err := wl.Connect()
 	if err != nil {
@@ -25,8 +25,8 @@ func HasShortcutsInhibit() (bool, error) {
 	return s.Has(ShortcutsInhibit), nil
 }
 
-// Probe verbindet sich kurz mit dem Compositor und nennt die fehlenden Protokolle. Es legt weder Streifen noch
-// virtuelle Geräte an, fasst also Maus und Tastatur nicht an.
+// Probe connects to the compositor briefly and names the missing protocols. It creates neither strips nor virtual
+// devices, so it does not touch mouse or keyboard.
 func Probe() (missing []string, err error) {
 	s, err := wl.Connect()
 	if err != nil {
@@ -41,8 +41,8 @@ func Probe() (missing []string, err error) {
 	return missing, nil
 }
 
-// Monitors nennt die Zahl der Monitore und ob der Compositor ihre Lage verrät (xdg-output). Ohne Lage kann seamwalk die
-// Randstreifen nicht an den äußersten Monitor binden.
+// Monitors names the number of monitors and whether the compositor reveals their position (xdg-output). Without the
+// position seamwalk cannot bind the edge strips to the outermost monitor.
 func Monitors() (n int, placed bool, err error) {
 	s, err := wl.Connect()
 	if err != nil {

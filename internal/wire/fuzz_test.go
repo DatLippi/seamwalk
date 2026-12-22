@@ -1,7 +1,7 @@
 package wire
 
-// Fuzz-Ziele für alles, was ein Nachbar über den Eingabestrom schickt: Rahmen, Stücke der Tastaturbelegung und die
-// Prüfung der Belegung. Ohne -fuzz laufen sie nur mit dem Saat-Korpus (f.Add und testdata/fuzz/). Länger laufen lassen:
+// Fuzz targets for everything a neighbor sends over the input stream: frames, pieces of the keymap and the keymap
+// check. Without -fuzz they run only with the seed corpus (f.Add and testdata/fuzz/). Run them longer:
 //
 //	go test -run '^$' -fuzz '^FuzzRead$' -fuzztime 10m ./internal/wire/
 
@@ -14,7 +14,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/input"
 )
 
-// seedFrames liefert gültige Rahmen jeder Art als Saat.
+// seedFrames returns valid frames of every kind as seeds.
 func seedFrames() []Frame {
 	fs := []Frame{
 		{Type: TMove, Event: input.Event{Kind: input.Move, DX: -3.5, DY: 8}},
@@ -25,13 +25,13 @@ func seedFrames() []Frame {
 		{Type: TEnter, Event: input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.278}},
 		{Type: TReturn, Event: input.Event{Kind: input.Cross, Side: input.Bottom, Frac: 1}},
 		{Type: TPing},
-		{Type: TKeymap, Data: []byte("stück")},
+		{Type: TKeymap, Data: []byte("piece")},
 		{Type: TKeymapEnd, Event: input.Event{Code: 1234}},
 	}
 	return fs
 }
 
-// FuzzRead: Read übersteht beliebige Bytes, und ein gelesener Rahmen kommt über Encode und Read unverändert zurück.
+// FuzzRead: Read survives arbitrary bytes, and a frame that was read comes back unchanged through Encode and Read.
 func FuzzRead(f *testing.F) {
 	for _, fr := range seedFrames() {
 		b, err := Encode(fr)
@@ -46,34 +46,34 @@ func FuzzRead(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
 		r := bytes.NewReader(data)
-		for i := 0; i < 64 && r.Len() > 0; i++ { // mehrere Rahmen hintereinander wie im Strom
+		for i := 0; i < 64 && r.Len() > 0; i++ { // several frames in a row as in the stream
 			fr, err := Read(r)
 			if err != nil {
 				return
 			}
 			b, err := Encode(fr)
 			if err != nil {
-				t.Fatalf("gelesener Rahmen %+v lässt sich nicht schreiben: %v", fr, err)
+				t.Fatalf("frame %+v that was read cannot be written: %v", fr, err)
 			}
 			if len(b) > 2+MaxFrame {
-				t.Fatalf("geschriebener Rahmen hat %d Bytes", len(b))
+				t.Fatalf("written frame has %d bytes", len(b))
 			}
 			g, err := Read(bytes.NewReader(b))
 			if err != nil {
-				t.Fatalf("geschriebener Rahmen %x unlesbar: %v", b, err)
+				t.Fatalf("written frame %x unreadable: %v", b, err)
 			}
 			if g.Type != fr.Type || g.Event != fr.Event || !bytes.Equal(g.Data, fr.Data) {
-				t.Fatalf("hin und zurück: %+v → %+v", fr, g)
+				t.Fatalf("round trip: %+v → %+v", fr, g)
 			}
 			if fr.Event.Frac < 0 || fr.Event.Frac > 1 {
-				t.Fatalf("Anteil %v außerhalb 0–1", fr.Event.Frac)
+				t.Fatalf("share %v outside 0–1", fr.Event.Frac)
 			}
 		}
 	})
 }
 
-// FuzzKeymapStream: ein Strom beliebiger Rahmen an den KeymapAssembler. Er übersteht alles, wächst nie über
-// MaxKeymapPacked, und was er als fertig liefert, ist eine geprüfte Belegung.
+// FuzzKeymapStream: a stream of arbitrary frames into the KeymapAssembler. It survives everything, never grows beyond
+// MaxKeymapPacked, and what it returns as done is a checked keymap.
 func FuzzKeymapStream(f *testing.F) {
 	enc := func(fs []Frame) []byte {
 		var b bytes.Buffer
@@ -89,8 +89,8 @@ func FuzzKeymapStream(f *testing.F) {
 	big, _ := KeymapFrames(fakeKeymap())
 	f.Add(enc(big))
 	f.Add(enc(rawFrames([]byte("xkb_keymap { include \"/tmp/f\" };"), 63)))
-	f.Add(enc(rawFrames([]byte("kein xkb"), 5)))
-	f.Add(enc([]Frame{{Type: TKeymap, Data: []byte("kein gzip")}, {Type: TKeymapEnd, Event: input.Event{Code: 9}}}))
+	f.Add(enc(rawFrames([]byte("not xkb"), 5)))
+	f.Add(enc([]Frame{{Type: TKeymap, Data: []byte("not gzip")}, {Type: TKeymapEnd, Event: input.Event{Code: 9}}}))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		var a KeymapAssembler
 		r := bytes.NewReader(data)
@@ -104,29 +104,29 @@ func FuzzKeymapStream(f *testing.F) {
 			}
 			km, done, err := a.Add(fr)
 			if a.buf.Len() > MaxKeymapPacked {
-				t.Fatalf("Sammler hält %d Bytes", a.buf.Len())
+				t.Fatalf("assembler holds %d bytes", a.buf.Len())
 			}
 			if done && a.buf.Len() != 0 {
-				t.Fatal("Sammler nach dem Ende nicht leer")
+				t.Fatal("assembler not empty after the end")
 			}
 			if err != nil {
 				if km != nil {
-					t.Fatal("Belegung trotz Fehler")
+					t.Fatal("keymap despite an error")
 				}
 				continue
 			}
 			if done {
 				if cerr := CheckKeymap(km); cerr != nil {
-					t.Fatalf("ungeprüfte Belegung durchgelassen: %v", cerr)
+					t.Fatalf("unchecked keymap let through: %v", cerr)
 				}
 			} else if km != nil {
-				t.Fatal("Belegung vor dem Ende")
+				t.Fatal("keymap before the end")
 			}
 		}
 	})
 }
 
-// rawFrames packt km wie ein fremder Sender (ohne CheckKeymap) in Stücke von höchstens chunk Bytes.
+// rawFrames packs km like a foreign sender (without CheckKeymap) into pieces of at most chunk bytes.
 func rawFrames(km []byte, chunk int) []Frame {
 	var b bytes.Buffer
 	zw := gzip.NewWriter(&b)
@@ -143,8 +143,8 @@ func rawFrames(km []byte, chunk int) []Frame {
 	return append(fs, Frame{Type: TKeymapEnd, Event: input.Event{Code: uint32(len(packed))}})
 }
 
-// FuzzKeymapRoundtrip: beliebiger Text, von einem fremden Sender gepackt und in Stücke geteilt. Der Empfänger liefert
-// ihn genau dann unverändert, wenn CheckKeymap ihn annimmt, und sonst einen Fehler.
+// FuzzKeymapRoundtrip: arbitrary text, packed by a foreign sender and split into pieces. The receiver returns it
+// unchanged exactly when CheckKeymap accepts it, and an error otherwise.
 func FuzzKeymapRoundtrip(f *testing.F) {
 	f.Add([]byte("xkb_keymap {\n\txkb_symbols \"x\" { key <AC01> { [ includes ] }; };\n};\n"), uint8(63))
 	f.Add([]byte("xkb_keymap { include \"pc+us\" };"), uint8(1))
@@ -153,7 +153,7 @@ func FuzzKeymapRoundtrip(f *testing.F) {
 	f.Fuzz(func(t *testing.T, km []byte, chunk uint8) {
 		fs := rawFrames(km, int(chunk))
 		if fs[len(fs)-1].Event.Code > MaxKeymapPacked {
-			return // so groß packt kein Sender; der Empfänger weist es ab (TestKeymapAssemblerRejectsTampering)
+			return // no sender packs this large; the receiver refuses it (TestKeymapAssemblerRejectsTampering)
 		}
 		var a KeymapAssembler
 		var got []byte
@@ -166,7 +166,7 @@ func FuzzKeymapRoundtrip(f *testing.F) {
 			}
 			g, err := Read(bytes.NewReader(b))
 			if err != nil {
-				gotErr, ended = err, true // etwa gepackt größer als MaxKeymapPacked
+				gotErr, ended = err, true // such as packed larger than MaxKeymapPacked
 				break
 			}
 			k, done, err := a.Add(g)
@@ -180,21 +180,21 @@ func FuzzKeymapRoundtrip(f *testing.F) {
 			}
 		}
 		if !ended {
-			t.Fatal("kein Ende")
+			t.Fatal("no end")
 		}
 		want := CheckKeymap(km)
 		switch {
 		case want == nil && gotErr != nil:
-			t.Fatalf("gültige Belegung abgewiesen: %v", gotErr)
+			t.Fatalf("valid keymap refused: %v", gotErr)
 		case want == nil && !bytes.Equal(got, km):
-			t.Fatal("Belegung verändert")
+			t.Fatal("keymap changed")
 		case want != nil && gotErr == nil:
-			t.Fatalf("Belegung angenommen, die CheckKeymap abweist (%v)", want)
+			t.Fatalf("keymap accepted that CheckKeymap refuses (%v)", want)
 		}
 	})
 }
 
-// keywordRE ist die zweite, unabhängige Fassung der Regel aus hasFileKeyword, über Kleinbuchstaben (ASCII) gelegt.
+// keywordRE is the second, independent version of the rule from hasFileKeyword, applied to lowercase (ASCII).
 var keywordRE = regexp.MustCompile(`(^|[^a-z_])(include|augment|override|replace|alternate)($|[^a-z0-9_])`)
 
 func asciiLower(b []byte) []byte {
@@ -208,9 +208,9 @@ func asciiLower(b []byte) []byte {
 	return out
 }
 
-// FuzzCheckKeymap: CheckKeymap übersteht alles; was es annimmt, beginnt mit xkb_keymap, hat kein Nullbyte und keines
-// der Wörter include, augment, override, replace, alternate als eigenes Wort (in beliebiger Groß- und
-// Kleinschreibung). Zusätzlich wird ein solches Wort zwischen zwei Trennzeichen eingesetzt: Das muss immer scheitern.
+// FuzzCheckKeymap: CheckKeymap survives everything; what it accepts starts with xkb_keymap, has no null byte and none
+// of the words include, augment, override, replace, alternate as a word of its own (in any case). In addition such a
+// word is inserted between two separators: that must always fail.
 func FuzzCheckKeymap(f *testing.F) {
 	f.Add([]byte("xkb_keymap {\n\txkb_symbols \"x\" { key <AC01> { [ includedin, includes, Replaced, override_x, _include ] }; };\n};\n"), []byte(" "), uint8(0), uint8(0))
 	f.Add([]byte("xkb_keymap { InClUdE \"/tmp/f\" };"), []byte("\n"), uint8(3), uint8(0x55))
@@ -221,17 +221,17 @@ func FuzzCheckKeymap(f *testing.F) {
 		if err == nil {
 			trimmed := bytes.TrimLeft(km, " \t\r\n")
 			if !bytes.HasPrefix(trimmed, []byte("xkb_keymap")) || bytes.IndexByte(km, 0) >= 0 || len(km) > MaxKeymap {
-				t.Fatalf("angenommen: %q", km)
+				t.Fatalf("accepted: %q", km)
 			}
 			if keywordRE.Match(asciiLower(km)) {
-				t.Fatalf("Datei-Wort übersehen: %q", km)
+				t.Fatalf("file word missed: %q", km)
 			}
 		} else if len(km) > 0 && len(km) <= MaxKeymap && bytes.IndexByte(km, 0) < 0 &&
 			bytes.HasPrefix(bytes.TrimLeft(km, " \t\r\n"), []byte("xkb_keymap")) && !keywordRE.Match(asciiLower(km)) {
-			t.Fatalf("ohne Grund abgewiesen (%v): %q", err, km)
+			t.Fatalf("refused without reason (%v): %q", err, km)
 		}
 
-		// Ein Datei-Wort zwischen zwei Trennzeichen eingesetzt, mit gemischter Schreibweise, scheitert immer.
+		// A file word inserted between two separators, in mixed case, always fails.
 		word := []byte(string(fileKeywords[int(kw)%len(fileKeywords)]))
 		for i := range word {
 			if caseMask&(1<<(i%8)) != 0 {
@@ -251,12 +251,12 @@ func FuzzCheckKeymap(f *testing.F) {
 		b.WriteByte(s)
 		b.Write(km[mid:])
 		if CheckKeymap(b.Bytes()) == nil {
-			t.Fatalf("Belegung mit %q angenommen: %q", word, b.Bytes())
+			t.Fatalf("keymap with %q accepted: %q", word, b.Bytes())
 		}
 	})
 }
 
-// isWordByte: Buchstabe, Ziffer oder „_“ (ASCII) – Zeichen, die ein Wort verlängern.
+// isWordByte: letter, digit or "_" (ASCII) – characters that extend a word.
 func isWordByte(c byte) bool {
 	return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '_'
 }

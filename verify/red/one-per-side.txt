@@ -1,0 +1,12 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(AddRefusesOccupiedSide|StaleStoreCannotPutSecondNeighborOnSide|OpenRefusesUnknownSide|DoubleSideVisitGoesToTheCheckedNeighbor|ArrangeFromPeerRefusesTakenSide)$' ./internal/trust/ ./internal/node/
+# defect: internal/trust/store.go:296 edit: Add puts a second neighbor on a taken edge
+# exit: 1
+# digest: 5b2420ae2dcf2707
+FAIL  one-per-side. a planted defect made the check fail at internal/trust/store.go:296: edit: Add puts a second neighbor on a taken edge (exit 1)
+--- FAIL: TestAddRefusesOccupiedSide (0.00s)
+    side_test.go:21: second neighbor on the left: <nil>
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/trust	0.022s
+ok  	github.com/datlippi/seamwalk/internal/node	1.165s
+FAIL

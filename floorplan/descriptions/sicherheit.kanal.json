@@ -1,8 +1,0 @@
-{
-  "files": {
-    "internal/channel/channel.go": {
-      "name": "Verschlüsselter Kanal",
-      "description": "TLS 1.3 zwischen gekoppelten Rechnern mit gegenseitiger Prüfung der Fingerabdrücke, ohne Sitzungs-Tickets. Begrenzt offene Verbindungen je Absender (IPv6 je /64, gekoppelte Rechner mit eigenen Plätzen) und je gekoppeltem Rechner, beendet Übertragungen ohne Fortschritt, schließt beim Entkoppeln, was noch Daten erwartet, und reicht Fehler des Nachbarn gesäubert weiter. Kann eine bestimmte Adresse anfragen, um Funde im Netz zu prüfen."
-    }
-  }
-}

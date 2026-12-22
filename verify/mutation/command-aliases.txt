@@ -1,0 +1,23 @@
+$ go test -count=1 -run 'TestTranslateOld|TestEveryOldCommand' ./cmd/seamwalk/
+mutate command-aliases
+files cmd/seamwalk/renamed.go
+planted 8 edits from the list you wrote.
+killed    8. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     8 of 8 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    cmd/seamwalk/renamed.go:17  edit: installed units calling seamwalk dienst stop working. exit 1
+  killed    cmd/seamwalk/renamed.go:22  edit: Waybar's status --folgen breaks. exit 1
+  killed    cmd/seamwalk/renamed.go:32  edit: a file named links is renamed when sent. exit 1
+  killed    cmd/seamwalk/renamed.go:86  edit: --seite=links loses its value. exit 1
+  killed    cmd/seamwalk/renamed.go:16  edit: hypridle's lock command refuses visits instead. exit 1
+  killed    cmd/seamwalk/renamed.go:73  edit: a machine named links is renamed to left. exit 1
+  killed    cmd/seamwalk/renamed.go:110  edit: a flag value counts as a plain argument, so arrange --there unten links oben translates the name. exit 1
+  killed    cmd/seamwalk/renamed.go:95  edit: edge --neighbor halten renames the machine. exit 1

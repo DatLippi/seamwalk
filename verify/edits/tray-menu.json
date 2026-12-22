@@ -1,0 +1,44 @@
+[
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tif event != \"clicked\" {",
+  "replace": "\tif false {",
+  "why": "every menu event (hovering too) triggers the action"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\t\tif it.ID == id && !it.Disabled && !it.Separator {",
+  "replace": "\t\tif it.ID == id {",
+  "why": "grayed-out entries and separators can be clicked"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tcase l.Remote:\n\t\tleft, right = dim, amber",
+  "replace": "\tcase l.Remote:\n\t\tleft, right = amber, dim",
+  "why": "the icon lights up the wrong machine"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tcase l.Down:\n\t\tleft, right = dim, dim",
+  "replace": "\tcase false:\n\t\tleft, right = dim, dim",
+  "why": "with the service off a machine still lights up"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tif l.Down { // red dot at the bottom right",
+  "replace": "\tif false { // red dot at the bottom right",
+  "why": "no red dot when the service failed"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\t\t\t\tif (name == watchKDE || name == watchFDO) && newOwner != \"\" {",
+  "replace": "\t\t\t\tif false {",
+  "why": "a bar that starts late never gets the icon"
+ },
+ {
+  "file": "internal/tray/tray.go",
+  "find": "\tt.conn.Emit(sniPath, sniIface+\".NewIcon\")\n",
+  "replace": "",
+  "why": "the bar is not told about the new icon"
+ }
+]

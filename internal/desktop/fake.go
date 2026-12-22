@@ -7,8 +7,8 @@ import (
 	"sync"
 )
 
-// Fake ist ein Desktop im Speicher: Zwischenablage, eingefügter Text, Zeiger und Aufnahmen lassen sich
-// nachlesen. Für Tests und `seamwalk vorfuehren`; er öffnet weder Mikrofon noch Lautsprecher.
+// Fake is a desktop in memory: clipboard, inserted text, pointer and recordings can be read back. For tests and
+// `seamwalk demo`; it opens neither microphone nor speaker.
 type Fake struct {
 	Name     string
 	mu       sync.Mutex
@@ -20,18 +20,18 @@ type Fake struct {
 	Notes    []string
 	Recorded int
 	Locked   int
-	// Speech ist, was das Fake-Mikrofon „hört“ (wird als Marke in die WAV-Datei geschrieben).
+	// Speech is what the fake microphone "hears" (written as a marker into the WAV file).
 	Speech string
-	// ASCIIOnly lässt Type wie ydotool Text außerhalb von ASCII mit ErrNotTypable ablehnen.
+	// ASCIIOnly makes Type refuse text outside ASCII with ErrNotTypable, as ydotool does.
 	ASCIIOnly bool
 }
 
-// NewFake liefert einen Fake mit einem Full-HD-Monitor.
+// NewFake returns a fake with one full-HD monitor.
 func NewFake(name string) *Fake {
-	return &Fake{Name: name, Screens: []Rect{{W: 1920, H: 1080}}, Speech: "hallo"}
+	return &Fake{Name: name, Screens: []Rect{{W: 1920, H: 1080}}, Speech: "hello"}
 }
 
-// Desktop verpackt den Fake als Adapter.
+// Desktop wraps the fake as an adapter.
 func (f *Fake) Desktop() *Desktop {
 	return &Desktop{Name: "fake", Clipboard: f, Typer: f, Pointer: f, Recorder: f, Notify: f.notify, Lock: f.lock}
 }
@@ -49,24 +49,24 @@ func (f *Fake) lock(context.Context) error {
 	return nil
 }
 
-// LockCount liefert, wie oft gesperrt wurde.
+// LockCount returns how often the session was locked.
 func (f *Fake) LockCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.Locked
 }
 
-// Notices liefert die bisher gezeigten Meldungen.
+// Notices returns the notifications shown so far.
 func (f *Fake) Notices() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.Notes...)
 }
 
-// Copy simuliert Strg+C.
+// Copy simulates Ctrl+C.
 func (f *Fake) Copy(it Item) { f.Write(context.Background(), it) }
 
-// Clip liefert den aktuellen Inhalt.
+// Clip returns the current content.
 func (f *Fake) Clip() Item {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -121,7 +121,7 @@ func (f *Fake) Type(_ context.Context, text string) error {
 	return nil
 }
 
-// TypedText liefert alles Eingefügte.
+// TypedText returns everything inserted.
 func (f *Fake) TypedText() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -134,8 +134,8 @@ func (f *Fake) Monitors(context.Context) ([]Rect, error) {
 	return append([]Rect(nil), f.Screens...), nil
 }
 
-// Start schreibt eine kurze, stille WAV-Datei; Speech steht als Marke im LIST-Block, damit ein Fake-Backend
-// „hört“, was gesagt wurde.
+// Start writes a short, silent WAV file; Speech sits as a marker in the LIST chunk so a fake backend "hears" what
+// was said.
 func (f *Fake) Start(_ context.Context, path string) (func() error, error) {
 	f.mu.Lock()
 	f.Recorded++
@@ -144,7 +144,7 @@ func (f *Fake) Start(_ context.Context, path string) (func() error, error) {
 	return func() error { return os.WriteFile(path, FakeWAV(speech), 0o600) }, nil
 }
 
-// FakeWAV baut eine gültige WAV-Datei (16 kHz, mono, 0,1 s Stille) mit text als Marke.
+// FakeWAV builds a valid WAV file (16 kHz, mono, 0.1 s of silence) with text as a marker.
 func FakeWAV(text string) []byte {
 	samples := make([]byte, 3200)
 	info := append([]byte("INFOICMT"), le32(uint32(len(text)))...)
@@ -169,7 +169,7 @@ func FakeWAV(text string) []byte {
 	return append(b, samples...)
 }
 
-// FakeWAVText liest die Marke aus FakeWAV wieder aus ("" wenn keine da ist).
+// FakeWAVText reads the marker from FakeWAV back ("" if there is none).
 func FakeWAVText(wav []byte) string {
 	i := indexOf(wav, []byte("ICMT"))
 	if i < 0 || i+8 > len(wav) {
@@ -197,7 +197,7 @@ func indexOf(b, sub []byte) int {
 	return -1
 }
 
-// Watching liefert die Zahl der Beobachter der Zwischenablage.
+// Watching returns the number of clipboard watchers.
 func (f *Fake) Watching() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()

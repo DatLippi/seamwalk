@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(MoveOtherMachineOverMap|MoveAwayParksTransition|ArrangeLockedRefusesOrders|ArrangeLockedIgnoresMapDriftFromNeighbor|OrderNeedsPairedPartnerAndValidInput|OrderHandlerBrakesSender|OrderBrakePerSender|AwayDriftIsAdoptedWhenNewer|NetSeesMachineBehindNeighbor|NetChangeSpreadsWithoutWaitingForTick|AwayRefusesIncomingVisit|OriginBrakeCountsPerStation|OrderToOffMachineSaysSo|OrderWhoseFirstEndIsOffSaysSo|ArrangeLockedRefusesMapOfDirectNeighbor)$' ./internal/node/
+# defect: internal/node/meshmap.go:367 edit: locking the layout has no effect
+# exit: 1
+# digest: 8766b1319d428876
+FAIL  mesh-order. a planted defect made the check fail at internal/node/meshmap.go:367: edit: locking the layout has no effect (exit 1)
+--- FAIL: TestArrangeLockedRefusesOrders (0.02s)
+    meshmap_test.go:114: not refused: {Applied:[{A:machine-b B:machine-c Side:bottom There:top Away:false}] Done:[machine-c is below machine-b] Notes:[] Failed:[]}
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	1.725s
+FAIL

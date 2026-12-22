@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/demo/demo.go": {
+      "name": "Demo run",
+      "description": "Starts two machines on this computer and walks through pairing, edges, clipboard, file, dictation and crossing over, then reports each step."
+    }
+  }
+}

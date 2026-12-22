@@ -1,0 +1,43 @@
+$ go test -count=1 -run '^Test(PairedPeers|Stranger|NoClientCert|ClientChecks|RemovedPeer|StreamIsBidirectional|HeldConnectionRejectedAfterUnpair|ClientWithoutCertIsRefusedInHandshake|UnpairedPeerIsNotTracked|DropPeerEndsStream|PendingConnectionsAreLimited|PendingTotalIsLimited|RemoteErrorIsCleaned|DropPeerClosesRequestWaitingForBody|BodyCutShortIsAnError|AnsweredRequestSurvivesDropPeer|StalledBodyEndsAfterIdle|UnreadResponseEndsAfterIdle|RequestsPerPeerAreLimited|ServeKeepsAcceptingAfterTooManyFiles|PairedAddressKeepsPlaceAgainstManyStrangers|IPv6StrangersCountPerPrefix|UnpairedPeerCannotResumeSession)' ./internal/channel/ && go test -count=1 -run '^TestStaleStoreDoesNotRestoreRemovedPeer$' ./internal/trust/ && go test -count=1 -run '^Test(ClipboardRequestCutOffByUnpair|FileRequestCutOffByUnpair|EffectsNeedPeerStillPaired)$' ./internal/node/
+mutate channel-trust
+files internal/channel/channel.go, internal/trust/store.go, internal/node/clipboard.go, internal/node/files.go
+planted 28 edits from the list you wrote.
+killed    28 (1 by a timeout). The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     28 of 28 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 27 of 28, 96.4%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/channel/channel.go:238  edit: server does not check the fingerprint. exit 1
+  killed    internal/channel/channel.go:233  edit: client does not check the server. exit 1
+  killed    internal/channel/channel.go:249  edit: client certificate optional. exit 1
+  killed    internal/trust/store.go:392  edit: unpairing does not delete. exit 1
+  killed    internal/channel/channel.go:274  edit: unpaired machine still tracked after the handshake. exit 1
+  killed    internal/channel/channel.go:471  edit: a machine unpaired between handshake and header is served. exit 1
+  killed    internal/channel/channel.go:315  edit: unpairing leaves running streams open. timed out after 16 s
+  killed    internal/trust/store.go:234  edit: a stale list in memory brings an unpaired machine back. exit 1
+  killed    internal/channel/channel.go:413  edit: one shared small limit: a stranger locks out every paired machine. exit 1
+  killed    internal/channel/channel.go:413  edit: no limit per address. exit 1
+  killed    internal/channel/channel.go:413  edit: no total limit. exit 1
+  killed    internal/channel/channel.go:430  edit: free places are not given back. exit 1
+  killed    internal/channel/channel.go:453  edit: request no longer tracked after the handshake: DropPeer does not close it. exit 1
+  killed    internal/channel/channel.go:314  edit: DropPeer also closes answered requests: the answer to unpair is lost. exit 1
+  killed    internal/channel/channel.go:490  edit: a request without payload stays closable. exit 1
+  killed    internal/channel/channel.go:292  edit: a complete payload does not make the request unclosable. exit 1
+  killed    internal/channel/channel.go:531  edit: no progress deadline for the payload. exit 1
+  killed    internal/channel/channel.go:547  edit: no progress deadline for the answer. exit 1
+  killed    internal/channel/channel.go:277  edit: no limit per fingerprint. exit 1
+  killed    internal/channel/channel.go:448  edit: refusal above the limit without a message. exit 1
+  killed    internal/channel/channel.go:362  edit: EMFILE ends Serve. exit 1
+  killed    internal/channel/channel.go:408  edit: addresses of paired machines have no places of their own. exit 1
+  killed    internal/channel/channel.go:409  edit: a paired address counts in the stranger's /64. exit 1
+  killed    internal/channel/channel.go:386  edit: IPv6 counts per full address instead of per /64. exit 1
+  killed    internal/node/clipboard.go:88  edit: the clipboard of an unpaired machine is set. exit 1
+  killed    internal/node/files.go:169  edit: the file of an unpaired machine is kept. exit 1
+  killed    internal/channel/channel.go:537  edit: a cut-off payload counts as complete. exit 1
+  killed    internal/channel/channel.go:252  edit: server hands out session tickets: resumption without a new fingerprint check. exit 1

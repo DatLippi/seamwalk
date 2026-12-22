@@ -1,0 +1,92 @@
+[
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tm.kind, m.held, m.toggled = kind, false, false",
+  "replace": "\tm.kind = kind",
+  "why": "Set does not release the key"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif receivingFrom != \"\" && peer.Name == receivingFrom {",
+  "replace": "\tif peer.Seat || (receivingFrom != \"\" && peer.Name == receivingFrom) {",
+  "why": "the seat claim of the neighbor opens the edge again (S01)"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif receivingFrom != \"\" && peer.Name == receivingFrom {",
+  "replace": "\tif false {",
+  "why": "the way back of the running visit is locked"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif receivingFrom != \"\" && peer.Name == receivingFrom {",
+  "replace": "\tif receivingFrom != \"\" {",
+  "why": "a visit opens every transition instead of only the one to its sender"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif receivingFrom != \"\" && peer.Name == receivingFrom {",
+  "replace": "\tif peer.Name == receivingFrom {",
+  "why": "without a visit an entry without a name counts as the way back"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tcase config.EdgeHold:\n\t\treturn m.held",
+  "replace": "\tcase config.EdgeHold:\n\t\treturn !m.held",
+  "why": "hold inverted"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "func (m *Mode) Toggle()  { m.mu.Lock(); m.toggled = !m.toggled; m.mu.Unlock() }",
+  "replace": "func (m *Mode) Toggle()  { m.mu.Lock(); m.toggled = true; m.mu.Unlock() }",
+  "why": "toggle only on"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tcase config.EdgeSeamless, config.EdgeHold, config.EdgeToggle:\n\tdefault:",
+  "replace": "\tcase config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, \"open\":\n\tdefault:",
+  "why": "unknown mode accepted"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tcase config.EdgeLocked:\n\t\treturn false\n",
+  "replace": "",
+  "why": "a locked transition is open"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tcase config.ValidPeerEdge(peer.Edge):\n\t\treturn peer.Edge",
+  "replace": "\tcase config.ValidPeerEdge(peer.Edge):\n\t\treturn m.Kind()",
+  "why": "the transition's own mode is ignored"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\treturn config.EdgeLocked\n}",
+  "replace": "\treturn m.Kind()\n}",
+  "why": "an unknown own mode counts as \"like all\" instead of locked (S38)"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\treturn m.openLocked(kind)\n}",
+  "replace": "\t_ = kind\n\treturn m.openLocked(m.kind)\n}",
+  "why": "Allowed takes the general mode instead of the own one"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tcase config.ValidPeerEdge(peer.Edge):\n",
+  "replace": "\tcase true:\n",
+  "why": "an unknown own mode applies itself and is therefore open (S38)"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif peer.Away {\n\t\treturn false // away: not next to each other on the map\n\t}",
+  "replace": "",
+  "why": "away opens the transition"
+ },
+ {
+  "file": "internal/edge/edge.go",
+  "find": "\tif peer.Away {",
+  "replace": "\tif peer.Away && receivingFrom == \"\" {",
+  "why": "away counts only without a visit"
+ }
+]

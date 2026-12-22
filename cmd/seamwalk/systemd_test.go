@@ -1,15 +1,16 @@
 package main
 
-// Die Units aus contrib/systemd (Arch-Paket) und Unit()/TrayUnit() (seamwalk einrichten --dienst) sind dieselben, bis
-// auf Kommentarzeilen; der Dienst ist gehärtet, das Symbol bewusst nicht (es startet Browser und Dateimanager).
+// The units in contrib/systemd (Arch package) and Unit()/TrayUnit() (seamwalk setup --service) are the same apart from
+// comment lines; the service is hardened, the tray icon on purpose not (it starts the browser and the file manager).
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
-// unitLines gibt die Zeilen einer Unit ohne Kommentar- und Leerzeilen zurück.
+// unitLines returns the lines of a unit without comment and empty lines.
 func unitLines(s string) []string {
 	var out []string
 	for _, l := range strings.Split(s, "\n") {
@@ -22,7 +23,7 @@ func unitLines(s string) []string {
 	return out
 }
 
-// serviceHardening sind die Optionen, die im Benutzermodus ohne eigene Namensräume wirken.
+// serviceHardening are the options that work in user mode without their own namespaces.
 var serviceHardening = []string{
 	"UMask=0077",
 	"NoNewPrivileges=yes",
@@ -32,7 +33,7 @@ var serviceHardening = []string{
 	"SystemCallArchitectures=native",
 }
 
-// inheritedByChildren sind Optionen, die Kinder des Symbols (Browser, Dateimanager) erben würden.
+// inheritedByChildren are options the children of the tray icon (browser, file manager) would inherit.
 var inheritedByChildren = []string{
 	"NoNewPrivileges=", "LockPersonality=", "RestrictRealtime=", "RestrictSUIDSGID=", "SystemCallArchitectures=",
 	"SystemCallFilter=", "MemoryDenyWriteExecute=", "RestrictNamespaces=", "RestrictAddressFamilies=", "PrivateTmp=",
@@ -50,7 +51,7 @@ func TestSystemdUnitsMatchContrib(t *testing.T) {
 		}
 		got, want := unitLines(string(b)), unitLines(c.code)
 		if strings.Join(got, "\n") != strings.Join(want, "\n") {
-			t.Errorf("%s weicht vom Code ab:\nDatei:\n%s\nCode:\n%s", c.file, strings.Join(got, "\n"), strings.Join(want, "\n"))
+			t.Errorf("%s differs from the code:\nfile:\n%s\ncode:\n%s", c.file, strings.Join(got, "\n"), strings.Join(want, "\n"))
 		}
 	}
 }
@@ -59,17 +60,17 @@ func TestServiceUnitIsHardenedTrayUnitIsNot(t *testing.T) {
 	service := unitLines(Unit("/usr/bin/seamwalk"))
 	for _, opt := range serviceHardening {
 		if !containsLine(service, opt) {
-			t.Errorf("seamwalk.service ohne %s", opt)
+			t.Errorf("seamwalk.service without %s", opt)
 		}
 	}
 	tray := unitLines(TrayUnit("/usr/bin/seamwalk"))
 	if !containsLine(tray, "UMask=0077") {
-		t.Error("seamwalk-tray.service ohne UMask=0077")
+		t.Error("seamwalk-tray.service without UMask=0077")
 	}
 	for _, l := range tray {
 		for _, opt := range inheritedByChildren {
 			if strings.HasPrefix(l, opt) {
-				t.Errorf("seamwalk-tray.service setzt %s: Browser und Dateimanager, die das Symbol startet, erben es", l)
+				t.Errorf("seamwalk-tray.service sets %s: the browser and file manager the tray icon starts inherit it", l)
 			}
 		}
 	}
@@ -82,4 +83,28 @@ func containsLine(lines []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// A unit written by `setup --service` of 0.6.0 still calls the old name of the daemon command; `check` names it.
+func TestOldUnitIsReported(t *testing.T) {
+	dir := t.TempDir()
+	if got := oldUnits(dir); len(got) != 0 {
+		t.Fatalf("empty folder: %q", got)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "seamwalk.service"), []byte(Unit("/usr/bin/seamwalk")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "seamwalk-tray.service"), []byte(TrayUnit("/usr/bin/seamwalk")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := oldUnits(dir); len(got) != 0 {
+		t.Fatalf("current units reported: %q", got)
+	}
+	old := strings.Replace(Unit("/usr/bin/seamwalk"), "seamwalk daemon", "seamwalk dienst", 1) // german-ok: what 0.6.0 wrote
+	if err := os.WriteFile(filepath.Join(dir, "seamwalk.service"), []byte(old), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := oldUnits(dir); len(got) != 1 || got[0] != (oldUnit{Name: "seamwalk.service", Old: "dienst", New: "daemon"}) { // german-ok: what 0.6.0 wrote
+		t.Fatalf("old unit: %q", got)
+	}
 }

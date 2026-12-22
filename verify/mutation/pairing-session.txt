@@ -1,0 +1,25 @@
+$ go test -count=1 -run '^TestPropSession$' ./internal/pairing/
+mutate pairing-session
+files internal/pairing/session.go
+planted 10 edits from the list you wrote.
+killed    10. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     10 of 10 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/pairing/session.go:166  edit: locked only after the 4th failed guess. exit 1
+  killed    internal/pairing/session.go:129  edit: expiry limit shifted by an instant. exit 1
+  killed    internal/pairing/session.go:158  edit: Finish without a state check: a final state can be left. exit 1
+  killed    internal/pairing/session.go:143  edit: a used code is handed out again. exit 1
+  killed    internal/pairing/session.go:165  edit: failed guesses are not counted. exit 1
+  killed    internal/pairing/session.go:145  edit: wrong error on expiry. exit 1
+  killed    internal/pairing/session.go:189  edit: locked only after the 7th refusal. exit 1
+  killed    internal/pairing/session.go:188  edit: refusals are not counted. exit 1
+  killed    internal/pairing/session.go:188  edit: a refusal also costs a failed guess. exit 1
+  killed    internal/pairing/session.go:185  edit: a refusal in a final state counts and can leave it. exit 1

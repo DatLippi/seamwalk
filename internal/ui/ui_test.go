@@ -10,79 +10,79 @@ func TestBigCode(t *testing.T) {
 	out := BigCode("481207")
 	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
 	if len(lines) != 5 {
-		t.Fatalf("%d Zeilen", len(lines))
+		t.Fatalf("%d lines", len(lines))
 	}
-	if !strings.Contains(lines[0], "█   █") { // erste Ziffer 4
-		t.Fatalf("Ziffer 4 fehlt:\n%s", out)
+	if !strings.Contains(lines[0], "█   █") { // first digit 4
+		t.Fatalf("digit 4 missing:\n%s", out)
 	}
 }
 
 func TestMapSides(t *testing.T) {
 	Color = false
-	out := Map("rechner-a", false, []Neighbour{
-		{Name: "rechner-b", Side: "links", There: "unten", Online: true, Active: true},
-		{Name: "rechner-c", Side: "oben", There: "links", Online: false},
+	out := Map("machine-a", false, []Neighbor{
+		{Name: "machine-b", Side: "left", There: "bottom", Online: true, Active: true},
+		{Name: "machine-c", Side: "top", There: "left", Online: false},
 	})
 	lines := strings.Split(out, "\n")
 	row := ""
 	for _, l := range lines {
-		if strings.Contains(l, "rechner-a") {
+		if strings.Contains(l, "machine-a") {
 			row = l
 		}
 	}
-	if !strings.Contains(row, "rechner-b") || strings.Index(row, "rechner-b") > strings.Index(row, "rechner-a") {
-		t.Fatalf("rechner-b steht nicht links:\n%s", out)
+	if !strings.Contains(row, "machine-b") || strings.Index(row, "machine-b") > strings.Index(row, "machine-a") {
+		t.Fatalf("machine-b is not on the left:\n%s", out)
 	}
-	if !strings.Contains(row, "rechner-b ↪ unten") {
-		t.Fatalf("über Eck fehlt auf der Karte:\n%s", out)
+	if !strings.Contains(row, "machine-b ↪ bottom") {
+		t.Fatalf("across a corner missing on the map:\n%s", out)
 	}
-	if !strings.Contains(out, "rechner-c ↪ links · aus") {
-		t.Fatalf("aus und über Eck zugleich fehlt:\n%s", out)
+	if !strings.Contains(out, "machine-c ↪ left · off") {
+		t.Fatalf("off and across a corner at once missing:\n%s", out)
 	}
-	if strings.Index(out, "rechner-c") > strings.Index(out, "rechner-a") {
-		t.Fatalf("rechner-c steht nicht oben:\n%s", out)
+	if strings.Index(out, "machine-c") > strings.Index(out, "machine-a") {
+		t.Fatalf("machine-c is not on top:\n%s", out)
 	}
 }
 
-// Fremder Text verliert Steuerzeichen und Richtungsumkehr; Umlaute bleiben.
+// Foreign text loses control characters and direction overrides; accented letters stay.
 func TestCleanStripsControls(t *testing.T) {
 	cases := map[string]string{
-		"\x1b[2Jweg":             "[2Jweg",
+		"\x1b[2Jgone":            "[2Jgone",
 		"a\u009b31mb":            "a31mb",
-		"zeile\neins\tzwei":      "zeile eins zwei",
-		"datei‮gnp.exe":          "dateignp.exe",
-		"Grüße aus Köln – ok":    "Grüße aus Köln – ok",
-		"kaputt\xff":             "kaputt�",
-		"\x07klingel\x7f":        "klingel",
+		"line\none\ttwo":         "line one two",
+		"file‮gnp.exe":           "filegnp.exe",
+		"Café in São Paulo – ok": "Café in São Paulo – ok",
+		"broken\xff":             "broken�",
+		"\x07bell\x7f":           "bell",
 		"a\u202ab\u2066c\u200fd": "abcd",
-		// Unsichtbare Formatzeichen (Nullbreiten, weiches Trennzeichen, Byte-Order-Mark, Tag-Zeichen) fallen weg, die
-		// Unicode-Zeilen- und Absatztrenner werden zu Leerzeichen; die Verbinder für Emoji und Schriften bleiben.
-		"rech\u200bner\u2060-a\ufeff": "rechner-a",
-		"teil\u00adung\U000E0041":     "teilung",
-		"zeile\u2028absatz\u2029ende": "zeile absatz ende",
-		"👩\u200d💻 und \u200c":         "👩\u200d💻 und \u200c",
+		// Invisible format characters (zero widths, soft hyphen, byte order mark, tag characters) are dropped, the
+		// Unicode line and paragraph separators become spaces; the joiners for emoji and scripts stay.
+		"mach\u200bine\u2060-a\ufeff": "machine-a",
+		"hyph\u00aden\U000E0041":      "hyphen",
+		"line\u2028para\u2029end":     "line para end",
+		"👩\u200d💻 and \u200c":         "👩\u200d💻 and \u200c",
 	}
 	for in, want := range cases {
 		if got := Clean(in); got != want {
-			t.Errorf("Clean(%q) = %q, erwartet %q", in, got, want)
+			t.Errorf("Clean(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
 
-// Ein Nachbar, der abseits steht, sitzt in der Zeichnung an keiner Seite (sonst sähe es aus, als ginge die Maus dort
-// hinüber), sondern steht darunter als abseits.
-func TestMapPutsAwayNeighbourBelow(t *testing.T) {
+// A neighbor that is away sits at no side in the drawing (otherwise it would look as if the mouse went over there),
+// but is below it as away.
+func TestMapPutsAwayNeighborBelow(t *testing.T) {
 	Color = false
-	out := Map("rechner-a", false, []Neighbour{
-		{Name: "rechner-b", Side: "rechts", Online: true},
-		{Name: "rechner-c", Side: "links", Online: true, Away: true},
+	out := Map("machine-a", false, []Neighbor{
+		{Name: "machine-b", Side: "right", Online: true},
+		{Name: "machine-c", Side: "left", Online: true, Away: true},
 	})
 	for _, l := range strings.Split(out, "\n") {
-		if strings.Contains(l, "rechner-a") && strings.Contains(l, "rechner-c") {
-			t.Fatalf("rechner-c steht neben rechner-a, obwohl abseits:\n%s", out)
+		if strings.Contains(l, "machine-a") && strings.Contains(l, "machine-c") {
+			t.Fatalf("machine-c is next to machine-a although away:\n%s", out)
 		}
 	}
-	if !strings.Contains(out, "abseits (gekoppelt, Übergang zu): rechner-c") {
-		t.Fatalf("abseits fehlt:\n%s", out)
+	if !strings.Contains(out, "away (paired, edge closed): machine-c") {
+		t.Fatalf("away missing:\n%s", out)
 	}
 }

@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/dictation/dictation.go": {
+      "name": "Transcription",
+      "description": "Turns a recording into text with whisper.cpp or another configured tool, and cleans the result."
+    }
+  }
+}

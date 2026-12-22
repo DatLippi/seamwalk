@@ -1,7 +1,7 @@
-// Package ctl ist der Steuer-Socket zwischen den Befehlen (`seamwalk status`, `senden`, `diktat` …) und dem
-// laufenden Dienst. Eine Anfrage ist eine JSON-Zeile, die Antwort ebenso; `folgen` liefert fortlaufend Zeilen,
-// bis der Befehl die Verbindung schließt. Der Socket liegt im Laufzeit-Ordner des Benutzers (0700) und ist nur
-// für ihn erreichbar.
+// Package ctl is the control socket between the commands (`seamwalk status`, `send`, `dictation` …) and the
+// running service. A request is a JSON line, the answer as well; `follow` delivers lines continuously until the
+// command closes the connection. The socket lies in the user's runtime folder (0700) and is reachable only for
+// that user.
 package ctl
 
 import (
@@ -17,34 +17,33 @@ import (
 	"time"
 )
 
-// Request ist eine Anfrage an den Dienst.
+// Request is a request to the service.
 type Request struct {
-	Cmd  string   `json:"befehl"`
+	Cmd  string   `json:"command"`
 	Args []string `json:"args,omitempty"`
-	To   string   `json:"an,omitempty"`
+	To   string   `json:"to,omitempty"`
 }
 
-// Response ist eine Antwort.
+// Response is an answer.
 type Response struct {
 	OK    bool            `json:"ok"`
-	Error string          `json:"fehler,omitempty"`
-	Data  json.RawMessage `json:"daten,omitempty"`
+	Error string          `json:"error,omitempty"`
+	Data  json.RawMessage `json:"data,omitempty"`
 }
 
-// Handler beantwortet eine Anfrage. Für fortlaufende Antworten ruft er emit mehrfach auf und kehrt erst zurück,
-// wenn ctx endet.
+// Handler answers a request. For continuous answers it calls emit several times and returns only when ctx ends.
 type Handler func(ctx context.Context, req Request, emit func(any) error) error
 
-// CheckPath prüft, ob der Pfad für einen Unix-Socket kurz genug ist (Grenze des Systems: etwa 108 Bytes).
+// CheckPath checks whether the path is short enough for a Unix socket (limit of the system: about 108 bytes).
 func CheckPath(path string) error {
 	if len(path) > 100 {
-		return fmt.Errorf("der Pfad zum Steuer-Socket ist zu lang (%d Bytes, höchstens 100) – einen kürzeren Ordner für SEAMWALK_HOME bzw. XDG_RUNTIME_DIR wählen: %s", len(path), path)
+		return fmt.Errorf("the path to the control socket is too long (%d bytes, at most 100) – choose a shorter folder for SEAMWALK_HOME or XDG_RUNTIME_DIR: %s", len(path), path)
 	}
 	return nil
 }
 
-// Serve lauscht auf path, bis ctx endet. Ein veralteter Socket (Dienst abgestürzt) wird ersetzt; läuft schon ein
-// Dienst, kommt ein Fehler.
+// Serve listens on path until ctx ends. A stale socket (service crashed) is replaced; if a service is already
+// running, an error comes back.
 func Serve(ctx context.Context, path string, h Handler) error {
 	return serve(ctx, path, h, peerUID)
 }
@@ -54,14 +53,14 @@ func serve(ctx context.Context, path string, h Handler, uidOf func(net.Conn) (in
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	// Der Ordner gehört nur diesem Konto, auch wenn es ihn schon gab: Zwischen Listen und Chmod ist der Socket sonst
-	// kurz für andere erreichbar.
+	// The folder belongs to this account only, even if it existed already: otherwise the socket is briefly reachable
+	// for others between Listen and Chmod.
 	if err := os.Chmod(dir, 0o700); err != nil {
-		return fmt.Errorf("Rechte des Laufzeitordners %s: %w", dir, err)
+		return fmt.Errorf("permissions of the runtime folder %s: %w", dir, err)
 	}
 	if c, err := net.DialTimeout("unix", path, 300*time.Millisecond); err == nil {
 		c.Close()
-		return fmt.Errorf("seamwalk-Dienst läuft schon (%s)", path)
+		return fmt.Errorf("the seamwalk service is already running (%s)", path)
 	}
 	if err := CheckPath(path); err != nil {
 		return err
@@ -74,7 +73,7 @@ func serve(ctx context.Context, path string, h Handler, uidOf func(net.Conn) (in
 	if err := os.Chmod(path, 0o600); err != nil {
 		ln.Close()
 		os.Remove(path)
-		return fmt.Errorf("Rechte des Steuer-Sockets %s: %w", path, err)
+		return fmt.Errorf("permissions of the control socket %s: %w", path, err)
 	}
 	stop := context.AfterFunc(ctx, func() { ln.Close() })
 	defer stop()
@@ -93,7 +92,7 @@ func serve(ctx context.Context, path string, h Handler, uidOf func(net.Conn) (in
 
 func serveConn(ctx context.Context, c net.Conn, h Handler, uidOf func(net.Conn) (int, bool)) {
 	defer c.Close()
-	if uid, ok := uidOf(c); !ok || uid != os.Getuid() { // nur das eigene Konto steuert den Dienst, auch wenn die Dateirechte einmal nicht stimmen
+	if uid, ok := uidOf(c); !ok || uid != os.Getuid() { // only the own account controls the service, even if the file permissions are ever wrong
 		return
 	}
 	br := bufio.NewReader(c)
@@ -106,10 +105,10 @@ func serveConn(ctx context.Context, c net.Conn, h Handler, uidOf func(net.Conn) 
 	var req Request
 	enc := json.NewEncoder(c)
 	if err := json.Unmarshal(line, &req); err != nil {
-		enc.Encode(Response{Error: "unlesbare Anfrage"})
+		enc.Encode(Response{Error: "unreadable request"})
 		return
 	}
-	// Schließt der Befehl die Verbindung, endet auch ein fortlaufender Handler.
+	// If the command closes the connection, a continuous handler ends too.
 	cctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go func() {
@@ -134,10 +133,10 @@ func serveConn(ctx context.Context, c net.Conn, h Handler, uidOf func(net.Conn) 
 	}
 }
 
-// ErrNotRunning heißt: kein Dienst am Socket.
-var ErrNotRunning = errors.New("der seamwalk-Dienst läuft nicht – starten: systemctl --user enable --now seamwalk")
+// ErrNotRunning means: no service at the socket.
+var ErrNotRunning = errors.New("the seamwalk service is not running – start it: systemctl --user enable --now seamwalk")
 
-// Call schickt eine Anfrage und liefert die erste Antwort.
+// Call sends a request and returns the first answer.
 func Call(path string, req Request, timeout time.Duration) (json.RawMessage, error) {
 	var out json.RawMessage
 	err := Stream(context.Background(), path, req, timeout, func(d json.RawMessage) bool {
@@ -147,7 +146,7 @@ func Call(path string, req Request, timeout time.Duration) (json.RawMessage, err
 	return out, err
 }
 
-// Stream schickt eine Anfrage und gibt jede Antwort an f, bis f false liefert oder der Dienst aufhört.
+// Stream sends a request and hands every answer to f until f returns false or the service stops.
 func Stream(ctx context.Context, path string, req Request, timeout time.Duration, f func(json.RawMessage) bool) error {
 	c, err := net.DialTimeout("unix", path, time.Second)
 	if err != nil {
@@ -169,7 +168,7 @@ func Stream(ctx context.Context, path string, req Request, timeout time.Duration
 			if ctx.Err() != nil {
 				return nil
 			}
-			return fmt.Errorf("Dienst antwortet nicht: %w", err)
+			return fmt.Errorf("the service does not answer: %w", err)
 		}
 		if r.Error != "" {
 			return errors.New(r.Error)
@@ -180,7 +179,7 @@ func Stream(ctx context.Context, path string, req Request, timeout time.Duration
 	}
 }
 
-// peerUID liefert das Konto am anderen Ende eines Unix-Sockets (SO_PEERCRED).
+// peerUID returns the account at the other end of a Unix socket (SO_PEERCRED).
 func peerUID(c net.Conn) (int, bool) {
 	uc, ok := c.(*net.UnixConn)
 	if !ok {
