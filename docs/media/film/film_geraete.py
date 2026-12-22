@@ -90,15 +90,24 @@ TRACKS = {
     "ai-deep-house": (f"{MUSIC_DIR}/ai-deep-house.m4a", 120.0, 0.27 + 80 * 60 / 120),
 }
 TRACK = __import__("os").environ.get("TRACK", "ai-lofi")
-MUSIC_FILE, BPM, MUSIC_LOGO = TRACKS[TRACK]
+MUSIC_FILE, BPM, MUSIC_CARD = TRACKS[TRACK]
 BEAT = 60 / BPM
 STEP = BEAT
 while STEP > .4:
     STEP /= 2
-# Length: the action (film 0–15.4) plays in LOGO_OUT seconds, the logo reveal (15.4–17) REVEAL× slower, then the
-# logo holds until END_OUT. Pointer moves stretch by MOVE only; pauses and typing take the rest of the time.
-LOGO_OUT, END_OUT, MOVE, REVEAL = 35.45, 40.9, 1.9, 1.8
-MUSIC_START = MUSIC_LOGO - LOGO_OUT     # second in the track at film start
+# Timeline (output seconds). The action (film 0–15.4) plays until LOGO_OUT, the logo reveal (15.4–17) REVEAL× slower;
+# from GUI_IN the real interface is shown (three pages, clicks on PAGE_CLICKS); at CARD_OUT the end card with the
+# logo, which is where the track's MUSIC_CARD second lands (lofi: bar 17, where it falls quiet); END_OUT ends it.
+# Pointer moves stretch by MOVE only; pauses and typing take the rest of the action's time. All on the beat grid.
+BAR = 4 * BEAT
+CARD_OUT = 35.45
+LOGO_OUT = CARD_OUT - round(10.9 / BAR) * BAR
+GUI_IN = LOGO_OUT + round(2.0 / BEAT) * BEAT
+PAGE_CLICKS = [GUI_IN + round(2.75 / BEAT) * BEAT]
+PAGE_CLICKS.append(PAGE_CLICKS[0] + round(2.75 / BEAT) * BEAT)
+END_OUT = CARD_OUT + round(5.45 / BAR) * BAR
+MOVE, REVEAL = 1.35, 1.25
+MUSIC_START = MUSIC_CARD - CARD_OUT     # second in the track at film start
 _EVENTS = sorted({t for t, _ in CROSS} | set(CLICKS) | {COPY_T, PASTE_T, 12.45, 13.35, 15.4, 16.16})
 
 
@@ -110,7 +119,7 @@ def _base_map():
     rest = (LOGO_OUT - MOVE * dur[moving].sum()) / dur[np.logical_not(moving)].sum()
     out = np.concatenate([[0.0], np.cumsum(dur * np.where(moving, MOVE, rest))])
     film = np.array(knots + [17.0, 20.0])
-    out = np.concatenate([out, [LOGO_OUT + 1.6 * REVEAL, END_OUT]])
+    out = np.concatenate([out, [LOGO_OUT + 1.6 * REVEAL, END_OUT]])  # film 17–20: only the end card uses it
     return film, out
 
 
@@ -582,11 +591,20 @@ def world(c, t, alpha=1.0, only_bodies=False):
     c.restore()
 
 
-def scene(t, frame):
-    c = _surface.getCanvas()
+def backdrop(c):
     c.clear(BG)
     sh = skia.GradientShader.MakeRadial((960, 520), 1100, [0xFF161A22, 0xFF0B0D11])
     c.drawPaint(skia.Paint(Shader=sh))
+
+
+def scene(t, frame):
+    c = _surface.getCanvas()
+    backdrop(c)
+    draw_film(c, t)
+    return _surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)[:, :, :3].copy()
+
+
+def draw_film(c, t):
     if t < 15.4:
         world(c, t)
     else:
@@ -595,14 +613,103 @@ def scene(t, frame):
             world(c, t, k)
         finale(c, t)
     headline(c, t)
-    return _surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)[:, :, :3].copy()
+
+
+# ---------------------------------------------------------------- the interface
+# Real screenshots of `seamwalk gui` (scripts/gui/screenshots.sh: three real services notebook – desktop – laptop),
+# shown in a window; the pointer clicks through Overview → Pair → Files. Coordinates are screenshot pixels.
+GUI_DIR = Path(__import__("os").environ.get("GUI_DIR", Path(__file__).resolve().parents[2] / "assets" / "generated" / "gui"))
+GUI_PAGES = ["overview", "pair", "files"]
+GUI_S, GUI_X, GUI_Y, GUI_BAR = 0.9, 312, 168, 30
+GUI_CAPTION = "And all of it in one window."
+
+
+@__import__("functools").lru_cache(None)
+def gui_image(name):
+    return skia.Image.open(str(GUI_DIR / f"{name}.png"))
+
+
+def gui_pointer(t):
+    """Pointer in screenshot pixels for output time t (from GUI_IN on)."""
+    p1, p2 = PAGE_CLICKS
+    keys = [(GUI_IN + .2, 760, 560), (GUI_IN + 1.1, 840, 372), (p1 - .8, 840, 372), (p1, 66, 140),
+            (p1 + .45, 66, 140), (p1 + 1.25, 553, 290), (p2 - .8, 553, 290), (p2, 66, 186),
+            (p2 + .45, 66, 186), (p2 + 1.35, 360, 536), (CARD_OUT, 360, 536)]
+    for (a, x0, y0), (b, x1, y1) in zip(keys, keys[1:]):
+        if t <= b:
+            q = ease(t, a, b)
+            return mix(x0, x1, q), mix(y0, y1, q)
+    return keys[-1][1:]
+
+
+def draw_gui(c, t, alpha):
+    if alpha <= 0:
+        return
+    k_in = ease(t, GUI_IN, GUI_IN + .55)
+    k_out = 1 - ph(t, CARD_OUT - .15, CARD_OUT + .35)
+    sc = GUI_S * (0.94 + 0.06 * k_in) * (1 - 0.04 * (1 - k_out))
+    w, h = 1440 * sc, 900 * sc
+    x, y = 960 - w / 2, GUI_Y + GUI_BAR + 450 * GUI_S - h / 2 + 30 * (1 - k_in)
+    c.saveLayerAlpha(None, int(255 * alpha))
+    sh = paint(0xFF000000, .55, blur=28)
+    c.drawRRect(rrect(x - 2, y - GUI_BAR + 14, w + 4, h + GUI_BAR, 14), sh)
+    c.drawRRect(rrect(x - 1, y - GUI_BAR - 1, w + 2, h + GUI_BAR + 2, 12), paint(BORDER2))
+    c.drawRRect(rrect(x, y - GUI_BAR, w, h + GUI_BAR, 11), paint(0xFF12151B))
+    for i, col in enumerate((0xFFF26D6D, 0xFFF5A524, 0xFF5FD08A)):
+        c.drawCircle(x + 18 + 18 * i, y - GUI_BAR / 2, 5.5, paint(col, .8))
+    tf = font("med", 15)
+    c.drawString("seamwalk", 960 - tf.measureText("seamwalk") / 2, y - GUI_BAR / 2 + 5, tf, paint(DIM))
+    c.save()
+    clip = skia.RRect()
+    clip.setRectRadii(skia.Rect.MakeXYWH(x, y, w, h), [skia.Point(0, 0), skia.Point(0, 0), skia.Point(11, 11), skia.Point(11, 11)])
+    c.clipRRect(clip, True)
+    page = sum(t >= p + .08 for p in PAGE_CLICKS)
+    prev_k = 1.0
+    if page > 0:
+        prev_k = 1 - ph(t, PAGE_CLICKS[page - 1] + .08, PAGE_CLICKS[page - 1] + .3)
+    dst = skia.Rect.MakeXYWH(x, y, w, h)
+    smp = skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear)
+    c.drawImageRect(gui_image(GUI_PAGES[page]), dst, smp)
+    if page > 0 and prev_k > 0:
+        c.drawImageRect(gui_image(GUI_PAGES[page - 1]), dst, smp, paint(0xFFFFFFFF, prev_k))
+    c.restore()
+    px, py = gui_pointer(t)
+    cx, cy = x + px * sc, y + py * sc
+    for a in PAGE_CLICKS:
+        if a <= t < a + .4:
+            r = arr(t, a, a + .4)
+            c.drawCircle(cx, cy, 10 + 26 * r, paint(ACCENT, .5 * (1 - r), stroke=2.5))
+    draw_cursor(c, cx, cy, 1.15, arr(t, GUI_IN + .2, GUI_IN + .45) * k_out)
+    c.restore()
+    # caption in the style of the headlines
+    ki, ko = arr(t, GUI_IN + .15, GUI_IN + .4), 1 - ph(t, CARD_OUT - .3, CARD_OUT - .1)
+    f = font("med", 60)
+    cw = f.measureText(GUI_CAPTION)
+    p = paint(TEXT, ki * ko * alpha)
+    c.drawString(GUI_CAPTION, 960 - cw / 2, 112 + 14 * (1 - ki), f, p)
 
 
 def beat_scene(t, frame):
-    return scene(film_time(t), frame)
+    c = _surface.getCanvas()
+    backdrop(c)
+    if t < GUI_IN + .6:   # action, logo, and the logo fading out under the window
+        fade = 1 - ph(t, GUI_IN, GUI_IN + .5)
+        if fade > 0:
+            c.saveLayerAlpha(None, int(255 * fade))
+            draw_film(c, film_time(min(t, GUI_IN)))
+            c.restore()
+    if GUI_IN <= t < CARD_OUT + .4:
+        draw_gui(c, t, 1 - ph(t, CARD_OUT, CARD_OUT + .35))
+    if t >= CARD_OUT:     # end card: the logo with its line, as at the end of the reveal
+        c.saveLayerAlpha(None, int(255 * arr(t, CARD_OUT + .1, CARD_OUT + .55)))
+        finale(c, 19.0)
+        c.restore()
+    return _surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)[:, :, :3].copy()
 
 
 def samples(t):
+    if t >= GUI_IN:
+        return 3 if any(abs(t - a) < .5 for a in [GUI_IN + .3, CARD_OUT + .2] + PAGE_CLICKS) else 1
     t = film_time(t)
     fast = any(abs(t - tc) < .25 for tc, _ in CROSS) or 15.3 < t < 16.4 or 12.4 < t < 13.4 or 1.5 < t < 2.4
     return 3 if fast else 1
@@ -618,6 +725,10 @@ if __name__ == "__main__":
             tiles.append(np.zeros_like(tiles[0]))
         Path("assets/scratch/film").mkdir(parents=True, exist_ok=True)
         cv2.imwrite("assets/scratch/film/sheet.png", np.vstack([np.hstack(tiles[i:i + 5]) for i in range(0, len(tiles), 5)])[:, :, ::-1])
+    elif cmd == "ostill":   # stills at output times (after the beat map), with the interface part
+        import cv2
+        for v in sys.argv[2:]:
+            cv2.imwrite(f"assets/scratch/film/ostill-{float(v):05.2f}.png", beat_scene(float(v), 0)[:, :, ::-1])
     elif cmd == "still":
         import cv2
         for v in sys.argv[2:]:

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:6d1d454cf97e -->
+<!-- translated-from: README.md sha256:214f9313d2a0 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -8,7 +8,7 @@
 <!-- languages:end -->
 
 <p align="center">
-  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: um mouse e um teclado controlam um notebook de 13″, um desktop e um notebook de 17″; digitação, copiar e colar e arquivos atravessam as costuras" width="800"></a><br>
+  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: um mouse e um teclado controlam um notebook de 13″, um desktop e um notebook de 17″; digitação, copiar e colar e arquivos atravessam as costuras; depois a janela do seamwalk com o mapa da rede, o código de pareamento e os arquivos recebidos" width="800"></a><br>
   <sub>Música gerada com Google Flow Music (Lyria 4)</sub>
 </p>
 

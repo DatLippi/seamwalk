@@ -1,24 +1,29 @@
 {
   "tasks": [
     {
-      "title": "Neuer README-Film",
-      "request": "Das kannst du dann direkt für die Repo-Readme verwenden.",
-      "summary": "Der Film oben in der README ist jetzt die 41-Sekunden-Fassung mit drei Geräten, englischen Bildschirmtexten und eigener Lofi-Musik im Takt. Der alte Ton (audio.py) ist entfernt.",
+      "title": "Oberfläche im Film",
+      "request": "Beschleunige den ersten Part und packe hinten eine Präsentation der GUI hinein.",
+      "summary": "Der Schreibtisch-Teil des README-Films läuft schneller; danach zeigt der Film die echte Oberfläche (Overview, Pair, Files) und endet auf dem Logo.",
       "items": [
         {
           "ref": "docs/media/film/film_geraete.py",
-          "change": "new",
-          "note": "Zeichnet den neuen Film mit Notebook, Desktop und Laptop und legt jeden Klick und Gerätewechsel auf den Takt der Musik."
+          "change": "changed",
+          "note": "Neue Zeitplanung und der Teil mit der Oberfläche: das Fenster mit den echten Screenshots, der Zeiger klickt sich durch drei Seiten."
         },
         {
           "ref": "docs/media/film/audio_geraete.py",
-          "change": "new",
-          "note": "Ersetzt den alten, rein synthetischen Ton: legt den eigenen Lofi-Track mit Klicks und Tastengeräuschen unter das Bild."
+          "change": "changed",
+          "note": "Klicks und Wischgeräusche für die Oberfläche und das Schlussbild."
         },
         {
-          "ref": "docs/media/film/film.py",
-          "change": "changed",
-          "note": "Dient jetzt vor allem als Sammlung der Farben und Zeichenhilfen für den neuen Film."
+          "ref": "docs/media/film/gui/screenshots.sh",
+          "change": "new",
+          "note": "Nimmt die echten Bilder der Oberfläche auf, die der Film zeigt."
+        },
+        {
+          "ref": "docs/media/film/gui/clean_pair.py",
+          "change": "new",
+          "note": "Sorgt dafür, dass keine echten Netzwerkadressen im öffentlichen Film landen."
         }
       ]
     }

@@ -106,6 +106,18 @@ place(tick(1567, .2), 13.75, .1, -.5); place(tick(2093, .25), 13.75, .1, -.5)
 place(whoosh(.5), 15.25, .2, 0)
 place(thump(90), 16.13, .6, 0)
 
+# The interface part and the end card run in output time (film_geraete.GUI_IN …), not film time.
+def place_out(y, t, gain=1.0, pan=0.0):
+    place(y, G.film_time(t), gain, pan)
+
+
+place_out(whoosh(.5), G.GUI_IN - .05, .18, 0)
+for c in G.PAGE_CLICKS:
+    place_out(click(), c, .4, -.2)
+place_out(whoosh(.5), G.CARD_OUT - .15, .16, 0)
+place_out(thump(90), G.CARD_OUT + .1, .5, 0)
+
+
 def _ff(x, af):
     """Run the stereo bus through an ffmpeg audio filter; returns (samples, stderr)."""
     import subprocess

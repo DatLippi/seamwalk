@@ -2,7 +2,7 @@
   "files": {
     "docs/media/film/film_geraete.py": {
       "name": "Bild des Films",
-      "description": "Zeichnet jedes Bild des README-Films mit Skia: Notebook, Desktop und Laptop auf dem Schreibtisch, der Zeiger über die Nähte, Tippen, Kopieren, Senden und am Ende das Logo; legt alle Ereignisse auf den Takt der Musik."
+      "description": "Zeichnet jedes Bild des README-Films mit Skia: Notebook, Desktop und Laptop auf dem Schreibtisch, der Zeiger über die Nähte, Tippen, Kopieren, Senden, das Logo, dann die echte Oberfläche im Fenster und das Schlussbild; legt alle Ereignisse auf den Takt der Musik."
     },
     "docs/media/film/film.py": {
       "name": "Zeichenhilfen des Films",
@@ -10,7 +10,15 @@
     },
     "docs/media/film/audio_geraete.py": {
       "name": "Ton des Films",
-      "description": "Legt den eigenen Lofi-Track und synthetische Klick- und Tastengeräusche im Takt unter das Bild und gleicht die Lautheit aus."
+      "description": "Legt den eigenen Lofi-Track und synthetische Klick-, Tasten- und Wischgeräusche im Takt unter das Bild, auch für die Klicks in der Oberfläche, und gleicht die Lautheit aus."
+    },
+    "docs/media/film/gui/screenshots.sh": {
+      "name": "Screenshots der Oberfläche",
+      "description": "Startet drei echte seamwalk-Dienste mit Fake-Desktop auf einem Rechner, öffnet die Oberfläche und fotografiert Overview, Files und Pair für den Film."
+    },
+    "docs/media/film/gui/clean_pair.py": {
+      "name": "Adressen ausblenden",
+      "description": "Ersetzt auf dem Pair-Screenshot die echten Netzwerkadressen des Rechners durch Dokumentationsadressen, bevor das Bild in den Film kommt."
     }
   }
 }

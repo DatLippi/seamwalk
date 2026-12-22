@@ -7,7 +7,7 @@
 <!-- languages:end -->
 
 <p align="center">
-  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: one mouse and keyboard drive a 13″ notebook, a desktop and a 17″ laptop; typing, copy and paste and files follow across the seams" width="800"></a><br>
+  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: one mouse and keyboard drive a 13″ notebook, a desktop and a 17″ laptop; typing, copy and paste and files follow across the seams; then the seamwalk window with its network map, pairing code and received files" width="800"></a><br>
   <sub>Music generated with Google Flow Music (Lyria 4)</sub>
 </p>
 
