@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0](https://github.com/DatLippi/seamwalk/compare/v0.6.0...v0.7.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* settings files and command names are English; old names keep working in 0.7.x with a note on stderr.
+
+### Features
+
+* English everywhere; 0.6 settings upgrade on first start ([#33](https://github.com/DatLippi/seamwalk/issues/33)) ([7b134ea](https://github.com/DatLippi/seamwalk/commit/7b134ead96afc4de893ea5732526b841741b4987))
+
 ## [0.6.0](https://github.com/DatLippi/seamwalk/compare/v0.5.0...v0.6.0) (2026-12-21)
 
 
