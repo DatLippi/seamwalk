@@ -1,12 +1,16 @@
 {
   "files": {
-    "docs/media/film/audio.py": {
-      "name": "Film sound",
-      "description": "Makes the music and sound effects of the README film, all synthesized."
+    "docs/media/film/film_devices.py": {
+      "name": "Film picture",
+      "description": "Draws every frame of the README film with Skia: notebook, desktop and laptop on a desk, the pointer across the seams, typing, copying, sending and the logo at the end; puts every event on the beat of the music."
     },
     "docs/media/film/film.py": {
-      "name": "Film picture",
-      "description": "Draws the 20-second README film frame by frame."
+      "name": "Film drawing helpers",
+      "description": "Shared colors, font and drawing helpers for the film picture; run on its own, it renders the earlier 20-second film."
+    },
+    "docs/media/film/audio_devices.py": {
+      "name": "Film sound",
+      "description": "Lays our own lofi track and synthetic click and key sounds on the beat under the picture and evens out the loudness."
     }
   }
 }
