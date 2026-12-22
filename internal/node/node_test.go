@@ -79,6 +79,22 @@ func start(t *testing.T, name string, seat bool, backend dictation.Backend, mut 
 // startWith ist start mit eigener Vertrauensliste (etwa aus einer peers.json).
 func startWith(t *testing.T, name string, seat bool, backend dictation.Backend, mut func(*config.Config), store *trust.Store) *testNode {
 	t.Helper()
+	return startPrepared(t, name, seat, backend, mut, store, nil)
+}
+
+// startQuiet starts a node that pings only when the test calls PingAll: no ticker round and no round kicked by a
+// changed net report (kickNet). For tests that follow the exact order of pings.
+func startQuiet(t *testing.T, name string, seat bool) *testNode {
+	t.Helper()
+	return startPrepared(t, name, seat, nil, nil, trust.Memory(), func(n *Node) {
+		n.pingEvery = time.Hour
+		n.netKick = nil // kickNet's send falls to default, pingLoop never receives
+	})
+}
+
+// startPrepared is startWith with prep, which may change the node before Run starts.
+func startPrepared(t *testing.T, name string, seat bool, backend dictation.Backend, mut func(*config.Config), store *trust.Store, prep func(*Node)) *testNode {
+	t.Helper()
 	dir := t.TempDir()
 	id, err := identity.LoadOrCreate(dir, name)
 	if err != nil {
@@ -106,6 +122,9 @@ func startWith(t *testing.T, name string, seat bool, backend dictation.Backend, 
 	t.Cleanup(cancel)
 	tn.stop = cancel
 	tn.n = n
+	if prep != nil {
+		prep(n)
+	}
 	go n.Run(ctx, ln)
 	// Die erste Ping-Runde von Run läuft sofort; erst danach legen Tests Nachbarn an, sonst pingt sie neben ihnen.
 	select {
@@ -1260,9 +1279,12 @@ func TestPeerEdgeOnlyThatTransition(t *testing.T) {
 func TestActiveCounterNeverRunsOut(t *testing.T) {
 	for _, seat := range []bool{true, false} {
 		t.Run(fmt.Sprintf("platz=%v", seat), func(t *testing.T) {
-			a := start(t, "rechner-a", seat, nil, nil)
-			b := start(t, "rechner-b", false, nil, nil)
-			c := start(t, "rechner-c", false, nil, nil)
+			// Each round jumps the counter by almost half its space, so a ping still in flight from the round
+			// before carries a value that looks newer again (serial arithmetic). Only the pings of the test may run:
+			// a background round kicked by a net report pushed a seat machine exactly half the space away from c (O872).
+			a := startQuiet(t, "rechner-a", seat)
+			b := startQuiet(t, "rechner-b", false)
+			c := startQuiet(t, "rechner-c", false)
 			link(a, b, trust.Left)
 			link(a, c, trust.Right)
 			seqOf := func(x *testNode) uint64 {
@@ -1275,8 +1297,14 @@ func TestActiveCounterNeverRunsOut(t *testing.T) {
 				if round > 0 {
 					poison = seqOf(a) + seqAhead - 2 // so weit voraus, dass auch der Wert +1 des Platz-Rechners noch „neuer“ ist
 				}
+				// b holds the value as its own state too, not only in this one ping. Otherwise b keeps a counter from an
+				// earlier round: if a.PingAll computed its ping to b only after c had answered (goroutine order), b got
+				// poison+1, exactly half the space ahead of its value, and kept the old one. Two rounds later that old
+				// value is 2 ahead of the new poison, so b's answer won at a (O872).
+				b.n.mu.Lock()
+				b.n.active, b.n.activeSeq = "rechner-b", poison
+				b.n.mu.Unlock()
 				meta := b.n.pingMeta("rechner-a")
-				meta["aktiv"], meta["aktiv_zaehler"] = "rechner-b", strconv.FormatUint(poison, 10)
 				if _, err := call(t, b, "rechner-a", "ping", meta, nil, 0); err != nil {
 					t.Fatal(err)
 				}
@@ -1289,7 +1317,7 @@ func TestActiveCounterNeverRunsOut(t *testing.T) {
 					c.n.PingAll(context.Background())
 				}
 				if ga, gc := a.n.Status().Active, c.n.Status().Active; ga != want || gc != want {
-					t.Fatalf("Runde %d nach Zähler %d: a sieht %q, c sieht %q, erwartet %q (Zähler a=%d c=%d)", round, poison, ga, gc, want, seqOf(a), seqOf(c))
+					t.Fatalf("Runde %d nach Zähler %d: a sieht %q, c sieht %q, erwartet %q (Zähler a=%d b=%d c=%d)", round, poison, ga, gc, want, seqOf(a), seqOf(b), seqOf(c))
 				}
 			}
 			before, active := seqOf(a), a.n.Status().Active
