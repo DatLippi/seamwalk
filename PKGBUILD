@@ -1,6 +1,6 @@
 # Arch package for seamwalk. Build from inside the repo: makepkg -si
 pkgname=seamwalk
-pkgver=0.6.0 # x-release-please-version
+pkgver=0.7.0 # x-release-please-version
 pkgrel=1
 pkgdesc="Mouse, keyboard, clipboard, files and dictation across several Linux machines"
 arch=('x86_64' 'aarch64')
