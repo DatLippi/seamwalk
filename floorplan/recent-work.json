@@ -1,13 +1,25 @@
 {
   "tasks": [
     {
-      "title": "CPace nach dem Standardentwurf",
-      "request": "O818: cpace gegen den CFRG-Entwurf und seine Testvektoren prüfen; eigene draft-21-Umsetzung",
-      "summary": "Die alte CPace-Bibliothek (Entwurf von 2020, seit 2021 ungepflegt) ist ersetzt durch eine eigene Umsetzung nach draft-irtf-cfrg-cpace-21, die die Beispielwerte des Entwurfs Byte für Byte trifft. Rechner mit 0.5.0 oder älter müssen vor dem nächsten Koppeln aktualisiert werden.",
+      "title": "Neuer README-Film",
+      "request": "Das kannst du dann direkt für die Repo-Readme verwenden.",
+      "summary": "Der Film oben in der README ist jetzt die 41-Sekunden-Fassung mit drei Geräten, englischen Bildschirmtexten und eigener Lofi-Musik im Takt. Der alte Ton (audio.py) ist entfernt.",
       "items": [
-        {"ref": "internal/cpace/cpace.go", "change": "new", "note": "Der neue Schlüsseltausch nach dem aktuellen Standardentwurf; ersetzt die alte Bibliothek."},
-        {"ref": "internal/cpace/cpace_test.go", "change": "new", "note": "Rechnet alle Beispielwerte des Entwurfs nach, damit die Umsetzung nachweislich dem Standard folgt."},
-        {"ref": "internal/pairing/protocol.go", "change": "changed", "note": "Die Kopplung nutzt jetzt den neuen Schlüsseltausch und erkennt einen Rechner mit älterem seamwalk an seiner ersten Nachricht."}
+        {
+          "ref": "docs/media/film/film_geraete.py",
+          "change": "new",
+          "note": "Zeichnet den neuen Film mit Notebook, Desktop und Laptop und legt jeden Klick und Gerätewechsel auf den Takt der Musik."
+        },
+        {
+          "ref": "docs/media/film/audio_geraete.py",
+          "change": "new",
+          "note": "Ersetzt den alten, rein synthetischen Ton: legt den eigenen Lofi-Track mit Klicks und Tastengeräuschen unter das Bild."
+        },
+        {
+          "ref": "docs/media/film/film.py",
+          "change": "changed",
+          "note": "Dient jetzt vor allem als Sammlung der Farben und Zeichenhilfen für den neuen Film."
+        }
       ]
     }
   ]
