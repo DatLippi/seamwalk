@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:222b83de46d4 -->
+<!-- translated-from: README.md sha256:51da69230557 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -8,8 +8,7 @@
 <!-- languages:end -->
 
 <p align="center">
-  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: un ratón y un teclado manejan un portátil de 13″, un equipo de escritorio y un portátil de 17″; la escritura, copiar y pegar y los archivos cruzan las costuras" width="800"></a><br>
-  <sub>Música generada con Google Flow Music (Lyria 4)</sub>
+  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: un ratón y un teclado manejan un portátil de 13″, un equipo de escritorio y un portátil de 17″; la escritura, copiar y pegar y los archivos cruzan las costuras" width="800"></a>
 </p>
 
 Ratón, teclado, portapapeles, archivos y dictado entre varias máquinas Linux – configurado con un código de 6 dígitos, tan fácil como "Mouse without Borders".
