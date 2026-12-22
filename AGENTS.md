@@ -47,6 +47,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Unit tests run against simulations (fake desktop, `input.Fake`, fake dictation). The Wayland backend runs in
   `tests/kopflos.sh` on headless Sways and through the live test (`SEAMWALK_LIVE=1`), which grabs the real mouse and keyboard. A service with `desktop: fake` takes
   `input.Fake`.
+- Every test service (`start` in `internal/node/node_test.go`) runs its own ping loop, and every changed net report
+  kicks one more round 0.7 s later (`kickNet`). A test that depends on the exact order of pings starts its services
+  with `startQuiet` (only the test's own `PingAll` calls ping), as `TestActiveCounterNeverRunsOut` does (O872: under
+  load a background round carried a counter from the previous round, which half a counter space later looked newer).
 - Run `go vet`/`go test -race` before every commit; `verify/ledger.tsv` lists among others `besuch-besitzer`,
   `rahmen-gueltig` and `belegung-reist` (mutations in `verify/edits/`; after changes to `visit`/`wire`, renew them with
   `100x verify mutate <id> --edits verify/edits/<id>.json`).

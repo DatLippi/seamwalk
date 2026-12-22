@@ -1,24 +1,14 @@
 {
   "tasks": [
     {
-      "title": "Neuer README-Film",
-      "request": "Das kannst du dann direkt für die Repo-Readme verwenden.",
-      "summary": "Der Film oben in der README ist jetzt die 41-Sekunden-Fassung mit drei Geräten, englischen Bildschirmtexten und eigener Lofi-Musik im Takt. Der alte Ton (audio.py) ist entfernt.",
+      "title": "Flaky Zählertest stabil",
+      "request": "TestActiveCounterNeverRunsOut ist unter Last flaky; Ursache belegen und Test stabil machen (O872).",
+      "summary": "Der Test sprang den Zähler je Runde um fast den halben Zählerraum; Pings aus der Vorrunde (Hintergrundrunden nach Netzbericht, Reihenfolge in PingAll) trugen dann Werte, die wieder als neuer galten. Die Dienste im Test pingen jetzt nur, wenn der Test es sagt, und b hält den gemeldeten Wert selbst. Kein Fehler im Dienst.",
       "items": [
         {
-          "ref": "docs/media/film/film_geraete.py",
-          "change": "new",
-          "note": "Zeichnet den neuen Film mit Notebook, Desktop und Laptop und legt jeden Klick und Gerätewechsel auf den Takt der Musik."
-        },
-        {
-          "ref": "docs/media/film/audio_geraete.py",
-          "change": "new",
-          "note": "Ersetzt den alten, rein synthetischen Ton: legt den eigenen Lofi-Track mit Klicks und Tastengeräuschen unter das Bild."
-        },
-        {
-          "ref": "docs/media/film/film.py",
+          "ref": "internal/node/node_test.go",
           "change": "changed",
-          "note": "Dient jetzt vor allem als Sammlung der Farben und Zeichenhilfen für den neuen Film."
+          "note": "Neue Hilfe startQuiet (keine Ping-Runden im Hintergrund); TestActiveCounterNeverRunsOut nutzt sie und setzt den Zähler von b auf den gemeldeten Wert."
         }
       ]
     }
