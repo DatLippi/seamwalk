@@ -1,11 +1,9 @@
-"""seamwalk – 20-second README film (cinetic-studio, Skia renderer).
+"""seamwalk – shared palette, type and drawing helpers for film_geraete.py (cinetic-studio, Skia renderer).
 
-Scene: scene(t, frame) -> 1080x1920x3 uint8. All times in seconds, 60 fps.
+On its own it still renders the earlier 20-second film. Scene: scene(t, frame) -> 1080x1920x3 uint8, 60 fps.
 Run:  CINETIC_SCRIPTS=<cinetic-studio>/scripts python film.py render out/picture.mp4
-      (needs numpy, skia-python, opencv-python-headless, scipy, ffmpeg; fonts: Noto Sans, Noto Sans Mono)
 """
 import math
-import os
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -13,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import skia
 
-sys.path.insert(0, os.environ.get("CINETIC_SCRIPTS", "cinetic-studio/scripts"))  # stage.py from cinetic-studio
+sys.path.insert(0, __import__("os").environ.get("CINETIC_SCRIPTS", str(Path(__file__).resolve().parents[2] / "scripts" / "cinetic")))  # stage.py from cinetic-studio
 import stage as st  # noqa: E402
 
 W, H, FPS, SECONDS = 1920, 1080, 60, 20

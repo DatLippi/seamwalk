@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:45ea88d794d6 -->
+<!-- translated-from: README.md sha256:6d1d454cf97e -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -8,7 +8,8 @@
 <!-- languages:end -->
 
 <p align="center">
-  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: o mouse atravessa a costura até a próxima máquina Linux; teclado, área de transferência e arquivos acompanham" width="800"></a>
+  <a href="docs/media/seamwalk-film.mp4"><img src="docs/media/seamwalk-film.gif" alt="seamwalk: um mouse e um teclado controlam um notebook de 13″, um desktop e um notebook de 17″; digitação, copiar e colar e arquivos atravessam as costuras" width="800"></a><br>
+  <sub>Música gerada com Google Flow Music (Lyria 4)</sub>
 </p>
 
 Mouse, teclado, área de transferência, arquivos e ditado entre várias máquinas Linux – configurado com um código de 6 dígitos, tão fácil quanto „Mouse without Borders“.

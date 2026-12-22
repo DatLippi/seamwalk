@@ -1,12 +1,16 @@
 {
   "files": {
-    "docs/media/film/film.py": {
+    "docs/media/film/film_geraete.py": {
       "name": "Bild des Films",
-      "description": "Zeichnet jedes Bild des Films mit Skia: drei nachgebaute Bildschirme, der Zeiger über die Naht, Tippen, Kopieren, Senden, Koppeln und am Ende das Logo."
+      "description": "Zeichnet jedes Bild des README-Films mit Skia: Notebook, Desktop und Laptop auf dem Schreibtisch, der Zeiger über die Nähte, Tippen, Kopieren, Senden und am Ende das Logo; legt alle Ereignisse auf den Takt der Musik."
     },
-    "docs/media/film/audio.py": {
+    "docs/media/film/film.py": {
+      "name": "Zeichenhilfen des Films",
+      "description": "Gemeinsame Farben, Schrift und Zeichenhilfen für das Bild des Films; rendert für sich allein den früheren 20-Sekunden-Film."
+    },
+    "docs/media/film/audio_geraete.py": {
       "name": "Ton des Films",
-      "description": "Erzeugt Musik und Geräusche des Films selbst (keine fremden Aufnahmen) und legt sie mit Lautheitsausgleich unter das Bild."
+      "description": "Legt den eigenen Lofi-Track und synthetische Klick- und Tastengeräusche im Takt unter das Bild und gleicht die Lautheit aus."
     }
   }
 }
