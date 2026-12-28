@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(InputArrives|Scrolling|EntryPoint|ModifiersHeldOnArrival|NothingHeldOrTypedWhileLocked)$' ./internal/input/portal/
+# defect: internal/input/portal/inject.go:64 edit: keys stay down when the machine locks
+# exit: 1
+# digest: 1fa6f4a7a84a5aac
+FAIL  portal-held. a planted defect made the check fail at internal/input/portal/inject.go:64: edit: keys stay down when the machine locks (exit 1)
+--- FAIL: TestNothingHeldOrTypedWhileLocked (5.07s)
+    visit_test.go:162: got [key 42 1 key 30 1 button 272 1], want 6 inputs; against the protocol: []
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/input/portal	5.126s
+FAIL

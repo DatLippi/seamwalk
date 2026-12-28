@@ -27,7 +27,7 @@
   "file": "internal/input/ei/frame/frame.go",
   "find": "if math.IsNaN(f) || math.IsInf(f, 0) {",
   "replace": "if false {",
-  "why": "NaN and infinity are passed on"
+  "why": "NaN and infinity reach the core"
  },
  {
   "file": "internal/input/ei/frame/frame.go",

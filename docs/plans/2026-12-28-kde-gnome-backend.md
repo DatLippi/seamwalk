@@ -1,4 +1,4 @@
-Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`), step 1 and step 2 done (2026-12-28); next: step 3
+Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`), steps 1 to 3 done (2026-12-28); next: step 4
 
 # Plan: mouse and keyboard on KDE and GNOME
 
@@ -154,10 +154,28 @@ refusing keeps it off until a restart. New on KDE:
   log says so, `setup` and the page must say it before the dialog appears (step 5).
 - KDE closes the session before it answers a refusal. Taken literally, that reads as "switched off".
 
-### Step 3 – Receiving
+### Step 3 – Receiving – done 2026-12-28
 
 `Warp`, `Inject`, held modifiers, scroll in both forms (steps and smooth), `EdgeWatch` with immediate release. First
 real use: Hyprland visits KDE and GNOME.
+
+Result: a visit works on both desktops. In the VMs (KDE Plasma 6.8.4, GNOME 51.2) a simulated neighbor drove the real
+backend and the real visit controller: 60 visits in a row from the left and 40 from the right per desktop, all entered and
+all came back; typing into an editor, Shift and Control held on arrival, clicking, the wheel and smooth scrolling;
+locking during a visit ended it, and nothing reached the lock screen; a new resolution during a visit moved the edge
+along. The first real use from a Hyprland machine over the network is still open and comes with the trial of step 7. New
+ledger rows `portal-held` (11 planted faults) and `portal-way-back` (17). New findings:
+
+- GNOME's hot corner holds the pointer on the topmost 32 pixels at the left before our barrier sees it. Entries keep
+  48 pixels away from the ends of the edge; a visitor who moves into that corner gets back a bit further down.
+- GNOME does not notice a pointer that already lies on a barrier when it is set. The visitor enters only once the way
+  back stands (12 to 120 ms, measured on KDE).
+- GNOME sends motion with invalid numbers when a visitor enters; they count as 0.
+- After our own release no desktop confirms on D-Bus; the stop on the EI connection is the confirmation.
+- KDE shows its message "Input Capture Started" at a way back. seamwalk cannot switch it off; it belongs into the
+  texts of step 5.
+- KDE takes up to half a second to drop the barriers after a visit when the machine is very busy; a visitor who
+  returns within that time waits for it.
 
 ### Step 4 – Sending
 
@@ -170,7 +188,8 @@ machine in the middle.
 
 - `seamwalk check`: portal version, consent missing, app id empty, version that asks every time, own brake shortcut.
 - `seamwalk setup` and the page say **before** the dialog appears that the desktop will ask twice (capture, remote
-  control) and what to click: on KDE tick the box in the capture dialog, on GNOME turn on the switch in both.
+  control) and what to click: on KDE tick the box in the capture dialog, on GNOME turn on the switch in both. On KDE also
+  how to silence the message "Input Capture Started" (its settings button).
 - Map and status show why a machine is not ready ("waiting for consent", "screen locked").
 - README with its translations, `AGENTS.md`, `floorplan/`.
 

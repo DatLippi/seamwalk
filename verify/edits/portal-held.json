@@ -1,0 +1,68 @@
+[
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "if i.conn != nil && (i.conn != conn || i.open && !open) {",
+  "replace": "if false {",
+  "why": "keys stay down when the machine locks"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "\tif !i.open {\n\t\t// Everything",
+  "replace": "\tif i.conn == nil {\n\t\t// Everything",
+  "why": "the visitor types on the lock screen"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "e.State == 0 || e.Kind == input.Mods && e.Mods[0] == 0 {",
+  "replace": "false {",
+  "why": "a release after the lock counts as an error"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "\tif err := i.lift(); err != nil {\n\t\treturn err\n\t}\n\tvar screens",
+  "replace": "\tvar screens",
+  "why": "what the last visitor held stays down for the next one"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "\ti.extra = 0\n",
+  "replace": "",
+  "why": "a modifier held on arrival counts as held in the next visit"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "on == want || want && i.typed {",
+  "replace": "on == want {",
+  "why": "a modifier the visitor presses here is pressed twice"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "\t{1 << 0, 42},  // Shift\n\t{1 << 2, 29},  // Control\n",
+  "replace": "\t{1 << 0, 29},  // Shift\n\t{1 << 2, 42},  // Control\n",
+  "why": "Shift and Control are swapped"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "\t\t\treturn i.conn.ScrollSteps(0, steps)\n",
+  "replace": "\t\t\treturn i.conn.ScrollSteps(steps, 0)\n",
+  "why": "the wheel scrolls sideways"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "\tif n == math.Trunc(n) && n != 0 &&",
+  "replace": "\tif n != 0 &&",
+  "why": "a touchpad scrolls in whole notches or not at all"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "inside(screens[n], side, frac), time.Now()",
+  "replace": "inside(screens[0], side, frac), time.Now()",
+  "why": "the visitor enters on the wrong monitor"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "keep := min(corner/max(long, 1), 0.5)",
+  "replace": "keep := 0 * long",
+  "why": "the visitor enters in the corner of the desktop"
+ }
+]

@@ -1,11 +1,11 @@
-$ go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|VisitorEntersAtOwnArrangedEdge|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn|NoKeyStuckWhenVisitEndsDuringInject|NoKeyInjectedAfterVisitEnded|ReturnDoesNotWaitForSenderThatStopsReading)$' ./internal/visit/
+$ go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|LateWayBackStartsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|VisitorEntersAtOwnArrangedEdge|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn|NoKeyStuckWhenVisitEndsDuringInject|NoKeyInjectedAfterVisitEnded|ReturnDoesNotWaitForSenderThatStopsReading)$' ./internal/visit/
 mutate visit-owner
 files internal/visit/visit.go
-planted 18 edits from the list you wrote.
-killed    18. The check failed on a planted defect.
+planted 19 edits from the list you wrote.
+killed    19. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     18 of 18 caught of the defects that ran, 100%.
+score     19 of 19 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -31,3 +31,4 @@ every defect
   killed    internal/visit/visit.go:541  edit: after the visit ends inject keeps applying. exit 1
   killed    internal/visit/visit.go:660  edit: endReceive does not mark the visit as ended. exit 1
   killed    internal/visit/visit.go:641  edit: the way back waits in the Run loop for a sender that does not read. exit 1
+  killed    internal/visit/visit.go:211  edit: a late way back starts a visit. exit 1

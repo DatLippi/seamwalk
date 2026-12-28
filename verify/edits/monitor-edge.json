@@ -1,26 +1,44 @@
 [
-  {
-    "file": "internal/input/wayland/outputs.go",
-    "find": "\t\t\treturn -o.X\n",
-    "replace": "\t\t\treturn o.X\n",
-    "why": "left picks the rightmost monitor instead of the leftmost"
-  },
-  {
-    "file": "internal/input/wayland/outputs.go",
-    "find": "\t\t\treturn o.X + o.W\n",
-    "replace": "\t\t\treturn -o.X\n",
-    "why": "right picks the left monitor"
-  },
-  {
-    "file": "internal/input/wayland/outputs.go",
-    "find": "\t\tpx, py = float64(o.X)+in*float64(o.W), float64(o.Y)+f*float64(o.H)\n",
-    "replace": "\t\tpx, py = float64(o.X)-in*float64(o.W), float64(o.Y)+f*float64(o.H)\n",
-    "why": "entry on the left lies outside the monitor"
-  },
-  {
-    "file": "internal/input/wayland/outputs.go",
-    "find": "\treturn uint32((px-float64(x0))/bw*10000 + 0.5), uint32((py-float64(y0))/bh*10000 + 0.5)",
-    "replace": "\treturn uint32((px-float64(o.X))/bw*10000 + 0.5), uint32((py-float64(y0))/bh*10000 + 0.5)",
-    "why": "x is computed against the monitor instead of the layout"
-  }
+ {
+  "file": "internal/input/screen.go",
+  "find": "\t\t\treturn -int64(s.X)\n",
+  "replace": "\t\t\treturn int64(s.X)\n",
+  "why": "left picks the rightmost monitor instead of the leftmost"
+ },
+ {
+  "file": "internal/input/screen.go",
+  "find": "\t\t\treturn int64(s.X) + int64(s.W)\n",
+  "replace": "\t\t\treturn -int64(s.X)\n",
+  "why": "right picks the left monitor"
+ },
+ {
+  "file": "internal/input/screen.go",
+  "find": "\t\treturn x + inset*w, y + f*h\n",
+  "replace": "\t\treturn x - inset*w, y + f*h\n",
+  "why": "entry on the left lies outside the monitor"
+ },
+ {
+  "file": "internal/input/screen.go",
+  "find": "\tat, from := x, s.X\n",
+  "replace": "\tat, from := x, int32(0)\n",
+  "why": "the share on top and bottom ignores where the monitor lies"
+ },
+ {
+  "file": "internal/input/screen.go",
+  "find": "\tf := min(max(frac, 0), 1)\n",
+  "replace": "\tf := frac\n",
+  "why": "a share outside 0 to 1 leaves the monitor"
+ },
+ {
+  "file": "internal/input/screen.go",
+  "find": "if s.W <= 0 || s.H <= 0 {",
+  "replace": "if false {",
+  "why": "a monitor without a size counts"
+ },
+ {
+  "file": "internal/input/wayland/outputs.go",
+  "find": "\treturn uint32((px-float64(x0))/bw*10000 + 0.5), uint32((py-float64(y0))/bh*10000 + 0.5)",
+  "replace": "\treturn uint32((px-float64(o.X))/bw*10000 + 0.5), uint32((py-float64(y0))/bh*10000 + 0.5)",
+  "why": "x is computed against the monitor instead of the layout"
+ }
 ]

@@ -265,7 +265,7 @@ func (b *Backend) installHandlers(rel *relptr.RelativePointer) {
 		if st.kind == input.EdgeGrab {
 			b.grab(st, e.Serial)
 		}
-		b.emit(input.Event{Kind: input.Cross, Side: st.side, Frac: frac})
+		b.emit(input.Event{Kind: input.Cross, Side: st.side, Frac: frac, Watch: st.kind == input.EdgeWatch})
 	})
 	rel.SetRelativeMotionHandler(func(e relptr.RelativePointerRelativeMotionEvent) {
 		if b.grabbed != nil {

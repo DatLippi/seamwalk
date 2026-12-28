@@ -94,35 +94,18 @@ func usable(outs []*Output) []*Output {
 	return r
 }
 
-// OuterOutput picks the monitor that is outermost on the side: for left the one with the smallest X, for right the
-// one whose right edge lies furthest right, and so on. On a tie the longer edge wins. nil for an empty list.
+func (o *Output) screen() input.Screen { return input.Screen{X: o.X, Y: o.Y, W: o.W, H: o.H} }
+
+// OuterOutput picks the monitor that is outermost on the side (input.OuterScreen); nil for an empty list.
 func OuterOutput(side input.Side, outs []*Output) *Output {
-	outs = usable(outs)
-	var best *Output
-	edge := func(o *Output) int32 {
-		switch side {
-		case input.Left:
-			return -o.X
-		case input.Right:
-			return o.X + o.W
-		case input.Top:
-			return -o.Y
-		default:
-			return o.Y + o.H
-		}
+	screens := make([]input.Screen, len(outs))
+	for i, o := range outs {
+		screens[i] = o.screen()
 	}
-	length := func(o *Output) int32 {
-		if side == input.Left || side == input.Right {
-			return o.H
-		}
-		return o.W
+	if i := input.OuterScreen(side, screens); i >= 0 {
+		return outs[i]
 	}
-	for _, o := range outs {
-		if best == nil || edge(o) > edge(best) || (edge(o) == edge(best) && length(o) > length(best)) {
-			best = o
-		}
-	}
-	return best
+	return nil
 }
 
 // bounds is the rectangle enclosing all monitors (that is how the compositor reads absolute pointer motion).
@@ -163,17 +146,6 @@ func WarpPoint(side input.Side, frac float64, outs []*Output, inset uint32) (x, 
 	}
 	x0, y0, x1, y1 := bounds(usable(outs))
 	bw, bh := float64(x1-x0), float64(y1-y0)
-	in := float64(inset) / 10000
-	var px, py float64 // layout pixels
-	switch side {
-	case input.Left:
-		px, py = float64(o.X)+in*float64(o.W), float64(o.Y)+f*float64(o.H)
-	case input.Right:
-		px, py = float64(o.X+o.W)-in*float64(o.W), float64(o.Y)+f*float64(o.H)
-	case input.Top:
-		px, py = float64(o.X)+f*float64(o.W), float64(o.Y)+in*float64(o.H)
-	default:
-		px, py = float64(o.X)+f*float64(o.W), float64(o.Y+o.H)-in*float64(o.H)
-	}
+	px, py := o.screen().Point(side, frac, float64(inset)/10000)
 	return uint32((px-float64(x0))/bw*10000 + 0.5), uint32((py-float64(y0))/bh*10000 + 0.5)
 }

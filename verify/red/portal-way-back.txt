@@ -1,0 +1,32 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race ./internal/input/portal/
+# defect: internal/input/portal/edges.go:229 edit: the capture is not released
+# exit: 1
+# digest: 3b9ca7f3705617c3
+FAIL  portal-way-back. a planted defect made the check fail at internal/input/portal/edges.go:229: edit: the capture is not released (exit 1)
+--- FAIL: TestWayBack (0.00s)
+    --- FAIL: TestWayBack/KDE (0.14s)
+        worker.go:169: mouse sharing: the desktop did not give mouse and keyboard back in time
+        visit_test.go:226: no capture 1
+    --- FAIL: TestWayBack/GNOME (0.14s)
+        worker.go:169: mouse sharing: the desktop did not give mouse and keyboard back in time
+        visit_test.go:226: no capture 1
+--- FAIL: TestEntryIsNoWayBack (0.26s)
+    worker.go:169: mouse sharing: the desktop did not give mouse and keyboard back in time
+panic: runtime error: index out of range [0] with length 0 [recovered, repanicked]
+
+goroutine 2806 [running]:
+testing.tRunner.func1.2({0xc7eff0, 0xc00066d578})
+	~/.local/share/mise/installs/go/1.27.5/src/testing/testing.go:2125 +0x419
+testing.tRunner.func1()
+	~/.local/share/mise/installs/go/1.27.5/src/testing/testing.go:2128 +0x65f
+panic({0xc7eff0?, 0xc00066d578?})
+	~/.local/share/mise/installs/go/1.27.5/src/runtime/panic.go:859 +0x125
+github.com/datlippi/seamwalk/internal/input/portal.TestEntryIsNoWayBack(0xc0002f2488)
+	<project>/internal/input/portal/visit_test.go:484 +0x6fa
+testing.tRunner(0xc0002f2488, 0xc95f08)
+	~/.local/share/mise/installs/go/1.27.5/src/testing/testing.go:2195 +0x21d
+created by testing.(*T).Run in goroutine 1
+	~/.local/share/mise/installs/go/1.27.5/src/testing/testing.go:2260 +0xb13
+FAIL	github.com/datlippi/seamwalk/internal/input/portal	4.568s
+FAIL

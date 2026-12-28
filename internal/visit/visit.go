@@ -208,7 +208,7 @@ func (c *Controller) onCross(ctx context.Context, e input.Event) {
 		c.sendReturn(r, e.Frac) // way back to the sender; never waits for the line
 		return
 	}
-	if s != nil { // already on the way: ignore a second touch
+	if s != nil || e.Watch { // already on the way: ignore a second touch; the visit of this way back is over
 		c.mu.Unlock()
 		return
 	}
@@ -494,7 +494,7 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 		c.logf("edges not set: %v", err)
 	}
 	if err := c.cfg.Backend.Warp(side, f.Event.Frac); err != nil {
-		c.endReceive(r, "pointer not placed")
+		c.endReceive(r, "pointer not placed: "+err.Error())
 		return
 	}
 	c.logf("pointer from %s at the %s edge (%.0f %%)", from, side, f.Event.Frac*100)

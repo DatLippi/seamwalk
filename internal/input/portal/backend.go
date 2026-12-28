@@ -6,8 +6,10 @@
 // screen locks, both close them when the user switches remote control off. worker.go decides what to do then;
 // Ready tells the core whether the mouse can cross right now.
 //
-// State: the sessions stand and are kept. Capturing at an edge and injecting come next
-// (docs/plans/2026-12-28-kde-gnome-backend.md, steps 3 and 4).
+// inject.go plays a visitor's input, edges.go watches the edge through which the visitor goes back.
+//
+// State: a visit can be received. Leaving through an edge comes next
+// (docs/plans/2026-12-28-kde-gnome-backend.md, step 4).
 package portal
 
 import (
@@ -56,7 +58,13 @@ func Open(o Options) *Backend {
 		o.times = defaultTiming
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	b := &Backend{w: newWorker(o), events: make(chan input.Event, 4096), cancel: cancel, done: make(chan struct{})}
+	b := &Backend{events: make(chan input.Event, 4096), cancel: cancel, done: make(chan struct{})}
+	b.w = newWorker(o, func(e input.Event) {
+		select {
+		case b.events <- e:
+		default: // the core is stuck; the desktop must not be
+		}
+	})
 	go func() {
 		defer close(b.done)
 		b.w.run(ctx)
@@ -70,23 +78,31 @@ func (b *Backend) Ready() (bool, string) { return b.w.ready() }
 // ReadyChanged see input.Readier.
 func (b *Backend) ReadyChanged() <-chan struct{} { return b.w.changed }
 
-// errStill is what the parts answer that are still to come.
-var errStill = errors.New("the mouse does not move on this desktop yet")
-
-// SetEdges see input.Backend. No edge captures yet.
-func (b *Backend) SetEdges(map[input.Side]input.EdgeKind) error { return nil }
+// SetEdges see input.Backend. It only notes the wish; the barriers follow a moment later. EdgeGrab has no effect yet.
+func (b *Backend) SetEdges(kinds map[input.Side]input.EdgeKind) error {
+	b.w.setEdges(kinds)
+	return nil
+}
 
 // Events see input.Backend. It stays open when a session is lost and closes only on Close.
 func (b *Backend) Events() <-chan input.Event { return b.events }
 
-// Ungrab see input.Backend.
+// Ungrab see input.Backend. Nothing is captured yet.
 func (b *Backend) Ungrab(input.Side, float64) error { return nil }
 
 // Warp see input.Backend.
-func (b *Backend) Warp(input.Side, float64) error { return errStill }
+func (b *Backend) Warp(side input.Side, frac float64) error {
+	if ok, why := b.Ready(); !ok {
+		return errors.New(why)
+	}
+	if err := b.w.waitEdge(side); err != nil {
+		return err
+	}
+	return b.w.inj.warp(side, frac)
+}
 
 // Inject see input.Backend.
-func (b *Backend) Inject(input.Event) error { return errStill }
+func (b *Backend) Inject(e input.Event) error { return b.w.inj.inject(e) }
 
 // Close ends both sessions. The consent stays: the next start uses the stored tokens.
 func (b *Backend) Close() error {

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/datlippi/seamwalk/internal/input/ei"
@@ -105,9 +106,8 @@ func connect(ctx context.Context, address string, log func(string, ...any)) (*bu
 
 // prepare registers the app id (this must be the first call to the portal) and subscribes to the signals.
 func (b *bus) prepare(ctx context.Context, log func(string, ...any)) error {
-	if err := b.call(ctx, b.o, registryIf+".Register", AppID, options{}).Err; err != nil {
-		log("the desktop does not know seamwalk by name (is seamwalk.desktop installed?): %v", err)
-	}
+	register := func() error { return b.call(ctx, b.o, registryIf+".Register", AppID, options{}).Err }
+	err := register()
 	for _, name := range []string{portalName, gnomeSaver, fdoSaver} {
 		// First subscribe, then ask, so that no change falls between.
 		if err := b.c.AddMatchSignalContext(ctx, dbus.WithMatchSender("org.freedesktop.DBus"),
@@ -121,6 +121,13 @@ func (b *bus) prepare(ctx context.Context, log func(string, ...any)) error {
 		if b.call(ctx, b.c.BusObject(), "org.freedesktop.DBus.GetNameOwner", name).Store(&owner) == nil {
 			b.owners[name] = owner
 		}
+	}
+	var de dbus.Error
+	if errors.As(err, &de) && de.Name == "org.freedesktop.DBus.Error.ServiceUnknown" && b.owners[portalName] != "" {
+		err = register() // the portal came up in between
+	}
+	if err != nil {
+		log("the desktop does not know seamwalk by name (is seamwalk.desktop installed?): %v", err)
 	}
 	return nil
 }
@@ -233,13 +240,16 @@ type opener struct {
 	// free returns an error while no token may be tried.
 	free func() error
 	// event gets the events of the EI connection.
-	event func(ei.Event)
+	event   func(ei.Event)
+	stopped *atomic.Uint32
 }
 
 // session is an open portal session with its EI connection.
 type session struct {
 	path dbus.ObjectPath
 	conn *ei.Conn
+	// stopped is the number of the last capture whose input the desktop has ended.
+	stopped *atomic.Uint32
 }
 
 // open opens the session of one portal, with the stored token or by asking the user.
@@ -283,7 +293,7 @@ func (b *bus) open(ctx context.Context, k kind, op opener) (s *session, err erro
 	if err != nil {
 		return nil, err
 	}
-	return &session{path, conn}, nil
+	return &session{path, conn, op.stopped}, nil
 }
 
 // create makes the session. InputCapture before version 2 asks the user here, and at every start.

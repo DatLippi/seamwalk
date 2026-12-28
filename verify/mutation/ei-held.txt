@@ -14,10 +14,10 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   killed    internal/input/ei/sender.go:169  edit: a release goes to a device that never got the press. exit 1
-  killed    internal/input/ei/sender.go:176  edit: what is held is not noted. timed out after 10 s
+  killed    internal/input/ei/sender.go:176  edit: what is held is not noted. timed out after 17 s
   killed    internal/input/ei/sender.go:205  edit: ReleaseAll lifts nothing. exit 1
   killed    internal/input/ei/sender.go:208  edit: ReleaseAll forgets to forget. exit 1
   killed    internal/input/ei/sender.go:210  edit: the releases are never framed. exit 1
   killed    internal/input/ei/conn.go:230  edit: Close leaves keys down. exit 1
   killed    internal/input/ei/conn.go:436  edit: a device that is gone or paused still counts as holding. exit 1
-  killed    internal/input/ei/conn.go:260  edit: a desktop that hangs holds the caller. timed out after 10 s
+  killed    internal/input/ei/conn.go:260  edit: a desktop that hangs holds the caller. timed out after 17 s

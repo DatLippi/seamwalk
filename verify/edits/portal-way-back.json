@@ -1,0 +1,104 @@
+[
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\tw.b.o.Go(captureIf+\".Release\", dbus.FlagNoReplyExpected, nil, path, give)\n",
+  "replace": "\t_ = give\n",
+  "why": "the capture is not released"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "if w.off != \"\" || w.lock != unlocked {",
+  "replace": "if w.off != \"\" {",
+  "why": "the edge captures on the lock screen"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\t\tif w.edgeKind(s) == input.EdgeWatch {",
+  "replace": "\t\tif w.edgeKind(s) != 0 {",
+  "why": "an edge out captures too"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "!jump && w.lock == unlocked && w.edgeKind",
+  "replace": "!jump && w.edgeKind",
+  "why": "a touch while locking sends the visitor back"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "w.lock == unlocked && w.edgeKind(side) == input.EdgeWatch {",
+  "replace": "w.lock == unlocked {",
+  "why": "a late touch is reported"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\treturn 0, errHolds\n",
+  "replace": "\treturn 0, nil\n",
+  "why": "a desktop that keeps the mouse is waited for forever"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "if !e.busy || e.placed {",
+  "replace": "if !e.busy {",
+  "why": "the desktop's brake while the barriers are set is missed"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "e.zones, e.moved, e.active = nil, true, 0\n\t\tw.rearm()\n",
+  "replace": "e.zones, e.moved, e.active = nil, true, 0\n",
+  "why": "after a change of the monitors there is no edge any more"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "e.fails < maxArm {",
+  "replace": "e.fails > 0 {",
+  "why": "a desktop without edges stays ready"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\t\tok := w.kinds[side] != input.EdgeWatch || w.stand[side]\n",
+  "replace": "\t\tok := true\n",
+  "why": "the visitor enters before the way back stands"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\tjump := time.Since(since) < w.o.times.entry\n",
+  "replace": "\tjump := false && since == since\n",
+  "why": "the jump of the entry counts as way back"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\t\tr.X1, r.X2 = s.X+s.W, s.X+s.W\n",
+  "replace": "\t\tr.X1, r.X2 = s.X+s.W-1, s.X+s.W-1\n",
+  "why": "the right barrier lies inside the monitor"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\t\t\tgive[\"cursor_position\"] = dbus.MakeVariant(inside(s, side, frac))\n",
+  "replace": "",
+  "why": "the pointer stays on the barrier after the way back"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "len(failed) > 0 {",
+  "replace": "len(failed) > 9 {",
+  "why": "refused barriers count as set"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "Frac: frac, Watch: true}",
+  "replace": "Frac: frac}",
+  "why": "the way back counts as a capture"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "w.edges.active == s.stopped.Load() {",
+  "replace": "false {",
+  "why": "a capture given back counts as held"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "if k == capture && w.edges.active != 0 {",
+  "replace": "if false {",
+  "why": "a broken connection leaves the mouse captured until the lock state settled"
+ }
+]

@@ -14,7 +14,7 @@
  {
   "file": "internal/visit/visit.go",
   "find": "\tif peer == \"\" || !allowed {\n\t\tc.cfg.Backend.Ungrab(e.Side, e.Frac)\n\t\treturn\n\t}",
-  "replace": "\tif false {\n\t\treturn\n\t}",
+  "replace": "\tif !allowed && false {\n\t\treturn\n\t}",
   "why": "a closed edge still sends across"
  },
  {
@@ -50,7 +50,7 @@
  {
   "file": "internal/visit/visit.go",
   "find": "\t\tif next != nil {\n\t\t\tc.endSend(next, \"predecessor gone\", next.last)\n\t\t}\n",
-  "replace": "",
+  "replace": "\t\t_ = next\n",
   "why": "chain: forwarding on B stays after A's visit ends"
  },
  {
@@ -68,7 +68,7 @@
  {
   "file": "internal/visit/visit.go",
   "find": "\tif !current { // the visit is already over or replaced",
-  "replace": "\tif false { // the visit is already over or replaced",
+  "replace": "\tif !current && false { // the visit is already over or replaced",
   "why": "a replaced visit still applies its keymap"
  },
  {
@@ -106,5 +106,11 @@
   "find": "\tgo c.writeReceiver(r, wire.Frame{Type: wire.TReturn",
   "replace": "\tc.writeReceiver(r, wire.Frame{Type: wire.TReturn",
   "why": "the way back waits in the Run loop for a sender that does not read"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "if s != nil || e.Watch {",
+  "replace": "if s != nil {",
+  "why": "a late way back starts a visit"
  }
 ]

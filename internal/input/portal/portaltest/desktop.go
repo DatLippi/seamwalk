@@ -48,6 +48,23 @@ type Options struct {
 	NoSaver    bool // nobody knows the lock state
 	Locked     bool // the screen is locked from the start
 	Say        Say
+	Zones      []Zone // the monitors; none = one of 1280x800
+	// Stuck: Release does nothing, as in the reports about captures that never end.
+	Stuck bool
+	// NoBarriers: every barrier is refused.
+	NoBarriers bool
+}
+
+// Zone is a monitor as the capture portal describes it.
+type Zone struct {
+	W, H uint32
+	X, Y int32
+}
+
+// Barrier is a pointer barrier: its number, one more than input.Side, and its line.
+type Barrier struct {
+	ID             uint32
+	X1, Y1, X2, Y2 int32
 }
 
 type options = map[string]dbus.Variant
@@ -57,6 +74,11 @@ type session struct {
 	path  dbus.ObjectPath
 	token string // the restore token it was given
 	eis   *eistest.Server
+
+	barriers []Barrier
+	enabled  bool
+	active   uint32 // the capture that runs
+	asked    bool   // GetZones was called for the current monitors
 }
 
 // Desktop is a running fake.
@@ -79,6 +101,9 @@ type Desktop struct {
 	wrong    []string
 	apps     map[string]string // sender → app id
 	talked   map[string]bool   // sender called a portal
+	zoneSet  uint32
+	captures uint32 // number of the last capture
+	given    []Release
 }
 
 const busConfig = `<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
@@ -164,9 +189,9 @@ func (d *Desktop) StartPortal() {
 	c.Export(remote{d}, path, base+Remote)
 	c.Export(props{d}, path, "org.freedesktop.DBus.Properties")
 	if d.opt.OldCapture {
-		c.Export(captureV1{d}, path, base+Capture)
+		c.Export(captureV1{edges{d}, d}, path, base+Capture)
 	} else if !d.opt.NoCapture {
-		c.Export(capture{d}, path, base+Capture)
+		c.Export(capture{edges{d}, d}, path, base+Capture)
 	}
 	d.own(c, portal)
 }
@@ -461,7 +486,11 @@ func (d *Desktop) connectToEIS(p dbus.ObjectPath) (dbus.UnixFD, *dbus.Error) {
 	if s.eis != nil {
 		d.bad("second ConnectToEIS")
 	}
-	srv, c, err := eistest.Pair(eistest.Options{})
+	var rs []eistest.Region
+	for _, z := range d.zones() {
+		rs = append(rs, eistest.Region{X: uint32(z.X), Y: uint32(z.Y), W: z.W, H: z.H})
+	}
+	srv, c, err := eistest.Pair(eistest.Options{Regions: rs})
 	if err != nil {
 		return 0, dbus.MakeFailedError(err)
 	}
@@ -548,7 +577,10 @@ func (r remote) ConnectToEIS(p dbus.ObjectPath, _ options) (dbus.UnixFD, *dbus.E
 	return r.d.connectToEIS(p)
 }
 
-type capture struct{ d *Desktop }
+type capture struct {
+	edges
+	d *Desktop
+}
 
 func (c capture) CreateSession2(sender dbus.Sender, o options) (options, *dbus.Error) {
 	c.d.mu.Lock()
@@ -574,7 +606,10 @@ func (c capture) ConnectToEIS(p dbus.ObjectPath, _ options) (dbus.UnixFD, *dbus.
 	return c.d.connectToEIS(p)
 }
 
-type captureV1 struct{ d *Desktop }
+type captureV1 struct {
+	edges
+	d *Desktop
+}
 
 func (c captureV1) CreateSession(sender dbus.Sender, _ string, o options) (dbus.ObjectPath, *dbus.Error) {
 	return c.d.request(sender, o, func(reply func(uint32, options)) {
