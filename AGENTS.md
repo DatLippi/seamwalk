@@ -111,8 +111,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   with `"root":null` (the local path does not belong in the repo). The build also rewrites `floorplan/.gitignore` with a
   German comment (keep it English: `.cache/` stays out, the map is committed) and inlines minified vendor code in which
   `scripts/check_english.py` finds false hits (`und`, `zu`, `ins`): end each such line with `/* german-ok */` and
-  translate the local dark-mode comment, so `scripts/check_english.py $(git ls-files floorplan)` reports 0. Any edit inside a `<script>` of
-  `index.html` changes its hash: renew the `sha256-…` entries of `script-src` in the CSP meta tag, otherwise the browser blocks the script. These edits change inline scripts after the build hashed them, so last recompute the `script-src` hashes of the `Content-Security-Policy` meta tag from the current `<script>` contents, otherwise the browser blocks the map's scripts. Before the push, run
+  translate the local dark-mode comment, so `scripts/check_english.py $(git ls-files floorplan)` reports 0. These edits change inline scripts after the build hashed them, so last recompute the `script-src` hashes of the `Content-Security-Policy` meta tag from the current `<script>` contents, otherwise the browser blocks the map's scripts. Before the push, run
   `vor-veroeffentlichung.sh .` from the filing template `oeffentlich`. <!-- german-ok: names of external tools -->
 
 ## Pitfalls
