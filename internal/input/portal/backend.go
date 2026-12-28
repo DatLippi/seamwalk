@@ -1,7 +1,7 @@
 // Package portal is the input backend for KDE and GNOME through the desktop portals: InputCapture (capturing) and
 // RemoteDesktop (injecting), both over the EI protocol (internal/input/ei).
 //
-// Both portals ask the user once. The desktop then hands out a restore token that is valid for one start; the next
+// Both portals ask the user once, and only after Ask: seamwalk explains the dialogs first. The desktop then hands out a restore token that is valid for one start; the next
 // one comes with that start (tokens.go). The sessions go away whenever the desktop wants: GNOME closes them when the
 // screen locks, both close them when the user switches remote control off. worker.go decides what to do then;
 // Ready tells the core whether the mouse can cross right now.
@@ -33,7 +33,7 @@ type Options struct {
 	times timing // tests are faster; zero = defaultTiming
 }
 
-// Backend implements input.Backend, input.Readier and input.KeymapSource. It takes no foreign keymap: both desktops
+// Backend implements input.Backend, input.Asker and input.KeymapSource. It takes no foreign keymap: both desktops
 // play a visitor's keys with their own one.
 type Backend struct {
 	w      *worker
@@ -44,7 +44,7 @@ type Backend struct {
 
 var (
 	_ input.Backend      = (*Backend)(nil)
-	_ input.Readier      = (*Backend)(nil)
+	_ input.Asker        = (*Backend)(nil)
 	_ input.KeymapSource = (*Backend)(nil)
 )
 
@@ -70,6 +70,13 @@ func (b *Backend) Ready() (bool, string) { return b.w.ready() }
 
 // ReadyChanged see input.Readier.
 func (b *Backend) ReadyChanged() <-chan struct{} { return b.w.changed }
+
+// Consent see input.Asker.
+func (b *Backend) Consent() input.Consent { b.w.mu.Lock(); defer b.w.mu.Unlock(); return b.w.need }
+
+// Ask see input.Asker. The agreement is stored, so later starts of the service do not wait for it again; a "no" in the
+// desktop's dialog takes it back.
+func (b *Backend) Ask() { b.w.askUser() }
 
 // SetEdges see input.Backend. It only notes the wish; the barriers follow a moment later,
 // during a visit only after it.

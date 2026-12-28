@@ -22,6 +22,7 @@ import (
 
 // fake is a backend that counts every call.
 type fake struct {
+	asked    int // calls of AskMouse
 	mu       sync.Mutex
 	calls    int
 	arranged [][2]string
@@ -106,6 +107,7 @@ func (f *fake) Received() ([]Received, error)                    { f.hit(); retu
 func (f *fake) OpenFolder() error                                { f.hit(); return nil }
 func (f *fake) ToggleDictation(context.Context) (string, error)  { f.hit(); return "ok", nil }
 func (f *fake) Lock(context.Context) ([]string, []string, error) { f.hit(); return nil, nil, nil }
+func (f *fake) AskMouse(context.Context) error                   { f.hit(); f.asked++; return nil }
 func (f *fake) SetEdge(_ context.Context, w string) error        { f.hit(); f.edge = w; return nil }
 func (f *fake) SetPeerEdge(_ context.Context, n, w string) error {
 	f.hit()
@@ -342,7 +344,7 @@ func TestPropGuardNeverLetsUnauthorizedThrough(t *testing.T) {
 	routes := []route{
 		{"GET", "/api/state"}, {"GET", "/api/ping"}, {"POST", "/api/arrange"}, {"POST", "/api/map"}, {"POST", "/api/unpair"}, {"GET", "/api/find"},
 		{"POST", "/api/pair/wait"}, {"GET", "/api/pair/wait"}, {"DELETE", "/api/pair/wait"}, {"POST", "/api/pair/join"},
-		{"POST", "/api/send"}, {"GET", "/api/received"}, {"POST", "/api/folder"}, {"POST", "/api/dictation"}, {"POST", "/api/lock"},
+		{"POST", "/api/send"}, {"GET", "/api/received"}, {"POST", "/api/folder"}, {"POST", "/api/dictation"}, {"POST", "/api/lock"}, {"POST", "/api/mouse"},
 		{"POST", "/api/edge"}, {"GET", "/api/settings"}, {"PUT", "/api/settings"}, {"POST", "/api/service"}, {"GET", "/api/check"},
 	}
 	rng := rand.New(rand.NewSource(7))
@@ -603,5 +605,12 @@ func TestFindFailureIsNoServerError(t *testing.T) {
 	b, _ := io.ReadAll(res.Body)
 	if res.StatusCode != 200 || !strings.Contains(string(b), `"error":"avahi-browse missing"`) {
 		t.Fatalf("%d %s", res.StatusCode, b)
+	}
+}
+
+func TestAskMouse(t *testing.T) {
+	_, be, ts := newTest(t)
+	if res := do(t, ts, "POST", "/api/mouse", strings.NewReader("{}"), authed()); res.StatusCode != 200 || be.asked != 1 {
+		t.Errorf("status %d, asked %d times", res.StatusCode, be.asked)
 	}
 }

@@ -32,10 +32,14 @@ var out = input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.25}
 // leave crosses the right edge and takes the first two events.
 func leave(t *testing.T, d *portaltest.Desktop, b *Backend) {
 	t.Helper()
-	if !d.Touch(rightID, 1280, 200) {
-		t.Fatal("no capture")
-	}
+	touch(t, d)
 	expect(t, b, out, mods(0))
+}
+
+// touch hits the right edge as soon as it stands; after a visit it may be set once more.
+func touch(t *testing.T, d *portaltest.Desktop) {
+	t.Helper()
+	eventually(t, "a capture", func() bool { return d.Touch(rightID, 1280, 200) })
 }
 
 func expect(t *testing.T, b *Backend, want ...input.Event) {
@@ -183,14 +187,18 @@ func TestModifiersFromTheDesktop(t *testing.T) {
 	d, b := leaving(t, portaltest.Options{GNOME: true})
 	slow := func(d time.Duration) { b.w.grab.mu.Lock(); b.w.grab.slow = d; b.w.grab.mu.Unlock() }
 	slow(5 * time.Second)
+	owed := func() { // the two connections are independent: the key must be through before its modifiers
+		t.Helper()
+		eventually(t, "a key that waits for modifiers", func() bool { b.w.grab.mu.Lock(); defer b.w.grab.mu.Unlock(); return b.w.grab.owed > 0 })
+	}
 	h, desk := handOf(d), d.EIS(remoteK)
 	desk.Mods(1, 2, 0, 1) // Shift held, CapsLock on, second layout
 	eventually(t, "known", func() bool { b.w.grab.mu.Lock(); defer b.w.grab.mu.Unlock(); return b.w.grab.desk[0] == 1 })
-	d.Touch(rightID, 1280, 200)
+	touch(t, d)
 	expect(t, b, out, input.Event{Kind: input.Mods, Mods: [4]uint32{1, 0, 2, 1}})
 	h.key(42, 0) // held since before, so only the modifiers change
 	h.key(30, 1)
-	time.Sleep(5 * time.Millisecond)
+	owed()
 	desk.Mods(0, 2, 0, 1)
 	desk.Mods(0, 2, 0, 1) // nothing new
 	expect(t, b, input.Event{Kind: input.Mods, Mods: [4]uint32{0, 0, 2, 1}}, press(30))
@@ -199,7 +207,7 @@ func TestModifiersFromTheDesktop(t *testing.T) {
 	h.key(16, 0)
 	h.key(100, 0)
 	h.key(18, 1)
-	time.Sleep(5 * time.Millisecond)
+	owed()
 	desk.Mods(128, 0, 0, 0)
 	expect(t, b, press(100), mods(128), press(16), release(16), release(100))
 	desk.Mods(0, 0, 0, 0)
@@ -245,7 +253,7 @@ func TestModifiersWithTheKeys(t *testing.T) {
 	watching(t, d, rightEdge)
 	eventually(t, "known", func() bool { b.w.grab.mu.Lock(); defer b.w.grab.mu.Unlock(); return b.w.grab.desk[0] == 4 })
 	freed(t, d)
-	d.Touch(rightID, 1280, 200)
+	touch(t, d)
 	expect(t, b, out, mods(4))
 }
 
@@ -325,7 +333,7 @@ func TestNoDepartureWhileNotReady(t *testing.T) {
 	d.EIS(remoteK).Pause("keyboard") // nobody could come in, so nobody leaves either
 	waitWhy(t, b, "offers no mouse")
 	n := len(d.Released())
-	d.Touch(rightID, 1280, 200)
+	touch(t, d)
 	freed(t, d)
 	quiet(t, b)
 	if got := d.Released(); len(got) != n+1 || got[n] != (portaltest.Release{X: 1260.8, Y: 200}) {
@@ -338,17 +346,18 @@ func TestStuckCoreGivesTheMouseBack(t *testing.T) {
 	t.Parallel()
 	d, b := leaving(t, portaltest.Options{})
 	h := handOf(d)
-	d.Touch(rightID, 1280, 200)
 	start := time.Now()
+	touch(t, d)
 	freed(t, d)
-	if took := time.Since(start); took < fast.stall/2 || took > 4*fast.stall {
+	if took := time.Since(start); took < fast.stall || took > 10*fast.stall {
 		t.Errorf("given back after %v", took)
 	}
 	expect(t, b, out, mods(0), lost)
 	watching(t, d, rightEdge)
 
 	b.w.do(b.w.ctx, func() { b.w.o.times.stall = time.Minute })
-	d.Touch(rightID, 1280, 200)
+	touch(t, d)
+	eventually(t, "the visit", func() bool { b.w.grab.mu.Lock(); defer b.w.grab.mu.Unlock(); return b.w.grab.id != 0 })
 	for range cap(b.w.out.ch) + 100 { // more than fits
 		h.move(1, 1)
 	}

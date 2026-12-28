@@ -285,6 +285,7 @@ function renderBanners() {
         toast('Service started');
       }, 'btn primary small', 'start')));
   }
+  if (s && s.service && s.consent) out.push(consentBanner(s));
   if (restartPending && s && s.service) {
     out.push(h('div', { class: 'banner warn' },
       h('div', { class: 'msg' }, h('strong', {}, 'Saved. '), 'The settings apply after the service restarts. A running visit (the mouse on another machine) ends then.'),
@@ -296,6 +297,18 @@ function renderBanners() {
       }, 'btn primary small')));
   }
   box.replaceChildren(...out);
+}
+
+// consentBanner explains the dialogs of KDE or GNOME before they appear, and stays while they are open.
+function consentBanner(s) {
+  const desk = s.desktop === 'gnome' ? 'GNOME' : s.desktop === 'kde' ? 'KDE' : 'The desktop';
+  const asking = s.consent === 'asking';
+  return h('div', { class: 'banner warn consent' },
+    h('div', { class: 'msg' },
+      h('strong', {}, asking ? desk + ' is asking now. ' : 'The mouse cannot cross: ' + s.input_reason + '. '),
+      asking ? 'Look for its dialog; it may be behind this window.' : 'Clipboard and files work without it.',
+      h('ul', { class: 'small' }, (s.consent_steps || []).map((t) => h('li', {}, t)))),
+    asking ? null : action('Let ' + desk.replace(/^The/, 'the') + ' ask now', () => api('POST', 'mouse', {}), 'btn primary small', 'mouse'));
 }
 
 // ---------- Pages ----------
@@ -473,6 +486,10 @@ function seamState(s, e) {
     return !!nb && s.service && !nb.online;
   };
   if (!e.online || down(e.a) || down(e.b)) return { cls: 'off', word: 'offline' };
+  if (s.service && (e.a === s.machine || e.b === s.machine)) { // this machine or the neighbor takes no mouse right now
+    const why = s.input_reason ? s.machine + ': ' + s.input_reason : n && n.input_reason ? n.name + ': ' + n.input_reason : '';
+    if (why) return { cls: 'off', word: 'closed right now (' + why + ')' };
+  }
   if (n && s.service) {
     const mode = n.edge || s.edge || 'seamless';
     if (mode !== 'seamless' && !n.open) return { cls: 'shut', word: transitionWord(n) };
@@ -527,13 +544,24 @@ function mapStage(s) {
 }
 let legendOpen = false; // the fold stays open across redraws
 
+// noMouse: why the mouse cannot cross at this machine or an online neighbor right now; '' = it can.
+function noMouse(s, name) {
+  if (!s.service) return '';
+  if (name === s.machine) return s.input_reason || '';
+  const nb = (s.neighbors || []).find((x) => x.name === name);
+  return (nb && nb.online && nb.input_reason) || '';
+}
+
 // offLines: one line per offline neighbor with its reason. The cards carry the same text where they are wide enough;
 // on narrow maps (cards under 150 px) the cards drop the reason or all state text, so these lines say it (judge round 4, F2).
+// Why a machine cannot share the mouse stands only here, at every width; this machine's missing consent has the banner.
 function offLines(s) {
   if (!s.service) return null;
   const off = (s.neighbors || []).filter((n) => !n.online);
-  if (!off.length) return null;
-  return h('ul', { class: 'off-lines small' }, off.map((n) => h('li', {}, h('span', { class: 'dot bad' }),
+  const shut = [s.consent ? null : s.machine, ...(s.neighbors || []).map((n) => n.name)].filter((name) => name && noMouse(s, name));
+  if (!off.length && !shut.length) return null;
+  return h('ul', { class: 'off-lines small' }, shut.map((name) => h('li', { class: 'shut' }, h('span', { class: 'dot warn' }),
+    h('span', {}, h('strong', {}, name), ' cannot share the mouse right now: ' + noMouse(s, name)))), off.map((n) => h('li', {}, h('span', { class: 'dot bad' }),
     h('span', {}, h('strong', {}, n.name), ' offline' + (n.reason ? ': ' + n.reason.replace(/ – pair again$/, '') : '')))));
 }
 

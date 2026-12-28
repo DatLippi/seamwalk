@@ -1,6 +1,7 @@
 package node
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -75,5 +76,56 @@ func TestNotReadyRefusesAVisit(t *testing.T) {
 	}
 	if s := b.n.vis.State(); s.ReceivingFrom != "" {
 		t.Fatalf("visit accepted: %+v", s)
+	}
+}
+
+// The neighbor hears why the mouse cannot cross, also when only the reason changes, and shows it cleaned and short.
+func TestNeighborHearsTheReason(t *testing.T) {
+	a := start(t, "machine-a", true, nil, nil)
+	b := start(t, "machine-b", false, nil, nil)
+	link(a, b, trust.Right)
+	up(a, b)
+	reason := func() string { return a.n.Status().Neighbors[0].NoMouse }
+	for _, why := range []string{"not allowed yet", "the screen is locked", ""} {
+		b.in.SetReady(why)
+		waitUntil(t, "a shows "+why, func() bool { return reason() == why })
+		time.Sleep(time.Second) // no round of pings is left over that could bring the next reason by chance
+		if st := b.n.Status(); st.NoMouse != why || st.Input != (why == "") {
+			t.Errorf("own status: %v, %q, want %q", st.Input, st.NoMouse, why)
+		}
+	}
+	b.in.SetReady("x\x1b[31m" + strings.Repeat("y", 500))
+	waitUntil(t, "the long reason", func() bool { return reason() != "" })
+	if r := reason(); strings.ContainsRune(r, 0x1b) || len([]rune(r)) > maxReason {
+		t.Errorf("shown as %q", r)
+	}
+}
+
+// AskMouse reaches the backend, and the display follows each step of the permission.
+func TestConsentInTheStatus(t *testing.T) {
+	a := start(t, "machine-a", true, nil, nil)
+	if err := a.n.AskMouse(); err != nil || a.in.Asked != 1 {
+		t.Fatalf("%v, asked %d times", err, a.in.Asked)
+	}
+	ch, cancel := a.n.Subscribe()
+	defer cancel()
+	for _, c := range []input.Consent{input.ConsentNeeded, input.ConsentAsking, input.ConsentNone} {
+		a.in.SetConsent(c)
+		a.in.SetReady("waiting") // the same reason each time
+		for end := time.After(5 * time.Second); ; {
+			var st Status
+			select {
+			case st = <-ch:
+			case <-end:
+				t.Fatalf("no display with %q", c)
+			}
+			if st.Consent == string(c) && st.NoMouse == "waiting" {
+				break
+			}
+		}
+	}
+	b := startPrepared(t, "machine-b", false, nil, nil, trust.Memory(), func(n *Node) { n.readier = nil })
+	if b.n.AskMouse() == nil {
+		t.Error("a desktop that does not ask was asked")
 	}
 }

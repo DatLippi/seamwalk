@@ -48,7 +48,7 @@ func init() {
 		{"gui", "[--no-window] [--stay]", "interface for layout, pairing, files, settings, check", cmdGUI},
 		{"tray", "", "icon in the system tray; a click opens the interface", cmdTray},
 		{"daemon", "", "run the service in the foreground (systemd normally does)", cmdDaemon},
-		{"setup", "[--service]", "firewall proposal, systemd units, key bindings", cmdSetup},
+		{"setup", "[--service|--mouse]", "firewall proposal, systemd units, key bindings; permission for the mouse on KDE and GNOME", cmdSetup},
 		{"check", "", "look over input, desktop, dictation, neighbors, limits", cmdCheck},
 		{"demo", "", "try everything with two machines played on this computer", cmdDemo},
 	}

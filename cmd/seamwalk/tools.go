@@ -23,10 +23,14 @@ import (
 )
 
 func cmdSetup(ctx context.Context, args []string) error {
-	fs := newFlags("setup", "[--service]")
+	fs := newFlags("setup", "[--service|--mouse]")
 	writeUnit := fs.Bool("service", false, "write the systemd user units (service and tray icon) to ~/.config/systemd/user/")
+	mouse := fs.Bool("mouse", false, "KDE and GNOME: let the desktop ask whether seamwalk may share mouse and keyboard")
 	if _, err := parse(fs, args); err != nil {
 		return err
+	}
+	if *mouse {
+		return setupMouse(ctx, os.Stdin)
 	}
 	e, err := load()
 	if err != nil {
@@ -68,6 +72,14 @@ func cmdSetup(ctx context.Context, args []string) error {
 	} else {
 		fmt.Println(ui.Dim("  The Arch package ships the unit; otherwise `seamwalk setup --service` writes it. Then:"))
 		fmt.Println("  systemctl --user enable --now seamwalk")
+	}
+	if desk, _ := desktop.Detect(e.cfg.Desktop, desktop.OSEnv()); desk != nil && usePortal(desk.Name) {
+		fmt.Println()
+		fmt.Println("  " + ui.Bold("Mouse and keyboard"))
+		for _, l := range consentSteps(desk.Name) {
+			ui.Info(os.Stdout, "%s", l)
+		}
+		fmt.Println("  With the service running: " + askCommand)
 	}
 	if !graphicalSessionRuns() {
 		fmt.Println()
@@ -321,6 +333,13 @@ func cmdCheck(ctx context.Context, args []string) error {
 	// Input: capturing and injecting
 	if e.cfg.Desktop == "fake" {
 		ui.OK(os.Stdout, "mouse sharing: test desktop (desktop: fake) – the real mouse and keyboard stay untouched")
+	} else if desk, _ := desktop.Detect(e.cfg.Desktop, desktop.OSEnv()); desk != nil && usePortal(desk.Name) {
+		for _, l := range checkPortal(lookAtPortal(ctx, e, desk.Name)) {
+			map[byte]func(string, ...any){'o': func(f string, a ...any) { ui.OK(os.Stdout, f, a...) }, 'w': warn, 'f': fail}[l.kind]("%s", l.text)
+			if l.fix != "" {
+				fix("%s", l.fix)
+			}
+		}
 	} else if wayland.Available() {
 		missing, err := wayland.Probe()
 		switch {
@@ -349,7 +368,7 @@ func cmdCheck(ctx context.Context, args []string) error {
 			}
 		}
 	} else {
-		warn("mouse sharing: no Wayland session – this machine takes part in clipboard, files and dictation, but can neither send the mouse nor receive it (X11, KDE and GNOME will follow)")
+		warn("mouse sharing: no Wayland session – this machine takes part in clipboard, files and dictation, but can neither send the mouse nor receive it (X11 will follow)")
 	}
 
 	// Desktop
@@ -483,7 +502,8 @@ func usesEdgeKey(e *env) bool {
 
 // Limits are the honest limits; the same ones are in the README.
 var Limits = []string{
-	"Passing mouse and keyboard on and receiving them works only on Hyprland and Sway today (wlroots protocols). X11, KDE and GNOME take part in clipboard, files and dictation, but not in the mouse.",
+	"Passing mouse and keyboard on and receiving them works under Wayland: Hyprland and Sway, and new on KDE Plasma and GNOME, so far tested only in virtual machines (Plasma 6.8, GNOME 51). X11 takes part in clipboard, files and dictation, but not in the mouse.",
+	"KDE and GNOME: a visitor types with the layout of the machine visited, a window cannot be dragged across the edge, and a locked machine takes no visitor.",
 	"Several monitors: each edge is on the outermost monitor of its side, as long as the compositor reports the positions, and moves along when monitors are plugged in or out; checked on headless Sway desktops, not yet on a real multi-monitor setup.",
 	"At an edge with a neighbor, seamwalk watches an invisible band 8 pixels wide: scroll bars, hot corners and the outermost pixels of a bar there cannot be reached (locking that edge helps).",
 	"Key repeat happens on the machine over there: if the network stalls longer than the repeat delay, it repeats a held key until the release arrives.",

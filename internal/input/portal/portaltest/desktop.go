@@ -382,6 +382,9 @@ func (d *Desktop) request(sender dbus.Sender, o options, work func(reply func(ui
 	defer d.mu.Unlock()
 	d.talked[string(sender)] = true
 	c := d.pc
+	if c == nil { // StopPortal was faster
+		return "", dbus.MakeFailedError(errors.New("the portal is ending"))
+	}
 	p := dbus.ObjectPath(path + "/request/" + clean(sender) + "/" + text(o, "handle_token"))
 	if text(o, "handle_token") == "" || !p.IsValid() {
 		d.bad("request without a valid handle_token")
@@ -412,8 +415,14 @@ func (d *Desktop) create(sender dbus.Sender, kind string, o options) *session {
 		d.bad("session without a valid token")
 	}
 	for _, other := range d.sessions {
-		if other.kind == kind {
-			d.bad("second %s session", kind)
+		if other.kind == kind { // godbus handles every call on its own, so a Close sent before may still come
+			time.AfterFunc(50*time.Millisecond, func() {
+				d.mu.Lock()
+				defer d.mu.Unlock()
+				if d.sessions[other.path] == other {
+					d.bad("second %s session", kind)
+				}
+			})
 		}
 	}
 	d.sessions[s.path] = s

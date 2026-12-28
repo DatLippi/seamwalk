@@ -1,0 +1,62 @@
+[
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "if w.off == \"\" && w.tokens.agreed() && w.lock",
+  "replace": "if w.off == \"\" && w.lock"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.tokens.agree(false) // do not ask again at the next login\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.off, w.fails, w.notBefore = \"\", 0, time.Time{}\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.tokens.agree(true)\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "case w.off != \"\" || !w.tokens.agreed():\n\t\tneed",
+  "replace": "case !w.tokens.agreed():\n\t\tneed"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "on && !w.askWaits(); {",
+  "replace": "on; {"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "true, end, true, !w.tokens.has(k)",
+  "replace": "true, end, true, false"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.dialog = wait <= 0\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\tneeded := w.need == input.ConsentNeeded\n",
+  "replace": "\tneeded := true\n"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "w.lock == lockUnknown && w.lockAsked != w.lockGen+1",
+  "replace": "w.lock == lockUnknown"
+ },
+ {
+  "file": "internal/input/portal/tokens.go",
+  "find": "\t\tdelete(t.m, agreedKey)\n\t}\n\tt.save()\n",
+  "replace": "\t\tdelete(t.m, agreedKey)\n\t}\n"
+ },
+ {
+  "file": "internal/input/portal/tokens.go",
+  "find": "t.has(remote) && t.has(capture)",
+  "replace": "t.has(remote)"
+ }
+]

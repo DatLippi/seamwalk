@@ -235,7 +235,7 @@
           "id": "input.portal",
           "label": "KDE and GNOME input",
           "kind": "library",
-          "summary": "Asks KDE or GNOME for permission to use mouse and keyboard, remembers it, and knows when sharing is possible, for example not while the screen is locked. The mouse can leave such a machine over an edge, and a visitor can come in and go back. Off by default until the permission dialogs are explained during setup.",
+          "summary": "Asks KDE or GNOME for permission to use mouse and keyboard once the user agreed in seamwalk, remembers it, and knows when sharing is possible, for example not while the screen is locked. The mouse can leave such a machine over an edge, and a visitor can come in and go back.",
           "paths": [
             "internal/input/portal"
           ]

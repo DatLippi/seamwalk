@@ -28,4 +28,4 @@ every defect
   killed    internal/input/portal/edges.go:386  edit: refused barriers count as set. exit 1
   killed    internal/input/portal/edges.go:259  edit: the way back counts as a capture. exit 1
   killed    internal/input/portal/edges.go:308  edit: a capture given back counts as held. exit 1
-  killed    internal/input/portal/worker.go:413  edit: a broken connection leaves the mouse captured until the lock state settled. exit 1
+  killed    internal/input/portal/worker.go:485  edit: a broken connection leaves the mouse captured until the lock state settled. exit 1

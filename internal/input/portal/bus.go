@@ -258,10 +258,10 @@ func (b *bus) open(ctx context.Context, k kind, op opener) (s *session, err erro
 	if err != nil {
 		return nil, err
 	}
-	if version == 0 || k == remote && version < 2 {
+	if !offered(k, version) {
 		return nil, errNoPortal
 	}
-	remember := k == remote || version >= 2
+	remember := k == remote || version >= rememberFrom
 	if !remember {
 		op.tokens.log("mouse sharing: this version of the desktop asks at every start")
 	}

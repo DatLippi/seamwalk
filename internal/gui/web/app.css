@@ -566,9 +566,13 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .net.tight .mnode .dev, .net.tight .mnode .why { display: none; }
 .net.tight:not(.compact) .mnode { padding-inline: 9px; }
 /* Offline neighbors in words under the map: only where the cards are too small to say it themselves */
-.off-lines { display: none; list-style: none; margin: 0; padding: 0; flex: 1 1 100%; }
-.net-stage.map-compact .off-lines { display: flex; flex-direction: column; gap: 4px; }
-.off-lines li { display: flex; align-items: baseline; gap: 8px; color: var(--text); }
+.banner.consent ul { margin: 6px 0 0; padding-left: 18px; }
+@media (max-width: 720px) { .banner.consent .msg { flex-basis: 100%; } }
+.off-lines { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; flex: 1 1 100%; }
+.off-lines:not(:has(.shut)), .off-lines li:not(.shut) { display: none; }
+.net-stage.map-compact .off-lines { display: flex; }
+.net-stage.map-compact .off-lines li, .off-lines li.shut { display: flex; }
+.off-lines li { align-items: baseline; gap: 8px; color: var(--text); }
 .off-lines .dot { flex: none; transform: translateY(-1px); }
 /* Legend behind one fold */
 .net-key { margin-top: 8px; color: var(--dim); }

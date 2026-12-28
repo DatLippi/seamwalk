@@ -113,6 +113,8 @@ type Neighbor struct {
 	Drift  string `json:"drift,omitempty"`  // it sees the layout differently (text from seamwalk neighbors)
 	Why    string `json:"reason,omitempty"` // why it is unreachable (from the service)
 	Away   bool   `json:"away,omitempty"`   // not adjacent on the map: transition closed, pairing stays
+	// NoMouse says why it takes no mouse right now although it is online (its own words).
+	NoMouse string `json:"input_reason,omitempty"`
 }
 
 // State is what the page needs to know about "now".
@@ -132,10 +134,13 @@ type State struct {
 	ClipSent  int        `json:"clipboard_sent"`
 	ClipRecv  int        `json:"clipboard_received"`
 	Version   string     `json:"version"`
-	Brake     string     `json:"brake"`             // text about the emergency brake
-	BrakeOn   bool       `json:"brake_on"`          // is an emergency brake set
-	Problem   string     `json:"problem,omitempty"` // a broken config.json, say
-	Now       int64      `json:"now"`               // Unix seconds, for showing "… seconds ago"
+	Brake     string     `json:"brake"`                   // text about the emergency brake
+	BrakeOn   bool       `json:"brake_on"`                // is an emergency brake set
+	NoMouse   string     `json:"input_reason,omitempty"`  // why the mouse cannot cross here right now (from the service)
+	Consent   string     `json:"consent,omitempty"`       // the desktop wants a yes from the user: needed or asking
+	Steps     []string   `json:"consent_steps,omitempty"` // what its dialogs ask and what to click
+	Problem   string     `json:"problem,omitempty"`       // a broken config.json, say
+	Now       int64      `json:"now"`                     // Unix seconds, for showing "… seconds ago"
 	// Map is the map of the whole network (mesh.Layout): every machine the pings report, with position and links.
 	Map           *mesh.Map `json:"map,omitempty"`
 	ArrangeLocked bool      `json:"arrange_locked,omitempty"` // others may not change the transitions here through the map
@@ -231,6 +236,8 @@ type Backend interface {
 	OpenFolder() error
 	ToggleDictation(ctx context.Context) (string, error)
 	Lock(ctx context.Context) (locked, failed []string, err error)
+	// AskMouse lets the desktop ask for mouse and keyboard; State tells how it goes on.
+	AskMouse(ctx context.Context) error
 	SetEdge(ctx context.Context, what string) error
 	// SetPeerEdge gives the transition to name its own mode (seamless, hold, toggle, locked, default).
 	SetPeerEdge(ctx context.Context, name, what string) error
@@ -401,6 +408,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST", "folder", s.openFolder)
 	api("POST", "dictation", s.dictation)
 	api("POST", "lock", s.lock)
+	api("POST", "mouse", s.askMouse)
 	api("POST", "edge", s.edge)
 	api("GET", "settings", s.settings)
 	api("PUT", "settings", s.saveSettings)
@@ -837,6 +845,17 @@ func (s *Server) lock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string][]string{"locked": nonNil(locked), "failed": nonNil(failed)})
+}
+
+// askMouse lets the desktop ask the user for mouse and keyboard; the page has explained its dialogs before.
+func (s *Server) askMouse(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := ctxTimeout(r, 5*time.Second)
+	defer cancel()
+	if err := s.be.AskMouse(ctx); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	writeJSON(w, map[string]bool{"ok": true})
 }
 
 func nonNil(s []string) []string {

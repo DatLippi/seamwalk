@@ -14,16 +14,17 @@ import (
 
 // Neighbor is a neighbor in the status.
 type Neighbor struct {
-	Name   string `json:"name"`
-	Side   string `json:"side"`
-	There  string `json:"there,omitempty"` // across a corner: the edge of the other machine this machine is at; empty = opposite
-	Online bool   `json:"online"`
-	Seat   bool   `json:"seat,omitempty"`   // it reports as the seat machine (its claim, opens nothing)
-	Edge   string `json:"edge,omitempty"`   // own mode of the transition there; empty = like all
-	Open   bool   `json:"open"`             // the transition there is open by its mode right now, or it is the way back of the running visit
-	Why    string `json:"reason,omitempty"` // why it is unreachable (short, for people)
-	Drift  string `json:"drift,omitempty"`  // it sees the layout differently and that does not settle by itself
-	Away   bool   `json:"away,omitempty"`   // paired, but the transition is closed (not adjacent on the map)
+	Name    string `json:"name"`
+	Side    string `json:"side"`
+	There   string `json:"there,omitempty"` // across a corner: the edge of the other machine this machine is at; empty = opposite
+	Online  bool   `json:"online"`
+	Seat    bool   `json:"seat,omitempty"`         // it reports as the seat machine (its claim, opens nothing)
+	Edge    string `json:"edge,omitempty"`         // own mode of the transition there; empty = like all
+	Open    bool   `json:"open"`                   // the transition there is open by its mode right now, or it is the way back of the running visit
+	Why     string `json:"reason,omitempty"`       // why it is unreachable (short, for people)
+	Drift   string `json:"drift,omitempty"`        // it sees the layout differently and that does not settle by itself
+	Away    bool   `json:"away,omitempty"`         // paired, but the transition is closed (not adjacent on the map)
+	NoMouse string `json:"input_reason,omitempty"` // it is online but takes no mouse right now; why (its own words)
 }
 
 // OldPeerReason is the reason for a neighbor that runs seamwalk 0.6 or older: it answers in the old header format
@@ -66,7 +67,10 @@ type Status struct {
 	Neighbors []Neighbor   `json:"neighbors"`
 	ClipSent  int          `json:"clipboard_sent"`
 	ClipRecv  int          `json:"clipboard_received"`
-	Net       []mesh.Entry `json:"mesh"` // own entry first, then the heard ones (the whole network)
+	Input     bool         `json:"input"`                  // the mouse can cross here right now, as far as this machine goes
+	NoMouse   string       `json:"input_reason,omitempty"` // otherwise why not
+	Consent   string       `json:"consent,omitempty"`      // input.Consent: needed or asking; empty = nothing to ask
+	Net       []mesh.Entry `json:"mesh"`                   // own entry first, then the heard ones (the whole network)
 }
 
 // Status returns the current state.
@@ -81,10 +85,12 @@ func (n *Node) Status() Status {
 	if n.desk != nil {
 		st.Desktop = n.desk.Name
 	}
+	st.Input, st.NoMouse = n.inputReady()
+	st.Consent = string(n.consent())
 	st.Net = append([]mesh.Entry{n.ownEntryLocked(false)}, n.net.Entries()...)
 	for _, p := range n.store.List() {
 		st.Neighbors = append(st.Neighbors, Neighbor{Name: p.Name, Side: string(p.Side), There: string(p.SideThere), Online: n.online[p.Name], Seat: p.Seat,
-			Edge: p.Edge, Open: n.edge.Allowed(p, n.visPrev.ReceivingFrom), Why: n.why[p.Name], Drift: n.drift[p.Name], Away: p.Away})
+			Edge: p.Edge, Open: n.edge.Allowed(p, n.visPrev.ReceivingFrom), Why: n.why[p.Name], Drift: n.drift[p.Name], Away: p.Away, NoMouse: n.noMouse[p.Name]})
 	}
 	return st
 }

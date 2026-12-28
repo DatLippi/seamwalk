@@ -24,7 +24,7 @@ every defect
   killed    internal/input/portal/edges.go:323  edit: a dragged window sticks to the mouse. exit 1
   killed    internal/input/portal/edges.go:306  edit: an old wish of the core ends the next visit. exit 1
   killed    internal/input/portal/grab.go:106  edit: a visit starts whose capture is already over. exit 1
-  killed    internal/input/portal/grab.go:134  edit: the core never hears that the capture ended. timed out after 51 s
+  killed    internal/input/portal/grab.go:134  edit: the core never hears that the capture ended. timed out after 60 s
   killed    internal/input/portal/grab.go:33  edit: the end gets lost when the core is behind. exit 1
   killed    internal/input/portal/grab.go:96  edit: input that got lost does not end the visit at once. exit 1
   killed    internal/input/portal/grab.go:173  edit: input before the signal of its capture is lost. exit 1
@@ -38,5 +38,5 @@ every defect
   killed    internal/input/portal/grab.go:210  edit: a wheel notch scrolls eight times as far. exit 1
   killed    internal/input/portal/grab.go:222  edit: sideways becomes up and down. exit 1
   killed    internal/input/portal/grab.go:139  edit: a drag goes on over there. exit 1
-  killed    internal/input/portal/worker.go:341  edit: the neighbor gets no keymap. exit 1
-  killed    internal/input/portal/worker.go:391  edit: after a new session the first visit does not start. exit 1
+  killed    internal/input/portal/worker.go:413  edit: the neighbor gets no keymap. exit 1
+  killed    internal/input/portal/worker.go:463  edit: after a new session the first visit does not start. exit 1

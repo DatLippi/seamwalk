@@ -54,12 +54,20 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   holds the two portal sessions (RemoteDesktop to inject, InputCapture to capture) with consent, one-use tokens
   (`portal.json`, 0600, in the settings folder) and the lock state; `portal/portaltest` is a fake KDE or GNOME on its own
   D-Bus. It receives a visit (`inject.go`) and sends one (`grab.go`), both over the barriers of `edges.go`. The service
-  uses it only with `SEAMWALK_PORTAL=1` (`usePortal` in `cmd/seamwalk/daemon.go`) until setup and the page explain the two
-  permission dialogs. Next: step 5 of `docs/plans/2026-12-28-kde-gnome-backend.md`. Decision
+  uses it on KDE and GNOME when the wlroots protocols are missing (`usePortal` in `cmd/seamwalk/daemon.go`). Next: step 6
+  of `docs/plans/2026-12-28-kde-gnome-backend.md`. Decision
   `docs/decisions/2026-12-28-portal-backend.md`; ledger rows `ei-frames`, `ei-held`, `portal-ready`, `portal-token`,
-  `portal-held`, `portal-way-back`, `portal-send`.
+  `portal-held`, `portal-way-back`, `portal-send`, `portal-consent`.
+- The desktop asks only after the user agreed in seamwalk (`input.Asker`: `Consent`, `Ask`). The agreement is the key
+  `agreed` in `portal.json`; a refusal in the dialog removes it, so no login brings an unexplained dialog. `Ask` also
+  starts anew after a refusal, a switch-off or giving up, without a restart. Ways to it: `seamwalk setup --mouse`
+  (`cmd/seamwalk/mouse.go`), ctl `mouse`, POST `/api/mouse` (banner on every page), the tray menu. What to click stands
+  once, in `consentSteps`; its quoted words were compared with the real dialogs of Plasma 6.8 and GNOME 51. A stored
+  permission that takes longer than `times.restore` (3 s) counts as a dialog on the screen. `portal.Probe` looks at the
+  portals for `check` without opening a session.
 - A backend whose access comes and goes implements `input.Readier`. While it is not ready, `node.watchReady` ends every
-  visit, the ping says `input=no` and the `input` handler refuses; each change is pinged at once. An `Inject` error ends
+  visit, the ping says `input=no` with `input_reason` (cleaned, at most `maxReason` characters; shown by `status` and under
+  the map) and the `input` handler refuses; each change, of the reason too, is pinged at once. An `Inject` error ends
   the visit. Ledger row `input-ready`.
 - "Who has the mouse" has one owner per visit: `internal/visit.Controller` (sender and receiver, emergency-brake key,
   ping, edge strip on the receiver). The service (`node.onVisit`) only mirrors that as `active`.
@@ -227,10 +235,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - `internal/input/portal`: all state belongs to the goroutine of `worker.life`; everything else posts functions to it
   (`do` does not wait, so a result travels over a channel). A session that ends is judged only after `settle` (1 s),
   because GNOME closes the sessions 10 to 300 ms before it reports the lock: locked means come back after the unlock,
-  otherwise the user switched it off, and it stays off until the service restarts. KDE closes the session before it
+  otherwise the user switched it off, and it stays off until they agree again (`Ask`) or the service restarts. KDE closes the session before it
   answers a refusal, so a session closed while it is being opened counts as refused. A token is gone from the file before
   it is used (`tokens.take`); an unknown lock state counts as locked. KDE leaves the box "Allow … without asking next
-  time" unticked in the capture dialog; without it there is no token and it asks at every start (the log says so).
+  time" unticked in the capture dialog; without it there is no token and it asks at every start (log and `check` say so).
 - Way back on KDE and GNOME (`internal/input/portal/edges.go`): a pointer barrier always captures, so `activated` releases
   at once and emits `Cross` with `Event.Watch` (nothing is captured; `visit.onCross` ignores it once the visit is over).
   Found on Plasma 6.8 and GNOME 51:

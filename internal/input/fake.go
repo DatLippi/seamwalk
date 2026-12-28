@@ -18,12 +18,14 @@ type Fake struct {
 	Used     [][]byte // calls of UseKeymap, nil = back to the own one
 	notReady string   // why the backend is not ready; "" = ready (Readier)
 	ready    chan struct{}
+	consent  Consent
+	Asked    int  // calls of Ask
 	Lenient  bool // takes Warp and Inject even while not ready, as a locked KDE does
 }
 
 var (
 	_ Keymapper = (*Fake)(nil)
-	_ Readier   = (*Fake)(nil)
+	_ Asker     = (*Fake)(nil)
 )
 
 // Ready see Readier.
@@ -46,6 +48,15 @@ func (f *Fake) SetReady(why string) {
 	default:
 	}
 }
+
+// SetConsent sets what Consent returns.
+func (f *Fake) SetConsent(c Consent) { f.mu.Lock(); f.consent = c; f.mu.Unlock() }
+
+// Consent see Asker.
+func (f *Fake) Consent() Consent { f.mu.Lock(); defer f.mu.Unlock(); return f.consent }
+
+// Ask see Asker.
+func (f *Fake) Ask() { f.mu.Lock(); f.Asked++; f.mu.Unlock() }
 
 // Keymap see Keymapper.
 func (f *Fake) Keymap() []byte {
