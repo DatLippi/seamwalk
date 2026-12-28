@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/DatLippi/seamwalk/compare/v0.7.0...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* **input:** EI protocol for KDE and GNOME (O1181) ([#43](https://github.com/DatLippi/seamwalk/issues/43)) ([78e28a3](https://github.com/DatLippi/seamwalk/commit/78e28a3a552b83c082039e86ade2eef46b8b54e8))
+* **input:** portal sessions for KDE and GNOME (O1188) ([#46](https://github.com/DatLippi/seamwalk/issues/46)) ([17b3538](https://github.com/DatLippi/seamwalk/commit/17b35387a54bee1c27cf37ffd2f401a68ed56a56))
+* **input:** receive a visit on KDE and GNOME (O1196) ([#47](https://github.com/DatLippi/seamwalk/issues/47)) ([00267fc](https://github.com/DatLippi/seamwalk/commit/00267fc5caf2f944bcd8d5d501ffd3d6f69a11c3))
+* **input:** send a visit from KDE and GNOME (O1213) ([#48](https://github.com/DatLippi/seamwalk/issues/48)) ([a1e305b](https://github.com/DatLippi/seamwalk/commit/a1e305ba5a9404b2ee6ec9b7e4b031850a5a2918))
+* mouse sharing on KDE and GNOME, with consent explained first (O1222) ([#49](https://github.com/DatLippi/seamwalk/issues/49)) ([474d266](https://github.com/DatLippi/seamwalk/commit/474d266959fd7c7b5ab7019d97d620c65255913a))
+
 ## [0.7.0](https://github.com/DatLippi/seamwalk/compare/v0.6.0...v0.7.0) (2026-12-28)
 
 
