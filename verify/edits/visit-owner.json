@@ -85,13 +85,13 @@
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\tr.kmu.Lock()\n\tdefer r.kmu.Unlock()\n\tif r.ended {\n\t\treturn\n\t}\n\tswitch e.Kind {\n\tcase input.Key:\n\t\tr.keys[e.Code] = e.State == 1\n\tcase input.Button:\n\t\tr.buttons[e.Code] = e.State == 1\n\t}\n\tc.cfg.Backend.Inject(e)",
-  "replace": "\tr.kmu.Lock()\n\tif r.ended {\n\t\tr.kmu.Unlock()\n\t\treturn\n\t}\n\tswitch e.Kind {\n\tcase input.Key:\n\t\tr.keys[e.Code] = e.State == 1\n\tcase input.Button:\n\t\tr.buttons[e.Code] = e.State == 1\n\t}\n\tr.kmu.Unlock()\n\tc.cfg.Backend.Inject(e)",
+  "find": "\tr.kmu.Lock()\n\tdefer r.kmu.Unlock()\n\tif r.ended {\n\t\treturn nil\n\t}\n\tswitch e.Kind {\n\tcase input.Key:\n\t\tr.keys[e.Code] = e.State == 1\n\tcase input.Button:\n\t\tr.buttons[e.Code] = e.State == 1\n\t}\n\treturn c.cfg.Backend.Inject(e)",
+  "replace": "\tr.kmu.Lock()\n\tif r.ended {\n\t\tr.kmu.Unlock()\n\t\treturn nil\n\t}\n\tswitch e.Kind {\n\tcase input.Key:\n\t\tr.keys[e.Code] = e.State == 1\n\tcase input.Button:\n\t\tr.buttons[e.Code] = e.State == 1\n\t}\n\tr.kmu.Unlock()\n\treturn c.cfg.Backend.Inject(e)",
   "why": "applying runs outside the lock: if the visit ends meanwhile, the key stays down"
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\tif r.ended {\n\t\treturn\n\t}\n\tswitch e.Kind {",
+  "find": "\tif r.ended {\n\t\treturn nil\n\t}\n\tswitch e.Kind {",
   "replace": "\tswitch e.Kind {",
   "why": "after the visit ends inject keeps applying"
  },

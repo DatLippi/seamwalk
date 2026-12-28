@@ -2,28 +2,43 @@
   "tasks": [
     {
       "title": "Input on KDE and GNOME",
-      "request": "Build mouse and keyboard support for KDE and GNOME, starting with the input protocol (O1181).",
-      "summary": "The protocol is written and passed against real KDE and GNOME desktops in virtual machines. It is not connected to the program yet; asking the desktop for permission comes next.",
+      "request": "Merge both and start with step 2 (O1188).",
+      "summary": "seamwalk now asks KDE and GNOME for permission, remembers it and knows when sharing is possible; checked on both real desktops in virtual machines. The mouse does not move there yet, so this is off by default; receiving a visit comes next.",
       "items": [
         {
-          "ref": "internal/input/ei/conn.go",
+          "ref": "internal/input/portal/worker.go",
           "change": "new",
-          "note": "The connection through which KDE and GNOME hand over mouse and keyboard; both only offer this way."
+          "note": "Decides when sharing is possible: not while locked, back by itself after unlocking, off for good after a no."
         },
         {
-          "ref": "internal/input/ei/sender.go",
+          "ref": "internal/input/portal/bus.go",
           "change": "new",
-          "note": "Plays pointer, clicks, scrolling and keys on those desktops and lets go of everything held at the end."
+          "note": "Asks the desktop for permission; KDE and GNOME let nobody near mouse and keyboard without it."
         },
         {
-          "ref": "internal/input/ei/frame/frame.go",
+          "ref": "internal/input/portal/tokens.go",
           "change": "new",
-          "note": "Reads and writes the single messages and refuses broken ones, so a faulty peer cannot upset the program."
+          "note": "Remembers the permission, so the desktop does not ask at every start."
         },
         {
-          "ref": "internal/input/ei/eistest/server.go",
+          "ref": "internal/input/portal/backend.go",
           "change": "new",
-          "note": "A stand-in desktop, so the new part is tested on every change without KDE or GNOME."
+          "note": "Plugs the new part into the program in the same way as the one for Hyprland and Sway."
+        },
+        {
+          "ref": "internal/node/edges.go",
+          "change": "changed",
+          "note": "Tells the neighbors at once when this machine can or cannot take the mouse, because on KDE and GNOME that changes while running."
+        },
+        {
+          "ref": "internal/visit/visit.go",
+          "change": "changed",
+          "note": "Ends a visit when its input can no longer be played, instead of losing it silently."
+        },
+        {
+          "ref": "internal/input/portal/portaltest/desktop.go",
+          "change": "new",
+          "note": "A stand-in KDE or GNOME, so all this is tested on every change without the real desktops."
         }
       ]
     }

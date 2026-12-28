@@ -50,9 +50,16 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   free of Wayland. Decision `docs/decisions/2026-12-08-own-input-core.md`, plan
   `docs/plans/2026-12-08-own-core.md`.
 - KDE and GNOME: `internal/input/ei` speaks the EI protocol (libei) in pure Go, as receiver (capture) and sender
-  (injection); `ei/frame` is the message format, `ei/eistest` a fake compositor side for tests. Nothing uses it yet: the
-  portal sessions (`internal/input/portal`) are step 2 of `docs/plans/2026-12-28-kde-gnome-backend.md`. Decision
-  `docs/decisions/2026-12-28-portal-backend.md`; ledger rows `ei-frames`, `ei-held`.
+  (injection); `ei/frame` is the message format, `ei/eistest` a fake compositor side for tests. `internal/input/portal`
+  holds the two portal sessions (RemoteDesktop to inject, InputCapture to capture) with consent, one-use tokens
+  (`portal.json`, 0600, in the settings folder) and the lock state; `portal/portaltest` is a fake KDE or GNOME on its own
+  D-Bus. So far it only knows when it is ready: `Warp` and `Inject` return an error, so the service uses it only with
+  `SEAMWALK_PORTAL=1` (`usePortal` in `cmd/seamwalk/daemon.go`). Next: step 3 of
+  `docs/plans/2026-12-28-kde-gnome-backend.md`. Decision `docs/decisions/2026-12-28-portal-backend.md`; ledger rows
+  `ei-frames`, `ei-held`, `portal-ready`, `portal-token`.
+- A backend whose access comes and goes implements `input.Readier`. While it is not ready, `node.watchReady` ends every
+  visit, the ping says `input=no` and the `input` handler refuses; each change is pinged at once. An `Inject` error ends
+  the visit. Ledger row `input-ready`.
 - "Who has the mouse" has one owner per visit: `internal/visit.Controller` (sender and receiver, emergency-brake key,
   ping, edge strip on the receiver). The service (`node.onVisit`) only mirrors that as `active`.
 
@@ -216,6 +223,15 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   byte stream and are claimed in order; `frame.Reader.Close` closes those nobody claimed. The handler runs without a
   lock and may call the sender. `eistest/libei_test.go` checks the fake against the real client (`ei-debug-events` of
   libei) and is skipped where that is missing (CI), so run the tests once on a machine with libei after changing the fake.
+- `internal/input/portal`: all state belongs to the goroutine of `worker.life`; everything else posts functions to it
+  (`do` does not wait, so a result travels over a channel). A session that ends is judged only after `settle` (1 s),
+  because GNOME closes the sessions 10 to 300 ms before it reports the lock: locked means come back after the unlock,
+  otherwise the user switched it off, and it stays off until the service restarts. KDE closes the session before it
+  answers a refusal, so a session closed while it is being opened counts as refused. A token is gone from the file before
+  it is used (`tokens.take`); an unknown lock state counts as locked. KDE leaves the box "Allow … without asking next
+  time" unticked in the capture dialog; without it there is no token and it asks at every start (the log says so).
+- `portaltest` starts its dbus-daemon with its own config without service folders. With the standard session config the
+  test bus would start the real portal of the machine it runs on.
 - The live test `SEAMWALK_LIVE=1 go test ./internal/input/wayland/` moves the real pointer; without the variable it
   does not run.
 - Edge strip at least 8 px: the pointer reaches only width−3. Entry just behind the edge (1.5 %), otherwise the strip

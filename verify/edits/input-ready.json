@@ -1,0 +1,32 @@
+[
+ {
+  "file": "internal/node/ping.go",
+  "find": "\ttakes := ready && n.vis",
+  "replace": "\ttakes := (ready || n.vis != nil) && n.vis"
+ },
+ {
+  "file": "internal/node/edges.go",
+  "find": "\t\tif !ok {\n\t\t\tn.vis.ReleaseAll(why)\n\t\t}\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/node/edges.go",
+  "find": "\t\tif ok != was {\n\t\t\tn.kickNet()\n\t\t}\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "\t\t\tif ok, why := n.inputReady(); !ok {\n",
+  "replace": "\t\t\tif ok, why := n.inputReady(); !ok && why == \"\" {\n"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\t\t\tc.endReceive(r, \"input not injected: \"+err.Error())\n\t\t\t\treturn\n",
+  "replace": "\t\t\t\tc.logf(\"%v\", err)\n"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\treturn c.cfg.Backend.Inject(e)\n",
+  "replace": "\tc.cfg.Backend.Inject(e)\n\treturn nil\n"
+ }
+]

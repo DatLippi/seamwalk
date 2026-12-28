@@ -171,6 +171,14 @@
     "internal/input/ei/eistest/libei_test.go": {
       "name": "Stand-in desktop check",
       "description": "Lets the original client library talk to the stand-in desktop, so the tests rest on a faithful copy. Skipped when the library is not installed."
+    },
+    "internal/input/portal/portal_test.go": {
+      "name": "Permission tests",
+      "description": "Plays consent, refusal, locking, restarts and crashes against the stand-in desktop and checks that no permission ticket is wasted."
+    },
+    "internal/node/ready_test.go": {
+      "name": "Readiness tests",
+      "description": "Checks that neighbors close their edge and a visit ends as soon as a machine loses access to its mouse and keyboard."
     }
   }
 }

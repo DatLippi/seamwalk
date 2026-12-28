@@ -1,0 +1,12 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race ./internal/input/portal/
+# defect: internal/input/portal/tokens.go:39 edit: delete(t.m, k.String()) t.save() becomes delete(t.m, k.String())
+# exit: 1
+# digest: 4a09c66858ec7daa
+FAIL  portal-token. a planted defect made the check fail at internal/input/portal/tokens.go:39: edit: delete(t.m, k.String()) t.save() becomes delete(t.m, k.String()) (exit 1)
+--- FAIL: TestTokenIsGoneBeforeItIsUsed (0.15s)
+    portal_test.go:465: token "RemoteDesktop-1" of remote_desktop still in the file
+    portal_test.go:465: token "InputCapture-2" of input_capture still in the file
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/input/portal	4.528s
+FAIL

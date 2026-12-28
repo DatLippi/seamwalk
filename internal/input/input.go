@@ -121,3 +121,12 @@ type Keymapper interface {
 	// fails the check) the previous one stays in effect.
 	UseKeymap(km []byte) error
 }
+
+// Readier is a backend that needs the user's consent or loses its access for a while (desktop portals, lock screen).
+// While it is not ready, Warp and Inject return an error.
+type Readier interface {
+	// Ready says whether the mouse can cross in both directions right now; otherwise why not, in one sentence.
+	Ready() (ok bool, why string)
+	// ReadyChanged delivers a signal after a change; several changes may come as one.
+	ReadyChanged() <-chan struct{}
+}

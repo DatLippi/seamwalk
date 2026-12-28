@@ -8,6 +8,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/dictation"
 	"github.com/datlippi/seamwalk/internal/discovery"
 	"github.com/datlippi/seamwalk/internal/input"
+	"github.com/datlippi/seamwalk/internal/input/portal"
 	"github.com/datlippi/seamwalk/internal/input/wayland"
 	"github.com/datlippi/seamwalk/internal/mesh"
 	"github.com/datlippi/seamwalk/internal/node"
@@ -50,6 +52,14 @@ func cmdDaemon(ctx context.Context, args []string) error {
 	var in input.Backend
 	if e.cfg.Desktop == "fake" { // self-tests: no real pointer
 		in = input.NewFake()
+	} else if usePortal(desk.Name) {
+		dir, err := config.Dir()
+		if err != nil {
+			return err
+		}
+		pb := portal.Open(portal.Options{TokenFile: filepath.Join(dir, "portal.json"), Log: lg.Printf})
+		defer pb.Close()
+		in = pb
 	} else if wayland.Available() {
 		wb, err := wayland.Open()
 		if err != nil {
@@ -105,6 +115,17 @@ func cmdDaemon(ctx context.Context, args []string) error {
 	case err := <-errc:
 		return err
 	}
+}
+
+// usePortal says whether mouse and keyboard go through the desktop portals: on KDE and GNOME, where the compositor
+// lacks the wlroots protocols. Behind SEAMWALK_PORTAL=1 while the backend is being built: the sessions stand and the
+// ping says "ready", but the mouse does not move yet.
+func usePortal(desk string) bool {
+	if os.Getenv("SEAMWALK_PORTAL") != "1" || desk != "kde" && desk != "gnome" || !wayland.Available() {
+		return false
+	}
+	missing, err := wayland.Probe()
+	return err != nil || len(missing) > 0
 }
 
 // handler answers the commands over the control socket.

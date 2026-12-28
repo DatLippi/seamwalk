@@ -53,13 +53,14 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 	return channel.Response{Meta: meta}
 }
 
-// pingMeta are the details in the ping to to and in the answer to to. To a refused neighbor "input=no" says that it
-// should close its edge to here. "proto=3" names the protocol of seamwalk 0.7.
+// pingMeta are the details in the ping to to and in the answer to to. "input=no" says that to should close its edge
+// to here: it is refused, or the desktop does not let the mouse in right now (inputReady). "proto=3" names the protocol of seamwalk 0.7.
 func (n *Node) pingMeta(to string) map[string]string {
 	n.mu.Lock()
 	active, seq := n.active, n.activeSeq
 	n.mu.Unlock()
-	takes := n.vis != nil && n.vis.RefusedUntil(to).IsZero() // does this machine take the mouse from to?
+	ready, _ := n.inputReady()
+	takes := ready && n.vis.RefusedUntil(to).IsZero() // does this machine take the mouse from to?
 	m := map[string]string{
 		"proto":      "3",
 		"active":     active,

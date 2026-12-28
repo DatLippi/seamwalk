@@ -18,6 +18,6 @@ every defect
   killed    internal/node/edges.go:88  edit: the seat claim opens the strip of a locked transition (S01). exit 1
   killed    internal/node/status.go:87  edit: status reports the transition to a claimed seat machine as open. exit 1
   killed    internal/node/status.go:87  edit: status does not know the way back of the running visit. exit 1
-  killed    internal/node/ping.go:358  edit: two seat machines do not count as a conflict. exit 1
-  killed    internal/node/ping.go:358  edit: a single seat machine counts as a conflict. exit 1
-  killed    internal/node/ping.go:350  edit: this machine does not count toward the conflict. exit 1
+  killed    internal/node/ping.go:359  edit: two seat machines do not count as a conflict. exit 1
+  killed    internal/node/ping.go:359  edit: a single seat machine counts as a conflict. exit 1
+  killed    internal/node/ping.go:351  edit: this machine does not count toward the conflict. exit 1

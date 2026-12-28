@@ -66,7 +66,8 @@ type Node struct {
 	store     *trust.Store
 	desk      *desktop.Desktop
 	vis       *visit.Controller
-	keymaps   bool // the input backend can take the sender's keymap
+	keymaps   bool          // the input backend can take the sender's keymap
+	readier   input.Readier // nil: the input backend is always ready
 	backend   dictation.Backend
 	backErr   error
 	log       *log.Logger
@@ -206,6 +207,7 @@ func New(o Options) (*Node, error) {
 	}
 	if o.Input != nil {
 		_, n.keymaps = o.Input.(input.Keymapper)
+		n.readier, _ = o.Input.(input.Readier)
 		n.vis = visit.New(visit.Config{
 			Backend:    o.Input,
 			Neighbors:  n.neighborSides,
@@ -223,6 +225,12 @@ func New(o Options) (*Node, error) {
 			if p, ok := n.store.Get(from.Name); ok && p.Away {
 				conn.Close()
 				n.log.Printf("visit from %s refused: it is away (edge closed)", from.Name)
+				return
+			}
+			// The ping said input=no, but the neighbor may not have heard it yet.
+			if ok, why := n.inputReady(); !ok {
+				conn.Close()
+				n.log.Printf("visit from %s refused: %s", from.Name, why)
 				return
 			}
 			n.vis.Accept(ctx, from.Name, conn)
@@ -270,6 +278,7 @@ func (n *Node) Run(ctx context.Context, ln net.Listener) error {
 		}()
 	}
 	if n.vis != nil {
+		go n.watchReady(ctx)
 		go func() {
 			if err := n.vis.Run(ctx); err != nil && ctx.Err() == nil {
 				n.log.Printf("input: %v", err)

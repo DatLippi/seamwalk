@@ -1995,3 +1995,60 @@ ts	id	event	commit	hash	note	result
 2026-12-28T04:27:38Z	waived-internal-input-ei-ei-test-go	waive	ad882f0		Test files and the fake compositor side for tests: they are the checks themselves and run through the mutations of ei-frames and ei-held; the fake is checked against the real libei client	waived
 2026-12-28T04:27:38Z	waived-internal-input-ei-eistest-libei-test-go	waive	ad882f0		Test files and the fake compositor side for tests: they are the checks themselves and run through the mutations of ei-frames and ei-held; the fake is checked against the real libei client	waived
 2026-12-28T04:27:38Z	waived-internal-input-ei-eistest-server-go	waive	ad882f0		Test files and the fake compositor side for tests: they are the checks themselves and run through the mutations of ei-frames and ei-held; the fake is checked against the real libei client	waived
+2026-12-28T04:56:08Z	portal-ready	add	78e28a3	8f4a19af1359ac7d	On KDE and GNOME the backend is ready only while both desktop sessions stand with mouse and keyboard and the screen is known to be unlocked; a refusal, the desktop's own off switch and too many failures in a row keep it off until a restart; signals from other programs count for nothing	unchecked
+2026-12-28T04:56:09Z	portal-token	add	78e28a3	7866a3b320b9de89	A permission token of the desktop portal is removed from the file before it is used, so never tried twice, never tried while the screen is locked or before the lock state has settled after a closed session, and the replacement is stored at once	unchecked
+2026-12-28T04:56:09Z	input-ready	add	78e28a3	4b00fb485f262a2b	While the input backend is not ready, neighbors hear input=no, no visit is accepted and a running one ends; an input that cannot be injected ends the visit instead of being lost silently	unchecked
+2026-12-28T04:57:22Z	portal-ready	mutate	78e28a3	8f4a19af1359ac7d	killed 16, survived 2, invalid 0. 18 planted. Report in verify/mutation/portal-ready.txt	killed 16 of 18
+2026-12-28T04:58:07Z	portal-token	mutate	78e28a3	7866a3b320b9de89	killed 7, survived 3, invalid 0. 10 planted. Report in verify/mutation/portal-token.txt	killed 7 of 10
+2026-12-28T04:58:30Z	input-ready	mutate	78e28a3	4b00fb485f262a2b	killed 4, survived 2, invalid 0. 6 planted. Report in verify/mutation/input-ready.txt	killed 4 of 6
+2026-12-28T05:01:05Z	portal-ready	mutate	78e28a3	8f4a19af1359ac7d	killed 17, survived 1, invalid 0. 18 planted. Report in verify/mutation/portal-ready.txt	killed 17 of 18
+2026-12-28T05:01:39Z	portal-token	mutate	78e28a3	a49ff90a53981933	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/portal-token.txt	killed 9 of 9
+2026-12-28T05:02:04Z	input-ready	mutate	78e28a3	4b00fb485f262a2b	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/input-ready.txt	killed 6 of 6
+2026-12-28T05:04:02Z	portal-ready	mutate	78e28a3	8f4a19af1359ac7d	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/portal-ready.txt	killed 18 of 18
+2026-12-28T05:04:39Z	portal-token	mutate	78e28a3	a49ff90a53981933	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/portal-token.txt	killed 9 of 9
+2026-12-28T05:04:47Z	system-end-to-end	run	78e28a3	484261ccd9f22252	exit 0, 1.1 s	holds
+2026-12-28T05:04:48Z	visit-owner	run	78e28a3	959071efd5de21e1	exit 0, 2.6 s	holds
+2026-12-28T05:04:51Z	layout-corner	run	78e28a3	5643160e52e6cc22	exit 0, 2.8 s	holds
+2026-12-28T05:04:54Z	remote-typing	run	78e28a3	3b3bf63716d1396f	exit 0, 1.1 s	holds
+2026-12-28T05:04:55Z	bare-ping	run	78e28a3	9f2cf8aa67d63434	exit 0, 0.3 s	holds
+2026-12-28T05:04:56Z	seat-claim	run	78e28a3	14323a1c209fb537	exit 0, 1.7 s	holds
+2026-12-28T05:04:57Z	keymap-once	run	78e28a3	959071efd5de21e1	exit 0, 1.4 s	holds
+2026-12-28T05:04:59Z	transcription-limit	run	78e28a3	83308f83d3ae7f11	exit 0, 2.4 s	holds
+2026-12-28T05:05:02Z	gui-key	run	78e28a3	e0e2a235c604b1c4	exit 0, 1.8 s	holds
+2026-12-28T05:05:03Z	copilot-task	run	78e28a3	3b53bdbc6e1bee98	exit 0, 0.2 s	holds
+2026-12-28T05:05:04Z	refuse-visit	run	78e28a3	aa8c1fec72441cac	exit 0, 1.9 s	holds
+2026-12-28T05:05:06Z	one-per-side	run	78e28a3	b2bb60854e6f4943	exit 0, 2.1 s	holds
+2026-12-28T05:05:08Z	rate-brakes	run	78e28a3	a2f4e7d433744752	exit 0, 3.9 s	holds
+2026-12-28T05:05:13Z	unpair-service	run	78e28a3	9aba0a6ce2bb5eeb	exit 0, 3.9 s	holds
+2026-12-28T05:05:17Z	address-recovery	run	78e28a3	77331985f363db7a	exit 0, 2.2 s	holds
+2026-12-28T05:05:19Z	mesh-order	run	78e28a3	5dff085c86a5f474	exit 0, 2.9 s	holds
+2026-12-28T05:05:22Z	old-peer-named	run	78e28a3	2b9152128c328351	exit 0, 1.6 s	holds
+2026-12-28T05:05:24Z	portal-ready	run	78e28a3	8f4a19af1359ac7d	exit 0, 6.1 s	holds
+2026-12-28T05:05:30Z	portal-token	run	78e28a3	a49ff90a53981933	exit 0, 6.3 s	holds
+2026-12-28T05:05:37Z	input-ready	run	78e28a3	4b00fb485f262a2b	exit 0, 4.7 s	holds
+2026-12-28T05:06:36Z	visit-owner	mutate	78e28a3	959071efd5de21e1	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/visit-owner.txt	killed 18 of 18
+2026-12-28T05:06:47Z	keymap-once	mutate	78e28a3	959071efd5de21e1	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/keymap-once.txt	killed 4 of 4
+2026-12-28T05:07:19Z	refuse-visit	mutate	78e28a3	aa8c1fec72441cac	killed 6, survived 1, invalid 0. 7 planted. Report in verify/mutation/refuse-visit.txt	killed 6 of 7
+2026-12-28T05:07:27Z	bare-ping	mutate	78e28a3	9f2cf8aa67d63434	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/bare-ping.txt	killed 2 of 2
+2026-12-28T05:07:52Z	seat-claim	mutate	78e28a3	14323a1c209fb537	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/seat-claim.txt	killed 8 of 8
+2026-12-28T05:08:06Z	waived-internal-input-portal-portal-test-go	waive	78e28a3		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-28T05:08:07Z	waived-internal-node-ready-test-go	waive	78e28a3		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-28T05:08:07Z	waived-internal-input-portal-portaltest-desktop-go	waive	78e28a3		A fake KDE or GNOME for tests: it is part of the checks portal-ready and portal-token and runs through their mutations; its behavior was compared with the real desktops in VMs	waived
+2026-12-28T05:08:08Z	system-end-to-end	sync	78e28a3	484261ccd9f22252	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:09Z	visit-owner	sync	78e28a3	959071efd5de21e1	inject returns its error and ends the visit, pings say input=no while the backend is not ready; planted faults renewed and run again	holds
+2026-12-28T05:08:09Z	layout-corner	sync	78e28a3	5643160e52e6cc22	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:09Z	remote-typing	sync	78e28a3	3b3bf63716d1396f	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:10Z	bare-ping	sync	78e28a3	9f2cf8aa67d63434	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:10Z	seat-claim	sync	78e28a3	14323a1c209fb537	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:10Z	keymap-once	sync	78e28a3	959071efd5de21e1	inject returns its error and ends the visit, pings say input=no while the backend is not ready; planted faults renewed and run again	holds
+2026-12-28T05:08:11Z	transcription-limit	sync	78e28a3	83308f83d3ae7f11	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:11Z	gui-key	sync	78e28a3	e0e2a235c604b1c4	only the version constant in main.go moved with the 0.7.0 release; the access code is unchanged	holds
+2026-12-28T05:08:11Z	copilot-task	sync	78e28a3	3b53bdbc6e1bee98	only the pinned action versions moved (dependency update #38); script and triggers unchanged	holds
+2026-12-28T05:08:12Z	refuse-visit	sync	78e28a3	aa8c1fec72441cac	inject returns its error and ends the visit, pings say input=no while the backend is not ready; planted faults renewed and run again	holds
+2026-12-28T05:08:12Z	one-per-side	sync	78e28a3	b2bb60854e6f4943	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:13Z	rate-brakes	sync	78e28a3	a2f4e7d433744752	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:13Z	unpair-service	sync	78e28a3	9aba0a6ce2bb5eeb	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:14Z	address-recovery	sync	78e28a3	77331985f363db7a	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:14Z	mesh-order	sync	78e28a3	5dff085c86a5f474	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:15Z	old-peer-named	sync	78e28a3	2b9152128c328351	the service now follows the readiness of the input backend (watchReady, input=no in pings, refusal in the input handler); the rest of the covered code is unchanged	holds
+2026-12-28T05:08:15Z	portal-token	sync	78e28a3	a49ff90a53981933	new in this change; read as a whole, every planted fault is caught	holds

@@ -111,6 +111,48 @@ func (n *Node) refreshEdges() {
 	}
 }
 
+// inputReady says whether the mouse can cross here right now; otherwise why not.
+func (n *Node) inputReady() (bool, string) {
+	switch {
+	case n.vis == nil:
+		return false, "no mouse sharing on this desktop"
+	case n.readier == nil:
+		return true, ""
+	}
+	return n.readier.Ready()
+}
+
+// watchReady follows a backend whose access comes and goes (input.Readier): when it is gone, every visit ends, and the
+// neighbors hear each change with a ping at once, so they open or close their edge to here.
+func (n *Node) watchReady(ctx context.Context) {
+	if n.readier == nil {
+		return
+	}
+	said, was := "", true
+	for {
+		ok, why := n.readier.Ready()
+		if !ok {
+			n.vis.ReleaseAll(why)
+		}
+		if ok != was || why != said {
+			if ok {
+				n.log.Printf("mouse sharing: ready")
+			} else {
+				n.log.Printf("mouse sharing is off: %s", why)
+			}
+		}
+		if ok != was {
+			n.kickNet()
+		}
+		said, was = why, ok
+		select {
+		case <-ctx.Done():
+			return
+		case <-n.readier.ReadyChanged():
+		}
+	}
+}
+
 // onVisit keeps "who has the mouse" current. When the pointer goes from here to a neighbor, that one is active. When
 // it comes back or this machine is being controlled, it is this machine, and it tells all the others (each reports
 // only itself). If a visit here ends without the pointer coming back (the sender disappeared), the state stays until

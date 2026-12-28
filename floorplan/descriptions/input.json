@@ -6,7 +6,7 @@
     },
     "internal/input/input.go": {
       "name": "Input interface",
-      "description": "What every input backend must offer: edges, catching and releasing the pointer, injecting events and swapping the keyboard layout."
+      "description": "What every input backend must offer: edges, catching and releasing the pointer, injecting events, swapping the keyboard layout and saying when it is ready."
     },
     "internal/input/wayland/backend.go": {
       "name": "Wayland input backend",
@@ -79,6 +79,26 @@
     "internal/input/ei/sender.go": {
       "name": "Playing input back",
       "description": "Moves the pointer, clicks, scrolls and types on a KDE or GNOME desktop, and remembers what is held down so that everything can be let go at the end."
+    },
+    "internal/input/portal/backend.go": {
+      "name": "KDE and GNOME input backend",
+      "description": "The entry point for KDE and GNOME: says whether mouse sharing is possible right now and why not. Moving the mouse comes in a later step and answers with an error until then."
+    },
+    "internal/input/portal/worker.go": {
+      "name": "Permission watcher",
+      "description": "Keeps both desktop sessions open, waits while the screen is locked, comes back after a crash and stays off when the user said no or switched it off."
+    },
+    "internal/input/portal/bus.go": {
+      "name": "Desktop requests",
+      "description": "Talks to the desktop's permission service: registers seamwalk, opens the sessions, shows the dialog and takes it away again."
+    },
+    "internal/input/portal/tokens.go": {
+      "name": "Remembered permission",
+      "description": "Stores the desktop's one-use permission tickets in a private file, so the dialog appears only once."
+    },
+    "internal/input/portal/portaltest/desktop.go": {
+      "name": "Stand-in KDE and GNOME",
+      "description": "A pretend desktop for tests: shows permission dialogs, locks the screen, closes sessions as the real ones do, and reports every rule seamwalk breaks."
     }
   }
 }
