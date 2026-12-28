@@ -86,6 +86,7 @@ type Event struct {
 	Kind   Kind
 	Side   Side    // Cross
 	Frac   float64 // Cross: share along the edge, 0 to 1
+	Watch  bool    // Cross: from an EdgeWatch strip, so nothing is captured
 	DX     float64 // Move
 	DY     float64
 	Code   uint32    // Key, Button

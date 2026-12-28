@@ -57,7 +57,7 @@
  {
   "file": "internal/input/portal/worker.go",
   "find": "\t\tif was != \"\" && owner != was {",
-  "replace": "\t\tif false {"
+  "replace": "\t\tif was == owner && false {"
  },
  {
   "file": "internal/input/portal/worker.go",
@@ -86,7 +86,7 @@
  },
  {
   "file": "internal/input/portal/worker.go",
-  "find": "\t\tw.dropAll()\n\t\tw.wg.Wait()\n",
-  "replace": "\t\tw.up = [kinds]*session{}\n"
+  "find": "\t\tw.dropAll()\n\t\tw.publish(w.reason())\n\t\tw.wg.Wait()\n",
+  "replace": "\t\tw.up = [kinds]*session{}\n\t\tw.publish(w.reason())\n"
  }
 ]

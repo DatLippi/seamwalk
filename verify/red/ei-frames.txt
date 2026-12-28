@@ -1,23 +1,23 @@
 # made by 100x verify mutate
-# command: go test -count=1 -run '^(Test(Handshake|Receiver.*|Capture.*|KeymapArrives|ReasonOfTheEnd|FileDescriptorsAreClosed|FromFD.*|Broken.*|Message.*)|FuzzRead)$' ./internal/input/ei/
-# defect: internal/input/ei/frame/frame.go:166 edit: a length below the header is accepted
+# command: go test -count=1 -run '^(Test(Handshake|Receiver.*|Capture.*|KeymapArrives|ReasonOfTheEnd|FileDescriptorsAreClosed|InvalidNumbers.*|FromFD.*|Broken.*|Message.*)|FuzzRead)$' ./internal/input/ei/
+# defect: internal/input/ei/frame/frame.go:164 edit: a length below the header is accepted
 # exit: 1
-# digest: 3ef73505dfe9d12d
-FAIL  ei-frames. a planted defect made the check fail at internal/input/ei/frame/frame.go:166: edit: a length below the header is accepted (exit 1)
+# digest: efb09f98fffe3dea
+FAIL  ei-frames. a planted defect made the check fail at internal/input/ei/frame/frame.go:164: edit: a length below the header is accepted (exit 1)
 panic: runtime error: slice bounds out of range [16:8:]
 
-goroutine 73 [running]:
-github.com/datlippi/seamwalk/internal/input/ei/frame.(*Reader).parse(0x38f960e1c798?)
-	<project>/internal/input/ei/frame/frame.go:173 +0x1e5
-github.com/datlippi/seamwalk/internal/input/ei/frame.(*Reader).Next(0x38f960e43c00)
-	<project>/internal/input/ei/frame/frame.go:179 +0x2d
-github.com/datlippi/seamwalk/internal/input/ei.(*Conn).run(0x38f960e4a140)
+goroutine 115 [running]:
+github.com/datlippi/seamwalk/internal/input/ei/frame.(*Reader).parse(0x3d777c874078?)
+	<project>/internal/input/ei/frame/frame.go:171 +0x1e5
+github.com/datlippi/seamwalk/internal/input/ei/frame.(*Reader).Next(0x3d777cc100e0)
+	<project>/internal/input/ei/frame/frame.go:177 +0x2d
+github.com/datlippi/seamwalk/internal/input/ei.(*Conn).run(0x3d777c8f6000)
 	<project>/internal/input/ei/conn.go:205 +0x30
-github.com/datlippi/seamwalk/internal/input/ei.(*Conn).Run(0x38f960e4a140)
+github.com/datlippi/seamwalk/internal/input/ei.(*Conn).Run(0x3d777c8f6000)
 	<project>/internal/input/ei/conn.go:184 +0x1c
 github.com/datlippi/seamwalk/internal/input/ei.dial.func2()
 	<project>/internal/input/ei/ei_test.go:43 +0x1f
-created by github.com/datlippi/seamwalk/internal/input/ei.dial in goroutine 71
+created by github.com/datlippi/seamwalk/internal/input/ei.dial in goroutine 81
 	<project>/internal/input/ei/ei_test.go:43 +0x45a
-FAIL	github.com/datlippi/seamwalk/internal/input/ei	0.016s
+FAIL	github.com/datlippi/seamwalk/internal/input/ei	0.015s
 FAIL

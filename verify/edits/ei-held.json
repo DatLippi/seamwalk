@@ -14,7 +14,7 @@
  {
   "file": "internal/input/ei/sender.go",
   "find": "\t\tw.Begin(d.ifaces[p.iface], 1).Uint(p.code).Uint(0).End()\n",
-  "replace": "",
+  "replace": "\t\t_ = d.ifaces[p.iface]\n",
   "why": "ReleaseAll lifts nothing"
  },
  {
@@ -38,7 +38,7 @@
  {
   "file": "internal/input/ei/conn.go",
   "find": "\t\tif on == d {\n\t\t\tdelete(c.held, p)\n\t\t}\n",
-  "replace": "",
+  "replace": "\t\t_ = on == d && p == p\n",
   "why": "a device that is gone or paused still counts as holding"
  },
  {

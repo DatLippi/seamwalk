@@ -11,13 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/datlippi/seamwalk/internal/input"
-	"github.com/datlippi/seamwalk/internal/input/ei/eistest"
 	"github.com/datlippi/seamwalk/internal/input/portal/portaltest"
 	"github.com/godbus/dbus/v5"
 )
 
-var fast = timing{settle: 150 * time.Millisecond, retry: 50 * time.Millisecond, retryMax: 200 * time.Millisecond, steady: time.Minute}
+var fast = timing{settle: 150 * time.Millisecond, retry: 50 * time.Millisecond, retryMax: 200 * time.Millisecond, steady: time.Minute,
+	release: 100 * time.Millisecond, rearm: 5 * time.Millisecond, edge: 500 * time.Millisecond, entry: 20 * time.Millisecond}
 
 const (
 	remoteK  = portaltest.Remote
@@ -506,18 +505,4 @@ func TestBrokenTokenFileAsksAgain(t *testing.T) {
 	if tf.take(remote) != "x" || !strings.Contains(said, "ask again") {
 		t.Errorf("said %q", said)
 	}
-}
-
-func TestNothingMovesYet(t *testing.T) {
-	t.Parallel()
-	d := portaltest.Start(t, portaltest.Options{})
-	b := open(t, d, tokens(t))
-	waitWhy(t, b, "")
-	if b.Warp(input.Left, .5) == nil || b.Inject(input.Event{Kind: input.Move, DX: 1}) == nil {
-		t.Error("Warp and Inject must say that they do nothing yet")
-	}
-	if got := d.EIS(remoteK).View(); len(got.Inputs) != 0 || len(got.Wrong) != 0 {
-		t.Errorf("%+v", got)
-	}
-	d.EIS(remoteK).Wait(func(v eistest.View) bool { return v.Devices == 3 })
 }

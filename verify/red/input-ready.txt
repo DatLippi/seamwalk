@@ -2,11 +2,11 @@
 # command: go test -count=1 -race -run '^Test(NeighborFollowsReadiness|VisitEndsWhenAccessGoes|NotReadyRefusesAVisit|VisitEndsWhenInjectFails)$' ./internal/node/ ./internal/visit/
 # defect: internal/node/ping.go:63 edit: takes := ready && n.vis becomes takes := (ready || n.vis != nil) && n.vis
 # exit: 1
-# digest: 5e3e224947d553bb
+# digest: c2fb7687d287b167
 FAIL  input-ready. a planted defect made the check fail at internal/node/ping.go:63: edit: takes := ready && n.vis becomes takes := (ready || n.vis != nil) && n.vis (exit 1)
---- FAIL: TestNeighborFollowsReadiness (0.07s)
+--- FAIL: TestNeighborFollowsReadiness (0.05s)
     ready_test.go:23: edge to a machine that is not ready: 1
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	0.828s
-ok  	github.com/datlippi/seamwalk/internal/visit	1.028s
+FAIL	github.com/datlippi/seamwalk/internal/node	0.781s
+ok  	github.com/datlippi/seamwalk/internal/visit	1.036s
 FAIL

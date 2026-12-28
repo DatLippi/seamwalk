@@ -7,8 +7,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	"github.com/datlippi/seamwalk/internal/input"
 	"github.com/datlippi/seamwalk/internal/input/ei"
 	"github.com/godbus/dbus/v5"
 )
@@ -23,9 +25,18 @@ type timing struct {
 	retry, retryMax time.Duration
 	// steady: a connection that held this long clears the count of failures.
 	steady time.Duration
+	// release: the desktop must end a capture within this time after we released it, or we cut the connection.
+	release time.Duration
+	// rearm is the pause before the edges are set again after the desktop dropped them; it doubles per refusal.
+	rearm time.Duration
+	// edge: a visitor waits at most this long for the way back before entering.
+	edge time.Duration
+	// entry: a touch this soon after an entry comes from the entry itself, no hand is that fast.
+	entry time.Duration
 }
 
-var defaultTiming = timing{settle: time.Second, retry: 5 * time.Second, retryMax: 5 * time.Minute, steady: time.Minute}
+var defaultTiming = timing{settle: time.Second, retry: 5 * time.Second, retryMax: 5 * time.Minute, steady: time.Minute,
+	release: time.Second, rearm: 100 * time.Millisecond, edge: time.Second, entry: 100 * time.Millisecond}
 
 // maxFails in a row, then we stop: every try may show a dialog, and GNOME leaks a little per try.
 const maxFails = 6
@@ -65,10 +76,14 @@ type worker struct {
 	o       Options
 	tokens  *tokenFile
 	changed chan struct{}
+	emit    func(input.Event) // never waits
+	inj     injector
 
-	mu  sync.Mutex
-	ok  bool
-	why string
+	mu    sync.Mutex
+	ok    bool
+	why   string
+	kinds map[input.Side]input.EdgeKind // the wish of the core
+	stand [4]bool                       // the sides whose barrier stands
 
 	post chan func()
 	poke chan struct{} // a device came or went: look again
@@ -94,10 +109,11 @@ type worker struct {
 	notBefore  time.Time
 	bad        *trouble
 	asked      bool // this connection asked for a session
+	edges      edges
 }
 
-func newWorker(o Options) *worker {
-	return &worker{o: o, tokens: openTokens(o.TokenFile, o.Log), changed: make(chan struct{}, 1), why: whyStarting,
+func newWorker(o Options, emit func(input.Event)) *worker {
+	return &worker{o: o, emit: emit, tokens: openTokens(o.TokenFile, o.Log), changed: make(chan struct{}, 1), why: whyStarting,
 		post: make(chan func()), poke: make(chan struct{}, 1)}
 }
 
@@ -107,7 +123,22 @@ func (w *worker) ready() (bool, string) {
 	return w.ok, w.why
 }
 
+// look wakes the worker.
+func (w *worker) look() {
+	select {
+	case w.poke <- struct{}{}:
+	default:
+	}
+}
+
+// publish says whether the mouse can cross. Injecting opens before the core hears it, and once it is shut nothing is
+// held or gets through any more.
 func (w *worker) publish(why string) {
+	var conn *ei.Conn
+	if s := w.up[remote]; s != nil {
+		conn = s.conn
+	}
+	w.inj.set(conn, why)
 	w.mu.Lock()
 	changed := w.why != why
 	w.ok, w.why = why == "", why
@@ -162,10 +193,11 @@ func (w *worker) life(ctx context.Context) error {
 	}
 	w.b, w.ctx = b, ctx
 	w.lock, w.lockKnown, w.lastLocked, w.notBefore = lockUnknown, false, time.Time{}, time.Time{}
-	w.up, w.opening, w.bad, w.asked = [kinds]*session{}, false, nil, false
+	w.up, w.opening, w.bad, w.asked, w.edges = [kinds]*session{}, false, nil, false, edges{}
 	defer func() {
 		cancel() // whoever is opening gives up and cleans up
 		w.dropAll()
+		w.publish(w.reason())
 		w.wg.Wait()
 		b.close()
 	}()
@@ -175,9 +207,15 @@ func (w *worker) life(ctx context.Context) error {
 	w.askLock()
 	for {
 		var timer <-chan time.Time
-		if d := w.step(time.Now()); d > 0 {
+		now := time.Now()
+		hold, err := w.holds(now)
+		if err != nil {
+			return err // the end of the connection ends the capture
+		}
+		if d := soonest(hold, w.step(now), w.watch(now)); d > 0 {
 			timer = time.After(d)
 		}
+		w.showEdges()
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
@@ -194,6 +232,17 @@ func (w *worker) life(ctx context.Context) error {
 		case <-timer:
 		}
 	}
+}
+
+// soonest is the shortest of the waits; 0 = none.
+func soonest(ds ...time.Duration) time.Duration {
+	r := time.Duration(0)
+	for _, d := range ds {
+		if d > 0 && (r == 0 || d < r) {
+			r = d
+		}
+	}
+	return r
 }
 
 // do hands f to the worker and does not wait until it ran; false = this connection is over.
@@ -256,7 +305,8 @@ func (w *worker) reason() string {
 func (w *worker) open(k kind) {
 	ctx, end := context.WithCancelCause(w.ctx)
 	w.opening, w.openEnd, w.asked = true, end, true
-	op := opener{tokens: w.tokens,
+	stopped := &atomic.Uint32{}
+	op := opener{tokens: w.tokens, stopped: stopped,
 		made: w.made,
 		free: func() error {
 			free := make(chan bool, 1)
@@ -266,11 +316,12 @@ func (w *worker) open(k kind) {
 			return errHeld
 		},
 		event: func(e ei.Event) {
-			if e.Kind == ei.Devices {
-				select {
-				case w.poke <- struct{}{}:
-				default:
-				}
+			switch e.Kind {
+			case ei.Stop:
+				stopped.Store(e.Seq)
+				w.look()
+			case ei.Devices:
+				w.look()
 			}
 		},
 	}
@@ -306,6 +357,9 @@ func (w *worker) opened(k kind, s *session, err error) {
 		return
 	}
 	w.up[k], w.upSince = s, time.Now()
+	if k == capture {
+		w.edges = edges{}
+	}
 	w.wg.Add(1)
 	go func() {
 		defer w.wg.Done()
@@ -325,6 +379,10 @@ func (w *worker) ended(k kind, s *session, err error) {
 		return
 	}
 	w.up[k] = nil
+	w.o.Log("mouse sharing: %s: connection over: %v", k, err)
+	if k == capture && w.edges.active != 0 { // never wait with this: the mouse is still held
+		w.b.end(s.path)
+	}
 	w.broke(fmt.Errorf("the desktop ended the connection: %w", err), false, s.path)
 }
 
@@ -408,6 +466,8 @@ func (w *worker) signal(s *dbus.Signal) error {
 		b.answer(s)
 	case s.Name == sessionIf+".Closed" && b.from(s, portalName):
 		w.closed(s.Path)
+	case strings.HasPrefix(s.Name, captureIf+".") && b.from(s, portalName):
+		w.captureSignal(strings.TrimPrefix(s.Name, captureIf+"."), s.Body)
 	case strings.HasSuffix(s.Name, ".ActiveChanged") && len(s.Body) == 1:
 		if name := b.saver(); name != "" && s.Name == name+".ActiveChanged" && b.from(s, name) {
 			if on, ok := s.Body[0].(bool); ok {

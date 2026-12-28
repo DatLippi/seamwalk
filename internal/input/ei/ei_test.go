@@ -167,6 +167,15 @@ func TestReceiverGetsEveryInput(t *testing.T) {
 
 // Input outside a capture is dropped, and every way a capture can end gives a Stop: KDE and GNOME remove the devices
 // without stop_emulating when the desktop's own brake is used.
+// mutter sends motion that is no number now and then; the capture must go on.
+func TestInvalidNumbersCountAsZero(t *testing.T) {
+	s := open(t, Receiver, eistest.Options{})
+	s.srv.Start("pointer", 1)
+	s.srv.Event("pointer", "ei_pointer", 1, eistest.Two(float32(math.NaN()), 2))
+	s.srv.Event("pointer", "ei_scroll", 1, eistest.Two(3, float32(math.Inf(-1))))
+	s.expect(t, Event{Kind: Start, Seq: 1}, Event{Kind: Move, Seq: 1, Y: 2}, Event{Kind: Scroll, Seq: 1, X: 3})
+}
+
 func TestCaptureAlwaysEndsWithStop(t *testing.T) {
 	s := open(t, Receiver, eistest.Options{})
 	s.srv.Event("pointer", "ei_pointer", 1, eistest.Two(1, 1)) // before any start
@@ -479,7 +488,6 @@ func TestBrokenMessagesEndTheConnection(t *testing.T) {
 		return w.Bytes()
 	}
 	length := func(b []byte, n byte) []byte { b[8] = n; return b }
-	nan := float32(math.NaN())
 	free := frame.ServerID + 500
 	for name, make := range map[string]func(s *eistest.Server) []byte{
 		"length below the header": func(s *eistest.Server) []byte { return length(msg(s.Seat(), 3, nil), 8) },
@@ -512,10 +520,6 @@ func TestBrokenMessagesEndTheConnection(t *testing.T) {
 		},
 		"unknown event":        func(s *eistest.Server) []byte { return msg(s.ID("pointer", "ei_pointer"), 9, nil) },
 		"unknown device event": func(s *eistest.Server) []byte { return msg(s.ID("pointer", ""), 77, nil) },
-		"NaN":                  func(s *eistest.Server) []byte { return msg(s.ID("pointer", "ei_pointer"), 1, eistest.Two(nan, 0)) },
-		"infinity": func(s *eistest.Server) []byte {
-			return msg(s.ID("pointer", "ei_scroll"), 1, eistest.Two(0, float32(math.Inf(-1))))
-		},
 		"keymap without descriptor": func(s *eistest.Server) []byte {
 			return msg(s.ID("keyboard", "ei_keyboard"), 1, func(w *frame.Writer) { w.Uint(1).Uint(10) })
 		},

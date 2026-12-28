@@ -179,6 +179,14 @@
     "internal/node/ready_test.go": {
       "name": "Readiness tests",
       "description": "Checks that neighbors close their edge and a visit ends as soon as a machine loses access to its mouse and keyboard."
+    },
+    "internal/input/screen_test.go": {
+      "name": "Tests: monitor geometry",
+      "description": "Checks the choice of the outermost monitor and that entry point and edge height belong together for thousands of random monitors."
+    },
+    "internal/input/portal/visit_test.go": {
+      "name": "Tests: visit on KDE and GNOME",
+      "description": "Plays whole visits against the stand-in desktop: entering, typing, scrolling, going back, locking in the middle, changing monitors and a desktop that will not give the mouse back."
     }
   }
 }

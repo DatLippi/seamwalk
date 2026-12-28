@@ -233,9 +233,9 @@
         },
         {
           "id": "input.portal",
-          "label": "KDE and GNOME permission",
+          "label": "KDE and GNOME input",
           "kind": "library",
-          "summary": "Asks KDE or GNOME for permission to use mouse and keyboard, remembers it, and knows when sharing is possible, for example not while the screen is locked. The mouse does not move there yet, so it is off by default.",
+          "summary": "Asks KDE or GNOME for permission to use mouse and keyboard, remembers it, and knows when sharing is possible, for example not while the screen is locked. A visitor from another machine can move the mouse and type there and gets back over the edge. Leaving KDE or GNOME over an edge is not built yet, so it is off by default.",
           "paths": [
             "internal/input/portal"
           ]

@@ -467,8 +467,17 @@ func TestReplacingVisitWithoutKeymapRestoresOwn(t *testing.T) {
 		u := fb.Keymaps()
 		return len(u) == 2 && u[1] == nil && cb.State().ReceivingFrom == "c"
 	})
+	late := func() { // the last frame of A's keymap was already read when C took over
+		fs, _ := wire.KeymapFrames(keymapA)
+		r := &receiver{peer: "a"}
+		for _, f := range fs {
+			cb.takeKeymap(r, f)
+		}
+	}
+	late()
 	cc.Close()
 	waitFor(t, "visit of C ended", func() bool { return cb.State().ReceivingFrom == "" })
+	late()
 	time.Sleep(50 * time.Millisecond)
 	if u := fb.Keymaps(); len(u) != 2 {
 		t.Fatalf("switched once more after the end: %d calls", len(u))
@@ -556,4 +565,16 @@ func TestVisitEndsWhenInjectFails(t *testing.T) {
 	r.a.Push(input.Event{Kind: input.Move, DX: 1})
 	waitFor(t, "both ends free", func() bool { return r.ca.State().SendingTo == "" && r.cb.State().ReceivingFrom == "" })
 	waitFor(t, "the mouse is back", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
+}
+
+// A way back that arrives after its visit has ended is no departure: nothing is captured, so it must not start a visit
+// to the neighbor.
+func TestLateWayBackStartsNothing(t *testing.T) {
+	r := newRig(t)
+	r.b.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.5, Watch: true})
+	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5}) // a real visit still works
+	waitFor(t, "visit", func() bool { return r.cb.State().ReceivingFrom != "" })
+	if s := r.cb.State(); s.SendingTo != "" {
+		t.Fatalf("state %+v", s)
+	}
 }

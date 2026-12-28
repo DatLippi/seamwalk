@@ -18,7 +18,7 @@
     },
     "internal/input/wayland/outputs.go": {
       "name": "Monitor layout",
-      "description": "Reads where the monitors sit, picks the outermost one for each side and works out where the pointer enters."
+      "description": "Reads where the monitors sit on Hyprland and Sway, follows plugging and unplugging, and turns the entry point into the coordinates these desktops expect."
     },
     "internal/input/wayland/probe.go": {
       "name": "Desktop probe",
@@ -66,7 +66,7 @@
     },
     "internal/input/ei/conn.go": {
       "name": "Input connection",
-      "description": "Holds the connection to KDE or GNOME over which mouse and keyboard come in or go out: the greeting, the devices on offer and the monitor areas. Every takeover of the mouse is guaranteed to end with a stop. Not used by the program yet."
+      "description": "Holds the connection to KDE or GNOME over which mouse and keyboard come in or go out: the greeting, the devices on offer and the monitor areas. Every takeover of the mouse is guaranteed to end with a stop."
     },
     "internal/input/ei/eistest/server.go": {
       "name": "Stand-in desktop",
@@ -82,7 +82,7 @@
     },
     "internal/input/portal/backend.go": {
       "name": "KDE and GNOME input backend",
-      "description": "The entry point for KDE and GNOME: says whether mouse sharing is possible right now and why not. Moving the mouse comes in a later step and answers with an error until then."
+      "description": "The entry point for KDE and GNOME: says whether mouse sharing is possible right now and why not, and lets a visitor in. Leaving over an edge comes in a later step."
     },
     "internal/input/portal/worker.go": {
       "name": "Permission watcher",
@@ -99,6 +99,22 @@
     "internal/input/portal/portaltest/desktop.go": {
       "name": "Stand-in KDE and GNOME",
       "description": "A pretend desktop for tests: shows permission dialogs, locks the screen, closes sessions as the real ones do, and reports every rule seamwalk breaks."
+    },
+    "internal/input/screen.go": {
+      "name": "Monitor geometry",
+      "description": "Works out which monitor lies outermost on a side, where the pointer enters there, and at which height it touches the edge."
+    },
+    "internal/input/portal/inject.go": {
+      "name": "Playing the visitor's input",
+      "description": "Places the visitor's pointer just inside the edge, moves, clicks, scrolls and types for them, and lets go of everything when the visit ends or the screen locks."
+    },
+    "internal/input/portal/edges.go": {
+      "name": "Way back over the edge",
+      "description": "Asks KDE or GNOME to watch the edge a visitor came through. When the pointer touches it, the desktop hands over the mouse; this gives it back at once and reports that the visitor wants to leave."
+    },
+    "internal/input/portal/portaltest/edges.go": {
+      "name": "Stand-in edges",
+      "description": "The part of the pretend desktop that watches edges and takes the mouse over, including the quirks of the real KDE and GNOME and a desktop that will not let go."
     }
   }
 }

@@ -53,10 +53,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   (injection); `ei/frame` is the message format, `ei/eistest` a fake compositor side for tests. `internal/input/portal`
   holds the two portal sessions (RemoteDesktop to inject, InputCapture to capture) with consent, one-use tokens
   (`portal.json`, 0600, in the settings folder) and the lock state; `portal/portaltest` is a fake KDE or GNOME on its own
-  D-Bus. So far it only knows when it is ready: `Warp` and `Inject` return an error, so the service uses it only with
-  `SEAMWALK_PORTAL=1` (`usePortal` in `cmd/seamwalk/daemon.go`). Next: step 3 of
+  D-Bus. It receives a visit (`inject.go`, `edges.go`) but cannot send one yet (`EdgeGrab` sets no barrier), so the service
+  uses it only with `SEAMWALK_PORTAL=1` (`usePortal` in `cmd/seamwalk/daemon.go`). Next: step 4 of
   `docs/plans/2026-12-28-kde-gnome-backend.md`. Decision `docs/decisions/2026-12-28-portal-backend.md`; ledger rows
-  `ei-frames`, `ei-held`, `portal-ready`, `portal-token`.
+  `ei-frames`, `ei-held`, `portal-ready`, `portal-token`, `portal-held`, `portal-way-back`.
 - A backend whose access comes and goes implements `input.Readier`. While it is not ready, `node.watchReady` ends every
   visit, the ping says `input=no` and the `input` handler refuses; each change is pinged at once. An `Inject` error ends
   the visit. Ledger row `input-ready`.
@@ -230,6 +230,23 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   answers a refusal, so a session closed while it is being opened counts as refused. A token is gone from the file before
   it is used (`tokens.take`); an unknown lock state counts as locked. KDE leaves the box "Allow … without asking next
   time" unticked in the capture dialog; without it there is no token and it asks at every start (the log says so).
+- Way back on KDE and GNOME (`internal/input/portal/edges.go`): a pointer barrier always captures, so `activated` releases
+  at once and emits `Cross` with `Event.Watch` (nothing is captured; `visit.onCross` ignores it once the visit is over).
+  Found on Plasma 6.8 and GNOME 51:
+  - KDE's `Disable` does not disable. Only `SetPointerBarriers` does, also with an empty list, and it sends `Disabled`
+    before its reply (`placed`). Every `GetZones` there adds one more `ZonesChanged`, so the zones are kept (`edges.zones`).
+  - After our own `Release` neither desktop sends `Deactivated`; the end of the capture is the EI stop with the same number
+    (`session.stopped`). Without it within `times.release` (1 s) the D-Bus connection is cut (`errHolds`).
+  - GNOME ignores a pointer that already lies on a barrier when it is set, so `Warp` waits until the way back stands
+    (`waitEdge`, at most 1 s, below `deadAfter`). GNOME can report the entry's own jump as a touch: one within
+    `times.entry` (100 ms) after the entry is no way back.
+  - GNOME's hot corner has its own barrier on the topmost 32 px at the left and wins there. Entries keep 48 px from the
+    ends of the edge (`corner`); a visitor who moves into that corner gets back only a bit further down.
+  - GNOME sends motion with NaN when a visitor enters: `frame.Float` reads NaN and infinity as 0.
+  - No barrier stands while the screen is locked, and the injector is shut (`injector.set`), because KDE captures and types
+    on its lock screen too.
+- `verify/edits/`: an edit that does not compile counts as caught although no test ran. Build every new edit once
+  (`go build -overlay`) before trusting the score.
 - `portaltest` starts its dbus-daemon with its own config without service folders. With the standard session config the
   test bus would start the real portal of the machine it runs on.
 - The live test `SEAMWALK_LIVE=1 go test ./internal/input/wayland/` moves the real pointer; without the variable it

@@ -100,13 +100,11 @@ func (m *Message) Long() uint64 {
 	return 0
 }
 
-// Float refuses NaN and infinity: no input has such a value, and it would travel on into the pointer position.
+// Float reads NaN and infinity as 0. They must not travel on into the pointer position, but they are no reason to end
+// the connection either: mutter 51.2 does send such motion (seen when a visitor enters).
 func (m *Message) Float() float64 {
 	f := float64(math.Float32frombits(m.Uint()))
 	if math.IsNaN(f) || math.IsInf(f, 0) {
-		if m.err == nil {
-			m.err = errors.New("number is not finite")
-		}
 		return 0
 	}
 	return f
