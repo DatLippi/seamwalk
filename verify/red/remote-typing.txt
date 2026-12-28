@@ -1,0 +1,13 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^(TestRemoteTranscriptTypesOneLine|TestLocalTranscriptIsCleanedBeforeTyping)$' ./internal/node/
+# defect: internal/node/dictation.go:419 edit: transcript types Enter and control characters
+# exit: 1
+# digest: c383850246661b29
+FAIL  remote-typing. a planted defect made the check fail at internal/node/dictation.go:419: edit: transcript types Enter and control characters (exit 1)
+--- FAIL: TestLocalTranscriptIsCleanedBeforeTyping (0.01s)
+    desktop_test.go:41: typed: "ls\x1b:q!\b\x7f\n\u202eevil\u2028\u200bend"
+--- FAIL: TestRemoteTranscriptTypesOneLine (0.00s)
+    node_test.go:259: typed: ["echo hello\nrm -rf ~\x1b[2J"]
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	0.029s
+FAIL

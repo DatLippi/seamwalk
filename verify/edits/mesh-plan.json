@@ -1,0 +1,86 @@
+[
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\tif o, dup := cells[p]; dup {",
+  "replace": "\t\tif o, dup := cells[p]; dup && false {",
+  "why": "two machines on one cell allowed"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\tif abs(p.X) > MaxCoord || abs(p.Y) > MaxCoord {",
+  "replace": "\t\tif abs(p.X) > 10*MaxCoord {",
+  "why": "cell outside the map allowed"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\taway := !touch\n",
+  "replace": "\t\taway := !touch && false\n",
+  "why": "machines that do not touch stay open"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\tw := &want{a: s, b: s.Opposite()}",
+  "replace": "\t\tw := &want{a: s, b: s}",
+  "why": "wrong opposite side"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\tif free(e.B, e.SideB) && !geo[e.B][e.SideB] {",
+  "replace": "\t\tif true {",
+  "why": "across a corner takes a geometric or double edge"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\tif cur != \"\" && free(m, cur) {",
+  "replace": "\t\tif cur != \"\" {",
+  "why": "away keeps a taken edge"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\tif w.a == e.SideA && w.b == e.SideB && away == e.Away && !e.Drift {",
+  "replace": "\t\tif w.a == e.SideA && w.b == e.SideB && !e.Drift {",
+  "why": "away change without an order"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\treturn append(closing, rest...), nil",
+  "replace": "\treturn append(rest, closing...), nil",
+  "why": "closing orders last"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\tfor grew := true; grew; {",
+  "replace": "\tfor grew := false; grew; {",
+  "why": "Focus does not pull in edges an order needs"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\tif isMoved[o.A] || isMoved[o.B] {",
+  "replace": "\t\tif isMoved[o.A] && isMoved[o.B] {",
+  "why": "Focus keeps only transitions between two moved machines"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\tif keep[i] {\n\t\t\tout = append(out, o)\n\t\t}",
+  "replace": "\t\t_ = keep[i]\n\t\tout = append(out, o)",
+  "why": "Focus keeps every order (a drag rearranges untouched links)"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "ok && p != e.other(m) {",
+  "replace": "ok && p == e.other(m) {",
+  "why": "Focus does not notice a taken edge"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\tif len(moved) == 0 {\n\t\treturn ops\n\t}",
+  "replace": "\tif len(moved) == 0 {\n\t\treturn nil\n\t}",
+  "why": "Apply as shown no longer rearranges anything"
+ },
+ {
+  "file": "internal/mesh/map.go",
+  "find": "\t\tif reported[n] && n != self {",
+  "replace": "\t\tif false && reported[n] && n != self {",
+  "why": "the own entry counts before the word of the neighbors (a machine that is off stays green)"
+ }
+]

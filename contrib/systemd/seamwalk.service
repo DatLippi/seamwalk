@@ -1,16 +1,16 @@
 [Unit]
-Description=seamwalk – Maus, Tastatur, Zwischenablage, Dateien und Diktat teilen
+Description=seamwalk – share mouse, keyboard, clipboard, files and dictation
 After=graphical-session.target
 PartOf=graphical-session.target
 
 [Service]
-ExecStart=/usr/bin/seamwalk dienst
+ExecStart=/usr/bin/seamwalk daemon
 Restart=on-failure
 RestartSec=3
-# Neue Dateien (Empfangenes, Aufnahmen, Sockets) gehören nur diesem Konto.
+# New files (received files, recordings, sockets) belong to this account only.
 UMask=0077
-# Härtung ohne eigene Namensräume (die bräuchten im Benutzermodus unprivilegierte User-Namespaces): keine neuen
-# Rechte über setuid, keine Echtzeit-Priorität, keine setuid-Dateien, nur native Systemaufrufe.
+# Hardening without own namespaces (in user mode those would need unprivileged user namespaces): no new privileges
+# through setuid, no realtime priority, no setuid files, only native system calls.
 NoNewPrivileges=yes
 LockPersonality=yes
 RestrictRealtime=yes

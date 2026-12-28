@@ -1,4 +1,4 @@
-/* seamwalk – Oberfläche. Farben als Werte an der Wurzel; es gibt nur das dunkle Design. */
+/* seamwalk – interface. Colors as values at the root; there is only the dark design. */
 :root {
   --bg: #0f1115;
   --bg-side: #12151b;
@@ -44,7 +44,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
-/* ---- Rahmen ---- */
+/* ---- Frame ---- */
 .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100%; }
 .side {
   background: var(--bg-side); border-right: 1px solid var(--border);
@@ -68,7 +68,7 @@ nav .badge-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%;
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
 .page-head .sub { color: var(--dim); margin-top: 4px; }
 
-/* ---- Bausteine ---- */
+/* ---- Building blocks ---- */
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 20px; box-shadow: var(--shadow);
@@ -146,7 +146,7 @@ label.field > span:first-child { font-size: .85rem; font-weight: 560; color: var
 .switch input:checked + .track::after { transform: translateX(16px); background: var(--accent-ink); }
 .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* ---- Banner und Hinweise ---- */
+/* ---- Banners and notes ---- */
 .banner {
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 13px 16px; border-radius: var(--radius-s);
   border: 1px solid var(--border); background: var(--surface); margin-bottom: 16px;
@@ -172,8 +172,8 @@ dialog {
 dialog::backdrop { background: rgba(0, 0, 0, .55); }
 dialog .row { margin-top: 20px; justify-content: flex-end; }
 
-/* ---- Karte ---- */
-/* Die Netzkarte steht allein in der ganzen Breite, Bedienung und Verlauf darunter. */
+/* ---- Map ---- */
+/* The network map stands alone across the full width, controls and history below it. */
 .stage-wrap { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "ctl" "feed"; gap: 18px; align-items: start; }
 .stage-wrap > .stage { grid-area: map; } .stage-wrap > .side-col { grid-area: ctl; } .stage-wrap > .feed-card { grid-area: feed; }
 .stage-wrap > .side-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); align-items: start; }
@@ -193,7 +193,7 @@ dialog.sheet .stack { gap: 8px; }
 dialog .btn.current { border-color: var(--accent); color: var(--accent); }
 dialog .btn .cur { margin-left: auto; font-size: .75rem; color: var(--dim); font-weight: 500; }
 
-/* ---- Netzkarte ---- */
+/* ---- Network map ---- */
 .net-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .net-head p { margin-top: 3px; }
 .net-warn { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 9px 12px; border-radius: var(--radius-s); background: var(--accent-soft); color: var(--text); }
@@ -281,6 +281,9 @@ button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
 .lg.shut { border-color: var(--bad); }
 .lg.away { border-top: 3px dotted var(--dim); }
 .lg.none { border-top: 3px dashed var(--dim); }
+.lg.off { border-top: 3px dashed var(--dim); }
+.pill.legend { padding: 0 7px; font-size: .72rem; }
+.net-terms { flex: 1 1 100%; margin: 0; }
 .toast-body { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toast-act { background: none; border: 1px solid var(--border-strong); color: var(--text); font: inherit; font-weight: 600; font-size: .85rem; padding: 4px 10px; border-radius: 7px; cursor: pointer; }
 .toast-act:hover { background: var(--surface-2); }
@@ -301,7 +304,7 @@ button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
 .feed li:last-child { border: 0; }
 .feed time { color: var(--dim); font-family: var(--mono); font-size: .8rem; flex: none; padding-top: 1px; }
 
-/* ---- Koppeln ---- */
+/* ---- Pairing ---- */
 .code-box { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 22px 10px; margin: 6px 0; border-radius: var(--radius-s); background: var(--surface-2); border: 1px solid var(--border); }
 .code-box .grp { display: flex; gap: 7px; }
 .code-box .gap { width: 14px; }
@@ -326,7 +329,7 @@ button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
 .progress.timer > i { background: var(--dim); }
 .side-pick { display: grid; grid-template-columns: repeat(5, auto); gap: 6px; justify-content: start; }
 
-/* ---- Dateien ---- */
+/* ---- Files ---- */
 .drop {
   border: 2px dashed var(--border-strong); border-radius: var(--radius); padding: 38px 20px; text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; background: var(--surface);
@@ -343,7 +346,7 @@ button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
 .files .fstat.ok { color: var(--good); }
 .files .fstat.bad { color: var(--bad); }
 
-/* ---- Einstellungen ---- */
+/* ---- Settings ---- */
 .set-group { display: flex; flex-direction: column; }
 .set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 280px); gap: 6px 24px; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--border); }
 .set-row:last-child { border-bottom: 0; }
@@ -351,26 +354,28 @@ button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
 .set-row .d { color: var(--dim); font-size: .86rem; margin-top: 2px; }
 .set-row .ctl-r { display: flex; justify-content: flex-end; }
 .set-row .ctl-r > * { max-width: 100%; }
+/* The machine name cannot change (it is in the certificate): shown as plain, dimmed text, not as an editable field. */
+.set-row input:disabled { opacity: .6; background: transparent; border-color: transparent; cursor: not-allowed; }
 .savebar {
   position: sticky; bottom: 16px; margin-top: 18px; display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: var(--radius);
   background: var(--surface-3); border: 1px solid var(--border-strong); box-shadow: var(--shadow);
 }
 
-/* ---- Prüfung ---- */
+/* ---- Check ---- */
 .check { list-style: none; margin: 0; padding: 0; }
 .card > .row + .check { margin-top: 8px; }
 .check li { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
 .check li:last-child { border: 0; }
 .check .ic { width: 20px; height: 20px; flex: none; margin-top: 1px; }
-.check .ic.ok { color: var(--good); } .check .ic.fehler { color: var(--bad); } .check .ic.hinweis { color: var(--accent); } .check .ic.info { color: var(--dim); }
-.check li.kopf { padding-top: 20px; border: 0; }
-.check li.kopf span { font-size: .8rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.check .ic.ok { color: var(--good); } .check .ic.error { color: var(--bad); } .check .ic.note { color: var(--accent); } .check .ic.info { color: var(--dim); }
+.check li.head { padding-top: 20px; border: 0; }
+.check li.head span { font-size: .8rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
 .check .txt { overflow-wrap: anywhere; }
 .skeleton { height: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
-/* ---- Schmale Fenster ---- */
-/* Das App-Fenster öffnet mit 1120 px. */
+/* ---- Narrow windows ---- */
+/* The app window opens at 1120 px. */
 @media (max-width: 1200px) {
   .stage { padding: 18px; }
   .ctl .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -405,7 +410,7 @@ button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-/* Touch screens (Flip-Laptops): Bedienelemente mindestens 44 px hoch. */
+/* Touch screens (flip laptops): controls at least 44 px high. */
 @media (pointer: coarse) {
   .btn, .seg button { min-height: 44px; }
   select, input[type="text"], input[type="number"] { min-height: 44px; }
@@ -415,15 +420,15 @@ button.pv-tag:hover { color: var(--accent-text); border-color: var(--accent); }
   .btn.ghost { min-width: 44px; }
   .seg button { display: inline-flex; align-items: center; }
 }
-/* Leiste oben (schmale Fenster) auf Touch: Symbole 44 px. */
+/* Bar at the top (narrow windows) on touch: icons 44 px. */
 @media (pointer: coarse) and (max-width: 720px) {
   nav a { min-width: 44px; min-height: 44px; justify-content: center; }
 }
 
-/* Feld mit ungültigem Wert (Einstellungen). */
+/* Field with an invalid value (settings). */
 input[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
 
-/* Koppeln: „automatisch“ über vier gleichen Spalten, belegte Seite sagt es; Fehler direkt am Feld. */
+/* Pairing: "automatic" above four equal columns, a taken side says so; errors right at the field. */
 .side-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .side-seg button:first-child { grid-column: 1 / -1; }
 .side-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 2px; font-size: .84rem; white-space: nowrap; min-width: 0; }
@@ -433,48 +438,48 @@ input[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 3px var
 .found-box { border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 12px; background: var(--surface-2); }
 .found-box h3 { margin: 0; }
 
-/* Erster Start ohne Nachbarn. */
+/* First start without neighbors. */
 .first-run h2 { margin: 0 0 6px; }
 .first-run .steps { margin-top: 12px; }
 a.btn { text-decoration: none; }
 
-/* Oberfläche nicht erreichbar: Seite ausgegraut und nicht bedienbar, das Banner sagt warum. */
+/* Interface unreachable: page grayed out and not usable, the banner says why. */
 body.gui-gone #page { opacity: .45; pointer-events: none; filter: grayscale(.6); }
 
-/* Telefonbreite: Text der Speicherleiste über den Knöpfen, Knöpfe teilen sich die Breite. */
+/* Phone width: text of the save bar above the buttons, the buttons share the width. */
 @media (max-width: 480px) {
   .savebar { flex-wrap: wrap; }
   .savebar .spacer { flex: 1 1 calc(100% - 30px); }
   .savebar .btn { flex: 1 1 0; }
 }
 
-/* Einstellungen: Feld mit Fehler darunter; Meldungen und Seitenende über der Speicherleiste. */
+/* Settings: field with the error below it; messages and page end above the save bar. */
 .ctl-field { display: flex; flex-direction: column; gap: 4px; width: 100%; }
 #page:has(.savebar:not(.hidden)) { padding-bottom: 90px; }
 html:has(.savebar:not(.hidden)) { scroll-padding-bottom: 120px; }
 .savebar .spacer.jump { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
-/* Ohne Zugang (Seite direkt aufgerufen) */
+/* Without access (page opened directly) */
 main.deny { max-width: 34rem; margin: 18vh auto 0; padding: 0 16px; }
 main.deny h1 { font-size: 1.4rem; margin-bottom: 8px; }
 
 .toast-x { margin-left: 10px; background: none; border: 0; font: inherit; font-size: 1.2rem; line-height: 1; color: inherit; cursor: pointer; padding: 0 4px; min-width: 32px; min-height: 32px; }
 .toast:has(.toast-x) { display: flex; align-items: flex-start; justify-content: space-between; }
 
-/* niedrige Fenster: Auswahl rollt, „Schließen“ bleibt sichtbar */
+/* low windows: the choice scrolls, "Close" stays visible */
 dialog.sheet { max-height: calc(100dvh - 24px); overflow-y: auto; }
 dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; background: var(--surface); box-shadow: 0 -8px 12px var(--surface); }
 
-/* Nicht gekoppelt: runder Knopf in der Fuge statt Schild über der Karte */
+/* Not paired: a round button in the seam instead of a sign over the map */
 .seam-link { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%;
   border: 1px dashed var(--border-strong); background: var(--surface); color: var(--dim); cursor: pointer; z-index: 3; }
 .seam-link svg { width: 12px; height: 12px; }
 .seam-link:hover, .seam-link:focus-visible { color: var(--accent); border-color: var(--accent); border-style: solid; }
-/* Meldungen zur Karte stehen über der Karte */
+/* Messages about the map stand above the map */
 .net-note { display: flex; flex-direction: column; gap: 8px; }
 .net-note:empty { display: none; }
 .net-note .toast { position: static; max-width: none; box-shadow: none; margin-top: 10px; }
-/* Schmale Fenster: kleinere Karten, nur Name und Punkt */
+/* Narrow windows: smaller cards, only name and dot */
 .net.compact .mnode { padding: 8px 9px; gap: 2px; }
 .net.compact .mnode .meta, .net.compact .mnode .foot .pill, .net.compact .mnode .dev, .net.compact .mnode .why { display: none; }
 .net.compact .mnode .name { font-size: .82rem; gap: 5px; }
@@ -483,11 +488,11 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 @media (pointer: coarse) { .seam-link { width: 32px; height: 32px; } .seam-link svg { width: 15px; height: 15px; } }
 .net.compact .mnode { padding: 7px 6px; }
 .net.compact .mnode .name { gap: 4px; }
-.net.compact .mnode .name { font-size: .76rem; }
+.net.compact .mnode .name { font-size: .72rem; letter-spacing: -.01em; }
 .mnode .nm.split { display: flex; min-width: 0; }
 .mnode .nm.split .pre { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mnode .nm.split .suf { flex: none; }
-/* Rollt die Karte seitlich, blendet der Rand aus, an dem noch Rechner kommen, und ein Knopf am Rand nennt sie */
+/* When the map scrolls sideways, the edge that has more machines fades out, and a button at the edge names them */
 .net-wrap { position: relative; }
 .net-more { position: absolute; top: 50%; transform: translateY(-50%); display: none; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; z-index: 3; }
 .net-more.show { display: flex; }
@@ -495,7 +500,7 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .net-scroll.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 .net-scroll.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
 .net-scroll.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
-/* Abseits steht auf der Karte: gepunktete Linie und die Namen der abseits gekoppelten Rechner */
+/* Away shows on the map: a dotted line and the names of the machines paired away */
 .mnode .apart { display: flex; align-items: center; gap: 6px; font-size: max(.74rem, 12px); color: var(--dim); min-width: 0; white-space: nowrap; }
 .mnode .apart > span { overflow: hidden; text-overflow: ellipsis; }
 .mnode .apart.clash { color: var(--bad); }
@@ -511,7 +516,7 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
 .mnode .apart svg { width: 16px; height: 16px; flex: none; }
 .apart.legend { padding: 1px 6px; }
 .apart.legend svg { width: 15px; height: 15px; }
-/* Eben geöffneter Übergang: wächst aus der Mitte und leuchtet einmal auf */
+/* Link just opened: grows from the middle and lights up once */
 .mseam.fresh > i { animation: seam-open 2.4s cubic-bezier(.2, .8, .2, 1) var(--fd, 0ms) both; }
 .mseam.h.fresh > i { transform-origin: 50% 50%; }
 @keyframes seam-open {
@@ -520,28 +525,77 @@ dialog.sheet .stack > .btn.ghost:last-child { position: sticky; bottom: 0; backg
   55% { transform: scale(1); box-shadow: 0 0 22px var(--accent), 0 0 6px var(--accent); }
   100% { transform: scale(1); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent); }
 }
-/* Die beiden Rechner des neuen Übergangs leuchten mit */
+/* The two machines of the new link light up along with it */
 .mnode.joined { animation: card-join 2.4s ease-out var(--fd, 0ms) both; }
 @keyframes card-join {
   0%, 40% { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 30px var(--accent-soft); }
   100% { }
 }
 @media (prefers-reduced-motion: reduce) { .mseam.fresh > i, .mnode.joined { animation: none; } }
-/* Schmal: abseits nur als Symbol auf der Karte */
+/* Narrow: away only as an icon on the card */
 .net.compact .mnode .apart { display: flex; gap: 3px; font-size: 12px; } .net.compact .mnode .apart svg { width: 13px; height: 13px; }
-/* Neuer Übergang: ein Ring läuft von der Fuge nach außen, zweimal */
+/* New link: a ring runs outward from the seam, twice */
 .mseam.fresh::after {
   content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
   border: 2px solid var(--accent); pointer-events: none; animation: seam-ring 1.1s ease-out var(--fd, 0ms) 2 both;
 }
 @keyframes seam-ring { from { transform: scale(.2); opacity: .95; } to { transform: scale(2.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mseam.fresh::after { display: none; } }
-/* Meldung im Fuß so hoch wie der Hinweis, damit darunter nichts rutscht */
+/* Message in the footer as high as the note, so nothing below it shifts */
 .net-hint { min-height: 2.9em; }
 .net-note .toast { padding-top: 8px; padding-bottom: 8px; min-height: 2.9em; display: flex; align-items: center; }
-/* Schmal: Der Name bekommt die ganze Breite (Punkt in die Ecke), der abseits gekoppelte Partner eine eigene Zeile,
-   damit nichts abgeschnitten wird */
+/* Narrow: the name gets the full width (dot into the corner), the partner paired away a line of its own,
+   so nothing gets cut off */
 .net.compact .mnode .name { position: relative; padding-right: 5px; }
 .net.compact .mnode .name .dot { position: absolute; right: -4px; top: 50%; margin-top: -3px; width: 6px; height: 6px; }
 .net.compact .mnode .apart { flex-wrap: wrap; row-gap: 0; }
-.net.compact .mnode .apart > span { flex-basis: 100%; overflow: visible; }
+.net.compact .mnode .apart > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Actions of a machine: a real "•••" button in the bottom right corner of every card but this machine's. */
+.mmore { position: absolute; right: 5px; bottom: 5px; display: grid; place-items: center; width: 30px; height: 24px; padding: 0;
+  border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--dim); cursor: pointer; z-index: 3; }
+.mmore svg { width: 18px; height: 18px; }
+.mmore:hover, .mmore:focus-visible { color: var(--accent); border-color: var(--accent); }
+.mnode.has-more .foot, .mnode.has-more .why, .mnode.has-more .apart { padding-right: 32px; }
+.net.compact .mmore { right: 3px; bottom: 3px; width: 26px; height: 20px; }
+.net.compact .mnode.has-more .apart { padding-right: 26px; }
+/* Compact cards name away partners by count; the names stay in the title and light up on focus */
+.mnode .apart .ap-count { display: none; }
+.net.compact .mnode .apart .ap-names { display: none; }
+.net.compact .mnode .apart .ap-count { display: inline; }
+/* Narrow cards: no device icon, a little less padding, so "machine-b" keeps its name */
+.net.tight .mnode .dev, .net.tight .mnode .why { display: none; }
+.net.tight:not(.compact) .mnode { padding-inline: 9px; }
+/* Offline neighbors in words under the map: only where the cards are too small to say it themselves */
+.off-lines { display: none; list-style: none; margin: 0; padding: 0; flex: 1 1 100%; }
+.net-stage.map-compact .off-lines { display: flex; flex-direction: column; gap: 4px; }
+.off-lines li { display: flex; align-items: baseline; gap: 8px; color: var(--text); }
+.off-lines .dot { flex: none; transform: translateY(-1px); }
+/* Legend behind one fold */
+.net-key { margin-top: 8px; color: var(--dim); }
+.net-key > summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; color: var(--text); font-weight: 560; }
+.net-key > summary:hover { color: var(--accent); }
+.net-key[open] > .net-legend { margin-top: 6px; }
+.net-key .net-terms { margin-top: 8px; }
+.clip-line { margin: 4px 0 0; }
+/* Check page: the fix on its own line, the limits in a closed fold set apart from the status lines */
+.check .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.check .fix { color: var(--dim); }
+.check .fix strong { color: var(--text); font-weight: 600; }
+.check-limits { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 12px; }
+.check-limits > summary { cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; font-size: .8rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.check-limits > summary:hover { color: var(--text); }
+.limits { margin: 8px 0 0; padding-left: 1.2em; color: var(--dim); display: flex; flex-direction: column; gap: 6px; }
+/* Files: the hint below the target */
+label.field .hint { font-weight: 400; }
+/* Switch rows: one label, the switch right of the title at every width, the whole row at least 44 px high */
+.set-row.switch-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; cursor: pointer; }
+.set-row.switch-row .switch { justify-self: end; min-height: 44px; min-width: 44px; justify-content: flex-end; }
+label.switch.switch-line { display: flex; min-height: 44px; }
+/* The banner keeps the same gap to the heading at every width */
+#banners:not(:empty) { margin-bottom: 24px; }
+#banners .banner:last-child { margin-bottom: 0; }
+/* Folds show their state: a small arrow that turns when open */
+.net-key > summary, .check-limits > summary { list-style: none; gap: 7px; }
+.net-key > summary::-webkit-details-marker, .check-limits > summary::-webkit-details-marker { display: none; }
+.net-key > summary::before, .check-limits > summary::before { content: "▸"; display: inline-block; transition: transform .15s; color: var(--dim); }
+.net-key[open] > summary::before, .check-limits[open] > summary::before { transform: rotate(90deg); }

@@ -1,7 +1,7 @@
 package ctl
 
-// Fuzz-Ziel für eine Anfrage am Steuer-Socket: beliebige Bytes an serveConn über eine Verbindung im Speicher. Ohne
-// -fuzz läuft es nur mit dem Saat-Korpus. Länger laufen lassen:
+// Fuzz target for a request at the control socket: arbitrary bytes to serveConn over a connection in memory. Without
+// -fuzz it runs only with the seed corpus. To run it longer:
 //
 //	go test -run '^$' -fuzz '^FuzzServeConn$' -fuzztime 10m ./internal/ctl/
 
@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-// memConn ist eine Verbindung im Speicher: liest in, schreibt nach out.
+// memConn is a connection in memory: reads in, writes to out.
 type memConn struct {
 	mu  sync.Mutex
 	in  *bytes.Reader
@@ -55,19 +55,19 @@ func (c *memConn) SetDeadline(time.Time) error      { return nil }
 func (c *memConn) SetReadDeadline(time.Time) error  { return nil }
 func (c *memConn) SetWriteDeadline(time.Time) error { return nil }
 
-// FuzzServeConn: serveConn übersteht beliebige Bytes. Jede Antwortzeile ist eine gültige Response; der Handler sieht
-// genau die Anfrage der ersten Zeile (oder gar keine, wenn sie unlesbar ist), und ein Fehler des Handlers kommt als
-// Fehler an.
+// FuzzServeConn: serveConn survives arbitrary bytes. Every answer line is a valid Response; the handler sees exactly
+// the request of the first line (or none at all if it is unreadable), and an error of the handler arrives as an
+// error.
 func FuzzServeConn(f *testing.F) {
 	for _, s := range []string{
-		`{"befehl":"status"}` + "\n",
-		`{"befehl":"kante","args":["gesperrt","rechner-b"]}` + "\n",
-		`{"befehl":"senden","args":["/etc/passwd"],"an":"rechner-b"}` + "\n",
-		`{"befehl":"karte","args":["{\"rechner-a\":{\"x\":0,\"y\":0}}","[\"rechner-a\"]"]}` + "\n",
-		`{"befehl":"fehler"}` + "\n",
-		`{"befehl":"viele","args":["a","b","c"]}` + "\n" + "weiter",
-		`{"befehl":1}` + "\n",
-		`{"befehl":"status"}`,
+		`{"command":"status"}` + "\n",
+		`{"command":"edge","args":["locked","machine-b"]}` + "\n",
+		`{"command":"send","args":["/etc/passwd"],"to":"machine-b"}` + "\n",
+		`{"command":"map","args":["{\"machine-a\":{\"x\":0,\"y\":0}}","[\"machine-a\"]"]}` + "\n",
+		`{"command":"error"}` + "\n",
+		`{"command":"many","args":["a","b","c"]}` + "\n" + "more",
+		`{"command":1}` + "\n",
+		`{"command":"status"}`,
 		"\n",
 		"[]\n",
 	} {
@@ -78,16 +78,16 @@ func FuzzServeConn(f *testing.F) {
 		h := func(_ context.Context, req Request, emit func(any) error) error {
 			got = &req
 			switch req.Cmd {
-			case "fehler":
-				return errors.New("Fehler des Handlers")
-			case "viele":
+			case "error":
+				return errors.New("error of the handler")
+			case "many":
 				for _, a := range req.Args {
 					if err := emit(a); err != nil {
 						return err
 					}
 				}
 				return nil
-			case "still":
+			case "quiet":
 				return nil
 			}
 			return emit(req)
@@ -99,10 +99,10 @@ func FuzzServeConn(f *testing.F) {
 		var want Request
 		parsed := hasLine && json.Unmarshal(line, &want) == nil
 		if parsed != (got != nil) {
-			t.Fatalf("Handler gerufen: %v, Zeile lesbar: %v (%q)", got != nil, parsed, data)
+			t.Fatalf("handler called: %v, line readable: %v (%q)", got != nil, parsed, data)
 		}
 		if parsed && !reflect.DeepEqual(*got, want) {
-			t.Fatalf("Handler sah %+v statt %+v", *got, want)
+			t.Fatalf("handler saw %+v instead of %+v", *got, want)
 		}
 		var resps []Response
 		sc := bufio.NewScanner(bytes.NewReader(c.written()))
@@ -110,30 +110,30 @@ func FuzzServeConn(f *testing.F) {
 		for sc.Scan() {
 			var r Response
 			if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
-				t.Fatalf("Antwortzeile %q ist keine Response: %v", sc.Bytes(), err)
+				t.Fatalf("answer line %q is not a Response: %v", sc.Bytes(), err)
 			}
 			resps = append(resps, r)
 		}
 		switch {
 		case !hasLine:
 			if len(resps) != 0 {
-				t.Fatalf("Antwort ohne Anfragezeile: %+v", resps)
+				t.Fatalf("answer without a request line: %+v", resps)
 			}
 		case !parsed:
 			if len(resps) != 1 || resps[0].OK || resps[0].Error == "" {
-				t.Fatalf("unlesbare Anfrage: %+v", resps)
+				t.Fatalf("unreadable request: %+v", resps)
 			}
-		case want.Cmd == "fehler":
+		case want.Cmd == "error":
 			if len(resps) != 1 || resps[0].OK || resps[0].Error == "" {
-				t.Fatalf("Fehler des Handlers: %+v", resps)
+				t.Fatalf("error of the handler: %+v", resps)
 			}
-		case want.Cmd == "viele" && len(want.Args) > 0:
+		case want.Cmd == "many" && len(want.Args) > 0:
 			if len(resps) != len(want.Args) {
-				t.Fatalf("%d Antworten für %d Werte", len(resps), len(want.Args))
+				t.Fatalf("%d answers for %d values", len(resps), len(want.Args))
 			}
 		default:
 			if len(resps) != 1 || !resps[0].OK {
-				t.Fatalf("Antworten %+v", resps)
+				t.Fatalf("answers %+v", resps)
 			}
 		}
 	})

@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/edge/edge.go": {
+      "name": "Edge rules",
+      "description": "Decides per edge whether the mouse may cross, from the mode (seamless, hold, toggle, locked) and any running visit."
+    }
+  }
+}

@@ -1,6 +1,5 @@
-// Package discovery findet andere seamwalk-Rechner: im Heimnetz per mDNS (Avahi, Dienst _seamwalk._tcp),
-// im Tailscale-Modus aus `tailscale status --json`. Eine Adresse von Hand geht immer; dafür braucht es dieses
-// Paket nicht.
+// Package discovery finds other seamwalk machines: in the home network via mDNS (Avahi, service _seamwalk._tcp), in
+// Tailscale mode from `tailscale status --json`. An address by hand always works; that does not need this package.
 package discovery
 
 import (
@@ -19,20 +18,20 @@ import (
 	"github.com/datlippi/seamwalk/internal/ui"
 )
 
-// Service ist der mDNS-Dienstname.
+// Service is the mDNS service name.
 const Service = "_seamwalk._tcp"
 
-// Found ist ein gefundener Rechner.
+// Found is a machine that was found.
 type Found struct {
 	Name     string
 	Addr     string
-	PairPort int // 0, wenn unbekannt (Tailscale)
+	PairPort int // 0 when unknown (Tailscale)
 	Source   string
 	Online   bool
 }
 
-// ParseAvahi liest `avahi-browse -rpt _seamwalk._tcp`. Aufgelöste Zeilen beginnen mit "=" und haben die Felder
-// Schnittstelle, Protokoll, Name, Typ, Domäne, Host, Adresse, Port, TXT.
+// ParseAvahi reads `avahi-browse -rpt _seamwalk._tcp`. Resolved lines start with "=" and have the fields interface,
+// protocol, name, type, domain, host, address, port, TXT.
 func ParseAvahi(out string) []Found {
 	seen := map[string]bool{}
 	var res []Found
@@ -45,7 +44,7 @@ func ParseAvahi(out string) []Found {
 			continue
 		}
 		port, _ := strconv.Atoi(f[8])
-		name := ui.Clean(unescapeAvahi(f[3])) // mDNS-Namen setzt jeder im Netz
+		name := ui.Clean(unescapeAvahi(f[3])) // anyone on the network sets mDNS names
 		key := name + "|" + f[7]
 		if seen[key] {
 			continue
@@ -57,8 +56,8 @@ func ParseAvahi(out string) []Found {
 	return res
 }
 
-// usableAddr lässt Adressen weg, zu denen man nicht koppeln kann: Loopback, nicht festgelegte und link-lokale
-// IPv6-Adressen (ohne Schnittstellenangabe nicht wählbar).
+// usableAddr leaves out addresses one cannot pair with: loopback, unspecified and link-local IPv6 addresses (not
+// dialable without naming the interface).
 func usableAddr(a string) bool {
 	ip := net.ParseIP(a)
 	if ip == nil {
@@ -67,7 +66,7 @@ func usableAddr(a string) bool {
 	return !ip.IsLoopback() && !ip.IsUnspecified() && !ip.IsLinkLocalUnicast()
 }
 
-// virtualIface erkennt Schnittstellen, die nur auf dem eigenen Rechner existieren (Docker, virtuelle Brücken).
+// virtualIface recognizes interfaces that exist only on the own machine (Docker, virtual bridges).
 func virtualIface(name string) bool {
 	for _, p := range []string{"docker", "br-", "veth", "virbr", "lo"} {
 		if strings.HasPrefix(name, p) {
@@ -77,8 +76,8 @@ func virtualIface(name string) bool {
 	return false
 }
 
-// BestPerName behält je Rechner die beste Adresse: private LAN-Adressen vor übrigen IPv4, die vor IPv6; die Reihenfolge
-// der Rechner bleibt.
+// BestPerName keeps the best address per machine: private LAN addresses before other IPv4, those before IPv6; the
+// order of the machines stays.
 func BestPerName(found []Found) []Found {
 	rank := func(a string) int {
 		ip := net.ParseIP(a)
@@ -106,7 +105,7 @@ func BestPerName(found []Found) []Found {
 	return out
 }
 
-// Avahi kodiert Sonderzeichen als \DDD (dezimal).
+// Avahi encodes special characters as \DDD (decimal).
 func unescapeAvahi(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {
@@ -122,7 +121,7 @@ func unescapeAvahi(s string) string {
 	return b.String()
 }
 
-// ParseTailscale liest `tailscale status --json` und liefert die Geräte des Tailnets (ohne dieses).
+// ParseTailscale reads `tailscale status --json` and returns the devices of the tailnet (without this one).
 func ParseTailscale(data []byte) ([]Found, error) {
 	var st struct {
 		Peer map[string]struct {
@@ -134,7 +133,7 @@ func ParseTailscale(data []byte) ([]Found, error) {
 		}
 	}
 	if err := json.Unmarshal(data, &st); err != nil {
-		return nil, fmt.Errorf("tailscale status unlesbar: %w", err)
+		return nil, fmt.Errorf("tailscale status unreadable: %w", err)
 	}
 	var res []Found
 	for _, p := range st.Peer {
@@ -154,7 +153,7 @@ func ParseTailscale(data []byte) ([]Found, error) {
 	return res, nil
 }
 
-// Browse sucht im gewählten Netzmodus.
+// Browse searches in the chosen network mode.
 func Browse(ctx context.Context, mode string) ([]Found, error) {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
@@ -166,20 +165,20 @@ func Browse(ctx context.Context, mode string) ([]Found, error) {
 		return ParseTailscale(out)
 	}
 	if _, err := exec.LookPath("avahi-browse"); err != nil {
-		return nil, errors.New("avahi-browse fehlt – Avahi installieren oder die Adresse von Hand angeben")
+		return nil, errors.New("avahi-browse is missing – install Avahi or give the address by hand")
 	}
 	out, err := exec.CommandContext(ctx, "avahi-browse", "-rpt", Service).Output()
 	if err != nil && len(out) == 0 {
-		return nil, fmt.Errorf("avahi-browse: %w (läuft avahi-daemon?)", err)
+		return nil, fmt.Errorf("avahi-browse: %w (is avahi-daemon running?)", err)
 	}
 	return ParseAvahi(string(out)), nil
 }
 
-// Publish meldet diesen Rechner per mDNS an, solange ctx läuft (nur im LAN-Modus). Fehlt Avahi, kommt ein
-// Fehler; seamwalk läuft trotzdem, man gibt die Adresse dann von Hand an.
+// Publish announces this machine via mDNS while ctx runs (LAN mode only). Without Avahi it returns an error;
+// seamwalk runs anyway, and the address is then given by hand.
 func Publish(ctx context.Context, name string, pairPort int) error {
 	if _, err := exec.LookPath("avahi-publish"); err != nil {
-		return errors.New("avahi-publish fehlt – andere Rechner finden diesen nur über die Adresse")
+		return errors.New("avahi-publish is missing – other machines find this one only by its address")
 	}
 	cmd := exec.CommandContext(ctx, "avahi-publish", "-s", name, Service, strconv.Itoa(pairPort))
 	stderr, _ := cmd.StderrPipe()

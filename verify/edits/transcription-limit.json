@@ -1,0 +1,86 @@
+[
+  {
+    "file": "internal/node/dictation.go",
+    "find": "\tselect {\n\tcase n.transcribeRun <- struct{}{}:\n\tcase <-ctx.Done():\n\t\treturn \"\", fmt.Errorf(\"transcription canceled before its turn: %w\", ctx.Err())\n\t}\n\tdefer func() { <-n.transcribeRun }()\n",
+    "replace": "",
+    "why": "transcriptions run at the same time"
+  },
+  {
+    "file": "internal/node/node.go",
+    "find": "transcribeIn: make(chan struct{}, 1+TranscribeQueue)",
+    "replace": "transcribeIn: make(chan struct{}, 64)",
+    "why": "no limit on the queue"
+  },
+  {
+    "file": "internal/node/dictation.go",
+    "find": "\tdefault:\n\t\treturn nil, fmt.Errorf(\"the transcription queue",
+    "replace": "\tdefault:\n\t}\n\tif false {\n\t\treturn nil, fmt.Errorf(\"the transcription queue",
+    "why": "neighbor requests are never refused"
+  },
+  {
+    "file": "internal/node/node.go",
+    "find": "transcribeIn: make(chan struct{}, 1+TranscribeQueue)",
+    "replace": "transcribeIn: make(chan struct{}, 2+TranscribeQueue)",
+    "why": "queue one place too long"
+  },
+  {
+    "file": "internal/node/dictation.go",
+    "find": "\tctx, cancel := r.UntilHangup(ctx)\n\tdefer cancel()\n",
+    "replace": "",
+    "why": "transcription keeps running after hang-up"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "\t\tcancel()\n\t}()\n\treturn ctx, cancel",
+    "replace": "\t}()\n\treturn ctx, cancel",
+    "why": "hang-up does not end the context"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "left: hdr.Length}, rest: br, conn: conn})",
+    "replace": "left: hdr.Length}, conn: conn})",
+    "why": "the request does not know the connection"
+  },
+  {
+    "file": "internal/node/dictation.go",
+    "find": "\tif n.transcribeBy[from] {\n",
+    "replace": "\tif false {\n",
+    "why": "one neighbor takes any number of places"
+  },
+  {
+    "file": "internal/node/dictation.go",
+    "find": "\tn.transcribeBy[from] = true\n",
+    "replace": "",
+    "why": "the neighbor's place is not recorded"
+  },
+  {
+    "file": "internal/node/dictation.go",
+    "find": "\t\tdelete(n.transcribeBy, from)\n",
+    "replace": "",
+    "why": "the neighbor's place stays taken after the end"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "\t\tconn.SetReadDeadline(time.Time{}) //",
+    "replace": "\t\t//",
+    "why": "a read deadline ends the watcher"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "rest, conn := r.rest, r.conn",
+    "replace": "rest, conn := r.rest, net.Conn(nil)",
+    "why": "the watcher does not know the connection and clears no deadline"
+  },
+  {
+    "file": "internal/node/dictation.go",
+    "find": "\tif errors.As(why, &re) {\n",
+    "replace": "\tif false && errors.As(why, &re) {\n",
+    "why": "the hint calls a refusal unreachable"
+  },
+  {
+    "file": "internal/channel/channel.go",
+    "find": "ok && b.left > 0 {",
+    "replace": "ok && b.left > 0 && false {",
+    "why": "an incomplete payload still starts a watcher"
+  }
+]

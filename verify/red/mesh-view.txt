@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(Merge|DirectPeerEvicts|EntriesExpire|ReportPutsOwn)' ./internal/mesh/
+# defect: internal/mesh/mesh.go:173 edit: a neighbor replaces the entry of a directly paired machine
+# exit: 1
+# digest: 00b4392daed54439
+FAIL  mesh-view. a planted defect made the check fail at internal/mesh/mesh.go:173: edit: a neighbor replaces the entry of a directly paired machine (exit 1)
+--- FAIL: TestMergeFromResistsLyingNeighbor (0.00s)
+    mesh_test.go:426: b replaced the entry of d: {Origin:machine-d Stamp:1800000001000 Seat:false Links:[{Peer:machine-x Side:left There: Away:false Online:false}]}
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/mesh	0.003s
+FAIL

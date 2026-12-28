@@ -1,0 +1,12 @@
+{
+  "files": {
+    "internal/mesh/map.go": {
+      "name": "Map layout and plan",
+      "description": "Lays the whole network on a grid and turns a dragged map into the changes needed to match it."
+    },
+    "internal/mesh/mesh.go": {
+      "name": "Network view",
+      "description": "Collects what each machine reports about its neighbors, with limits so no machine can flood or fake the view."
+    }
+  }
+}

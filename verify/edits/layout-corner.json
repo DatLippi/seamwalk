@@ -1,0 +1,68 @@
+[
+ {
+  "file": "internal/node/layout.go",
+  "find": "\tif there != \"\" && !away && !n.takesCorner(name) {",
+  "replace": "\tif false {",
+  "why": "across a corner to a neighbor that cannot do it"
+ },
+ {
+  "file": "internal/node/layout.go",
+  "find": "\tif errors.As(err, &refused) {",
+  "replace": "\tif false {",
+  "why": "the neighbor's refusal is not taken back"
+ },
+ {
+  "file": "internal/node/layout.go",
+  "find": "if err := n.store.SetLink(r.From.Name, side, there, at, r.Meta[\"away\"] == \"yes\", r.Meta[\"map\"] == \"yes\"); err != nil {",
+  "replace": "if err := n.store.SetLink(r.From.Name, side, there, at, r.Meta[\"away\"] == \"yes\", r.Meta[\"map\"] == \"yes\"); err != nil && !errors.As(err, new(*trust.SideTakenError)) {",
+  "why": "a neighbor pushes another one off the edge: the refusal of the taken side is swallowed"
+ },
+ {
+  "file": "internal/node/layout.go",
+  "find": "\t\tmeta[\"there\"] = string(side)",
+  "replace": "",
+  "why": "the edge across the corner is not told to the neighbor"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\t\tif at > p.SideSet {\n\t\t\t// SetLink checks",
+  "replace": "\t\tif at < p.SideSet {\n\t\t\t// SetLink checks",
+  "why": "the older layout wins"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\t\tif t, err := trust.ParseSide(theirThere); err == nil {\n\t\t\tmine = t",
+  "replace": "\t\tif t, err := trust.ParseSide(theirThere); err == nil {\n\t\t\t_ = t",
+  "why": "the edge across the corner is skipped when settling"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "} else if at != 0 && at < p.SideSet && refused != \"yes\" {",
+  "replace": "} else if at != 0 && at < p.SideSet {",
+  "why": "the neighbor's refusal is ignored"
+ },
+ {
+  "file": "internal/node/layout.go",
+  "find": "\tdelete(n.drift, name) // both see it the same way now",
+  "replace": "\t_ = name // both see it the same way now",
+  "why": "the hint stays after settling"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\td := a - b // wraps on purpose\n\treturn d != 0 && d < seqAhead",
+  "replace": "\treturn a > b && a < 1<<62",
+  "why": "old counter with a ceiling: a neighbor drives it to the end, no change wins any more"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\treturn d != 0 && d < seqAhead",
+  "replace": "\treturn d != 0",
+  "why": "a value more than half the counter space ahead counts as newer"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\t\t\tcase errors.As(err, &taken):\n\t\t\t\tmsg += fmt.Sprintf(\" (%s: here %s is already on side %s)\", notAdopted",
+  "replace": "\t\t\tcase false && errors.As(err, &taken):\n\t\t\t\tmsg += fmt.Sprintf(\" (%s: here %s is already on side %s)\", notAdopted",
+  "why": "settling onto a taken side is dropped silently instead of reported"
+ }
+]

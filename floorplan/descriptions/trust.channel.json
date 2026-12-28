@@ -1,0 +1,8 @@
+{
+  "files": {
+    "internal/channel/channel.go": {
+      "name": "Encrypted channel",
+      "description": "The encrypted connection between paired machines: both check the other's fingerprint, with limits on open connections and slow senders."
+    }
+  }
+}

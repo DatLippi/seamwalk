@@ -9,7 +9,7 @@ first so we can agree on the direction.
 git clone https://github.com/datlippi/seamwalk.git
 cd seamwalk
 # needs Go (version in go.mod) and python3
-./pruefen.sh   # must pass before and after your change
+./check.sh   # must pass before and after your change
 ```
 
 ## Commit messages

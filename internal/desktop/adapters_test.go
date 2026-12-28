@@ -10,38 +10,38 @@ func TestPreferMime(t *testing.T) {
 		types []string
 		want  string
 	}{
-		"Text vor Bild":        {[]string{"text/plain", "image/png"}, "text/plain"},
-		"Tabellenzellen":       {[]string{"text/html", "text/plain;charset=utf-8", "image/png", "image/bmp"}, "text/plain;charset=utf-8"},
-		"nur ein Bild":         {[]string{"image/png", "text/html"}, "image/png"},
-		"Text mit Zeichensatz": {[]string{"text/plain", "text/plain;charset=utf-8"}, "text/plain;charset=utf-8"},
-		"Pfadliste fällt weg":  {[]string{"text/uri-list", "text/plain"}, "text/plain"},
-		"nur Pfadliste":        {[]string{"text/uri-list"}, ""},
-		"interne Ziele fallen": {[]string{"TARGETS", "SAVE_TARGETS", "x-special/gnome-copied-files", "x-kde-foo"}, ""},
-		"leer":                 {nil, ""},
-		"anderes Bild":         {[]string{"text/html", "image/jpeg"}, "image/jpeg"},
-		"Dateiliste von GNOME": {[]string{"x-special/gnome-copied-files", "application/x-kde-cutselection"}, ""},
-		"nur Anwendungstyp":    {[]string{"application/octet-stream"}, ""},
+		"text before image":        {[]string{"text/plain", "image/png"}, "text/plain"},
+		"table cells":              {[]string{"text/html", "text/plain;charset=utf-8", "image/png", "image/bmp"}, "text/plain;charset=utf-8"},
+		"only an image":            {[]string{"image/png", "text/html"}, "image/png"},
+		"text with charset":        {[]string{"text/plain", "text/plain;charset=utf-8"}, "text/plain;charset=utf-8"},
+		"path list is dropped":     {[]string{"text/uri-list", "text/plain"}, "text/plain"},
+		"only a path list":         {[]string{"text/uri-list"}, ""},
+		"internal targets dropped": {[]string{"TARGETS", "SAVE_TARGETS", "x-special/gnome-copied-files", "x-kde-foo"}, ""},
+		"empty":                    {nil, ""},
+		"other image":              {[]string{"text/html", "image/jpeg"}, "image/jpeg"},
+		"file list from GNOME":     {[]string{"x-special/gnome-copied-files", "application/x-kde-cutselection"}, ""},
+		"only an application type": {[]string{"application/octet-stream"}, ""},
 	} {
 		if got := PreferMime(tc.types); got != tc.want {
-			t.Errorf("%s: PreferMime(%v) = %q, erwartet %q", name, tc.types, got, tc.want)
+			t.Errorf("%s: PreferMime(%v) = %q, want %q", name, tc.types, got, tc.want)
 		}
 	}
 }
 
-// Kopien aus Passwortverwaltern tragen x-kde-passwordManagerHint und werden nie geteilt.
+// Copies from password managers carry x-kde-passwordManagerHint and are never shared.
 func TestIsSecret(t *testing.T) {
 	if !IsSecret([]string{"text/plain", "x-kde-passwordManagerHint"}) {
-		t.Fatal("Passwortverwalter-Kopie nicht erkannt")
+		t.Fatal("password manager copy not recognized")
 	}
 	if !IsSecret([]string{" x-kde-passwordManagerHint \n"}) {
-		t.Fatal("Leerraum um den Typ verwirrt die Erkennung")
+		t.Fatal("whitespace around the type confuses the check")
 	}
 	if IsSecret([]string{"text/plain", "image/png", "x-kde-other"}) {
-		t.Fatal("normale Kopie als geheim erkannt")
+		t.Fatal("ordinary copy taken as secret")
 	}
 }
 
-// Übertragen werden nur Text und Bilder, nie Dateilisten oder Typen, die kein gültiger MIME-Typ sind.
+// Only text and images are carried, never file lists or types that are not a valid MIME type.
 func TestTransferable(t *testing.T) {
 	for typ, want := range map[string]bool{
 		"text/plain":                       true,
@@ -58,7 +58,7 @@ func TestTransferable(t *testing.T) {
 		"text/" + strings.Repeat("a", 300): false,
 	} {
 		if got := Transferable(typ); got != want {
-			t.Errorf("Transferable(%q) = %v, erwartet %v", typ, got, want)
+			t.Errorf("Transferable(%q) = %v, want %v", typ, got, want)
 		}
 	}
 }

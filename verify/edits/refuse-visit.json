@@ -1,0 +1,44 @@
+[
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif until, ok := c.refused[from]; ok && time.Now().Before(until) {",
+  "replace": "\tif until, ok := c.refused[from]; false && ok && time.Now().Before(until) {",
+  "why": "Accept takes a refused neighbor"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif !refuse || r == nil || r.peer != peer {\n\t\treturn false\n\t}",
+  "replace": "\tif true {\n\t\treturn false\n\t}",
+  "why": "refusing does not end the running visit"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\tif until, ok := c.refused[peer]; ok && time.Now().Before(until) {\n\t\treturn until\n\t}",
+  "replace": "",
+  "why": "RefusedUntil reports no refusal"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t} else {\n\t\tdelete(c.refused, peer)\n\t}",
+  "replace": "\t}",
+  "why": "lifting does not lift the refusal"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\ttakes := n.vis != nil && n.vis.RefusedUntil(to).IsZero()",
+  "replace": "\ttakes := n.vis != nil",
+  "why": "the refused neighbor is not told and leaves its edge open"
+ },
+ {
+  "file": "internal/node/edges.go",
+  "find": "\tn.vis.Refuse(name, until)\n",
+  "replace": "",
+  "why": "RefuseVisits does not refuse"
+ },
+ {
+  "file": "internal/node/edges.go",
+  "find": "\tgo n.tellInput(p)\n",
+  "replace": "",
+  "why": "the neighbor is not pinged at once"
+ }
+]

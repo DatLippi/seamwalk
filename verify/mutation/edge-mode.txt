@@ -1,0 +1,30 @@
+$ go test -count=1 -run '^Test(PropEdge|ReturnPathOpenOnlyForVisitingPeer|UnknownPeerEdgeStaysClosed)' ./internal/edge/
+mutate edge-mode
+files internal/edge/edge.go
+planted 15 edits from the list you wrote.
+killed    15. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     15 of 15 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/edge/edge.go:42  edit: Set does not release the key. exit 1
+  killed    internal/edge/edge.go:91  edit: the seat claim of the neighbor opens the edge again (S01). exit 1
+  killed    internal/edge/edge.go:91  edit: the way back of the running visit is locked. exit 1
+  killed    internal/edge/edge.go:91  edit: a visit opens every transition instead of only the one to its sender. exit 1
+  killed    internal/edge/edge.go:91  edit: without a visit an entry without a name counts as the way back. exit 1
+  killed    internal/edge/edge.go:65  edit: hold inverted. exit 1
+  killed    internal/edge/edge.go:53  edit: toggle only on. exit 1
+  killed    internal/edge/edge.go:37  edit: unknown mode accepted. exit 1
+  killed    internal/edge/edge.go:69  edit: a locked transition is open. exit 1
+  killed    internal/edge/edge.go:82  edit: the transition's own mode is ignored. exit 1
+  killed    internal/edge/edge.go:85  edit: an unknown own mode counts as "like all" instead of locked (S38). exit 1
+  killed    internal/edge/edge.go:100  edit: Allowed takes the general mode instead of the own one. exit 1
+  killed    internal/edge/edge.go:82  edit: an unknown own mode applies itself and is therefore open (S38). exit 1
+  killed    internal/edge/edge.go:94  edit: away opens the transition. exit 1
+  killed    internal/edge/edge.go:94  edit: away counts only without a visit. exit 1

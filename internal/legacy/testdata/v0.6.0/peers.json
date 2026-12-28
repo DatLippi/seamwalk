@@ -1,0 +1,32 @@
+[
+  {
+    "name": "machine-b",
+    "fingerabdruck": "07:8b:84:5b:c2:d0:09:02:c7:4e:e4:2f:8a:ac:97:a6:2f:c1:fe:7a:a6:40:ba:c9:c9:2a:7b:80:ce:28:5d:ca",
+    "adresse": "192.0.2.11",
+    "port": 45111,
+    "seite": "links",
+    "seite_gesetzt": 1797838017904,
+    "kante": "umschalten"
+  },
+  {
+    "name": "machine-c",
+    "fingerabdruck": "f5:97:37:36:23:71:bb:d8:1c:41:ec:37:2f:0e:4c:0f:06:e6:0f:6e:30:31:5d:e6:e2:26:2c:9a:3c:cc:cd:e0",
+    "adresse": "192.0.2.12",
+    "port": 45121,
+    "seite": "unten",
+    "seite_gesetzt": 1797838018031
+  },
+  {
+    "name": "machine-d",
+    "fingerabdruck": "aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa:aa",
+    "adresse": "192.0.2.14",
+    "port": 4243,
+    "seite": "oben",
+    "platz": true,
+    "seite_gesetzt": 1797838019000,
+    "seite_von_karte": true,
+    "kante": "gesperrt",
+    "seite_drueben": "rechts",
+    "abseits": true
+  }
+]

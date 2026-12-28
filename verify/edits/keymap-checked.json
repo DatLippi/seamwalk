@@ -1,0 +1,50 @@
+[
+ {
+  "file": "internal/input/wayland/keymapcheck.go",
+  "find": "\tif err := wire.CheckKeymap(km); err != nil {",
+  "replace": "\tif err := wire.CheckKeymap(km); false && err != nil {",
+  "why": "a keymap with include goes to xkbcli"
+ },
+ {
+  "file": "internal/input/wayland/keymapcheck.go",
+  "find": "\t\treturn errors.New(\"xkbcli (libxkbcommon) missing: foreign keymap not checked, the own one applies\")",
+  "replace": "\t\t_ = errors.New(\"\")\n\t\treturn nil",
+  "why": "without xkbcli the foreign keymap is taken unchecked"
+ },
+ {
+  "file": "internal/input/wayland/keymapcheck.go",
+  "find": "\tcase err != nil:",
+  "replace": "\tcase false:",
+  "why": "a keymap that xkbcli does not compile is taken"
+ },
+ {
+  "file": "internal/input/wayland/keymapcheck.go",
+  "find": "exec.CommandContext(ctx, path, ",
+  "replace": "exec.Command(path, ",
+  "why": "a hanging compile has no deadline"
+ },
+ {
+  "file": "internal/input/wayland/keymapcheck.go",
+  "find": "\"--include\", noIncludeDir, ",
+  "replace": "",
+  "why": "xkbcli loads files from the system's include paths"
+ },
+ {
+  "file": "internal/input/wayland/keymapcheck.go",
+  "find": "\tcmd.Env = []string{} // no defaults such as XKB_DEFAULT_LAYOUT or HOME for %H\n",
+  "replace": "",
+  "why": "xkbcli inherits the environment (HOME, XKB_*)"
+ },
+ {
+  "file": "internal/input/wayland/keymapcheck.go",
+  "find": "\tcmd.Stdin = bytes.NewReader(km)\n",
+  "replace": "\tcmd.Stdin = bytes.NewReader(nil)\n",
+  "why": "xkbcli does not check the foreign keymap at all"
+ },
+ {
+  "file": "internal/input/wayland/keymapcheck.go",
+  "find": "\treturn err == nil\n",
+  "replace": "\treturn true\n",
+  "why": "check reports a missing xkbcli as present"
+ }
+]

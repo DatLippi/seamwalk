@@ -12,14 +12,14 @@ import (
 	"github.com/datlippi/seamwalk/internal/wire"
 )
 
-// rig: Rechner A (links) und B (rechts); A hat B als Nachbarn rechts, B hat A links.
+// rig: machine A (left) and B (right); A has B as its neighbor on the right, B has A on the left.
 type rig struct {
 	mu         sync.Mutex
 	a, b       *input.Fake
 	ca, cb     *Controller
-	open       map[input.Side]bool // Kantenfreigabe von A
+	open       map[input.Side]bool // edges A has open
 	dialErr    error
-	hang       bool // Dial liefert eine Leitung, die nie etwas annimmt
+	hang       bool // Dial returns a line that never takes anything
 	cancel     context.CancelFunc
 	acceptDone sync.WaitGroup
 }
@@ -28,7 +28,7 @@ func newRig(t *testing.T) *rig { return newRigEsc(t, true) }
 
 func newRigEsc(t *testing.T, esc bool) *rig { return newRigOpt(t, esc, false) }
 
-// newRigOpt: keymap = B nimmt die Belegung an (Ping „belegung=ja“), A schickt sie mit.
+// newRigOpt: keymap = B takes the keymap (ping "keymap=yes"), A sends it along.
 func newRigOpt(t *testing.T, esc, keymap bool) *rig {
 	t.Helper()
 	r := &rig{a: input.NewFake(), b: input.NewFake(), open: map[input.Side]bool{input.Right: true}}
@@ -92,7 +92,7 @@ func waitFor(t *testing.T, what string, ok func() bool) {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	t.Fatalf("Zeitüberschreitung: %s", what)
+	t.Fatalf("timed out: %s", what)
 }
 
 func edges(f *input.Fake) map[input.Side]input.EdgeKind {
@@ -113,14 +113,14 @@ func snapshotEdges(f *input.Fake) map[input.Side]input.EdgeKind {
 
 func TestVisitThereAndBack(t *testing.T) {
 	r := newRig(t)
-	waitFor(t, "A setzt Streifen rechts", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	waitFor(t, "A sets the strip on the right", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.3})
-	waitFor(t, "B setzt den Zeiger an die linke Kante", func() bool { _, w, _ := r.b.Snapshot(); return len(w) == 1 })
+	waitFor(t, "B puts the pointer at the left edge", func() bool { _, w, _ := r.b.Snapshot(); return len(w) == 1 })
 	_, w, _ := r.b.Snapshot()
 	if w[0].Side != input.Left || w[0].Frac != 0.3 {
 		t.Fatalf("Warp %+v", w[0])
 	}
-	waitFor(t, "B wacht an der linken Kante", func() bool { return edges(r.b)[input.Left] == input.EdgeWatch })
+	waitFor(t, "B watches the left edge", func() bool { return edges(r.b)[input.Left] == input.EdgeWatch })
 	if s := r.ca.State(); s.SendingTo != "b" || s.Via != input.Right {
 		t.Fatalf("A: %+v", s)
 	}
@@ -129,21 +129,21 @@ func TestVisitThereAndBack(t *testing.T) {
 	}
 	r.a.Push(input.Event{Kind: input.Move, DX: 5, DY: -1})
 	r.a.Push(input.Event{Kind: input.Key, Code: 30, State: 1})
-	waitFor(t, "B spielt ein", func() bool { inj, _, _ := r.b.Snapshot(); return len(inj) == 2 })
+	waitFor(t, "B injects", func() bool { inj, _, _ := r.b.Snapshot(); return len(inj) == 2 })
 	inj, _, _ := r.b.Snapshot()
 	if inj[0].Kind != input.Move || inj[0].DX != 5 || inj[1].Kind != input.Key || inj[1].Code != 30 {
-		t.Fatalf("eingespielt %+v", inj)
+		t.Fatalf("injected %+v", inj)
 	}
-	// Rückweg: Zeiger erreicht B's linke Kante bei 60 %.
+	// Way back: the pointer reaches B's left edge at 60 %.
 	r.b.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.6})
-	waitFor(t, "A gibt frei", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
+	waitFor(t, "A releases", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
 	_, _, u := r.a.Snapshot()
 	if u[0].Side != input.Right || u[0].Frac != 0.6 {
 		t.Fatalf("Ungrab %+v", u[0])
 	}
-	waitFor(t, "beide wieder frei", func() bool { return r.ca.State().SendingTo == "" && r.cb.State().ReceivingFrom == "" })
-	// Taste 30 hing noch: B hat sie losgelassen.
-	waitFor(t, "B lässt hängende Taste los", func() bool {
+	waitFor(t, "both free again", func() bool { return r.ca.State().SendingTo == "" && r.cb.State().ReceivingFrom == "" })
+	// Key 30 was still down: B released it.
+	waitFor(t, "B releases the stuck key", func() bool {
 		inj, _, _ := r.b.Snapshot()
 		for _, e := range inj {
 			if e.Kind == input.Key && e.Code == 30 && e.State == 0 {
@@ -152,57 +152,57 @@ func TestVisitThereAndBack(t *testing.T) {
 		}
 		return false
 	})
-	waitFor(t, "B ohne Wächter", func() bool { return len(edges(r.b)) == 1 && edges(r.b)[input.Left] == input.EdgeGrab })
+	waitFor(t, "B without a watch strip", func() bool { return len(edges(r.b)) == 1 && edges(r.b)[input.Left] == input.EdgeGrab })
 }
 
 func TestClosedEdgeSendsNothing(t *testing.T) {
 	r := newRig(t)
 	r.setOpen(input.Right, false)
 	r.ca.Refresh()
-	waitFor(t, "kein Streifen", func() bool { return edges(r.a)[input.Right] == input.EdgeOff })
-	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5}) // Rennen: Streifen war noch da
-	waitFor(t, "sofort frei", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
+	waitFor(t, "no strip", func() bool { return edges(r.a)[input.Right] == input.EdgeOff })
+	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5}) // race: the strip was still there
+	waitFor(t, "released at once", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
 	if _, w, _ := r.b.Snapshot(); len(w) != 0 {
-		t.Fatal("B wurde besucht, obwohl die Kante zu war")
+		t.Fatal("B was visited although the edge was closed")
 	}
 }
 
 func TestDialFailureReleasesAtOnce(t *testing.T) {
 	r := newRig(t)
-	r.setDialErr(errors.New("Rechner aus"))
-	waitFor(t, "Streifen", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	r.setDialErr(errors.New("machine off"))
+	waitFor(t, "strip", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.4})
-	waitFor(t, "frei", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
+	waitFor(t, "released", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
 	if s := r.ca.State(); s.SendingTo != "" {
-		t.Fatalf("A hängt: %+v", s)
+		t.Fatalf("A is stuck: %+v", s)
 	}
 }
 
 func TestEmergencyKeyEndsVisit(t *testing.T) {
 	r := newRig(t)
-	waitFor(t, "Streifen", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	waitFor(t, "strip", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.2})
-	waitFor(t, "Besuch läuft", func() bool { return r.cb.State().ReceivingFrom == "a" })
+	waitFor(t, "visit running", func() bool { return r.cb.State().ReceivingFrom == "a" })
 	r.a.Push(input.Event{Kind: input.Key, Code: 70, State: 1})
-	waitFor(t, "A gibt frei", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
-	waitFor(t, "B endet", func() bool { return r.cb.State().ReceivingFrom == "" })
+	waitFor(t, "A releases", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
+	waitFor(t, "B ends", func() bool { return r.cb.State().ReceivingFrom == "" })
 	inj, _, _ := r.b.Snapshot()
 	for _, e := range inj {
 		if e.Kind == input.Key && e.Code == 70 {
-			t.Fatal("die Notbremse-Taste wurde weitergereicht")
+			t.Fatal("the brake key was passed on")
 		}
 	}
 }
 
 func TestLostGrabEndsVisit(t *testing.T) {
 	r := newRig(t)
-	waitFor(t, "Streifen", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	waitFor(t, "strip", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.2})
-	waitFor(t, "Besuch", func() bool { return r.cb.State().ReceivingFrom == "a" })
+	waitFor(t, "visit", func() bool { return r.cb.State().ReceivingFrom == "a" })
 	r.a.Push(input.Event{Kind: input.Lost})
-	waitFor(t, "B endet", func() bool { return r.cb.State().ReceivingFrom == "" })
+	waitFor(t, "B ends", func() bool { return r.cb.State().ReceivingFrom == "" })
 	if r.ca.State().SendingTo != "" {
-		t.Fatal("A sendet noch")
+		t.Fatal("A is still sending")
 	}
 }
 
@@ -210,7 +210,7 @@ func TestVisitorAtWrongEdgeIsRefused(t *testing.T) {
 	r := newRig(t)
 	c1, c2 := net.Pipe()
 	done := make(chan struct{})
-	// "x" steht an keiner Kante von B (nicht angeordnet): kein Eintritt, egal welche Kante er nennt.
+	// "x" is at no edge of B (not arranged): no entry, whatever edge it names.
 	go func() { r.cb.Accept(context.Background(), "x", c2); close(done) }()
 	go func() {
 		defer c1.Close()
@@ -219,15 +219,15 @@ func TestVisitorAtWrongEdgeIsRefused(t *testing.T) {
 	select {
 	case <-done:
 	case <-time.After(2 * time.Second):
-		t.Fatal("Accept hängt")
+		t.Fatal("Accept hangs")
 	}
 	if _, w, _ := r.b.Snapshot(); len(w) != 0 {
-		t.Fatal("B setzte den Zeiger für einen Unberechtigten")
+		t.Fatal("B placed the pointer for an unauthorized machine")
 	}
 }
 
-// Die Kante des Eintritts bestimmt der Empfänger aus seiner eigenen Anordnung (über Eck weicht sie von der
-// Gegenseite des Senders ab): "a" nennt rechts, steht bei B aber links – der Zeiger kommt links herein.
+// The receiver picks the entry edge from its own layout (across a corner it differs from the sender's opposite
+// side): "a" names right but is left of B, so the pointer comes in on the left.
 func TestVisitorEntersAtOwnArrangedEdge(t *testing.T) {
 	r := newRig(t)
 	c1, c2 := net.Pipe()
@@ -240,16 +240,16 @@ func TestVisitorEntersAtOwnArrangedEdge(t *testing.T) {
 	for time.Now().Before(deadline) {
 		if _, w, _ := r.b.Snapshot(); len(w) > 0 {
 			if w[0].Side != input.Left {
-				t.Fatalf("Zeiger an %v gesetzt, erwartet links (eigene Anordnung)", w[0].Side)
+				t.Fatalf("pointer placed at %v, expected left (own layout)", w[0].Side)
 			}
 			return
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	t.Fatal("B setzte den Zeiger nicht")
+	t.Fatal("B did not place the pointer")
 }
 
-// hangConn nimmt nichts an und liefert nichts, bis sie geschlossen wird (eingefrorene Leitung).
+// hangConn takes nothing and returns nothing until it is closed (frozen line).
 type hangConn struct {
 	net.Conn
 	done chan struct{}
@@ -264,63 +264,63 @@ func (h *hangConn) SetReadDeadline(time.Time) error  { return nil }
 func (h *hangConn) SetWriteDeadline(time.Time) error { return nil }
 func (h *hangConn) SetDeadline(time.Time) error      { return nil }
 
-// Hängt die Leitung und die Warteschlange läuft voll, endet der Besuch sofort, statt die Ereignisschleife zu blockieren.
+// If the line hangs and the queue fills up, the visit ends at once instead of blocking the event loop.
 func TestFrozenLinkWithFullQueueEndsVisit(t *testing.T) {
 	r := newRig(t)
 	r.mu.Lock()
 	r.hang = true
 	r.mu.Unlock()
-	waitFor(t, "Streifen", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	waitFor(t, "strip", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.3})
-	waitFor(t, "Besuch läuft", func() bool { return r.ca.State().SendingTo == "b" })
+	waitFor(t, "visit running", func() bool { return r.ca.State().SendingTo == "b" })
 	for i := 0; i < 5000; i++ {
 		r.a.Push(input.Event{Kind: input.Move, DX: 1})
 	}
 	r.a.Push(input.Event{Kind: input.Key, Code: 30, State: 1})
-	r.a.Push(input.Event{Kind: input.Key, Code: 70, State: 1}) // Notbremse
+	r.a.Push(input.Event{Kind: input.Key, Code: 70, State: 1}) // emergency brake
 	start := time.Now()
-	waitFor(t, "A gibt frei", func() bool { _, _, u := r.a.Snapshot(); return len(u) >= 1 })
+	waitFor(t, "A releases", func() bool { _, _, u := r.a.Snapshot(); return len(u) >= 1 })
 	if d := time.Since(start); d > time.Second {
-		t.Fatalf("Freigabe nach %v", d)
+		t.Fatalf("released after %v", d)
 	}
 }
 
-// Zweite Notbremse: dreimal Esc binnen einer Sekunde beendet den Besuch; zwei Drücke gehen noch weiter, der dritte nicht.
+// Second emergency brake: three Esc within one second end the visit; two presses still go through, the third does not.
 func TestTripleEscEndsVisit(t *testing.T) {
 	r := newRig(t)
-	waitFor(t, "Streifen", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	waitFor(t, "strip", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.3})
-	waitFor(t, "Besuch läuft", func() bool { return r.ca.State().SendingTo == "b" })
+	waitFor(t, "visit running", func() bool { return r.ca.State().SendingTo == "b" })
 	for i := 0; i < 2; i++ {
 		r.a.Push(input.Event{Kind: input.Key, Code: 1, State: 1})
 		r.a.Push(input.Event{Kind: input.Key, Code: 1, State: 0})
 	}
 	time.Sleep(100 * time.Millisecond)
 	if r.ca.State().SendingTo != "b" {
-		t.Fatal("zwei Esc dürfen den Besuch nicht beenden")
+		t.Fatal("two Esc must not end the visit")
 	}
 	r.a.Push(input.Event{Kind: input.Key, Code: 1, State: 1})
-	waitFor(t, "Besuch beendet", func() bool { return r.ca.State().SendingTo == "" })
+	waitFor(t, "visit ended", func() bool { return r.ca.State().SendingTo == "" })
 }
 
-// Ist dreimal Esc abgeschaltet, gehen auch viele Esc-Drücke durch, ohne den Besuch zu beenden.
+// With three Esc switched off, many Esc presses go through without ending the visit.
 func TestTripleEscCanBeSwitchedOff(t *testing.T) {
 	r := newRigEsc(t, false)
-	waitFor(t, "Streifen", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	waitFor(t, "strip", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.3})
-	waitFor(t, "Besuch läuft", func() bool { return r.ca.State().SendingTo == "b" })
+	waitFor(t, "visit running", func() bool { return r.ca.State().SendingTo == "b" })
 	for i := 0; i < 5; i++ {
 		r.a.Push(input.Event{Kind: input.Key, Code: 1, State: 1})
 		r.a.Push(input.Event{Kind: input.Key, Code: 1, State: 0})
 	}
 	time.Sleep(150 * time.Millisecond)
 	if r.ca.State().SendingTo != "b" {
-		t.Fatal("Esc beendet den Besuch trotz abgeschalteter zweiter Notbremse")
+		t.Fatal("Esc ends the visit although the second emergency brake is off")
 	}
 }
 
-// Kette A | B | C: Endet der Besuch von A bei B (Notbremse auf A), endet auch das Weitersenden von B nach C, und A kommt
-// danach wieder nach B (Judge-Runde 4, F1).
+// Chain A | B | C: if the visit of A at B ends (emergency brake on A), forwarding from B to C ends too, and A gets to B
+// again afterwards (judge round 4, F1).
 func TestChainEndsWhenFirstVisitEnds(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
@@ -347,42 +347,42 @@ func TestChainEndsWhenFirstVisitEnds(t *testing.T) {
 	go cc.Run(ctx)
 	t.Cleanup(func() { fa.Close(); fb.Close(); fc.Close() })
 
-	waitFor(t, "Streifen A", func() bool { return edges(fa)[input.Right] == input.EdgeGrab })
+	waitFor(t, "strip A", func() bool { return edges(fa)[input.Right] == input.EdgeGrab })
 	fa.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.4})
-	waitFor(t, "B empfängt von A", func() bool { return cb.State().ReceivingFrom == "a" })
-	waitFor(t, "Streifen B rechts", func() bool { return edges(fb)[input.Right] == input.EdgeGrab })
+	waitFor(t, "B receives from A", func() bool { return cb.State().ReceivingFrom == "a" })
+	waitFor(t, "strip B right", func() bool { return edges(fb)[input.Right] == input.EdgeGrab })
 	fb.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.6})
-	waitFor(t, "C empfängt von B", func() bool { return cc.State().ReceivingFrom == "b" })
+	waitFor(t, "C receives from B", func() bool { return cc.State().ReceivingFrom == "b" })
 
-	fa.Push(input.Event{Kind: input.Key, Code: 70, State: 1}) // Notbremse auf A
-	waitFor(t, "A frei", func() bool { return ca.State().SendingTo == "" })
-	waitFor(t, "B sendet nicht mehr", func() bool { s := cb.State(); return s.SendingTo == "" && s.ReceivingFrom == "" })
-	waitFor(t, "C empfängt nicht mehr", func() bool { return cc.State().ReceivingFrom == "" })
-	// A kommt wieder nach B.
+	fa.Push(input.Event{Kind: input.Key, Code: 70, State: 1}) // emergency brake on A
+	waitFor(t, "A released", func() bool { return ca.State().SendingTo == "" })
+	waitFor(t, "B no longer sends", func() bool { s := cb.State(); return s.SendingTo == "" && s.ReceivingFrom == "" })
+	waitFor(t, "C no longer receives", func() bool { return cc.State().ReceivingFrom == "" })
+	// A gets to B again.
 	fa.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.4})
-	waitFor(t, "B empfängt wieder von A", func() bool { return cb.State().ReceivingFrom == "a" })
+	waitFor(t, "B receives from A again", func() bool { return cb.State().ReceivingFrom == "a" })
 }
 
-// Wird der Besucher entkoppelt, endet sein Besuch sofort: B spielt nichts mehr ein und der Strom ist zu.
+// If the visitor is unpaired, its visit ends at once: B injects nothing more and the stream is closed.
 func TestDropEndsVisitOfUnpairedPeer(t *testing.T) {
 	r := newRig(t)
-	waitFor(t, "A setzt Streifen rechts", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	waitFor(t, "A sets the strip on the right", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})
-	waitFor(t, "B empfängt", func() bool { return r.cb.State().ReceivingFrom == "a" })
-	r.cb.Drop("a", "entkoppelt")
-	waitFor(t, "B empfängt nicht mehr", func() bool { return r.cb.State().ReceivingFrom == "" })
+	waitFor(t, "B receives", func() bool { return r.cb.State().ReceivingFrom == "a" })
+	r.cb.Drop("a", "unpaired")
+	waitFor(t, "B no longer receives", func() bool { return r.cb.State().ReceivingFrom == "" })
 	done := make(chan struct{})
 	go func() { r.acceptDone.Wait(); close(done) }()
 	select {
 	case <-done:
 	case <-time.After(2 * time.Second):
-		t.Fatal("Strom von a läuft nach dem Entkoppeln weiter")
+		t.Fatal("stream from a keeps running after unpairing")
 	}
 	before, _, _ := r.b.Snapshot()
 	r.a.Push(input.Event{Kind: input.Move, DX: 5})
 	time.Sleep(50 * time.Millisecond)
 	if after, _, _ := r.b.Snapshot(); len(after) != len(before) {
-		t.Fatal("B spielt nach dem Entkoppeln weiter ein")
+		t.Fatal("B keeps injecting after unpairing")
 	}
 }
 
@@ -393,37 +393,37 @@ func TestKeymapTravelsWithVisitAndIsResetAfter(t *testing.T) {
 	r.a.Lock()
 	r.a.Own = keymapA
 	r.a.Unlock()
-	waitFor(t, "A setzt Streifen rechts", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	waitFor(t, "A sets the strip on the right", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})
-	r.a.Push(input.Event{Kind: input.Key, Code: 100, State: 1}) // AltGr bzw. Alt_R: erst nach der Belegung
-	waitFor(t, "B spielt die Taste ein", func() bool { inj, _, _ := r.b.Snapshot(); return len(inj) == 1 })
+	r.a.Push(input.Event{Kind: input.Key, Code: 100, State: 1}) // AltGr or Alt_R: only after the keymap
+	waitFor(t, "B injects the key", func() bool { inj, _, _ := r.b.Snapshot(); return len(inj) == 1 })
 	used := r.b.Keymaps()
 	if len(used) != 1 || string(used[0]) != string(keymapA) {
-		t.Fatalf("B hat die Belegung von A nicht vor der Taste übernommen: %d Aufrufe", len(used))
+		t.Fatalf("B did not take the keymap of A before the key: %d calls", len(used))
 	}
 	r.b.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.5})
-	waitFor(t, "B stellt die eigene Belegung wieder her", func() bool {
+	waitFor(t, "B restores its own keymap", func() bool {
 		u := r.b.Keymaps()
 		return len(u) == 2 && u[1] == nil
 	})
 }
 
 func TestNoKeymapForOldReceiver(t *testing.T) {
-	r := newRigOpt(t, true, false) // B meldet keine „belegung=ja“
+	r := newRigOpt(t, true, false) // B does not report "keymap=yes"
 	r.a.Lock()
 	r.a.Own = keymapA
 	r.a.Unlock()
-	waitFor(t, "A setzt Streifen rechts", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
+	waitFor(t, "A sets the strip on the right", func() bool { return edges(r.a)[input.Right] == input.EdgeGrab })
 	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})
 	r.a.Push(input.Event{Kind: input.Key, Code: 30, State: 1})
-	waitFor(t, "B spielt die Taste ein", func() bool { inj, _, _ := r.b.Snapshot(); return len(inj) == 1 })
+	waitFor(t, "B injects the key", func() bool { inj, _, _ := r.b.Snapshot(); return len(inj) == 1 })
 	if u := r.b.Keymaps(); len(u) != 0 {
-		t.Fatalf("Belegung an einen Empfänger ohne „belegung=ja“ geschickt: %d", len(u))
+		t.Fatalf("keymap sent to a receiver without \"keymap=yes\": %d", len(u))
 	}
 }
 
-// Drei Rechner: A (mit Belegung) besucht B, dann löst C (ohne Belegung) den Besuch ab. C tippt mit der eigenen
-// Belegung von B, nicht mit der von A, und nach dem Ende gilt sie weiter.
+// Three machines: A (with a keymap) visits B, then C (without a keymap) replaces the visit. C types with B's own
+// keymap, not with that of A, and after the end it stays.
 func TestReplacingVisitWithoutKeymapRestoresOwn(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
@@ -434,7 +434,7 @@ func TestReplacingVisitWithoutKeymapRestoresOwn(t *testing.T) {
 	visit := func(from string, side input.Side, km []byte) net.Conn {
 		c1, c2 := net.Pipe()
 		go cb.Accept(ctx, from, c2)
-		go func() { // Pings von B lesen, damit Schreiben nicht hängt
+		go func() { // read pings from B so writing does not hang
 			for {
 				if _, err := wire.Read(c1); err != nil {
 					return
@@ -459,24 +459,24 @@ func TestReplacingVisitWithoutKeymapRestoresOwn(t *testing.T) {
 	}
 	ca := visit("a", input.Left, keymapA)
 	defer ca.Close()
-	waitFor(t, "B spielt die Belegung von A ein", func() bool { return len(fb.Keymaps()) == 1 })
+	waitFor(t, "B applies the keymap of A", func() bool { return len(fb.Keymaps()) == 1 })
 	cc := visit("c", input.Right, nil)
-	waitFor(t, "B empfängt von C", func() bool { return cb.State().ReceivingFrom == "c" })
-	// Solange C noch zu Besuch ist (nicht erst, wenn der Besuch nach deadAfter abläuft).
-	waitFor(t, "B nimmt für C die eigene Belegung", func() bool {
+	waitFor(t, "B receives from C", func() bool { return cb.State().ReceivingFrom == "c" })
+	// While C is still visiting (not only when the visit runs out after deadAfter).
+	waitFor(t, "B takes its own keymap for C", func() bool {
 		u := fb.Keymaps()
 		return len(u) == 2 && u[1] == nil && cb.State().ReceivingFrom == "c"
 	})
 	cc.Close()
-	waitFor(t, "Besuch von C beendet", func() bool { return cb.State().ReceivingFrom == "" })
+	waitFor(t, "visit of C ended", func() bool { return cb.State().ReceivingFrom == "" })
 	time.Sleep(50 * time.Millisecond)
 	if u := fb.Keymaps(); len(u) != 2 {
-		t.Fatalf("nach dem Ende noch einmal umgestellt: %d Aufrufe", len(u))
+		t.Fatalf("switched once more after the end: %d calls", len(u))
 	}
 }
 
-// Je Besuch eine Belegung, und nur gleich nach dem Eintritt: Eine zweite Belegung, eine nach dem ersten Eingaberahmen
-// und eine nach einer verworfenen erreichen das Backend nicht (sonst übersetzt der Compositor beliebig oft).
+// One keymap per visit, and only right after the entry: a second keymap, one after the first input frame and one
+// after a dropped one do not reach the backend (otherwise the compositor compiles any number of times).
 func TestOnlyOneKeymapPerVisitRightAfterEnter(t *testing.T) {
 	keymapB := []byte("xkb_keymap {\n\txkb_symbols \"pc+de\" { key <AC01> { [ a, A ] }; };\n};\n")
 	frames := func(km []byte) []wire.Frame {
@@ -487,7 +487,7 @@ func TestOnlyOneKeymapPerVisitRightAfterEnter(t *testing.T) {
 		return fs
 	}
 	broken := frames(keymapB)
-	broken[len(broken)-1].Event.Code++ // Länge stimmt nicht: verworfen
+	broken[len(broken)-1].Event.Code++ // length does not match: dropped
 	move := []wire.Frame{{Type: wire.TMove, Event: input.Event{Kind: input.Move, DX: 1}}}
 	cat := func(parts ...[]wire.Frame) []wire.Frame {
 		var all []wire.Frame
@@ -498,13 +498,13 @@ func TestOnlyOneKeymapPerVisitRightAfterEnter(t *testing.T) {
 	}
 	for name, tc := range map[string]struct {
 		frames []wire.Frame
-		want   int // Aufrufe von UseKeymap
+		want   int // calls of UseKeymap
 	}{
-		"zwei Belegungen":              {cat(frames(keymapA), frames(keymapB)), 1},
-		"Belegung nach Bewegung":       {cat(move, frames(keymapA)), 0},
-		"Belegung nach verworfener":    {cat(broken, frames(keymapA)), 0},
-		"Belegung nach Ping":           {cat([]wire.Frame{{Type: wire.TPing}}, frames(keymapA)), 0},
-		"eine Belegung, dann Bewegung": {cat(frames(keymapA), move), 1},
+		"two keymaps":             {cat(frames(keymapA), frames(keymapB)), 1},
+		"keymap after motion":     {cat(move, frames(keymapA)), 0},
+		"keymap after dropped":    {cat(broken, frames(keymapA)), 0},
+		"keymap after ping":       {cat([]wire.Frame{{Type: wire.TPing}}, frames(keymapA)), 0},
+		"one keymap, then motion": {cat(frames(keymapA), move), 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
@@ -530,7 +530,7 @@ func TestOnlyOneKeymapPerVisitRightAfterEnter(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			waitFor(t, "B spielt die Taste ein", func() bool {
+			waitFor(t, "B injects the key", func() bool {
 				inj, _, _ := fb.Snapshot()
 				for _, e := range inj {
 					if e.Kind == input.Key && e.Code == 30 {
@@ -540,7 +540,7 @@ func TestOnlyOneKeymapPerVisitRightAfterEnter(t *testing.T) {
 				return false
 			})
 			if got := len(fb.Keymaps()); got != tc.want {
-				t.Fatalf("UseKeymap %d-mal aufgerufen, erwartet %d", got, tc.want)
+				t.Fatalf("UseKeymap called %d times, expected %d", got, tc.want)
 			}
 		})
 	}

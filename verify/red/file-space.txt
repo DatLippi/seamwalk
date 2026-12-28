@@ -1,0 +1,13 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^(TestConcurrentFilesShareDiskReserve|TestFilesPerPeerAreLimited|TestDiskReservationCountsOnlyUnwrittenBytes|TestFileSizeAndDiskLimits)$' ./internal/node/
+# defect: internal/node/files.go:375 edit: running transfers not reserved
+# exit: 1
+# digest: f8a982d1383000eb
+FAIL  file-space. a planted defect made the check fail at internal/node/files.go:375: edit: running transfers not reserved (exit 1)
+--- FAIL: TestConcurrentFilesShareDiskReserve (0.31s)
+    node_test.go:1380: 3 files accepted, 2400 bytes written with 1000 bytes of space above the reserve
+--- FAIL: TestDiskReservationCountsOnlyUnwrittenBytes (0.00s)
+    node_test.go:1397: second file accepted despite the reservation
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	0.937s
+FAIL

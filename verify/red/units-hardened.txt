@@ -1,0 +1,46 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(SystemdUnitsMatchContrib|ServiceUnitIsHardenedTrayUnitIsNot)$' ./cmd/seamwalk/
+# defect: cmd/seamwalk/tools.go:169 edit: service without NoNewPrivileges
+# exit: 1
+# digest: 2d08526f235ecc3f
+FAIL  units-hardened. a planted defect made the check fail at cmd/seamwalk/tools.go:169: edit: service without NoNewPrivileges (exit 1)
+--- FAIL: TestSystemdUnitsMatchContrib (0.00s)
+    systemd_test.go:54: ../../contrib/systemd/seamwalk.service differs from the code:
+        file:
+        [Unit]
+        Description=seamwalk – share mouse, keyboard, clipboard, files and dictation
+        After=graphical-session.target
+        PartOf=graphical-session.target
+        [Service]
+        ExecStart=/usr/bin/seamwalk daemon
+        Restart=on-failure
+        RestartSec=3
+        UMask=0077
+        NoNewPrivileges=yes
+        LockPersonality=yes
+        RestrictRealtime=yes
+        RestrictSUIDSGID=yes
+        SystemCallArchitectures=native
+        [Install]
+        WantedBy=graphical-session.target
+        code:
+        [Unit]
+        Description=seamwalk – share mouse, keyboard, clipboard, files and dictation
+        After=graphical-session.target
+        PartOf=graphical-session.target
+        [Service]
+        ExecStart=/usr/bin/seamwalk daemon
+        Restart=on-failure
+        RestartSec=3
+        UMask=0077
+        LockPersonality=yes
+        RestrictRealtime=yes
+        RestrictSUIDSGID=yes
+        SystemCallArchitectures=native
+        [Install]
+        WantedBy=graphical-session.target
+--- FAIL: TestServiceUnitIsHardenedTrayUnitIsNot (0.00s)
+    systemd_test.go:63: seamwalk.service without NoNewPrivileges=yes
+FAIL
+FAIL	github.com/datlippi/seamwalk/cmd/seamwalk	0.003s
+FAIL

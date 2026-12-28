@@ -5,7 +5,7 @@ import (
 	"sync"
 )
 
-// Fake ist ein Backend für Tests: Es merkt sich alle Aufrufe, und Tests schieben Ereignisse hinein.
+// Fake is a backend for tests: it remembers every call, and tests push events in.
 type Fake struct {
 	mu       sync.Mutex
 	events   chan Event
@@ -14,20 +14,20 @@ type Fake struct {
 	Injected []Event
 	Warps    []Event  // Side, Frac
 	Ungrabs  []Event  // Side, Frac
-	Own      []byte   // eigene Belegung (Keymapper)
-	Used     [][]byte // Aufrufe von UseKeymap, nil = eigene zurück
+	Own      []byte   // own keymap (Keymapper)
+	Used     [][]byte // calls of UseKeymap, nil = back to the own one
 }
 
 var _ Keymapper = (*Fake)(nil)
 
-// Keymap siehe Keymapper.
+// Keymap see Keymapper.
 func (f *Fake) Keymap() []byte {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.Own
 }
 
-// UseKeymap siehe Keymapper.
+// UseKeymap see Keymapper.
 func (f *Fake) UseKeymap(km []byte) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -35,18 +35,18 @@ func (f *Fake) UseKeymap(km []byte) error {
 	return nil
 }
 
-// Keymaps liefert die Aufrufe von UseKeymap als Kopie.
+// Keymaps returns the calls of UseKeymap as a copy.
 func (f *Fake) Keymaps() [][]byte {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([][]byte(nil), f.Used...)
 }
 
-// Lock und Unlock sperren das Fake für direkten Zugriff auf Edges in Tests.
+// Lock and Unlock lock the fake for direct access to Edges in tests.
 func (f *Fake) Lock()   { f.mu.Lock() }
 func (f *Fake) Unlock() { f.mu.Unlock() }
 
-// NewFake legt ein Fake an.
+// NewFake creates a fake.
 func NewFake() *Fake { return &Fake{events: make(chan Event, 256), Edges: map[Side]EdgeKind{}} }
 
 func (f *Fake) SetEdges(k map[Side]EdgeKind) error {
@@ -79,7 +79,7 @@ func (f *Fake) Inject(e Event) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if e.Kind == Cross || e.Kind == Lost {
-		return errors.New("input: Cross und Lost lassen sich nicht einspielen")
+		return errors.New("input: Cross and Lost cannot be injected")
 	}
 	f.Injected = append(f.Injected, e)
 	return nil
@@ -95,7 +95,7 @@ func (f *Fake) Close() error {
 	return nil
 }
 
-// Push lässt ein Ereignis vom Desktop eintreffen.
+// Push lets an event arrive from the desktop.
 func (f *Fake) Push(e Event) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -104,7 +104,7 @@ func (f *Fake) Push(e Event) {
 	}
 }
 
-// Snapshot liefert die eingespielten Ereignisse als Kopie.
+// Snapshot returns the injected events as a copy.
 func (f *Fake) Snapshot() (injected, warps, ungrabs []Event) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

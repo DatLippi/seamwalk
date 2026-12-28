@@ -1,15 +1,11 @@
 {
   "tasks": [
     {
-      "title": "Flaky Zählertest stabil",
-      "request": "TestActiveCounterNeverRunsOut ist unter Last flaky; Ursache belegen und Test stabil machen (O872).",
-      "summary": "Der Test sprang den Zähler je Runde um fast den halben Zählerraum; Pings aus der Vorrunde (Hintergrundrunden nach Netzbericht, Reihenfolge in PingAll) trugen dann Werte, die wieder als neuer galten. Die Dienste im Test pingen jetzt nur, wenn der Test es sagt, und b hält den gemeldeten Wert selbst. Kein Fehler im Dienst.",
+      "title": "Steady counter test",
+      "request": "TestActiveCounterNeverRunsOut fails now and then under load; prove the cause and make the test stable (O872).",
+      "summary": "The test jumps the counter by almost half its range each round, so a ping left over from the round before looked newer again. The services in the test now ping only when the test says so. The service itself is unchanged.",
       "items": [
-        {
-          "ref": "internal/node/node_test.go",
-          "change": "changed",
-          "note": "Neue Hilfe startQuiet (keine Ping-Runden im Hintergrund); TestActiveCounterNeverRunsOut nutzt sie und setzt den Zähler von b auf den gemeldeten Wert."
-        }
+        { "ref": "internal/node/node_test.go", "change": "changed", "note": "New helper that starts a service without background pings; the counter test uses it and no longer depends on timing." }
       ]
     }
   ]

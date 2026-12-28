@@ -1,25 +1,25 @@
-# Arch-Paket für seamwalk. Bauen aus dem Repo heraus: makepkg -si
+# Arch package for seamwalk. Build from inside the repo: makepkg -si
 pkgname=seamwalk
 pkgver=0.6.0 # x-release-please-version
 pkgrel=1
-pkgdesc="Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner"
+pkgdesc="Mouse, keyboard, clipboard, files and dictation across several Linux machines"
 arch=('x86_64' 'aarch64')
 url="https://github.com/datlippi/seamwalk"
 license=('GPL-3.0-only')
 depends=('glibc')
 makedepends=('go')
 optdepends=(
-  'wl-clipboard: Zwischenablage unter Wayland'
-  'wtype: Diktat einfügen unter Hyprland/Sway'
-  'ydotool: Diktat einfügen unter KDE/GNOME'
-  'xclip: Zwischenablage unter X11'
-  'xdotool: Diktat einfügen unter X11'
-  'pipewire: Aufnahme fürs Diktat (pw-record)'
-  'avahi: Rechner im Heimnetz finden'
-  'libnotify: Benachrichtigungen'
-  'chromium: eigenes Fenster für die Oberfläche (seamwalk gui); Chrome, Brave oder jeder Browser geht auch'
-  'whisper.cpp: Diktat transkribieren'
-  'libxkbcommon: xkbcli prüft die Tastaturbelegung eines Besuchers, bevor der Compositor sie bekommt'
+  'wl-clipboard: clipboard on Wayland'
+  'wtype: paste dictation on Hyprland/Sway'
+  'ydotool: paste dictation on KDE/GNOME'
+  'xclip: clipboard on X11'
+  'xdotool: paste dictation on X11'
+  'pipewire: recording for dictation (pw-record)'
+  'avahi: find machines on the home network'
+  'libnotify: notifications'
+  'chromium: own window for the interface (seamwalk gui); Chrome, Brave or any browser works too'
+  'whisper.cpp: transcribe dictation'
+  'libxkbcommon: xkbcli checks the keyboard layout of a visitor before the compositor gets it'
 )
 source=()
 

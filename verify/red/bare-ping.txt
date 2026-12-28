@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestBarePingKeepsCapabilities$' ./internal/node/
+# defect: internal/node/ping.go:26 edit: a bare ping clears the capabilities
+# exit: 1
+# digest: bf4976ae27ea1e86
+FAIL  bare-ping. a planted defect made the check fail at internal/node/ping.go:26: edit: a bare ping clears the capabilities (exit 1)
+--- FAIL: TestBarePingKeepsCapabilities (0.01s)
+    node_test.go:1458: bare ping changed capabilities: before input=true keymap=true corner=true, after input=false keymap=false corner=false
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	0.011s
+FAIL

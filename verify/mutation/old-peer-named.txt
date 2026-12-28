@@ -1,0 +1,21 @@
+$ go test -count=1 -run '^TestOldPeerIsNamedAfterPing$' ./internal/node/ && go test -count=1 -run '^TestOldPeer(AnswerIsNamed|RequestGetsReadableAnswer)$' ./internal/channel/
+mutate old-peer-named
+files internal/node/status.go, internal/node/node.go, internal/channel/channel.go
+planted 6 edits from the list you wrote.
+killed    6. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     6 of 6 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/node/status.go:39  edit: a neighbor on 0.6 shows a raw error instead of the version. exit 1
+  killed    internal/node/node.go:552  edit: every failed call counts as reachable, so a neighbor on 0.6 looks online. exit 1
+  killed    internal/channel/channel.go:625  edit: the answer of a 0.6 peer counts as an empty success. exit 1
+  killed    internal/channel/channel.go:671  edit: a stream to a 0.6 peer counts as open. exit 1
+  killed    internal/channel/channel.go:463  edit: a 0.6 request gets no answer it can read and reaches the handler. exit 1
+  killed    internal/channel/channel.go:710  edit: a 0.6 request is not recognized. exit 1

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "internal/node/ping.go",
+    "find": "if _, service := r.Meta[\"input\"]; service {",
+    "replace": "if true {",
+    "why": "a bare ping clears the capabilities"
+  },
+  {
+    "file": "internal/node/ping.go",
+    "find": "n.setCanCorner(r.From.Name, r.Meta[\"corner\"] == \"yes\")\n\t\tn.learnNet(r.From.Name, r.Meta[\"mesh\"])\n\t}",
+    "replace": "n.learnNet(r.From.Name, r.Meta[\"mesh\"])\n\t}\n\tn.setCanCorner(r.From.Name, r.Meta[\"corner\"] == \"yes\")",
+    "why": "only the corner capability is cleared by a bare ping"
+  }
+]

@@ -5,7 +5,7 @@ import "testing"
 func TestOpposite(t *testing.T) {
 	for _, c := range []struct{ in, want Side }{{Left, Right}, {Right, Left}, {Top, Bottom}, {Bottom, Top}} {
 		if got := c.in.Opposite(); got != c.want {
-			t.Errorf("%v.Opposite() = %v, erwartet %v", c.in, got, c.want)
+			t.Errorf("%v.Opposite() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
@@ -16,19 +16,19 @@ func TestFakeRecordsAndRefusesCross(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := f.Inject(Event{Kind: Cross}); err == nil {
-		t.Fatal("Cross lässt sich nicht einspielen, Fake nahm es an")
+		t.Fatal("Cross cannot be injected, but the fake took it")
 	}
 	f.Push(Event{Kind: Cross, Side: Right, Frac: 0.25})
 	if e := <-f.Events(); e.Side != Right || e.Frac != 0.25 {
-		t.Fatalf("falsches Ereignis %+v", e)
+		t.Fatalf("wrong event %+v", e)
 	}
 	inj, _, _ := f.Snapshot()
 	if len(inj) != 1 || inj[0].DX != 3 {
-		t.Fatalf("eingespielt: %+v", inj)
+		t.Fatalf("injected: %+v", inj)
 	}
 	f.Close()
-	f.Push(Event{Kind: Move}) // nach Close kein Absturz
+	f.Push(Event{Kind: Move}) // no crash after Close
 	if _, ok := <-f.Events(); ok {
-		t.Fatal("Kanal sollte geschlossen sein")
+		t.Fatal("channel should be closed")
 	}
 }

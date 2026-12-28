@@ -1,0 +1,62 @@
+[
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "if err != nil || base == \"text/uri-list\" {",
+  "replace": "if err != nil {",
+  "why": "the file list text/uri-list counts as transferable"
+ },
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "return strings.HasPrefix(base, \"text/\") || strings.HasPrefix(base, \"image/\")",
+  "replace": "return true",
+  "why": "every valid MIME type counts as transferable (file lists of GNOME and KDE)"
+ },
+ {
+  "file": "internal/node/clipboard.go",
+  "find": "\tif !desktop.Transferable(it.Mime) {",
+  "replace": "\tif false && !desktop.Transferable(it.Mime) {",
+  "why": "the receiver takes every type (finding S18)"
+ },
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "\tif IsSecret(again) {\n\t\treturn Item{}, ErrSecret\n\t}\n",
+  "replace": "",
+  "why": "secret copy not noticed after reading (finding S17)"
+ },
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "\tif !slices.Equal(types, again) {",
+  "replace": "\tif false && !slices.Equal(types, again) {",
+  "why": "clipboard change while reading not noticed"
+ },
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "\tif IsSecret(types) {\n\t\treturn Item{}, ErrSecret\n\t}\n\tit, err := read(types)",
+  "replace": "\tit, err := read(types)",
+  "why": "secret copy not noticed before reading"
+ },
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "if int64(c.buf.Len())+int64(len(p)) > c.max {",
+  "replace": "if int64(c.buf.Len())+int64(len(p)) >= c.max {",
+  "why": "limit one byte too tight"
+ },
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "if int64(c.buf.Len())+int64(len(p)) > c.max {",
+  "replace": "if false {",
+  "why": "reading without a size limit (finding S26)"
+ },
+ {
+  "file": "internal/desktop/adapters.go",
+  "find": "\tctx, cancel := context.WithTimeout(ctx, readTimeout)\n\tdefer cancel()\n\tout := &cappedBuffer",
+  "replace": "\tctx, cancel := context.WithCancel(ctx)\n\tdefer cancel()\n\tout := &cappedBuffer",
+  "why": "reading without a deadline (finding S26)"
+ },
+ {
+  "file": "internal/node/clipboard.go",
+  "find": "\tif errors.Is(err, desktop.ErrTooBig) {\n\t\tn.log.Printf(\"clipboard: %v\", err)\n\t\tn.desk.Notify(\"seamwalk\", err.Error())\n\t\treturn\n\t}\n",
+  "replace": "",
+  "why": "a copy that is too large is skipped silently"
+ }
+]

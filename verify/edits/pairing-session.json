@@ -1,0 +1,62 @@
+[
+ {
+  "file": "internal/pairing/session.go",
+  "find": "if s.failures >= MaxFailures {",
+  "replace": "if s.failures > MaxFailures {",
+  "why": "locked only after the 4th failed guess"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "if s.state == Waiting && !s.now().Before(s.expires) {",
+  "replace": "if s.state == Waiting && s.now().After(s.expires) {",
+  "why": "expiry limit shifted by an instant"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\tif s.state != Waiting {\n\t\treturn s.state\n\t}\n\tif ok {",
+  "replace": "\tif ok {",
+  "why": "Finish without a state check: a final state can be left"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\tcase Paired:\n\t\treturn \"\", ErrUsed",
+  "replace": "\tcase Paired:\n\t\treturn s.code, nil",
+  "why": "a used code is handed out again"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\ts.failures++",
+  "replace": "\ts.failures += 0",
+  "why": "failed guesses are not counted"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\tcase Expired:\n\t\treturn \"\", ErrExpired",
+  "replace": "\tcase Expired:\n\t\treturn \"\", ErrLocked",
+  "why": "wrong error on expiry"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "if s.rejections >= MaxRejections {",
+  "replace": "if s.rejections > MaxRejections {",
+  "why": "locked only after the 7th refusal"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\ts.rejections++",
+  "replace": "\ts.rejections += 0",
+  "why": "refusals are not counted"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\ts.rejections++\n\tif s.rejections >= MaxRejections {\n\t\ts.state = Locked\n\t}",
+  "replace": "\ts.rejections++\n\ts.failures++\n\tif s.rejections >= MaxRejections {\n\t\ts.state = Locked\n\t}",
+  "why": "a refusal also costs a failed guess"
+ },
+ {
+  "file": "internal/pairing/session.go",
+  "find": "\tif s.state != Waiting {\n\t\treturn s.state\n\t}\n\ts.rejections++",
+  "replace": "\ts.rejections++",
+  "why": "a refusal in a final state counts and can leave it"
+ }
+]

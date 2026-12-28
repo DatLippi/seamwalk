@@ -1,0 +1,24 @@
+$ go test -count=1 -run '^Test(HelloWithForeignFingerprintIsRefused|WaitingSideMustProveItsKey|PeerWithoutProofGetsClearMessage|ProofIsBoundToAttemptAndRole|RightCodePairs)$' ./internal/pairing/
+mutate pairing-proof
+files internal/pairing/protocol.go
+planted 9 edits from the list you wrote.
+killed    9. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     9 of 9 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/pairing/protocol.go:486  edit: the waiting machine does not check the joining one's proof. exit 1
+  killed    internal/pairing/protocol.go:623  edit: the joining machine does not check the waiting one's proof. exit 1
+  killed    internal/pairing/protocol.go:102  edit: the fingerprint need not match the certificate. exit 1
+  killed    internal/pairing/protocol.go:105  edit: own fingerprint is accepted. exit 1
+  killed    internal/pairing/protocol.go:95  edit: port 0 is accepted. exit 1
+  killed    internal/pairing/protocol.go:108  edit: signature is not checked. exit 1
+  killed    internal/pairing/protocol.go:92  edit: a peer without a certificate is accepted. exit 1
+  killed    internal/pairing/protocol.go:60  edit: a proof is valid for both directions. exit 1
+  killed    internal/pairing/protocol.go:60  edit: a proof is not bound to the attempt. exit 1

@@ -1,5 +1,5 @@
-// Package wl enthält Umgehungen für Fehler in go-wayland (Stand 2023): PutString schreibt die aufgefüllte statt der
-// echten Länge, darum lehnt der Compositor Namen wie "wl_compositor" ab.
+// Package wl holds workarounds for bugs in go-wayland (as of 2023): PutString writes the padded length instead of the
+// real one, so the compositor refuses names like "wl_compositor".
 package wl
 
 import (
@@ -8,13 +8,13 @@ import (
 	"github.com/rajveermalviya/go-wayland/wayland/client"
 )
 
-// PutString schreibt einen Wayland-String: Länge einschließlich NUL, danach die Bytes, aufgefüllt auf 4.
+// PutString writes a Wayland string: length including NUL, then the bytes, padded to 4.
 func PutString(dst []byte, v string, _ int) {
 	binary.LittleEndian.PutUint32(dst[:4], uint32(len(v)+1))
 	copy(dst[4:], []byte(v))
 }
 
-// Bind ersetzt Registry.Bind mit der richtigen Stringlänge.
+// Bind replaces Registry.Bind with the right string length.
 func Bind(reg *client.Registry, name uint32, iface string, version uint32, id client.Proxy) error {
 	padded := client.PaddedLen(len(iface) + 1)
 	n := 8 + 4 + (4 + padded) + 4 + 4

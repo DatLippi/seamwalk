@@ -1,0 +1,56 @@
+[
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif len(msgA) == oldMsgALen || errors.Is(err, errOldPeer) {\n\t\treturn nil, &noGuess{errOldPeer}\n\t}",
+  "replace": "\tif len(msgA) == oldMsgALen {\n\t\treturn nil, &noGuess{errOldPeer}\n\t}\n\terr = nil",
+  "why": "the waiter answers a 0.6.0 joiner as if it were current"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif len(msgA) == oldMsgALen || errors.Is(err, errOldPeer) {\n\t\treturn nil, &noGuess{errOldPeer}\n\t}",
+  "replace": "\tif len(msgA) == oldMsgALen || errors.Is(err, errOldPeer) {\n\t\ts.Finish(false)\n\t\treturn nil, &noGuess{errOldPeer}\n\t}",
+  "why": "an older joiner costs a failed guess"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif len(msgA) == oldMsgALen || errors.Is(err, errOldPeer) {",
+  "replace": "\tif errors.Is(err, errOldPeer) {",
+  "why": "the 0.5.0 format is no longer named"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif err := checkVersion(msgB, elemSize); errors.Is(err, errOldPeer) {\n\t\treturn nil, err\n\t} else if err != nil {",
+  "replace": "\tif err := checkVersion(msgB, elemSize); false {\n\t\treturn nil, err\n\t} else if err != nil && !errors.Is(err, errOldPeer) {",
+  "why": "the joiner sends its sealed hello to a 0.6.0 waiter"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tcase !bytes.Equal(ad, version):\n\t\treturn errOldPeer",
+  "replace": "\tcase len(ad) == 0:\n\t\treturn errOldPeer",
+  "why": "any non-empty AD passes as the current version"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tcase !ok:\n\t\treturn cpace.ErrInvalid",
+  "replace": "\tcase !ok:\n\t\treturn nil",
+  "why": "a message of another shape passes the version check"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\t\tmsgB, key, err = cpace.Exchange([]byte(code), channelID, msgA, version)",
+  "replace": "\t\tmsgB, key, err = cpace.Exchange([]byte(code), channelID, msgA, nil)",
+  "why": "the waiter sends no version in ADb"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tmsgA, st, err := cpace.Start([]byte(code), channelID, version)",
+  "replace": "\tmsgA, st, err := cpace.Start([]byte(code), channelID, nil)",
+  "why": "the joiner sends no version in ADa"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif len(msg) < 1 || msg[0] >= 0x80 || len(msg) != 1+int(msg[0]) {",
+  "replace": "\tif len(msg) < 1 || msg[0] >= 0x80 {",
+  "why": "trailing bytes after the AD are taken"
+ }
+]

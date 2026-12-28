@@ -1,0 +1,62 @@
+[
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\tif uint32(a.buf.Len()) != f.Event.Code {",
+  "replace": "\t\tif false {",
+  "why": "incomplete keymap is accepted"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\tcase !bytes.HasPrefix(bytes.TrimLeft(km, \" \\t\\r\\n\"), []byte(\"xkb_keymap\")):",
+  "replace": "\tcase false:",
+  "why": "keymap without an XKB header is accepted"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\tcase hasFileKeyword(km):",
+  "replace": "\tcase false:",
+  "why": "keymap with include is accepted"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\tif 'A' <= c && c <= 'Z' {",
+  "replace": "\t\tif false {",
+  "why": "INCLUDE in capitals gets through"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\tbefore := j == 0 || !(isLetter(low[j-1]) || low[j-1] == '_')",
+  "replace": "\t\t\tbefore := j == 0",
+  "why": "include after a space or bracket gets through"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\tafter := end == len(low) || !(isLetter(low[end]) || isDigit(low[end]) || low[end] == '_')",
+  "replace": "\t\t\tafter := end == len(low)",
+  "why": "include followed by a string gets through"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\tbefore := j == 0 || !(isLetter(low[j-1]) || low[j-1] == '_')",
+  "replace": "\t\t\tbefore := true",
+  "why": "key names like _include are refused"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\tafter := end == len(low) || !(isLetter(low[end]) || isDigit(low[end]) || low[end] == '_')",
+  "replace": "\t\t\tafter := true",
+  "why": "key names like includes are refused"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": ", []byte(\"alternate\")}",
+  "replace": "}",
+  "why": "alternate loads files and gets through"
+ },
+ {
+  "file": "internal/wire/keymap.go",
+  "find": "\t\t\ti = j + 1",
+  "replace": "\t\t\tbreak",
+  "why": "only the first occurrence is checked"
+ }
+]

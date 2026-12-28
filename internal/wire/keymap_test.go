@@ -9,7 +9,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/input"
 )
 
-// fakeKeymap sieht aus wie eine XKB-Belegung und ist groß genug für viele Stücke.
+// fakeKeymap looks like an XKB keymap and is large enough for many pieces.
 func fakeKeymap() []byte {
 	var b strings.Builder
 	b.WriteString("xkb_keymap {\n")
@@ -20,7 +20,7 @@ func fakeKeymap() []byte {
 	return []byte(b.String())
 }
 
-// sendAll schreibt die Rahmen über die Leitung und setzt sie auf der anderen Seite zusammen.
+// sendAll writes the frames over the line and puts them together on the other side.
 func sendAll(t *testing.T, fs []Frame) ([]byte, error) {
 	t.Helper()
 	var buf bytes.Buffer
@@ -40,7 +40,7 @@ func sendAll(t *testing.T, fs []Frame) ([]byte, error) {
 			return km, err
 		}
 	}
-	t.Fatal("kein Abschluss")
+	t.Fatal("no end")
 	return nil, nil
 }
 
@@ -51,26 +51,26 @@ func TestKeymapTravelsWhole(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(fs) < 2 || fs[len(fs)-1].Type != TKeymapEnd {
-		t.Fatalf("%d Rahmen, letzter %d", len(fs), fs[len(fs)-1].Type)
+		t.Fatalf("%d frames, last %d", len(fs), fs[len(fs)-1].Type)
 	}
 	got, err := sendAll(t, fs)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got, km) {
-		t.Fatalf("Belegung verändert: %d statt %d Bytes", len(got), len(km))
+		t.Fatalf("keymap changed: %d instead of %d bytes", len(got), len(km))
 	}
 }
 
 func TestKeymapRejectsBadInput(t *testing.T) {
 	for name, km := range map[string][]byte{
-		"leer":     nil,
-		"kein XKB": []byte("#!/bin/sh\nrm -rf ~\n"),
-		"Nullbyte": []byte("xkb_keymap {\x00};"),
-		"riesig":   append([]byte("xkb_keymap {"), make([]byte, MaxKeymap)...),
+		"empty":     nil,
+		"not XKB":   []byte("#!/bin/sh\nrm -rf ~\n"),
+		"null byte": []byte("xkb_keymap {\x00};"),
+		"huge":      append([]byte("xkb_keymap {"), make([]byte, MaxKeymap)...),
 	} {
 		if _, err := KeymapFrames(km); err == nil {
-			t.Errorf("%s: angenommen", name)
+			t.Errorf("%s: accepted", name)
 		}
 	}
 }
@@ -80,28 +80,28 @@ func TestKeymapAssemblerRejectsTampering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Ein Stück fehlt: Länge stimmt nicht.
+	// A piece is missing: the length does not match.
 	short := append(append([]Frame(nil), fs[:1]...), fs[2:]...)
 	if _, err := sendAll(t, short); err == nil {
-		t.Error("fehlendes Stück angenommen")
+		t.Error("missing piece accepted")
 	}
-	// Inhalt vollständig, aber die angekündigte Länge stimmt nicht: abweisen, nicht raten.
+	// Content complete, but the announced length does not match: refuse, do not guess.
 	wrong := append([]Frame(nil), fs...)
 	wrong[len(wrong)-1].Event.Code++
 	if _, err := sendAll(t, wrong); err == nil {
-		t.Error("falsche Längenangabe angenommen")
+		t.Error("wrong length accepted")
 	}
-	// Gepackt gültig, aber entpackt keine XKB-Belegung.
+	// Valid when packed, but no XKB keymap when unpacked.
 	bad, _ := KeymapFrames([]byte("xkb_keymap {};"))
 	var a KeymapAssembler
-	a.buf.WriteString("kein gzip")
+	a.buf.WriteString("not gzip")
 	if _, _, err := a.Add(Frame{Type: TKeymapEnd, Event: input.Event{Code: 9}}); err == nil {
-		t.Error("kein gzip angenommen")
+		t.Error("not gzip accepted")
 	}
 	if _, err := sendAll(t, bad); err != nil {
-		t.Errorf("kleine gültige Belegung abgelehnt: %v", err)
+		t.Errorf("small valid keymap refused: %v", err)
 	}
-	// Zu viele Stücke: Der Sammler hört bei MaxKeymapPacked auf.
+	// Too many pieces: the assembler stops at MaxKeymapPacked.
 	var b KeymapAssembler
 	chunk := Frame{Type: TKeymap, Data: make([]byte, MaxFrame-1)}
 	var gotErr error
@@ -109,71 +109,71 @@ func TestKeymapAssemblerRejectsTampering(t *testing.T) {
 		_, _, gotErr = b.Add(chunk)
 	}
 	if gotErr == nil {
-		t.Error("übergroße Belegung angenommen")
+		t.Error("oversized keymap accepted")
 	}
 }
 
 func TestKeymapFramesOnTheWire(t *testing.T) {
 	for name, b := range map[string][]byte{
-		"leeres Stück":     {0, 1, TKeymap},
-		"Ende ohne Länge":  {0, 1, TKeymapEnd},
-		"Ende mit Länge 0": {0, 5, TKeymapEnd, 0, 0, 0, 0},
-		"Ende zu groß":     {0, 5, TKeymapEnd, 0, 0x10, 0, 1},
+		"empty piece":        {0, 1, TKeymap},
+		"end without length": {0, 1, TKeymapEnd},
+		"end with length 0":  {0, 5, TKeymapEnd, 0, 0, 0, 0},
+		"end too large":      {0, 5, TKeymapEnd, 0, 0x10, 0, 1},
 	} {
 		if _, err := Read(bytes.NewReader(b)); err == nil {
-			t.Errorf("%s: angenommen", name)
+			t.Errorf("%s: accepted", name)
 		}
 	}
 	if _, err := Encode(Frame{Type: TKeymap, Data: make([]byte, MaxFrame)}); err == nil {
-		t.Error("zu großes Stück geschrieben")
+		t.Error("too large piece written")
 	}
 }
 
-// Eine Belegung, die Dateien nachlädt (include, augment, override, replace, alternate mit Zeichenkette), kommt nicht
-// durch: libxkbcommon folgt auch absoluten Pfaden, und der Compositor übersetzt in seiner Hauptschleife.
+// A keymap that loads further files (include, augment, override, replace, alternate with a string) does not get
+// through: libxkbcommon follows absolute paths too, and the compositor compiles in its main loop.
 func TestKeymapWithFileReferenceIsRejected(t *testing.T) {
 	head := "xkb_keymap {\n\txkb_keycodes { <AC01> = 38; };\n\txkb_symbols {\n"
 	for name, body := range map[string]string{
-		"include":             `include "pc+us"`,
-		"Pfad":                `include "/run/user/1000/f"`,
-		"GROSS":               `INCLUDE "/tmp/f"`,
-		"gemischt":            `InClUdE "/tmp/f"`,
-		"augment":             `augment "/tmp/f"`,
-		"override":            `override "/tmp/f"`,
-		"replace":             `replace "/tmp/f"`,
-		"alternate":           `alternate "/tmp/f"`,
-		"ohne Leerzeichen":    `key <AC01> {[a]};include"/tmp/f"`,
-		"nach Ziffer":         `x = 1include "/tmp/f"`,
-		"am Ende":             `key <AC01> {[a]}; include`,
-		"Zeilenumbruch":       "include\n\"%H/f\"",
-		"Tabulator davor":     "\tinclude \"/tmp/f\"",
-		"in Zeichenkette":     `key <AC01> { [ a ] }; name = "include";`,
-		"hinter Kommentar":    "// x\ninclude \"/tmp/f\"",
-		"Merge-Modus Taste":   `replace key <AC01> { [ b ] };`,
-		"nach Klammer":        `{include "/tmp/f"}`,
-		"nach Anführung":      `"x"include "/tmp/f"`,
-		"nach Nicht-ASCII":    "\xc3\xa9include \"/tmp/f\"",
-		"nach Raute":          "#\ninclude \"/tmp/f\"",
-		"am Anfang der Zeile": "include \"/tmp/f\"\n",
-		"nach Tastenname":     "key <AC01> { [ includes ] }; include \"/tmp/f\"",
+		"include":          `include "pc+us"`,
+		"path":             `include "/run/user/1000/f"`,
+		"UPPER":            `INCLUDE "/tmp/f"`,
+		"mixed":            `InClUdE "/tmp/f"`,
+		"augment":          `augment "/tmp/f"`,
+		"override":         `override "/tmp/f"`,
+		"replace":          `replace "/tmp/f"`,
+		"alternate":        `alternate "/tmp/f"`,
+		"without space":    `key <AC01> {[a]};include"/tmp/f"`,
+		"after digit":      `x = 1include "/tmp/f"`,
+		"at the end":       `key <AC01> {[a]}; include`,
+		"line break":       "include\n\"%H/f\"",
+		"tab before":       "\tinclude \"/tmp/f\"",
+		"in string":        `key <AC01> { [ a ] }; name = "include";`,
+		"after comment":    "// x\ninclude \"/tmp/f\"",
+		"merge mode key":   `replace key <AC01> { [ b ] };`,
+		"after brace":      `{include "/tmp/f"}`,
+		"after quote":      `"x"include "/tmp/f"`,
+		"after non-ASCII":  "\xc3\xa9include \"/tmp/f\"",
+		"after hash":       "#\ninclude \"/tmp/f\"",
+		"at start of line": "include \"/tmp/f\"\n",
+		"after key name":   "key <AC01> { [ includes ] }; include \"/tmp/f\"",
 	} {
 		km := []byte(head + body + "\n\t};\n};\n")
 		if _, err := KeymapFrames(km); err == nil {
-			t.Errorf("%s: angenommen", name)
+			t.Errorf("%s: accepted", name)
 		}
 	}
-	// Auf der Empfängerseite gilt dieselbe Prüfung: Rahmen von Hand gebaut, an KeymapFrames vorbei.
+	// The same check applies on the receiving side: frames built by hand, bypassing KeymapFrames.
 	if _, err := sendAll(t, handFrames(t, []byte(head+`include "/tmp/f"`+"\n\t};\n};\n"))); err == nil {
-		t.Error("Empfänger nimmt eine Belegung mit include an")
+		t.Error("receiver accepts a keymap with include")
 	}
 }
 
-// Tastennamen, die eines der Wörter nur enthalten, bleiben erlaubt (etwa die Zeichen includedin und includes).
+// Key names that merely contain one of the words stay allowed (such as the symbols includedin and includes).
 func TestKeymapWithKeywordInsideNameIsAccepted(t *testing.T) {
 	km := []byte("xkb_keymap {\n\txkb_symbols \"x\" { key <AC01> { [ includedin, includes, Replaced, override_x, _include ] }; };\n};\n")
 	got, err := sendAll(t, mustFrames(t, km))
 	if err != nil || !bytes.Equal(got, km) {
-		t.Fatalf("Belegung mit Tastennamen abgewiesen: %v", err)
+		t.Fatalf("keymap with key names refused: %v", err)
 	}
 }
 
@@ -186,7 +186,7 @@ func mustFrames(t *testing.T, km []byte) []Frame {
 	return fs
 }
 
-// handFrames packt km ohne die Prüfung von KeymapFrames, wie es ein fremder Sender könnte.
+// handFrames packs km without the check of KeymapFrames, as a foreign sender could.
 func handFrames(t *testing.T, km []byte) []Frame {
 	t.Helper()
 	var b bytes.Buffer

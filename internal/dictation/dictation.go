@@ -1,8 +1,8 @@
-// Package dictation wandelt Sprache in Text. Ein Backend bekommt eine WAV-Datei und liefert Text.
+// Package dictation turns speech into text. A backend gets a WAV file and returns text.
 //
-// whisper.cpp ist der Standard (Open Source, läuft auf dem Transkriptions-Rechner, bei Bedarf mit GPU);
-// Superwhisper ist ein Zusatz-Adapter für alle, die es schon nutzen. Fake liest eine Marke aus der WAV-Datei
-// und ist für Tests und die Vorführung.
+// whisper.cpp is the default (open source, runs on the transcription machine, with a GPU if needed); Superwhisper
+// is an add-on adapter for those who already use it. Fake reads a marker from the WAV file and is for tests and the
+// demo.
 package dictation
 
 import (
@@ -17,31 +17,31 @@ import (
 	"github.com/datlippi/seamwalk/internal/desktop"
 )
 
-// Timeout ist die längste Transkription.
+// Timeout is the longest transcription.
 const Timeout = 120 * time.Second
 
-// MaxRecording ist die längste Aufnahme. Danach beendet seamwalk sie selbst; was bis dahin aufgenommen ist,
-// wird beim nächsten Druck wie gewohnt transkribiert (MaxWAV lässt nur so viel zu).
+// MaxRecording is the longest recording. After it seamwalk ends the recording itself; what was recorded until then
+// is transcribed as usual on the next press (MaxWAV allows only that much).
 const MaxRecording = 10*time.Minute - 5*time.Second
 
-// MaxWAV ist die größte angenommene Aufnahme: zehn Minuten 16 kHz mono 16 bit plus Kopf.
+// MaxWAV is the largest accepted recording: ten minutes of 16 kHz mono 16 bit plus header.
 const MaxWAV = 10*60*16000*2 + 4096
 
-// Backend transkribiert eine WAV-Datei.
+// Backend transcribes a WAV file.
 type Backend interface {
 	Name() string
 	Transcribe(ctx context.Context, wavPath string) (string, error)
 }
 
-// Options wählen und konfigurieren ein Backend.
+// Options choose and configure a backend.
 type Options struct {
 	Kind     string // whisper, superwhisper, fake
-	Model    string // whisper.cpp-Modell (ggml-*.bin)
+	Model    string // whisper.cpp model (ggml-*.bin)
 	Lang     string
 	LookPath func(string) (string, error)
 }
 
-// New baut das Backend; ein fehlendes Werkzeug oder Modell ist ein Fehler mit Hinweis.
+// New builds the backend; a missing tool or model is an error with a hint.
 func New(o Options) (Backend, error) {
 	if o.LookPath == nil {
 		o.LookPath = exec.LookPath
@@ -56,33 +56,33 @@ func New(o Options) (Backend, error) {
 			}
 		}
 		if bin == "" {
-			return nil, errors.New("whisper.cpp fehlt (Programm whisper-cli) – installieren oder in config.json ein anderes Backend wählen")
+			return nil, errors.New("whisper.cpp is missing (program whisper-cli) – install it or choose another backend in config.json")
 		}
 		if o.Model == "" {
-			return nil, errors.New("kein whisper.cpp-Modell eingestellt (diktat.modell in config.json, z. B. ggml-base.bin)")
+			return nil, errors.New("no whisper.cpp model set (dictation.model in config.json, e.g. ggml-base.bin)")
 		}
 		if _, err := os.Stat(o.Model); err != nil {
-			return nil, fmt.Errorf("whisper.cpp-Modell nicht gefunden: %s", o.Model)
+			return nil, fmt.Errorf("whisper.cpp model not found: %s", o.Model)
 		}
 		return &Whisper{Bin: bin, Model: o.Model, Lang: o.Lang}, nil
 	case "superwhisper":
 		p, err := o.LookPath("superwhisper")
 		if err != nil {
-			return nil, errors.New("superwhisper fehlt")
+			return nil, errors.New("superwhisper is missing")
 		}
 		return &Superwhisper{Bin: p}, nil
 	case "fake":
 		return Fake{}, nil
 	}
-	return nil, fmt.Errorf("unbekanntes Diktat-Backend %q (whisper, superwhisper, fake)", o.Kind)
+	return nil, fmt.Errorf("unknown dictation backend %q (whisper, superwhisper, fake)", o.Kind)
 }
 
-// Whisper ruft whisper.cpp auf.
+// Whisper calls whisper.cpp.
 type Whisper struct{ Bin, Model, Lang string }
 
 func (Whisper) Name() string { return "whisper.cpp" }
 
-// Args liefert die Argumente für whisper-cli.
+// Args returns the arguments for whisper-cli.
 func (w Whisper) Args(wav string) []string {
 	lang := w.Lang
 	if lang == "" {
@@ -95,7 +95,7 @@ func (w Whisper) Transcribe(ctx context.Context, wav string) (string, error) {
 	return run(ctx, w.Bin, w.Args(wav)...)
 }
 
-// Superwhisper ruft `superwhisper transcribe DATEI` auf.
+// Superwhisper calls `superwhisper transcribe FILE`.
 type Superwhisper struct{ Bin string }
 
 func (Superwhisper) Name() string { return "superwhisper" }
@@ -104,7 +104,7 @@ func (s Superwhisper) Transcribe(ctx context.Context, wav string) (string, error
 	return run(ctx, s.Bin, "transcribe", wav)
 }
 
-// Fake liefert die Marke aus einer Fake-WAV-Datei.
+// Fake returns the marker from a fake WAV file.
 type Fake struct{}
 
 func (Fake) Name() string { return "fake" }
@@ -117,7 +117,7 @@ func (Fake) Transcribe(_ context.Context, wav string) (string, error) {
 	if t := desktop.FakeWAVText(b); t != "" {
 		return t, nil
 	}
-	return "", errors.New("Fake-Backend: keine Marke in der Aufnahme")
+	return "", errors.New("fake backend: no marker in the recording")
 }
 
 func run(ctx context.Context, bin string, args ...string) (string, error) {
@@ -134,8 +134,8 @@ func run(ctx context.Context, bin string, args ...string) (string, error) {
 	return Clean(string(out)), nil
 }
 
-// Clean macht aus der Ausgabe eines Backends eine Zeile Text: Zeilen zusammenziehen, Leerraum glätten,
-// Hinweise wie [BLANK_AUDIO] entfernen.
+// Clean turns a backend's output into one line of text: join lines, smooth whitespace, remove notes like
+// [BLANK_AUDIO].
 func Clean(s string) string {
 	var parts []string
 	for _, l := range strings.Split(s, "\n") {

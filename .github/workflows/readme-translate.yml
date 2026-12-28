@@ -1,0 +1,79 @@
+# Have the README translations brought up to date (rule A4, open item O353).
+# Runs when README.md changes on the main branch, and by hand. If a translation (README.de.md, in public repos also
+# README.es.md and README.pt-BR.md) is older than README.md, the workflow opens an issue and assigns it to the Copilot
+# coding agent (copilot-swe-agent). Copilot translates the changed parts, stamps with scripts/readme_languages.py and
+# opens a pull request itself. It is billed to the account's Copilot subscription.
+# scripts/copilot_task.py builds the task and the match against open issues: the task names only the commit range
+# (no README text), the rules are in custom_instructions; translations-only.yml rejects a pull request by Copilot that
+# changes more than README.<language>.md.
+# Only a user token may assign: secret COPILOT_ZUWEISEN_TOKEN (fine-grained token with Issues, Contents,
+# Pull requests, Actions: read and write); without the secret the built-in token is tried.
+name: README translations
+
+on:
+  push:
+    branches: [main, master]
+    paths: ["README.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  # Model of the Copilot coding agent; empty = Auto (Copilot picks, 10 % discount). Valid names: docs.github.com,
+  # "Changing the AI model for GitHub Copilot cloud agent".
+  MODEL: "claude-haiku-5.5"
+
+concurrency:
+  group: readme-translate
+  cancel-in-progress: false
+
+jobs:
+  task:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check translations
+        id: check
+        env:
+          PUBLIC: ${{ github.event.repository.private == false }}
+        run: |
+          flag=""
+          [ "$PUBLIC" = "true" ] && flag="--public"
+          echo "flag=$flag" >> "$GITHUB_OUTPUT"
+          if python3 scripts/readme_languages.py check . $flag > findings.txt; then
+            echo "Translations are current."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            cat findings.txt
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            echo "base=$(git log -1 --format=%H -- README.de.md)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Assign Copilot
+        if: steps.check.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_ZUWEISEN_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
+          BASE_SHA: ${{ steps.check.outputs.base }}
+          FLAG: ${{ steps.check.outputs.flag }}
+        run: |
+          # Only an own open task counts (opened by the workflow or by someone with write access).
+          open="$(gh api "repos/$REPO/issues?state=open&per_page=100" --paginate --jq '.[]' \
+            | python3 scripts/copilot_task.py open)"
+          if [ -n "$open" ]; then
+            echo "Task #$open is still open; no second one."
+            exit 0
+          fi
+          # The task names only the commit range, not the text of the README.
+          python3 scripts/copilot_task.py task > task.json
+          gh api -X POST "repos/$REPO/issues" --input task.json \
+            --jq '"Task #\(.number) opened, assigned: \([.assignees[].login] | join(", "))"'

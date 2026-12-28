@@ -1,0 +1,56 @@
+[
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif err := sideFree(others, p.Name, p.Side); err != nil {",
+  "replace": "\t\tif err := sideFree(others, p.Name, p.Side); false && err != nil {",
+  "why": "Add puts a second neighbor on a taken edge"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\t\tif err := sideFree(m, name, p.Side); err != nil {",
+  "replace": "\t\t\tif err := sideFree(m, name, p.Side); false && err != nil {",
+  "why": "Update/SetSide puts a neighbor on a taken edge"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif n != name && q.Side == side {",
+  "replace": "\t\tif n == name && q.Side == side {",
+  "why": "sideFree checks the wrong entry"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\t\tif q.Fingerprint != p.Fingerprint {\n\t\t\t\tothers[n] = q",
+  "replace": "\t\t\tif true {\n\t\t\t\tothers[n] = q",
+  "why": "the same machine under a new name counts as a stranger at its own edge"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tif err := checkLayout(p); err != nil {\n\t\t\treturn nil",
+  "replace": "\t\tif err := checkLayout(p); false && err != nil {\n\t\t\treturn nil",
+  "why": "an unknown side in peers.json loads"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\tif _, err := ParseSide(string(side)); err != nil {\n\t\treturn err\n\t}\n\tfor n, q := range m {",
+  "replace": "\tfor n, q := range m {",
+  "why": "Add accepts an unknown side"
+ },
+ {
+  "file": "internal/node/edges.go",
+  "find": "\t\tif _, taken := m[side]; ok && !taken {",
+  "replace": "\t\tif ok {",
+  "why": "per edge the last neighbor counts instead of the first"
+ },
+ {
+  "file": "internal/node/edges.go",
+  "find": "\tfor side, p := range sidePeers(n.store.List()) {\n\t\tm[side] = p.Name\n\t}",
+  "replace": "\tfor _, p := range n.store.List() {\n\t\tif side, ok := toInput(p.Side); ok {\n\t\t\tm[side] = p.Name\n\t\t}\n\t}",
+  "why": "the target of the visit is another entry than the one whose release is checked"
+ },
+ {
+  "file": "internal/node/edges.go",
+  "find": "\t\tif ok && first[side].Name != p.Name {",
+  "replace": "\t\tif false {",
+  "why": "SideConflict does not name an edge taken twice"
+ }
+]

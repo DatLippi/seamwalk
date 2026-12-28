@@ -1,0 +1,28 @@
+$ go test -count=1 -run '^(TestCleanStripsControls|TestFoundNamesAreCleaned|TestRejectedReasonIsCleaned|TestRemoteRejectReasonArrivesCleaned|TestNotifyArgsEndOptions|TestNotifyArgsEscapeMarkup|TestTrayNotifyEscapesAndEndsOptions)$' ./internal/ui/ ./internal/discovery/ ./internal/pairing/ ./internal/desktop/ ./cmd/seamwalk/
+mutate foreign-text
+files internal/discovery/discovery.go, internal/pairing/protocol.go, internal/ui/ui.go, internal/desktop/desktop.go, cmd/seamwalk/tray.go
+planted 13 edits from the list you wrote.
+killed    13. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     13 of 13 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/discovery/discovery.go:47  edit: mDNS name not cleaned. exit 1
+  killed    internal/discovery/discovery.go:150  edit: Tailscale name not cleaned. exit 1
+  killed    internal/pairing/protocol.go:141  edit: refusal reason not cleaned. exit 1
+  killed    internal/ui/ui.go:233  edit: bidi and zero-width characters stay. exit 1
+  killed    internal/ui/ui.go:233  edit: zero-width space stays. exit 1
+  killed    internal/ui/ui.go:229  edit: line and paragraph separators stay. exit 1
+  killed    internal/ui/ui.go:231  edit: ESC stays. exit 1
+  killed    internal/desktop/desktop.go:102  edit: markup in the notification text is interpreted (finding S35). exit 1
+  killed    internal/desktop/desktop.go:105  edit: & stays unescaped. exit 1
+  killed    internal/desktop/desktop.go:102  edit: foreign text can become an option. exit 1
+  killed    cmd/seamwalk/tray.go:36  edit: tray bypasses NotifyArgs (finding S35). exit 1
+  killed    internal/pairing/protocol.go:608  edit: the refusal reason of the waiting machine reaches the joining one uncleaned. exit 1
+  killed    internal/pairing/protocol.go:516  edit: the refusal reason of the joining machine reaches the waiting one uncleaned. exit 1

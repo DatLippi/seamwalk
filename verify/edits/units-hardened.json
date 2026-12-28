@@ -1,0 +1,44 @@
+[
+  {
+    "file": "cmd/seamwalk/tools.go",
+    "find": "UMask=0077\nNoNewPrivileges=yes\n",
+    "replace": "UMask=0077\n",
+    "why": "service without NoNewPrivileges"
+  },
+  {
+    "file": "cmd/seamwalk/tools.go",
+    "find": "SystemCallArchitectures=native\n",
+    "replace": "",
+    "why": "service also accepts 32-bit system calls"
+  },
+  {
+    "file": "cmd/seamwalk/tools.go",
+    "find": "RestrictRealtime=yes\n",
+    "replace": "RestrictRealtime=no\n",
+    "why": "realtime allowed"
+  },
+  {
+    "file": "contrib/systemd/seamwalk.service",
+    "find": "RestrictSUIDSGID=yes\n",
+    "replace": "",
+    "why": "package unit differs from the code"
+  },
+  {
+    "file": "contrib/systemd/seamwalk-tray.service",
+    "find": "ExecStart=/usr/bin/seamwalk tray\n",
+    "replace": "ExecStart=/usr/bin/seamwalk tray --stay\n",
+    "why": "package unit of the icon differs from the code"
+  },
+  {
+    "file": "cmd/seamwalk/tools.go",
+    "find": "` tray\nRestart=on-failure\nRestartSec=3\nUMask=0077\n",
+    "replace": "` tray\nRestart=on-failure\nRestartSec=3\nUMask=0077\nNoNewPrivileges=yes\n",
+    "why": "icon passes NoNewPrivileges on to browser and file manager"
+  },
+  {
+    "file": "cmd/seamwalk/tools.go",
+    "find": "` tray\nRestart=on-failure\nRestartSec=3\nUMask=0077\n",
+    "replace": "` tray\nRestart=on-failure\nRestartSec=3\n",
+    "why": "icon without UMask"
+  }
+]

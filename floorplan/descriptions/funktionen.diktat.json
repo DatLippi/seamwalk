@@ -1,8 +1,0 @@
-{
-  "files": {
-    "internal/dictation/dictation.go": {
-      "name": "Transkribieren",
-      "description": "Wandelt eine Aufnahme mit whisper.cpp, Superwhisper oder einem Nachbau in Text."
-    }
-  }
-}

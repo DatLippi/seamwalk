@@ -1,19 +1,19 @@
-// In die Waybar-Konfiguration übernehmen und "custom/seamwalk" in modules-right eintragen.
+// Copy into the Waybar configuration and add "custom/seamwalk" to modules-right.
 {
   "custom/seamwalk": {
-    "exec": "seamwalk status --folgen --waybar",
+    "exec": "seamwalk status --follow --waybar",
     "return-type": "json",
     "format": "{icon} {}",
     "format-icons": {
-      "hier": "◆",
-      "dort": "◇",
-      "gesperrt": "▣",
-      "diktat": "●",
-      "aus": "·",
-      "fehler": "!"
+      "here": "◆",
+      "there": "◇",
+      "locked": "▣",
+      "dictation": "●",
+      "off": "·",
+      "error": "!"
     },
-    "on-click": "seamwalk kante wechseln",
-    "on-click-right": "seamwalk diktat umschalten",
+    "on-click": "seamwalk edge switch",
+    "on-click-right": "seamwalk dictation toggle",
     "tooltip": true
   }
 }

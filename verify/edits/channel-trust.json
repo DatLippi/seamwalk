@@ -1,0 +1,170 @@
+[
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tif _, ok := store.ByFingerprint(fp); !ok {\n\t\t\treturn ErrUnknownPeer\n\t\t}",
+  "replace": "\t\t_ = fp",
+  "why": "server does not check the fingerprint"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\t\tif fp != want {",
+  "replace": "\t\t\tif fp == \"\" {",
+  "why": "client does not check the server"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tClientAuth:            tls.RequireAnyClientCert,",
+  "replace": "\t\tClientAuth:            tls.RequestClientCert,",
+  "why": "client certificate optional"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\t\tdelete(m, name)\n\t\treturn nil",
+  "replace": "\t\treturn nil",
+  "why": "unpairing does not delete"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif _, ok := s.store.ByFingerprint(fp); !ok {\n\t\treturn errNotTrusted\n\t}",
+  "replace": "\t_ = fp",
+  "why": "unpaired machine still tracked after the handshake"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tpeer, ok := s.store.ByFingerprint(fp)\n\tif !ok {\n\t\treturn",
+  "replace": "\tpeer, _ := s.store.ByFingerprint(fp)\n\tif false {\n\t\treturn",
+  "why": "a machine unpaired between handshake and header is served"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tif closable {\n\t\t\tc.Close()\n\t\t}",
+  "replace": "\t\tif closable {\n\t\t\t_ = c\n\t\t}",
+  "why": "unpairing leaves running streams open"
+ },
+ {
+  "file": "internal/trust/store.go",
+  "find": "\ts.replaceLocked(m)\n\tif err := f(s.peers); err != nil {",
+  "replace": "\tif err := f(s.peers); err != nil {",
+  "why": "a stale list in memory brings an unpaired machine back"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif s.pending[slot.key] >= MaxPendingPerHost || slot.counted && s.pendingTotal >= MaxPending {",
+  "replace": "\tif s.pendingTotal >= MaxPendingPerHost {",
+  "why": "one shared small limit: a stranger locks out every paired machine"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif s.pending[slot.key] >= MaxPendingPerHost || slot.counted && s.pendingTotal >= MaxPending {",
+  "replace": "\tif slot.counted && s.pendingTotal >= MaxPending {",
+  "why": "no limit per address"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif s.pending[slot.key] >= MaxPendingPerHost || slot.counted && s.pendingTotal >= MaxPending {",
+  "replace": "\tif s.pending[slot.key] >= MaxPendingPerHost {",
+  "why": "no total limit"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\ts.pendingTotal--\n",
+  "replace": "",
+  "why": "free places are not given back"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tdefer s.untrack(fp, conn) // tracked to the end",
+  "replace": "\ts.untrack(fp, conn) // tracked to the end",
+  "why": "request no longer tracked after the handshake: DropPeer does not close it"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tfor c, closable := range conns {\n\t\tif closable {",
+  "replace": "\tfor c, closable := range conns {\n\t\tif closable || true {",
+  "why": "DropPeer also closes answered requests: the answer to unpair is lost"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif hdr.Length == 0 {\n\t\tbody.done()\n\t}",
+  "replace": "",
+  "why": "a request without payload stays closable"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\ts.live[fp][c] = false",
+  "replace": "\t\ts.live[fp][c] = true",
+  "why": "a complete payload does not make the request unclosable"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tp.conn.SetReadDeadline(time.Now().Add(p.idle))",
+  "replace": "",
+  "why": "no progress deadline for the payload"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tc.SetWriteDeadline(time.Now().Add(idle))",
+  "replace": "",
+  "why": "no progress deadline for the answer"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif len(s.live[fp]) >= MaxLivePerPeer {",
+  "replace": "\tif false && len(s.live[fp]) >= MaxLivePerPeer {",
+  "why": "no limit per fingerprint"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tif errors.Is(err, errTooMany) {\n\t\t\twriteHeader(conn, Header{Error: err.Error()})\n\t\t}",
+  "replace": "",
+  "why": "refusal above the limit without a message"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\treturn errors.Is(err, syscall.EMFILE) || errors.Is(err, syscall.ENFILE)",
+  "replace": "\treturn false",
+  "why": "EMFILE ends Serve"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif s.pairedAddr(host) {",
+  "replace": "\tif false && s.pairedAddr(host) {",
+  "why": "addresses of paired machines have no places of their own"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tslot = pendSlot{key: \"paired \" + host}",
+  "replace": "\t\tslot = pendSlot{key: pendingKey(host)}",
+  "why": "a paired address counts in the stranger's /64"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif ip == nil || ip.To4() != nil {\n\t\treturn host\n\t}",
+  "replace": "\tif true {\n\t\treturn host\n\t}",
+  "why": "IPv6 counts per full address instead of per /64"
+ },
+ {
+  "file": "internal/node/clipboard.go",
+  "find": "\tif !n.stillPaired(r) { // unpaired while the payload arrived",
+  "replace": "\tif false && !n.stillPaired(r) { // unpaired while the payload arrived",
+  "why": "the clipboard of an unpaired machine is set"
+ },
+ {
+  "file": "internal/node/files.go",
+  "find": "\tif err == nil && !n.stillPaired(r) {",
+  "replace": "\tif false && !n.stillPaired(r) {",
+  "why": "the file of an unpaired machine is kept"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\tif err == io.EOF && p.left > 0 {\n\t\terr = io.ErrUnexpectedEOF\n\t}",
+  "replace": "",
+  "why": "a cut-off payload counts as complete"
+ },
+ {
+  "file": "internal/channel/channel.go",
+  "find": "\t\tSessionTicketsDisabled: true,\n\t}\n}\n\n// clientConfig",
+  "replace": "\t}\n}\n\n// clientConfig",
+  "why": "server hands out session tickets: resumption without a new fingerprint check"
+ }
+]

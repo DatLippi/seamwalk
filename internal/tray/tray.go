@@ -1,6 +1,6 @@
-// Package tray zeigt seamwalk als Symbol im Systemabschnitt der Leiste (StatusNotifierItem über D-Bus, wie es
-// Waybar, KDE, Hyprland-Leisten und GNOME mit Erweiterung verstehen). Das Menü kommt über com.canonical.dbusmenu.
-// Es braucht keinen Toolkit und kein cgo.
+// Package tray shows seamwalk as an icon in the system tray of the bar (StatusNotifierItem over D-Bus, as Waybar,
+// KDE, Hyprland bars and GNOME with an extension understand it). The menu comes over com.canonical.dbusmenu. It
+// needs no toolkit and no cgo.
 package tray
 
 import (
@@ -16,27 +16,27 @@ import (
 	"github.com/godbus/dbus/v5/prop"
 )
 
-// Look bestimmt das Aussehen des Symbols.
+// Look sets how the icon looks.
 type Look struct {
-	Down    bool   // Dienst läuft nicht
-	Remote  bool   // die Maus ist auf einem anderen Rechner
-	Tooltip string // Text beim Darüberfahren
+	Down    bool   // service is not running
+	Remote  bool   // the mouse is on another machine
+	Tooltip string // text on hover
 }
 
-// Item ist ein Eintrag des Menüs. ID muss je Menü eindeutig und größer 0 sein.
+// Item is an entry of the menu. ID must be unique per menu and greater than 0.
 type Item struct {
 	ID        int32
 	Label     string
 	Disabled  bool
 	Separator bool
-	Run       func() // beim Anklicken
+	Run       func() // on click
 }
 
-// Options sind die Einstellungen des Symbols.
+// Options are the settings of the icon.
 type Options struct {
 	Title      string
-	OnActivate func()        // Linksklick auf das Symbol
-	Menu       func() []Item // wird bei jedem Öffnen des Menüs neu gefragt
+	OnActivate func()        // left click on the icon
+	Menu       func() []Item // asked again every time the menu opens
 }
 
 const (
@@ -68,7 +68,7 @@ type layout struct {
 	Children []dbus.Variant
 }
 
-// Tray ist das Symbol. Start liefert es, Close entfernt es.
+// Tray is the icon. Start returns it, Close removes it.
 type Tray struct {
 	conn  *dbus.Conn
 	opt   Options
@@ -81,17 +81,17 @@ type Tray struct {
 	rev   uint32
 }
 
-// Start meldet das Symbol an. Gibt es keinen D-Bus der Sitzung, kommt ein Fehler; gibt es keine Leiste mit
-// Systemabschnitt, wartet das Symbol, bis eine auftaucht.
+// Start registers the icon. Without a session D-Bus it returns an error; without a bar with a system tray, the icon
+// waits until one shows up.
 func Start(ctx context.Context, opt Options) (*Tray, error) {
 	conn, err := dbus.ConnectSessionBus()
 	if err != nil {
-		return nil, fmt.Errorf("kein D-Bus der Sitzung: %w", err)
+		return nil, fmt.Errorf("no session D-Bus: %w", err)
 	}
 	return StartOn(ctx, conn, opt)
 }
 
-// StartOn wie Start auf einer vorhandenen Verbindung (für Tests).
+// StartOn is Start on an existing connection (for tests).
 func StartOn(ctx context.Context, conn *dbus.Conn, opt Options) (*Tray, error) {
 	t := &Tray{conn: conn, opt: opt, name: fmt.Sprintf("org.kde.StatusNotifierItem-%d-1", os.Getpid()), rev: 1}
 	t.items = nil
@@ -103,7 +103,7 @@ func StartOn(ctx context.Context, conn *dbus.Conn, opt Options) (*Tray, error) {
 		return nil, err
 	}
 	if reply != dbus.RequestNameReplyPrimaryOwner {
-		return nil, errors.New("der Name " + t.name + " ist schon vergeben")
+		return nil, errors.New("the name " + t.name + " is already taken")
 	}
 	if err := t.export(); err != nil {
 		return nil, err
@@ -116,7 +116,7 @@ func StartOn(ctx context.Context, conn *dbus.Conn, opt Options) (*Tray, error) {
 	return t, nil
 }
 
-// Close entfernt das Symbol.
+// Close removes the icon.
 func (t *Tray) Close() {
 	t.conn.ReleaseName(t.name)
 	t.conn.Close()
@@ -131,7 +131,7 @@ func (s sni) Activate(x, y int32) *dbus.Error {
 	return nil
 }
 func (s sni) SecondaryActivate(x, y int32) *dbus.Error { return s.Activate(x, y) }
-func (s sni) ContextMenu(x, y int32) *dbus.Error       { return nil } // das Menü zeichnet die Leiste selbst
+func (s sni) ContextMenu(x, y int32) *dbus.Error       { return nil } // the bar draws the menu itself
 func (s sni) Scroll(delta int32, orientation string) *dbus.Error {
 	return nil
 }
@@ -308,8 +308,8 @@ func (t *Tray) export() error {
 	return nil
 }
 
-// keepRegistered meldet das Symbol beim Systemabschnitt an – jetzt und jedes Mal, wenn einer neu erscheint
-// (die Leiste startet oft später als wir).
+// keepRegistered registers the icon with the system tray, now and every time a new one appears (the bar often
+// starts later than we do).
 func (t *Tray) keepRegistered(ctx context.Context) {
 	register := func() {
 		for _, w := range []string{watchKDE, watchFDO} {
@@ -345,7 +345,7 @@ func (t *Tray) keepRegistered(ctx context.Context) {
 	}
 }
 
-// SetLook ändert Symbol und Tooltip.
+// SetLook changes icon and tooltip.
 func (t *Tray) SetLook(l Look) {
 	t.mu.Lock()
 	same := t.look == l
@@ -361,7 +361,7 @@ func (t *Tray) SetLook(l Look) {
 	t.conn.Emit(sniPath, sniIface+".NewToolTip")
 }
 
-// Refresh sagt der Leiste, dass sich das Menü geändert hat.
+// Refresh tells the bar that the menu changed.
 func (t *Tray) Refresh() {
 	t.refreshItems()
 	t.mu.Lock()
@@ -371,12 +371,12 @@ func (t *Tray) Refresh() {
 	t.conn.Emit(menuPath, menuIface+".LayoutUpdated", rev, int32(0))
 }
 
-// Name nennt den Bus-Namen des Symbols.
+// Name returns the bus name of the icon.
 func (t *Tray) Name() string { return t.name }
 
-// ---- Symbol zeichnen ----
+// ---- Drawing the icon ----
 
-// Pixmaps zeichnet das Symbol in drei Größen als ARGB (Netzwerk-Byte-Folge A, R, G, B).
+// Pixmaps draws the icon in three sizes as ARGB (network byte order A, R, G, B).
 func Pixmaps(l Look) []pixmap {
 	var out []pixmap
 	for _, s := range []int32{iconSizeSm, 32, 48} {
@@ -393,8 +393,8 @@ var (
 	red   = rgb{242, 109, 109}
 )
 
-// Draw zeichnet zwei Rechner nebeneinander: der mit der Maus leuchtet. Läuft der Dienst nicht, sind beide grau mit
-// rotem Punkt.
+// Draw draws two machines side by side: the one with the mouse lights up. If the service is not running, both are
+// gray with a red dot.
 func Draw(size int, l Look) []byte {
 	buf := make([]byte, size*size*4)
 	s := float64(size)
@@ -405,7 +405,7 @@ func Draw(size int, l Look) []byte {
 	case l.Remote:
 		left, right = dim, amber
 	}
-	box := func(x, y float64, x0, y0, x1, y1, r float64) float64 { // Deckung 0…1 eines Rechtecks mit runden Ecken
+	box := func(x, y float64, x0, y0, x1, y1, r float64) float64 { // coverage 0…1 of a rectangle with rounded corners
 		cx, cy := (x0+x1)/2, (y0+y1)/2
 		hx, hy := (x1-x0)/2-r, (y1-y0)/2-r
 		dx, dy := math.Abs(x-cx)-hx, math.Abs(y-cy)-hy
@@ -416,7 +416,7 @@ func Draw(size int, l Look) []byte {
 		if a <= 0 {
 			return
 		}
-		// über vorhandene Farbe legen
+		// lay over the existing color
 		oa := float64(buf[i*4]) / 255
 		na := a + oa*(1-a)
 		mix := func(old byte, nw float64) byte {
@@ -436,7 +436,7 @@ func Draw(size int, l Look) []byte {
 			set(y*size+x, right, box(px, py, pad+w+gap, top, s-pad, bot, rad)*0.9)
 		}
 	}
-	if l.Down { // roter Punkt unten rechts
+	if l.Down { // red dot at the bottom right
 		cx, cy, r := s*0.78, s*0.78, s*0.17
 		for y := 0; y < size; y++ {
 			for x := 0; x < size; x++ {

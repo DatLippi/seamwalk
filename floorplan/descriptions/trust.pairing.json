@@ -1,0 +1,16 @@
+{
+  "files": {
+    "internal/cpace/cpace.go": {
+      "name": "Code key exchange",
+      "description": "Turns the 6-digit code into a shared key without revealing the code, following the current standard draft for this exchange."
+    },
+    "internal/pairing/protocol.go": {
+      "name": "Pairing conversation",
+      "description": "The conversation between two machines while pairing: code check, proof that each owns its certificate, both agreeing, and limits against guessing."
+    },
+    "internal/pairing/session.go": {
+      "name": "Pairing attempt",
+      "description": "One pairing attempt: a random code, its expiry, and locking after three wrong guesses."
+    }
+  }
+}

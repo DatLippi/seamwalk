@@ -9,18 +9,18 @@ import (
 	"unicode/utf8"
 )
 
-// Eigenschaft der Dateiablage, stichprobenhaft (sampled): 20 000 Namen aus einem feindlichen Alphabet
-// (Schrägstriche, Punkte, Rückstriche, Nullbyte, Steuerzeichen, Unicode) plus bekannte Angriffe.
-// Nachbedingung: SafeName lehnt ab ("") oder liefert einen Namen ohne Pfadtrenner, Steuerzeichen, führenden Bindestrich,
-// "." und "..", höchstens
-// 200 Bytes, aus gültigem UTF-8 wieder gültiges UTF-8; unverdächtige Namen bleiben unverändert. freePath legt
-// die Datei direkt im Zielordner an – nie darüber, nie in einem Unterordner, nie über eine bestehende Datei.
-// Annahmen: der Zielordner selbst ist kein Symlink, den ein Angreifer setzt (er gehört dem Nutzer).
+// Property of file storage, sampled: 20 000 names from a hostile alphabet (slashes, dots, backslashes, null byte,
+// control characters, Unicode) plus known attacks.
+// Postcondition: SafeName refuses ("") or returns a name without path separators, control characters, a leading dash,
+// "." and "..", at most
+// 200 bytes, valid UTF-8 again from valid UTF-8; harmless names stay unchanged. freePath creates
+// the file directly in the target folder – never above it, never in a subfolder, never over an existing file.
+// Assumptions: the target folder itself is not a symlink an attacker sets (it belongs to the user).
 func TestPropFileStaysInside(t *testing.T) {
 	dir := t.TempDir()
 	attacks := []string{"", ".", "..", "../x", "../../etc/passwd", "/etc/passwd", "a/../../b", `..\..\win`, "x\x00y",
-		"....//", ". .", " ", "\n", "~/.ssh/authorized_keys", strings.Repeat("a", 400), strings.Repeat("ü", 150) + ".jpg", "a" + strings.Repeat("ü", 150) + ".jpg", "ü/ä", "-rf", ".hidden", "- --x"}
-	alpha := []rune{'/', '.', '\\', 0, '\n', 'a', 'b', ' ', '~', '-', 'ü', '‮', ':', '*'}
+		"....//", ". .", " ", "\n", "~/.ssh/authorized_keys", strings.Repeat("a", 400), strings.Repeat("é", 150) + ".jpg", "a" + strings.Repeat("é", 150) + ".jpg", "é/è", "-rf", ".hidden", "- --x"}
+	alpha := []rune{'/', '.', '\\', 0, '\n', 'a', 'b', ' ', '~', '-', 'é', '‮', ':', '*'}
 	r := rand.New(rand.NewSource(1))
 	names := append([]string{}, attacks...)
 	for i := 0; i < 20000; i++ {
@@ -42,12 +42,12 @@ func TestPropFileStaysInside(t *testing.T) {
 			t.Fatalf("SafeName(%q) = %q", in, got)
 		}
 	}
-	for _, ok := range []string{"urlaub.jpg", "Bericht 2026.pdf", "ü-ä.txt", "a b"} {
+	for _, ok := range []string{"vacation.jpg", "Report 2026.pdf", "é-è.txt", "a b"} {
 		if SafeName(ok) != ok {
-			t.Fatalf("unverdächtiger Name %q verändert: %q", ok, SafeName(ok))
+			t.Fatalf("harmless name %q changed: %q", ok, SafeName(ok))
 		}
 	}
-	// freePath: ein Teil der Namen wirklich anlegen, auch doppelt; jeder Aufruf bekommt eine eigene Datei.
+	// freePath: really create some of the names, also twice; every call gets its own file.
 	seen := map[string]bool{}
 	for i, in := range names[:600] {
 		if SafeName(in) == "" {
@@ -60,18 +60,18 @@ func TestPropFileStaysInside(t *testing.T) {
 			}
 			f.Close()
 			if seen[p] {
-				t.Fatalf("%q überschreibt die vorhandene Datei %q", in, p)
+				t.Fatalf("%q overwrites the existing file %q", in, p)
 			}
 			seen[p] = true
 			if filepath.Dir(p) != dir {
-				t.Fatalf("%q landet in %q, nicht in %q", in, filepath.Dir(p), dir)
+				t.Fatalf("%q ends up in %q, not in %q", in, filepath.Dir(p), dir)
 			}
 		}
 	}
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
 		if e.IsDir() {
-			t.Fatalf("Unterordner %q angelegt", e.Name())
+			t.Fatalf("subfolder %q created", e.Name())
 		}
 	}
 }

@@ -1,6 +1,7 @@
 package pairing
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"crypto/aes"
@@ -24,88 +25,88 @@ import (
 	"golang.org/x/crypto/hkdf"
 )
 
-// Hello ist das, was beide Seiten nach dem Schlüsseltausch austauschen.
+// Hello is what both sides exchange after the key exchange.
 type Hello struct {
 	Name        string `json:"name"`
-	Fingerprint string `json:"fingerabdruck"`
+	Fingerprint string `json:"fingerprint"`
 	Port        int    `json:"port"`
-	// Side schickt nur der beitretende Rechner: wo der wartende Rechner aus seiner Sicht steht.
-	Side string `json:"seite,omitempty"`
-	// Seat: Dieser Rechner ist der Platz-Rechner (dort sitzt man).
-	Seat bool `json:"platz,omitempty"`
-	// Cert ist das eigene Zertifikat samt Schlüssel, nur im eigenen Hello: Damit weist dieser Rechner den Besitz
-	// des Schlüssels zu Fingerprint nach. Es geht nicht übers Netz; ohne Cert fehlt der Nachweis, und die
-	// Gegenseite lehnt ab (so verhält sich eine Version vor dem Nachweis).
+	// Side is sent only by the joiner: where the waiter is from the joiner's point of view.
+	Side string `json:"side,omitempty"`
+	// Seat: this machine is the seat machine (where one sits).
+	Seat bool `json:"seat,omitempty"`
+	// Cert is the own certificate with its key, only in the own hello: with it this machine proves possession of the
+	// key to Fingerprint. It does not go over the network; without Cert the proof is missing, and the other side
+	// refuses (that is how a version before the proof behaves).
 	Cert *tls.Certificate `json:"-"`
 }
 
-// helloWire ist das Hello auf der Leitung: dazu das Zertifikat (DER) und die Signatur über einen Wert aus dem
-// CPace-Schlüssel dieses Versuchs. Ältere Gegenstellen schicken beides nicht und lesen es nicht.
+// helloWire is the hello on the line: with it the certificate (DER) and the signature over a value from the CPace
+// key of this attempt. Older peers send neither and do not read them.
 type helloWire struct {
 	Hello
-	CertDER []byte `json:"zertifikat,omitempty"`
-	Proof   []byte `json:"beleg,omitempty"`
+	CertDER []byte `json:"certificate,omitempty"`
+	Proof   []byte `json:"proof,omitempty"`
 }
 
-// Rollen im Besitznachweis: Jede Seite signiert ihren eigenen Wert, so passt kein Nachweis zur anderen Richtung.
+// Roles in the proof of key: each side signs its own value, so no proof fits the other direction.
 const (
-	roleJoiner = "beitretend"
-	roleWaiter = "wartend"
+	roleJoiner = "joiner"
+	roleWaiter = "waiter"
 )
 
-// proofBinding leitet aus dem CPace-Schlüssel den Wert ab, den eine Seite signiert. Er gilt nur für diesen Versuch:
-// Wer einen fremden Nachweis weiterreicht, hat einen anderen Schlüssel.
+// proofBinding derives from the CPace key the value a side signs. It is valid only for this attempt: whoever passes
+// on a foreign proof has a different key.
 func proofBinding(key []byte, role string) []byte {
-	r := hkdf.New(sha256.New, key, nil, []byte("seamwalk koppeln beleg "+role))
+	r := hkdf.New(sha256.New, key, nil, []byte("seamwalk pair proof "+role))
 	b := make([]byte, 32)
 	io.ReadFull(r, b)
 	return b
 }
 
-// proofMessage ist, was eine Seite signiert.
+// proofMessage is what a side signs.
 func proofMessage(binding []byte) []byte {
-	return append([]byte("seamwalk koppeln beleg/1\n"), binding...)
+	return append([]byte("seamwalk pair proof/1\n"), binding...)
 }
 
-// marshalHello verpackt das eigene Hello samt Besitznachweis (ohne Cert ohne Nachweis).
+// marshalHello packs the own hello with its proof of key (without Cert without proof).
 func marshalHello(h Hello, binding []byte) ([]byte, error) {
 	w := helloWire{Hello: h}
 	if h.Cert != nil && len(h.Cert.Certificate) > 0 {
 		signer, ok := h.Cert.PrivateKey.(crypto.Signer)
 		if !ok {
-			return nil, errors.New("eigener Schlüssel kann nicht signieren")
+			return nil, errors.New("own key cannot sign")
 		}
 		digest := sha256.Sum256(proofMessage(binding))
 		sig, err := signer.Sign(rand.Reader, digest[:], crypto.SHA256)
 		if err != nil {
-			return nil, fmt.Errorf("Besitznachweis: %w", err)
+			return nil, fmt.Errorf("proof of key: %w", err)
 		}
 		w.CertDER, w.Proof = h.Cert.Certificate[0], sig
 	}
 	return json.Marshal(w)
 }
 
-// verify prüft das Hello der Gegenstelle: Port gültig, Fingerabdruck gehört zum mitgeschickten Zertifikat, nicht
-// der eigene, und die Signatur über binding stammt vom Schlüssel dieses Zertifikats. who nennt die Gegenstelle.
+// verify checks the peer's hello: port valid, fingerprint belongs to the certificate sent along, not the own one,
+// and the signature over binding comes from the key of that certificate. who names the peer.
 func (w helloWire) verify(binding []byte, own, who string) error {
 	if len(w.CertDER) == 0 || len(w.Proof) == 0 {
-		return fmt.Errorf("%s weist den Besitz seines Schlüssels nicht nach – vermutlich eine ältere seamwalk-Version; seamwalk auf beiden Rechnern aktualisieren und neu koppeln", who)
+		return fmt.Errorf("%s does not prove possession of its key – probably an older seamwalk version; update seamwalk on both machines and pair again", who)
 	}
 	if w.Port < 1 || w.Port > 65535 {
-		return fmt.Errorf("%s nennt einen ungültigen Port (%d)", who, w.Port)
+		return fmt.Errorf("%s names an invalid port (%d)", who, w.Port)
 	}
 	cert, err := x509.ParseCertificate(w.CertDER)
 	if err != nil {
-		return fmt.Errorf("%s schickt ein unlesbares Zertifikat", who)
+		return fmt.Errorf("%s sends an unreadable certificate", who)
 	}
 	if identity.Fingerprint(w.CertDER) != w.Fingerprint {
-		return fmt.Errorf("%s nennt einen Fingerabdruck, der nicht zu seinem Zertifikat passt", who)
+		return fmt.Errorf("%s names a fingerprint that does not match its certificate", who)
 	}
 	if w.Fingerprint == own {
-		return fmt.Errorf("%s hat dasselbe Zertifikat wie dieser Rechner (kopierter Einstellungsordner?) – dort cert.pem und key.pem löschen, dann neu koppeln", who)
+		return fmt.Errorf("%s has the same certificate as this machine (copied settings folder?) – delete cert.pem and key.pem there, then pair again", who)
 	}
 	if err := checkProof(cert, binding, w.Proof); err != nil {
-		return fmt.Errorf("%s weist den Besitz seines Schlüssels nicht nach (Signatur ungültig)", who)
+		return fmt.Errorf("%s does not prove possession of its key (signature invalid)", who)
 	}
 	return nil
 }
@@ -115,40 +116,39 @@ func checkProof(cert *x509.Certificate, binding, sig []byte) error {
 	case x509.ECDSA:
 		return cert.CheckSignature(x509.ECDSAWithSHA256, proofMessage(binding), sig)
 	}
-	return errors.New("unbekannter Schlüsseltyp")
+	return errors.New("unknown key type")
 }
 
-// Antworten des wartenden Rechners (erstes Byte des letzten Rahmens).
+// Answers of the waiter (first byte of the last frame).
 const (
 	replyOK      byte = 1
 	replyWrong   byte = 2
 	replyLocked  byte = 3
 	replyExpired byte = 4
 	replyUsed    byte = 5
-	// replyRejected: Code stimmt, aber der wartende Rechner lehnt den Beitretenden ab (Name). Danach folgt der
-	// versiegelte Grund.
+	// replyRejected: the code is right, but the waiter refuses the joiner (name). The sealed reason follows.
 	replyRejected byte = 6
 )
 
-// Rejected heißt: Der Code stimmte, aber eine Seite lehnt die Kopplung ab (etwa wegen des Namens). Keine Seite hat
-// etwas gespeichert, der Code bleibt gültig.
+// Rejected means: the code was right, but one side refuses the pairing (because of the name, for example). Neither
+// side has stored anything, the code stays valid.
 type Rejected struct {
-	By     string // "hier" oder der Name der Gegenstelle
+	By     string // "" (this machine) or the name of the peer
 	Reason string
 }
 
 func (r *Rejected) Error() string {
-	reason := ui.Clean(r.Reason) // kommt bei einer Ablehnung vom anderen Rechner
+	reason := ui.Clean(r.Reason) // comes from the other machine on a refusal
 	if r.By == "" {
-		return "abgelehnt: " + reason
+		return "refused: " + reason
 	}
-	return r.By + " lehnt ab: " + reason
+	return r.By + " refuses: " + reason
 }
 
-// confirm ist die letzte Nachricht des Beitretenden: Er hat die Antwort des wartenden Rechners geprüft.
+// confirm is the joiner's last message: it has checked the waiter's answer.
 type confirm struct {
 	OK     bool   `json:"ok"`
-	Reason string `json:"grund,omitempty"`
+	Reason string `json:"reason,omitempty"`
 }
 
 const (
@@ -156,10 +156,10 @@ const (
 	ioTimeout = 10 * time.Second
 )
 
-// firstFrameTimeout begrenzt, wie lange eine stumme Verbindung ihren Platz am Kopplungs-Port hält.
+// firstFrameTimeout limits how long a silent connection holds its place at the pairing port.
 const firstFrameTimeout = 2 * time.Second
 
-// pendingKey ist der Schlüssel, unter dem ein Absender zählt: IPv4 je Adresse, IPv6 je /64.
+// pendingKey is the key a sender counts under: IPv4 per address, IPv6 per /64.
 func pendingKey(host string) string {
 	ip := net.ParseIP(host)
 	if ip == nil || ip.To4() != nil {
@@ -176,74 +176,116 @@ func hostOnly(addr string) string {
 	return h
 }
 
-// DialTimeout begrenzt das Warten auf einen Rechner, der Pakete verwirft (Firewall).
+// DialTimeout limits waiting for a machine that drops packets (firewall).
 const DialTimeout = 5 * time.Second
 
-// Probe prüft, ob unter addr jemand auf eine Kopplung wartet, ohne einen Versuch zu verbrauchen.
+// Probe checks whether someone at addr waits for a pairing, without using up an attempt.
 func Probe(ctx context.Context, addr string) error {
 	d := net.Dialer{Timeout: DialTimeout}
 	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {
-		return fmt.Errorf("%s nicht erreichbar: %w", addr, err)
+		return fmt.Errorf("cannot reach %s: %w", addr, err)
 	}
 	return conn.Close()
 }
 
-// channelID ist CPaces CI: beide Rollen und die Protokollversion (draft-irtf-cfrg-cpace-21, Abschnitt 10.1). Bis
-// 0.5.0 koppelte seamwalk mit filippo.io/cpace (draft-haase-cpace-01, Version „seamwalk/1“); dessen erste Nachricht
-// ist genau oldMsgALen Bytes lang und wird hier erkannt, damit die Meldung die Ursache nennt.
-var channelID = cpace.LVCat([]byte("seamwalk-koppeln-a"), []byte("seamwalk-koppeln-b"), []byte("seamwalk/2"))
+// version is the pairing protocol version. It is the last part of CI, and both sides put it into CPace's associated
+// data as well (ADa of the joiner, ADb of the waiter), where the other side can read it before it derives a key.
+var version = []byte("seamwalk/3")
+
+// channelID is CPace's CI: both roles and the protocol version (draft-irtf-cfrg-cpace-21, section 10.1). seamwalk
+// 0.6.0 used a CI with German role labels and "seamwalk/2", and empty associated data; up to 0.5.0 seamwalk paired
+// with filippo.io/cpace (draft-haase-cpace-01, version "seamwalk/1"), whose first message is exactly oldMsgALen
+// bytes long. Both are recognized here (checkVersion), so the message names the cause instead of "wrong code".
+var channelID = cpace.LVCat([]byte("seamwalk-pair-a"), []byte("seamwalk-pair-b"), version)
 
 const oldMsgALen = 16 + 32
 
-// errOldPeer: Die Gegenstelle spricht die Kopplung von seamwalk 0.5.0 oder älter.
-var errOldPeer = errors.New("der andere Rechner hat ein älteres seamwalk (0.5.0 oder früher) – seamwalk auf beiden Rechnern aktualisieren, dann neu koppeln")
+// Field sizes in front of the associated data: msgA = lv_cat(sid, Ya, ADa), msgB = lv_cat(Yb, ADb).
+const (
+	sidSize  = 16
+	elemSize = 32
+)
 
-// Result ist eine gelungene Kopplung aus Sicht dieses Rechners.
-type Result struct {
-	Peer       Hello
-	RemoteAddr string // Adresse der Gegenstelle ohne Port
+// errOldPeer: the peer speaks the pairing of seamwalk 0.6.0 or older (no version in the associated data, or the
+// 0.5.0 format).
+var errOldPeer = errors.New("the other machine runs seamwalk 0.6 or older – update seamwalk on both machines, then pair again")
+
+// adOf returns the associated data of a CPace message whose fixed fields have the given sizes (each below 128
+// bytes, so its length is one byte), and whether the message has that shape. It reads only the shape; whether the
+// fields are valid is checked by cpace.
+func adOf(msg []byte, sizes ...int) ([]byte, bool) {
+	for _, n := range sizes {
+		if len(msg) < 1+n || int(msg[0]) != n {
+			return nil, false
+		}
+		msg = msg[1+n:]
+	}
+	if len(msg) < 1 || msg[0] >= 0x80 || len(msg) != 1+int(msg[0]) {
+		return nil, false
+	}
+	return msg[1:], true
 }
 
-// Serve nimmt auf ln Kopplungsversuche an, bis einer gelingt, der Code abläuft, die Sitzung sperrt oder ctx endet.
-// onAttempt (darf nil sein) erfährt Fehlversuche und Ablehnungen.
+// checkVersion checks the associated data of the other side's CPace message before any key is derived: nil if it
+// is exactly this version, errOldPeer if the message has the shape of a CPace message without it (seamwalk 0.6.0
+// sends empty associated data), cpace.ErrInvalid otherwise. sizes are the fixed fields in front of it (sid and Ya
+// for msgA, Yb for msgB).
+func checkVersion(msg []byte, sizes ...int) error {
+	ad, ok := adOf(msg, sizes...)
+	switch {
+	case !ok:
+		return cpace.ErrInvalid
+	case !bytes.Equal(ad, version):
+		return errOldPeer
+	}
+	return nil
+}
+
+// Result is a successful pairing from this machine's point of view.
+type Result struct {
+	Peer       Hello
+	RemoteAddr string // address of the peer without port
+}
+
+// Serve takes pairing attempts on ln until one succeeds, the code expires, the session locks or ctx ends.
+// onAttempt (may be nil) learns about failed guesses and refusals.
 func Serve(ctx context.Context, ln net.Listener, s *Session, self Hello, onAttempt func(remote string, err error)) (*Result, error) {
 	return ServeCheck(ctx, ln, s, self, nil, onAttempt)
 }
 
-// Grenzen für Verbindungen zum Kopplungs-Port. Bis zur ersten Nachricht laufen Verbindungen nebeneinander, damit
-// ein stummer Fremder niemanden aufhält; danach rät immer nur einer (turn).
+// Limits for connections to the pairing port. Up to the first message connections run side by side, so a silent
+// stranger holds up nobody; after it only one guesses at a time (turn).
 const (
-	// MaxPendingPerHost: gleichzeitige Verbindungen je Absender (IPv4-Adresse, IPv6 je /64).
+	// MaxPendingPerHost: simultaneous connections per sender (IPv4 address, IPv6 per /64).
 	MaxPendingPerHost = 8
-	// MaxPending: gleichzeitige Verbindungen insgesamt.
+	// MaxPending: simultaneous connections in total.
 	MaxPending = 64
-	// maxNoiseReports: Meldungen über Verbindungen, die keinen Code geraten haben (stumm, Müll, anderes Protokoll),
-	// je Sitzung; je Absender höchstens eine. Mit höchstens MaxFailures Fehlversuchen, MaxRejections Ablehnungen und
-	// einer Meldung zum Ende bleibt die Liste der Versuche (Terminal, Oberfläche) damit kurz.
+	// maxNoiseReports: reports about connections that guessed no code (silent, garbage, other protocol), per
+	// session; at most one per sender. With at most MaxFailures failed guesses, MaxRejections refusals and one report
+	// at the end, the list of attempts (terminal, interface) stays short.
 	maxNoiseReports = 8
 )
 
-// noGuess ist der Fehler einer Verbindung, die keinen Code geraten hat. Er kostet keinen Fehlversuch und wird je
-// Absender nur einmal gemeldet.
+// noGuess is the error of a connection that guessed no code. It costs no failed guess and is reported only once per
+// sender.
 type noGuess struct{ err error }
 
 func (e *noGuess) Error() string { return e.err.Error() }
 func (e *noGuess) Unwrap() error { return e.err }
 
-// ServeCheck ist Serve mit einer Prüfung: check (darf nil sein) sieht das Hello des Beitretenden, nachdem der Code
-// und der Besitz seines Schlüssels bewiesen sind, und kann ablehnen. Gespeichert wird erst, wenn beide Seiten
-// einverstanden sind: Der Beitretende prüft seinerseits das Hello dieses Rechners und bestätigt; erst dann ist der
-// Code verbraucht. Eine Ablehnung verbraucht weder den Code noch einen Fehlversuch, zählt aber gegen MaxRejections.
-// Endet ctx, endet auch ein laufender Versuch; vor der Bestätigung des Beitretenden speichert keine Seite (bricht er
-// erst nach dem Absenden seiner Bestätigung ab, kann dieser Rechner schon gespeichert haben). Kehrt ServeCheck zurück, läuft kein
-// Versuch mehr und onAttempt wird nicht mehr gerufen.
+// ServeCheck is Serve with a check: check (may be nil) sees the joiner's hello after the code and the possession of
+// its key are proven, and can refuse. Nothing is stored until both sides agree: the joiner in turn checks this
+// machine's hello and confirms; only then is the code used up. A refusal uses up neither the code nor a failed guess,
+// but counts toward MaxRejections. If ctx ends, a running attempt ends too; before the joiner's confirmation neither
+// side stores (if it cancels only after sending its confirmation, this machine may have stored already). Once
+// ServeCheck returns, no attempt runs any more and onAttempt is no longer called.
 func ServeCheck(parent context.Context, ln net.Listener, s *Session, self Hello, check func(Hello) error, onAttempt func(remote string, err error)) (*Result, error) {
 	ctx, cancel := context.WithCancel(parent)
 	sv := &serveRun{s: s, self: self, check: check, onAttempt: onAttempt, end: cancel,
 		turn: make(chan struct{}, 1), pending: map[string]int{}, noisy: map[string]bool{}}
 	stop := context.AfterFunc(ctx, func() { ln.Close() })
-	expiry := time.AfterFunc(time.Until(s.Expires()), func() { ln.Close() }) // Ablauf: Accept kehrt zurück
+	expiry := time.AfterFunc(time.Until(s.Expires()), func() { ln.Close() }) // expiry: Accept returns
 	var acceptErr error
 	for {
 		conn, err := ln.Accept()
@@ -263,7 +305,7 @@ func ServeCheck(parent context.Context, ln net.Listener, s *Session, self Hello,
 	sv.wg.Wait()
 	stop()
 	expiry.Stop()
-	ln.Close() // auch nach Erfolg: sonst bleibt der Port belegt, bis Go den Hörer wegräumt (zweites Koppeln aus der Oberfläche)
+	ln.Close() // after success too: otherwise the port stays taken until Go cleans up the listener (second pairing from the interface)
 	if sv.res != nil {
 		return sv.res, nil
 	}
@@ -276,21 +318,21 @@ func ServeCheck(parent context.Context, ln net.Listener, s *Session, self Hello,
 	return nil, acceptErr
 }
 
-// serveRun ist der Zustand eines ServeCheck-Laufs.
+// serveRun is the state of one ServeCheck run.
 type serveRun struct {
 	s         *Session
 	self      Hello
 	check     func(Hello) error
 	onAttempt func(remote string, err error)
-	end       context.CancelFunc // beendet den Lauf (Erfolg, Endzustand)
-	turn      chan struct{}      // wer ihn hält, rät gerade
+	end       context.CancelFunc // ends the run (success, final state)
+	turn      chan struct{}      // whoever holds it is guessing right now
 	wg        sync.WaitGroup
 
 	mu           sync.Mutex
 	res          *Result
-	pending      map[string]int // offene Verbindungen je Absender
+	pending      map[string]int // open connections per sender
 	pendingTotal int
-	noisy        map[string]bool // Absender, deren Verbindung ohne Rateversuch schon gemeldet ist
+	noisy        map[string]bool // senders whose connection without a guess has already been reported
 }
 
 func (sv *serveRun) take(remote string) (string, bool) {
@@ -314,8 +356,8 @@ func (sv *serveRun) free(key string) {
 	sv.pendingTotal--
 }
 
-// report meldet einen Versuch an onAttempt, nacheinander; Verbindungen ohne Rateversuch nur einmal je Absender und
-// höchstens maxNoiseReports-mal.
+// report reports an attempt to onAttempt, one after the other; connections without a guess only once per sender and
+// at most maxNoiseReports times.
 func (sv *serveRun) report(remote string, err error) {
 	if sv.onAttempt == nil {
 		return
@@ -337,22 +379,22 @@ func (sv *serveRun) handle(ctx context.Context, conn net.Conn, key string) {
 	defer sv.wg.Done()
 	defer sv.free(key)
 	defer conn.Close()
-	stop := context.AfterFunc(ctx, func() { conn.Close() }) // Abbrechen beendet auch einen laufenden Versuch
+	stop := context.AfterFunc(ctx, func() { conn.Close() }) // canceling also ends a running attempt
 	defer stop()
 	remote := conn.RemoteAddr().String()
-	// Die erste Nachricht schickt der Beitretende sofort; wer schweigt, belegt nur seinen eigenen Platz.
+	// The joiner sends the first message at once; whoever stays silent only takes its own place.
 	conn.SetDeadline(time.Now().Add(firstFrameTimeout))
 	msgA, err := readFrame(conn)
 	if errors.Is(err, io.EOF) {
-		return // Probe
+		return // probe
 	}
 	if err != nil {
 		if ctx.Err() == nil {
-			sv.report(remote, &noGuess{fmt.Errorf("Kopplung abgebrochen: %w", err)})
+			sv.report(remote, &noGuess{fmt.Errorf("pairing broke off: %w", err)})
 		}
 		return
 	}
-	// Rateversuche laufen nacheinander, damit niemand den Code gleichzeitig mehrfach raten kann.
+	// Guesses run one after the other, so nobody can guess the code several times at once.
 	select {
 	case sv.turn <- struct{}{}:
 	case <-ctx.Done():
@@ -372,7 +414,7 @@ func (sv *serveRun) handle(ctx context.Context, conn net.Conn, key string) {
 		return
 	}
 	if ctx.Err() != nil {
-		return // abgebrochen oder schon beendet: kein Versuch mehr, den jemand sehen müsste
+		return // canceled or already ended: no attempt any more that someone would need to see
 	}
 	sv.report(remote, err)
 	if sv.s.State() != Waiting {
@@ -398,25 +440,30 @@ func serveOne(ctx context.Context, conn net.Conn, msgA []byte, s *Session, self 
 		writeFrame(conn, []byte{replyFor(err)})
 		return nil, err
 	}
-	msgB, key, err := cpace.Exchange([]byte(code), channelID, msgA, nil)
-	if err != nil && len(msgA) == oldMsgALen {
+	// An older seamwalk gets no answer it could use: the connection closes without msgB, and no guess is counted.
+	err = checkVersion(msgA, sidSize, elemSize)
+	if len(msgA) == oldMsgALen || errors.Is(err, errOldPeer) {
 		return nil, &noGuess{errOldPeer}
 	}
+	var msgB, key []byte
+	if err == nil {
+		msgB, key, err = cpace.Exchange([]byte(code), channelID, msgA, version)
+	}
 	if err != nil {
-		// Ohne gültige erste Nachricht entsteht kein Schlüssel: Wer Müll schickt, rät keinen Code und verbraucht
-		// keinen Fehlversuch.
-		return nil, &noGuess{fmt.Errorf("ungültige Nachricht: %w", err)}
+		// Without a valid first message no key comes about: whoever sends garbage guesses no code and uses up no
+		// failed guess.
+		return nil, &noGuess{fmt.Errorf("invalid message: %w", err)}
 	}
 	if err := writeFrame(conn, msgB); err != nil {
-		// Die Antwort kam nicht an (etwa RST gleich nach der ersten Nachricht): Ohne sie kann der andere den Code
-		// nicht prüfen, er hat also nicht geraten.
-		return nil, &noGuess{fmt.Errorf("Kopplung abgebrochen: %w", err)}
+		// The answer did not arrive (RST right after the first message, for example): without it the other side
+		// cannot check the code, so it has not guessed.
+		return nil, &noGuess{fmt.Errorf("pairing broke off: %w", err)}
 	}
 	sealedB, err := readFrame(conn)
 	if err != nil {
-		// Wer nach dem Austausch abbricht, hat einen Versuch verbraucht.
+		// Whoever breaks off after the exchange has used up an attempt.
 		s.Finish(false)
-		return nil, fmt.Errorf("Kopplung abgebrochen: %w", err)
+		return nil, fmt.Errorf("pairing broke off: %w", err)
 	}
 	toServer, toClient, toServerConfirm := deriveKeys(key)
 	var w helloWire
@@ -434,8 +481,9 @@ func serveOne(ctx context.Context, conn net.Conn, msgA []byte, s *Session, self 
 		writeFrame(conn, []byte{reply})
 		return nil, ErrWrongCode
 	}
-	// Der Code ist bewiesen. Ab hier zählt nichts mehr als Fehlversuch, eine Ablehnung aber gegen MaxRejections.
-	err = w.verify(proofBinding(key, roleJoiner), self.Fingerprint, "der beitretende Rechner")
+	// The code is proven. From here on nothing counts as a failed guess any more, but a refusal counts toward
+	// MaxRejections.
+	err = w.verify(proofBinding(key, roleJoiner), self.Fingerprint, "the joining machine")
 	if err == nil && check != nil {
 		err = check(peer)
 	}
@@ -449,11 +497,11 @@ func serveOne(ctx context.Context, conn net.Conn, msgA []byte, s *Session, self 
 		return nil, err
 	}
 	if err := writeFrame(conn, append([]byte{replyOK}, seal(toClient, body)...)); err != nil {
-		return nil, fmt.Errorf("Kopplung abgebrochen: %w", err)
+		return nil, fmt.Errorf("pairing broke off: %w", err)
 	}
 	sealedC, err := readFrame(conn)
 	if err != nil {
-		return nil, fmt.Errorf("keine Bestätigung von %s: %w", peer.Name, err)
+		return nil, fmt.Errorf("no confirmation from %s: %w", peer.Name, err)
 	}
 	var c confirm
 	plain, err = open(toServerConfirm, sealedC)
@@ -461,21 +509,21 @@ func serveOne(ctx context.Context, conn net.Conn, msgA []byte, s *Session, self 
 		err = json.Unmarshal(plain, &c)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("unlesbare Bestätigung von %s", peer.Name)
+		return nil, fmt.Errorf("unreadable confirmation from %s", peer.Name)
 	}
 	if !c.OK {
 		s.Reject()
 		return nil, &Rejected{By: peer.Name, Reason: ui.Clean(c.Reason)}
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err // abgebrochen: nicht mehr zustimmen, der Beitretende bekommt keine Quittung
+		return nil, err // canceled: no longer agree, the joiner gets no receipt
 	}
 	if st := s.Finish(true); st != Paired {
 		writeFrame(conn, []byte{replyFor(stateErr(st))})
 		return nil, stateErr(st)
 	}
 	if err := writeFrame(conn, []byte{replyOK}); err != nil {
-		return nil, fmt.Errorf("Kopplung abgebrochen: %w", err)
+		return nil, fmt.Errorf("pairing broke off: %w", err)
 	}
 	host, _, _ := net.SplitHostPort(conn.RemoteAddr().String())
 	return &Result{Peer: peer, RemoteAddr: host}, nil
@@ -493,25 +541,24 @@ func replyFor(err error) byte {
 	return replyWrong
 }
 
-// Join koppelt sich mit dem wartenden Rechner unter addr (host:port).
+// Join pairs with the waiter at addr (host:port).
 func Join(ctx context.Context, addr, code string, self Hello) (*Result, error) {
 	return JoinCheck(ctx, addr, code, self, nil)
 }
 
-// JoinCheck ist Join mit einer Prüfung des wartenden Rechners (check darf nil sein). Ein Ergebnis gibt es nur, wenn
-// beide Seiten zugestimmt haben; dann speichert auch der wartende Rechner. Endet ctx vor der Zustimmung, stimmt
-// dieser Rechner nicht mehr zu.
+// JoinCheck is Join with a check of the waiter (check may be nil). There is a result only when both sides have
+// agreed; then the waiter stores too. If ctx ends before the agreement, this machine no longer agrees.
 func JoinCheck(ctx context.Context, addr, code string, self Hello, check func(Hello) error) (*Result, error) {
 	d := net.Dialer{Timeout: DialTimeout}
 	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {
-		return nil, fmt.Errorf("%s nicht erreichbar: %w", addr, err)
+		return nil, fmt.Errorf("cannot reach %s: %w", addr, err)
 	}
 	defer conn.Close()
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	defer stop()
 	conn.SetDeadline(time.Now().Add(ioTimeout))
-	msgA, st, err := cpace.Start([]byte(code), channelID, nil)
+	msgA, st, err := cpace.Start([]byte(code), channelID, version)
 	if err != nil {
 		return nil, err
 	}
@@ -521,16 +568,22 @@ func JoinCheck(ctx context.Context, addr, code string, self Hello, check func(He
 	msgB, err := readFrame(conn)
 	if err != nil {
 		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-			return nil, errors.New("dort antwortet kein Kopplungsdienst – vermutlich ist der Kanal-Port angegeben, nicht der Kopplungs-Port (steht in der Anzeige von `seamwalk koppeln`), oder dort läuft seamwalk 0.5.0 oder älter (dann beide Rechner aktualisieren)")
+			return nil, errors.New("no pairing service answers there – probably the channel port was given, not the pairing port (it is in the display of `seamwalk pair`), or seamwalk 0.6 or older runs there (then update both machines)")
 		}
-		return nil, fmt.Errorf("keine Antwort: %w", err)
+		return nil, fmt.Errorf("no answer: %w", err)
 	}
 	if len(msgB) == 1 {
 		return nil, errFromReply(msgB[0])
 	}
+	// Before the sealed hello: an older waiter learns nothing about this machine.
+	if err := checkVersion(msgB, elemSize); errors.Is(err, errOldPeer) {
+		return nil, err
+	} else if err != nil {
+		return nil, fmt.Errorf("invalid answer: %w", err)
+	}
 	key, err := st.Finish(msgB)
 	if err != nil {
-		return nil, fmt.Errorf("ungültige Antwort: %w", err)
+		return nil, fmt.Errorf("invalid answer: %w", err)
 	}
 	toServer, toClient, toServerConfirm := deriveKeys(key)
 	body, err := marshalHello(self, proofBinding(key, roleJoiner))
@@ -542,7 +595,7 @@ func JoinCheck(ctx context.Context, addr, code string, self Hello, check func(He
 	}
 	reply, err := readFrame(conn)
 	if err != nil {
-		return nil, fmt.Errorf("keine Bestätigung: %w", err)
+		return nil, fmt.Errorf("no confirmation: %w", err)
 	}
 	if len(reply) == 0 {
 		return nil, ErrWrongCode
@@ -552,7 +605,7 @@ func JoinCheck(ctx context.Context, addr, code string, self Hello, check func(He
 		if err != nil {
 			return nil, ErrWrongCode
 		}
-		return nil, &Rejected{By: "der andere Rechner", Reason: ui.Clean(string(reason))}
+		return nil, &Rejected{By: "the other machine", Reason: ui.Clean(string(reason))}
 	}
 	if reply[0] != replyOK {
 		return nil, errFromReply(reply[0])
@@ -563,11 +616,11 @@ func JoinCheck(ctx context.Context, addr, code string, self Hello, check func(He
 	}
 	var w helloWire
 	if err := json.Unmarshal(plain, &w); err != nil || w.Name == "" || w.Fingerprint == "" {
-		return nil, errors.New("unlesbare Antwort des anderen Rechners")
+		return nil, errors.New("unreadable answer from the other machine")
 	}
 	peer := w.Hello
 	c := confirm{OK: true}
-	err = w.verify(proofBinding(key, roleWaiter), self.Fingerprint, "der wartende Rechner")
+	err = w.verify(proofBinding(key, roleWaiter), self.Fingerprint, "the waiting machine")
 	if err == nil && check != nil {
 		err = check(peer)
 	}
@@ -575,24 +628,24 @@ func JoinCheck(ctx context.Context, addr, code string, self Hello, check func(He
 		c = confirm{Reason: err.Error()}
 	}
 	if c.OK && ctx.Err() != nil {
-		return nil, ctx.Err() // abgebrochen: nicht mehr zustimmen, dann speichert auch der wartende Rechner nicht
+		return nil, ctx.Err() // canceled: no longer agree, then the waiter does not store either
 	}
 	cb, _ := json.Marshal(c)
 	if err := writeFrame(conn, seal(toServerConfirm, cb)); err != nil {
-		return nil, fmt.Errorf("Kopplung abgebrochen: %w", err)
+		return nil, fmt.Errorf("pairing broke off: %w", err)
 	}
 	if !c.OK {
 		return nil, &Rejected{Reason: c.Reason}
 	}
 	ack, err := readFrame(conn)
 	if err != nil {
-		return nil, fmt.Errorf("keine Bestätigung: %w", err)
+		return nil, fmt.Errorf("no confirmation: %w", err)
 	}
 	if len(ack) != 1 || ack[0] != replyOK {
 		if len(ack) == 1 {
 			return nil, errFromReply(ack[0])
 		}
-		return nil, errors.New("unlesbare Antwort des anderen Rechners")
+		return nil, errors.New("unreadable answer from the other machine")
 	}
 	host, _, _ := net.SplitHostPort(addr)
 	return &Result{Peer: peer, RemoteAddr: host}, nil
@@ -611,7 +664,7 @@ func errFromReply(b byte) error {
 }
 
 func deriveKeys(key []byte) (toServer, toClient, toServerConfirm []byte) {
-	r := hkdf.New(sha256.New, key, nil, []byte("seamwalk koppeln schluessel"))
+	r := hkdf.New(sha256.New, key, nil, []byte("seamwalk pair keys"))
 	toServer = make([]byte, 32)
 	toClient = make([]byte, 32)
 	toServerConfirm = make([]byte, 32)
@@ -621,7 +674,7 @@ func deriveKeys(key []byte) (toServer, toClient, toServerConfirm []byte) {
 	return
 }
 
-// Jeder Schlüssel versiegelt genau eine Nachricht, deshalb genügt eine feste Nonce.
+// Every key seals exactly one message, so a fixed nonce is enough.
 func seal(key, plain []byte) []byte {
 	a := aead(key)
 	return a.Seal(nil, make([]byte, a.NonceSize()), plain, nil)
@@ -655,7 +708,7 @@ func readFrame(r io.Reader) ([]byte, error) {
 	}
 	n := binary.BigEndian.Uint32(hdr[:])
 	if n > maxFrame {
-		return nil, fmt.Errorf("kein seamwalk-Rechner (unbekanntes Protokoll, %d Bytes angekündigt)", n)
+		return nil, fmt.Errorf("not a seamwalk machine (unknown protocol, %d bytes announced)", n)
 	}
 	b := make([]byte, n)
 	_, err := io.ReadFull(r, b)

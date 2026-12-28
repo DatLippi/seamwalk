@@ -7,17 +7,17 @@ import (
 	"github.com/datlippi/seamwalk/internal/trust"
 )
 
-// Eigenschaften des Kantenmodus, erschöpfend: alle Folgen aus sechs Ereignissen bis Länge 7 (6^7 = 279 936),
-// echte Mode gegen eine unabhängige Beschreibung.
+// Properties of the edge mode, exhaustive: all sequences of six events up to length 7 (6^7 = 279 936), the real Mode
+// against an independent description.
 //
-// Zustand:      Modus nahtlos|halten|umschalten, Taste gedrückt, umgeschaltet.
-// Übergänge:    Set(nahtlos|halten|umschalten), Press, Release, Toggle.
-// Nachbed.:     Set setzt den Modus und löst Taste und Umschalter.
-// Invarianten:  nahtlos ⇒ offen; halten ⇒ offen ⇔ gedrückt; umschalten ⇒ offen ⇔ umgeschaltet;
-//               ein Übergang mit eigenem Modus folgt diesem statt dem allgemeinen, gesperrt ⇒ zu,
-//               ein unbekannter eigener Modus gilt als gesperrt (nie offen);
-//               der Weg zum Platz-Rechner ist von einem anderen Rechner aus immer offen, auch wenn er gesperrt ist.
-// Annahmen:     Ereignisse nacheinander; der Platz-Rechner selbst sperrt seine Kanten wie jeder andere.
+// State:        mode seamless|hold|toggle, key held, toggled.
+// Transitions:  Set(seamless|hold|toggle), Press, Release, Toggle.
+// Postcond.:    Set sets the mode and lets go of key and toggle.
+// Invariants:   seamless ⇒ open; hold ⇒ open ⇔ held; toggle ⇒ open ⇔ toggled;
+//               a transition with its own mode follows it instead of the general one, locked ⇒ closed,
+//               an unknown own mode counts as locked (never open);
+//               the way to the seat machine is always open from another machine, even when it is locked.
+// Assumptions:  events one after another; the seat machine itself locks its edges like any other.
 
 type edgeSpec struct {
 	kind          string
@@ -38,14 +38,14 @@ func (s edgeSpec) openAs(kind string) bool {
 	return true
 }
 
-// allowed ist die Beschreibung von Allowed: eigener Modus des Übergangs vor dem allgemeinen, der Rückweg des laufenden
-// Besuchs (receivingFrom) zuerst. Die Platz-Angabe des Nachbarn spielt keine Rolle.
+// allowed is the description of Allowed: the transition's own mode before the general one, the way back of the running
+// visit (receivingFrom) first. The neighbor's seat claim plays no part.
 func (s edgeSpec) allowed(p trust.Peer, receivingFrom string) bool {
 	if receivingFrom != "" && p.Name == receivingFrom {
 		return true
 	}
 	if p.Away {
-		return false // abseits: zu, gleich welcher Modus
+		return false // away: closed, whatever the mode
 	}
 	switch p.Edge {
 	case "":
@@ -53,7 +53,7 @@ func (s edgeSpec) allowed(p trust.Peer, receivingFrom string) bool {
 	case config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, config.EdgeLocked:
 		return s.openAs(p.Edge)
 	}
-	return false // unbekannter eigener Modus: zu
+	return false // unknown own mode: closed
 }
 
 func TestPropEdgeMode(t *testing.T) {
@@ -72,14 +72,14 @@ func TestPropEdgeMode(t *testing.T) {
 		op{"Release", (*Mode).Release, func(s edgeSpec) edgeSpec { s.held = false; return s }},
 		op{"Toggle", (*Mode).Toggle, func(s edgeSpec) edgeSpec { s.toggled = !s.toggled; return s }},
 	)
-	seat := trust.Peer{Name: "platz", Seat: true}
-	other := trust.Peer{Name: "anderer"}
-	var own []trust.Peer // Übergänge mit eigenem Modus, auch zum Platz-Rechner und mit kaputtem Eintrag
-	for _, e := range []string{config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, config.EdgeLocked, "kaputt"} {
-		own = append(own, trust.Peer{Name: "eigen", Edge: e}, trust.Peer{Name: "platz", Seat: true, Edge: e},
-			trust.Peer{Name: "eigen", Edge: e, Away: true}, trust.Peer{Name: "platz", Seat: true, Edge: e, Away: true})
+	seat := trust.Peer{Name: "seat", Seat: true}
+	other := trust.Peer{Name: "other"}
+	var own []trust.Peer // transitions with their own mode, also to the seat machine and with a broken entry
+	for _, e := range []string{config.EdgeSeamless, config.EdgeHold, config.EdgeToggle, config.EdgeLocked, "broken"} {
+		own = append(own, trust.Peer{Name: "own", Edge: e}, trust.Peer{Name: "seat", Seat: true, Edge: e},
+			trust.Peer{Name: "own", Edge: e, Away: true}, trust.Peer{Name: "seat", Seat: true, Edge: e, Away: true})
 	}
-	own = append(own, trust.Peer{Name: "eigen", Away: true}, trust.Peer{Name: "platz", Seat: true, Away: true})
+	own = append(own, trust.Peer{Name: "own", Away: true}, trust.Peer{Name: "seat", Seat: true, Away: true})
 	const depth = 7
 	n := 0
 	idx := make([]int, depth)
@@ -94,18 +94,18 @@ func TestPropEdgeMode(t *testing.T) {
 				ops[o].real(m)
 				s = ops[o].spec(s)
 				if m.Kind() != s.kind || m.Open() != s.open() {
-					t.Fatalf("Start %s, nach %d Schritten (%s): Modus %s offen=%v, erwartet %s offen=%v", start, i+1, ops[o].name, m.Kind(), m.Open(), s.kind, s.open())
+					t.Fatalf("start %s, after %d steps (%s): mode %s open=%v, want %s open=%v", start, i+1, ops[o].name, m.Kind(), m.Open(), s.kind, s.open())
 				}
-				if !m.Allowed(seat, "platz") || !m.Allowed(other, "anderer") {
-					t.Fatalf("Rückweg des laufenden Besuchs gesperrt (Modus %s)", s.kind)
+				if !m.Allowed(seat, "seat") || !m.Allowed(other, "other") {
+					t.Fatalf("way back of the running visit locked (mode %s)", s.kind)
 				}
-				if m.Allowed(other, "") != s.open() || m.Allowed(seat, "") != s.open() || m.Allowed(seat, "anderer") != s.open() {
-					t.Fatalf("Allowed weicht von offen ab (Modus %s)", s.kind)
+				if m.Allowed(other, "") != s.open() || m.Allowed(seat, "") != s.open() || m.Allowed(seat, "other") != s.open() {
+					t.Fatalf("Allowed differs from open (mode %s)", s.kind)
 				}
 				for _, p := range own {
-					for _, from := range []string{"", "platz"} { // kein Besuch; Besuch von diesem bzw. einem anderen Nachbarn
+					for _, from := range []string{"", "seat"} { // no visit; a visit from this or another neighbor
 						if got, want := m.Allowed(p, from), s.allowed(p, from); got != want {
-							t.Fatalf("Übergang %s (eigener Modus %q, Platz %v, Besuch von %q) offen=%v, erwartet %v (allgemein %s)", p.Name, p.Edge, p.Seat, from, got, want, s.kind)
+							t.Fatalf("transition %s (own mode %q, seat %v, visit from %q) open=%v, want %v (general %s)", p.Name, p.Edge, p.Seat, from, got, want, s.kind)
 						}
 					}
 				}
@@ -123,18 +123,18 @@ func TestPropEdgeMode(t *testing.T) {
 		idx[k]++
 	}
 	if n != 3*279936 {
-		t.Fatalf("%d Folgen", n)
+		t.Fatalf("%d sequences", n)
 	}
-	t.Logf("%d Folgen erschöpfend", n)
+	t.Logf("%d sequences, exhaustive", n)
 }
 
 func TestPropEdgeModeRejectsUnknown(t *testing.T) {
 	m, _ := NewMode(config.EdgeHold)
 	m.Press()
-	if err := m.Set("offen"); err == nil {
-		t.Fatal("unbekannter Modus angenommen")
+	if err := m.Set("open"); err == nil {
+		t.Fatal("unknown mode accepted")
 	}
 	if m.Kind() != config.EdgeHold || !m.Open() {
-		t.Fatal("abgelehnter Modus hat den Zustand verändert")
+		t.Fatal("refused mode changed the state")
 	}
 }

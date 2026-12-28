@@ -1,0 +1,29 @@
+$ go test -count=1 -run '^Test(PropPlanMakesMapTheSetting|PropLayoutFitsConsistentNets|PlanMoveNextToOtherMachine|PlanRefusesBadPositions|PlanKeepsCornerWhenUntouched|LayoutKeepsAwayNeighborsApart|LayoutFlagsRingThatDoesNotFit|LayoutHintKeepsLooseMachineWhereDropped|FocusLeavesUntouchedTransitionsAlone|PropFocusChangesOnlyWhatTheMoveTouches|LayoutTakesNeighborsWordOnOnline)$' ./internal/mesh/
+mutate mesh-plan
+files internal/mesh/map.go
+planted 14 edits from the list you wrote.
+killed    14. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     14 of 14 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/mesh/map.go:436  edit: two machines on one cell allowed. exit 1
+  killed    internal/mesh/map.go:433  edit: cell outside the map allowed. exit 1
+  killed    internal/mesh/map.go:527  edit: machines that do not touch stay open. exit 1
+  killed    internal/mesh/map.go:476  edit: wrong opposite side. exit 1
+  killed    internal/mesh/map.go:487  edit: across a corner takes a geometric or double edge. exit 1
+  killed    internal/mesh/map.go:497  edit: away keeps a taken edge. exit 1
+  killed    internal/mesh/map.go:528  edit: away change without an order. exit 1
+  killed    internal/mesh/map.go:538  edit: closing orders last. exit 1
+  killed    internal/mesh/map.go:574  edit: Focus does not pull in edges an order needs. exit 1
+  killed    internal/mesh/map.go:569  edit: Focus keeps only transitions between two moved machines. exit 1
+  killed    internal/mesh/map.go:597  edit: Focus keeps every order (a drag rearranges untouched links). exit 1
+  killed    internal/mesh/map.go:585  edit: Focus does not notice a taken edge. exit 1
+  killed    internal/mesh/map.go:546  edit: Apply as shown no longer rearranges anything. exit 1
+  killed    internal/mesh/map.go:386  edit: the own entry counts before the word of the neighbors (a machine that is off stays green). exit 1

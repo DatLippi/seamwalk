@@ -1,0 +1,38 @@
+[
+ {
+  "file": "internal/clip/clip.go",
+  "find": "\tif _, ok := s.applied[h]; ok {\n\t\treturn false, ReasonEcho, nil\n\t}",
+  "replace": "",
+  "why": "no echo guard"
+ },
+ {
+  "file": "internal/clip/clip.go",
+  "find": "const EchoWindow = 3 * time.Second",
+  "replace": "const EchoWindow = 10 * time.Minute",
+  "why": "old 10-minute window (the bug that was found)"
+ },
+ {
+  "file": "internal/clip/clip.go",
+  "find": "\tif h == s.lastSent {\n\t\treturn false, ReasonSame, nil\n\t}",
+  "replace": "",
+  "why": "same content sent twice"
+ },
+ {
+  "file": "internal/clip/clip.go",
+  "find": "\ts.lastSent = h\n\treturn true, nil",
+  "replace": "\treturn true, nil",
+  "why": "remote does not remember lastSent"
+ },
+ {
+  "file": "internal/clip/clip.go",
+  "find": "\tif len(it.Data) == 0 {\n\t\treturn false, ReasonEmpty, nil\n\t}",
+  "replace": "",
+  "why": "empty content sent"
+ },
+ {
+  "file": "internal/clip/clip.go",
+  "find": "\tif int64(len(it.Data)) > s.max {",
+  "replace": "\tif int64(len(it.Data)) > s.max+1 {",
+  "why": "limit one byte too far"
+ }
+]

@@ -21,14 +21,14 @@ import (
 	"github.com/datlippi/seamwalk/internal/ui"
 )
 
-// ---- Befehl gui ----
+// ---- Command gui ----
 
-// guiInfo steht in gui.json im Laufzeit-Ordner: Wer die Oberfläche öffnet, findet so die laufende und öffnet nur ein
-// weiteres Fenster, statt einen zweiten Server zu starten. Die Datei kann nach SIGKILL oder Absturz liegen bleiben;
-// fetchTicket glaubt der Adresse deshalb erst, wenn der Server dort den Schlüssel beweist.
+// guiInfo is in gui.json in the runtime folder: whoever opens the interface so finds the running one and opens just
+// another window instead of starting a second server. The file can stay behind after SIGKILL or a crash; so
+// fetchTicket believes the address only once the server there proves the key.
 type guiInfo struct {
-	Addr  string `json:"adresse"`
-	Token string `json:"schluessel"`
+	Addr  string `json:"address"`
+	Token string `json:"key"`
 	PID   int    `json:"pid"`
 }
 
@@ -53,7 +53,7 @@ func readGUIInfo() (guiInfo, bool) {
 	if json.Unmarshal(b, &gi) != nil || gi.Addr == "" || gi.Token == "" {
 		return guiInfo{}, false
 	}
-	// Läuft der Server noch? Ein Absturz hinterlässt die Datei.
+	// Is the server still running? A crash leaves the file behind.
 	c, err := net.DialTimeout("tcp", gi.Addr, 400*time.Millisecond)
 	if err != nil {
 		return guiInfo{}, false
@@ -62,10 +62,10 @@ func readGUIInfo() (guiInfo, bool) {
 	return gi, true
 }
 
-// fetchTicket holt bei der laufenden Oberfläche ein Einmal-Ticket. Der Dauer-Schlüssel aus gui.json verlässt den
-// Prozess nicht: Die Anfrage trägt nur eine frische Nonce und den Beleg HMAC(Schlüssel, Nonce), und das Ticket gilt erst,
-// wenn die Antwort den Beweis des Servers über dieselbe Nonce trägt. Ein fremdes Programm auf dem Port einer
-// abgestürzten Oberfläche fällt so durch, bevor sein Fenster aufgeht.
+// fetchTicket gets a one-time ticket from the running interface. The permanent key from gui.json never leaves the
+// process: the request carries only a fresh nonce and the proof HMAC(key, nonce), and the ticket counts only when the
+// answer carries the server's proof over the same nonce. A foreign program on the port of a crashed interface so
+// fails before its window opens.
 func fetchTicket(gi guiInfo) (string, error) {
 	nonce, err := gui.NewNonce()
 	if err != nil {
@@ -79,27 +79,27 @@ func fetchTicket(gi guiInfo) (string, error) {
 	req.Header.Set(gui.ProofHeader, gui.TicketProof(gi.Token, nonce))
 	res, err := (&http.Client{Timeout: 3 * time.Second}).Do(req)
 	if err != nil {
-		return "", fmt.Errorf("laufende Oberfläche antwortet nicht: %w", err)
+		return "", fmt.Errorf("running interface does not answer: %w", err)
 	}
 	defer res.Body.Close()
 	var out struct {
 		Ticket string `json:"ticket"`
-		Proof  string `json:"beweis"`
-		Err    string `json:"fehler"`
+		Proof  string `json:"proof"`
+		Err    string `json:"error"`
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&out); err != nil || res.StatusCode != http.StatusOK || out.Ticket == "" {
-		return "", fmt.Errorf("laufende Oberfläche gibt kein Ticket (%d %s)", res.StatusCode, ui.Clean(out.Err))
+		return "", fmt.Errorf("running interface gives no ticket (%d %s)", res.StatusCode, ui.Clean(out.Err))
 	}
 	if !hmac.Equal([]byte(out.Proof), []byte(gui.ServerProof(gi.Token, nonce))) {
-		return "", fmt.Errorf("unter %s antwortet nicht die eigene Oberfläche (Beweis fehlt oder falsch)", gi.Addr)
+		return "", fmt.Errorf("the answer at %s is not from our own interface (proof missing or wrong)", gi.Addr)
 	}
 	return out.Ticket, nil
 }
 
 func cmdGUI(ctx context.Context, args []string) error {
-	fs := newFlags("gui", "[--kein-fenster] [--bleiben]")
-	noWindow := fs.Bool("kein-fenster", false, "nur die Adresse nennen, kein Fenster öffnen")
-	stay := fs.Bool("bleiben", false, "weiterlaufen, auch wenn das Fenster zu ist")
+	fs := newFlags("gui", "[--no-window] [--stay]")
+	noWindow := fs.Bool("no-window", false, "only print the address, open no window")
+	stay := fs.Bool("stay", false, "keep running even when the window is closed")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -113,19 +113,19 @@ func cmdGUI(ctx context.Context, args []string) error {
 			}
 			return openWindow(url)
 		}
-		// Liegengebliebene gui.json oder fremdes Programm auf dem alten Port: eigene Oberfläche starten, sie
-		// überschreibt die Datei.
-		fmt.Fprintln(os.Stderr, "seamwalk gui: "+err.Error()+" – starte eine neue Oberfläche")
+		// gui.json left behind or a foreign program on the old port: start our own interface, it overwrites the
+		// file.
+		fmt.Fprintln(os.Stderr, "seamwalk gui: "+err.Error()+" – starting a new interface")
 	}
 	return runGUI(ctx, *noWindow, *stay, nil)
 }
 
-// runGUI startet den Server und öffnet das Fenster. Ohne stay endet er, sobald das Fenster eine Weile zu ist.
-// onReady (Tray) bekommt die Funktion zum Öffnen eines Fensters.
+// runGUI starts the server and opens the window. Without stay it ends once the window has been closed for a while.
+// onReady (tray) gets the function for opening a window.
 func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() error)) error {
 	be := &guiBackend{}
-	if _, err := load(); err != nil { // kaputte config.json: gleich sagen, nicht erst in der Seite
-		fmt.Fprintln(os.Stderr, "seamwalk gui: "+err.Error()+" – die Oberfläche zeigt das Problem")
+	if _, err := load(); err != nil { // broken config.json: say so at once, not only on the page
+		fmt.Fprintln(os.Stderr, "seamwalk gui: "+err.Error()+" – the interface shows the problem")
 	}
 	token, err := gui.NewToken()
 	if err != nil {
@@ -138,19 +138,19 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 	defer ln.Close()
 	addr := ln.Addr().String()
 	cache, _ := os.UserCacheDir()
-	srv := gui.New(be, token, addr, filepath.Join(cache, "seamwalk", "hochgeladen"))
-	os.RemoveAll(filepath.Join(cache, "seamwalk", "hochgeladen")) // Reste eines abgestürzten Laufs
-	// Zeitgrenzen für Kopf und untätige Verbindungen setzt gui.
+	srv := gui.New(be, token, addr, filepath.Join(cache, "seamwalk", "uploads"))
+	os.RemoveAll(filepath.Join(cache, "seamwalk", "uploads")) // leftovers of a crashed run
+	// gui sets the time limits for the header and idle connections.
 	hs := srv.HTTPServer()
 
 	if path, err := guiInfoPath(); err == nil {
 		os.MkdirAll(filepath.Dir(path), 0o700)
-		defer os.Remove(filepath.Join(filepath.Dir(path), "fenster.html"))
+		defer os.Remove(filepath.Join(filepath.Dir(path), "window.html"))
 		b, _ := json.Marshal(guiInfo{Addr: addr, Token: token, PID: os.Getpid()})
 		os.WriteFile(path, b, 0o600)
 		defer removeIfUnchanged(path, b)
 	}
-	// Jedes Fenster bekommt ein eigenes Einmal-Ticket; der Dauer-Schlüssel bleibt in gui.json.
+	// Every window gets its own one-time ticket; the permanent key stays in gui.json.
 	newURL := func() (string, error) {
 		t, err := srv.Ticket()
 		if err != nil {
@@ -183,13 +183,13 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 			}
 		}
 	} else if err := open(); err != nil {
-		fmt.Println("  Fenster ließ sich nicht öffnen (" + err.Error() + ") – Adresse (gilt einmal, zwei Minuten):")
+		fmt.Println("  could not open a window (" + err.Error() + ") – address (works once, for two minutes):")
 		if url, err := newURL(); err == nil {
 			fmt.Println("  " + url)
 		}
 	}
 	if !stay && onReady == nil {
-		go func() { // Fenster zu → Server beenden
+		go func() { // window closed → stop the server
 			start := time.Now()
 			for ctx.Err() == nil {
 				time.Sleep(time.Second)
@@ -206,20 +206,20 @@ func runGUI(ctx context.Context, noWindow, stay bool, onReady func(open func() e
 	return nil
 }
 
-// removeIfUnchanged löscht gui.json beim Beenden nur, wenn sie noch die eigene ist: Hat inzwischen eine neuere Oberfläche
-// sie überschrieben (weil diese hier nicht antwortete), bleibt deren Datei stehen.
+// removeIfUnchanged deletes gui.json on exit only while it is still our own: if a newer interface has overwritten it
+// in the meantime (because this one did not answer), its file stays.
 func removeIfUnchanged(path string, mine []byte) {
 	if b, err := os.ReadFile(path); err == nil && string(b) == string(mine) {
 		os.Remove(path)
 	}
 }
 
-// browsers sind die Browser mit App-Fenster (ohne Leiste), in der Reihenfolge, in der wir sie versuchen.
+// browsers are the browsers with an app window (no toolbar), in the order we try them.
 var browsers = []string{"google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "brave-browser", "brave", "microsoft-edge-stable", "vivaldi"}
 
-// launcherFile schreibt eine Startseite (0600) in den eigenen Laufzeitordner (0700), die zur Oberfläche weiterleitet.
-// Der Browser bekommt nur ihren Pfad: Die Adresse mit dem Zugangsschlüssel stünde sonst in seiner Befehlszeile, und
-// die kann jedes Konto auf dem Rechner in /proc/<pid>/cmdline lesen.
+// launcherFile writes a start page (0600) into the own runtime folder (0700) that forwards to the interface. The
+// browser gets only its path: otherwise the address with the access key would be on its command line, and every
+// account on the machine can read that in /proc/<pid>/cmdline.
 func launcherFile(url string) (string, error) {
 	d, err := config.RuntimeDir()
 	if err != nil {
@@ -228,11 +228,11 @@ func launcherFile(url string) (string, error) {
 	if err := os.MkdirAll(d, 0o700); err != nil {
 		return "", err
 	}
-	p := filepath.Join(d, "fenster.html")
+	p := filepath.Join(d, "window.html")
 	u := html.EscapeString(url)
 	page := "<!doctype html><meta charset=utf-8><meta name=referrer content=no-referrer><title>seamwalk</title>" +
-		"<meta http-equiv=refresh content=\"0;url=" + u + "\"><a href=\"" + u + "\">seamwalk öffnen</a>\n"
-	tmp, err := os.CreateTemp(d, "fenster-*.html")
+		"<meta http-equiv=refresh content=\"0;url=" + u + "\"><a href=\"" + u + "\">Open seamwalk</a>\n"
+	tmp, err := os.CreateTemp(d, "window-*.html")
 	if err != nil {
 		return "", err
 	}
@@ -241,7 +241,7 @@ func launcherFile(url string) (string, error) {
 		os.Remove(tmp.Name())
 		return "", err
 	}
-	tmp.Close() // CreateTemp legt die Datei mit 0600 an
+	tmp.Close() // CreateTemp creates the file with 0600
 	if err := os.Rename(tmp.Name(), p); err != nil {
 		os.Remove(tmp.Name())
 		return "", err
@@ -249,12 +249,12 @@ func launcherFile(url string) (string, error) {
 	return p, nil
 }
 
-// openWindow öffnet die Seite als eigenes Fenster (Chromium-Familie, `--app`), sonst im Standardbrowser. Der Browser
-// bekommt nur den Pfad der Startseite aus launcherFile, nie den Zugangsschlüssel.
+// openWindow opens the page as a window of its own (Chromium family, `--app`), otherwise in the default browser. The
+// browser gets only the path of the start page from launcherFile, never the access key.
 func openWindow(url string) error {
 	page, err := launcherFile(url)
 	if err != nil {
-		return fmt.Errorf("Startseite: %w", err)
+		return fmt.Errorf("start page: %w", err)
 	}
 	url = "file://" + page
 	start := func(name string, args ...string) error {
@@ -278,5 +278,5 @@ func openWindow(url string) error {
 	if p, err := exec.LookPath("xdg-open"); err == nil {
 		return start(p, url)
 	}
-	return errors.New("kein Browser gefunden (Chrome, Chromium, Brave oder xdg-open)")
+	return errors.New("no browser found (Chrome, Chromium, Brave or xdg-open)")
 }

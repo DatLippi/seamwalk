@@ -1,0 +1,56 @@
+[
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\terr = w.verify(proofBinding(key, roleJoiner), self.Fingerprint, \"the joining machine\")",
+  "replace": "\terr = nil",
+  "why": "the waiting machine does not check the joining one's proof"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\terr = w.verify(proofBinding(key, roleWaiter), self.Fingerprint, \"the waiting machine\")",
+  "replace": "\terr = nil",
+  "why": "the joining machine does not check the waiting one's proof"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif identity.Fingerprint(w.CertDER) != w.Fingerprint {",
+  "replace": "\tif false {",
+  "why": "the fingerprint need not match the certificate"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif w.Fingerprint == own {",
+  "replace": "\tif false {",
+  "why": "own fingerprint is accepted"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif w.Port < 1 || w.Port > 65535 {",
+  "replace": "\tif w.Port < 0 || w.Port > 65535 {",
+  "why": "port 0 is accepted"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif err := checkProof(cert, binding, w.Proof); err != nil {",
+  "replace": "\tif err := checkProof(cert, binding, w.Proof); err != nil && false {",
+  "why": "signature is not checked"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tif len(w.CertDER) == 0 || len(w.Proof) == 0 {",
+  "replace": "\tif len(w.CertDER) == 0 {\n\t\treturn nil\n\t}\n\tif len(w.Proof) == 0 {",
+  "why": "a peer without a certificate is accepted"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk pair proof \"+role))",
+  "replace": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk pair proof \"))",
+  "why": "a proof is valid for both directions"
+ },
+ {
+  "file": "internal/pairing/protocol.go",
+  "find": "\tr := hkdf.New(sha256.New, key, nil, []byte(\"seamwalk pair proof \"+role))",
+  "replace": "\tr := hkdf.New(sha256.New, []byte(\"fest\"), nil, []byte(\"seamwalk pair proof \"+role))",
+  "why": "a proof is not bound to the attempt"
+ }
+]

@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^TestServiceNoticesUnpairWithoutReload$' ./internal/node/ && go test -count=1 -run '^TestUnpairReportsServiceThatDidNotReload$' ./cmd/seamwalk/
+# defect: internal/node/node.go:293 edit: the service does not reread the trust list on its interval
+# exit: 1
+# digest: 303e4aa354a9b5bf
+FAIL  unpair-service. a planted defect made the check fail at internal/node/node.go:293: edit: the service does not reread the trust list on its interval (exit 1)
+--- FAIL: TestServiceNoticesUnpairWithoutReload (3.03s)
+    brakes_test.go:251: timed out: service forgets machine-b
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	3.054s
+FAIL

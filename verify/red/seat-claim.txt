@@ -1,0 +1,13 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(SeatClaimByPingKeepsLockedTransitionShut|SeatClaimByPingDoesNotTakeMicrophone|MicOnSeatOnlyWhileSeatControlsThisMachine|MicOnSeatIgnoresVisitorWithoutSeatClaim|LockedReturnPathOpenOnlyDuringVisitFromThatPeer|SeatConflictNamesEveryClaimant)$' ./internal/node/
+# defect: internal/node/dictation.go:39 edit: the seat claim from the ping takes the microphone (S01)
+# exit: 1
+# digest: a95305dbb0c5425f
+FAIL  seat-claim. a planted defect made the check fail at internal/node/dictation.go:39: edit: the seat claim from the ping takes the microphone (S01) (exit 1)
+--- FAIL: TestSeatClaimByPingDoesNotTakeMicrophone (0.03s)
+    seat_test.go:60: recording starts at "machine-b" (<nil>), want here
+--- FAIL: TestMicOnSeatOnlyWhileSeatControlsThisMachine (0.02s)
+    seat_test.go:86: without a visit the microphone is at "machine-a", want here
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	0.197s
+FAIL

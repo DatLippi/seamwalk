@@ -11,11 +11,11 @@ import (
 
 var goodKeymap = []byte("xkb_keymap {\n\txkb_keycodes \"x\" { <AC01> = 38; };\n\txkb_types \"x\" { };\n\txkb_compat \"x\" { };\n\txkb_symbols \"x\" { key <AC01> { [ a ] }; };\n};\n")
 
-// fakeXkbcli legt ein Ersatz-xkbcli an, das Aufruf, Umgebung und Eingabe in log schreibt und dann body ausführt.
+// fakeXkbcli creates a stand-in xkbcli that writes its call, environment and input to log and then runs body.
 func fakeXkbcli(t *testing.T, body string) (log string) {
 	t.Helper()
 	dir := t.TempDir()
-	log = filepath.Join(dir, "aufruf")
+	log = filepath.Join(dir, "call")
 	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >" + log + "\nenv >>" + log + "\necho --- >>" + log +
 		"\nwhile IFS= read -r l; do printf '%s\\n' \"$l\" >>" + log + "; done\n" + body + "\n"
 	p := filepath.Join(dir, "xkbcli")
@@ -28,31 +28,31 @@ func fakeXkbcli(t *testing.T, body string) (log string) {
 	return log
 }
 
-// Eine fremde Belegung geht nur an den Compositor, wenn xkbcli sie ohne Include-Pfade des Systems übersetzt hat.
+// A foreign keymap goes to the compositor only if xkbcli compiled it without the system's include paths.
 func TestForeignKeymapNeedsXkbcliCompile(t *testing.T) {
 	log := fakeXkbcli(t, "exit 0")
 	if err := checkForeignKeymap(goodKeymap); err != nil {
-		t.Fatalf("übersetzbare Belegung abgewiesen: %v", err)
+		t.Fatalf("compilable keymap refused: %v", err)
 	}
 	b, _ := os.ReadFile(log)
 	got := string(b)
 	if !strings.HasPrefix(got, "compile-keymap --include "+noIncludeDir+" --from-xkb -\n") {
-		t.Errorf("xkbcli falsch aufgerufen:\n%s", got)
+		t.Errorf("xkbcli called wrongly:\n%s", got)
 	}
 	if strings.Contains(got, "HOME=") || strings.Contains(got, "XKB_") {
-		t.Errorf("xkbcli erbt die Umgebung:\n%s", got)
+		t.Errorf("xkbcli inherits the environment:\n%s", got)
 	}
 	if !strings.Contains(got, "key <AC01> { [ a ] };") {
-		t.Errorf("Belegung kam nicht auf der Standardeingabe an:\n%s", got)
+		t.Errorf("keymap did not arrive on standard input:\n%s", got)
 	}
 
 	fakeXkbcli(t, "exit 1")
 	if err := checkForeignKeymap(goodKeymap); err == nil {
-		t.Error("Belegung angenommen, obwohl xkbcli sie nicht übersetzt")
+		t.Error("keymap taken although xkbcli does not compile it")
 	}
 }
 
-// Hängt die Übersetzung, gilt die Belegung nach der Frist als abgewiesen (sonst hinge der Besuch).
+// If compiling hangs, the keymap counts as refused after the deadline (otherwise the visit would hang).
 func TestForeignKeymapCheckHasDeadline(t *testing.T) {
 	fakeXkbcli(t, "exec sleep 5")
 	old := keymapCheckTimeout
@@ -61,47 +61,47 @@ func TestForeignKeymapCheckHasDeadline(t *testing.T) {
 	start := time.Now()
 	err := checkForeignKeymap(goodKeymap)
 	if err == nil {
-		t.Fatal("hängende Prüfung gilt als bestanden")
+		t.Fatal("hanging check counts as passed")
 	}
 	if d := time.Since(start); d > 2*time.Second {
-		t.Fatalf("Prüfung kehrt erst nach %v zurück", d)
+		t.Fatalf("check returns only after %v", d)
 	}
 }
 
-// Ohne xkbcli wird keine fremde Belegung übernommen, und eine mit include gar nicht erst übersetzt.
+// Without xkbcli no foreign keymap is taken, and one with include is not even compiled.
 func TestForeignKeymapRejectedWithoutXkbcliOrWithInclude(t *testing.T) {
 	old := xkbcli
-	xkbcli = filepath.Join(t.TempDir(), "gibt-es-nicht")
+	xkbcli = filepath.Join(t.TempDir(), "does-not-exist")
 	t.Cleanup(func() { xkbcli = old })
 	if CanCheckKeymap() {
-		t.Error("CanCheckKeymap meldet ein fehlendes xkbcli als da")
+		t.Error("CanCheckKeymap reports a missing xkbcli as there")
 	}
 	if err := checkForeignKeymap(goodKeymap); err == nil {
-		t.Error("ohne xkbcli angenommen")
+		t.Error("taken without xkbcli")
 	}
 	log := fakeXkbcli(t, "exit 0")
 	inc := []byte("xkb_keymap {\n\txkb_symbols { include \"/tmp/f\" };\n};\n")
 	if err := checkForeignKeymap(inc); err == nil {
-		t.Error("Belegung mit include angenommen")
+		t.Error("keymap with include taken")
 	}
 	if _, err := os.Stat(log); err == nil {
-		t.Error("Belegung mit include ging an xkbcli (dort folgt libxkbcommon dem Pfad)")
+		t.Error("keymap with include went to xkbcli (libxkbcommon follows the path there)")
 	}
 }
 
-// Mit dem echten xkbcli: die Belegung des Audits („xkb_keymap { kaputt“ samt Klammern) fällt durch, eine echte nicht.
+// With the real xkbcli: the audit's keymap ("xkb_keymap { broken" with braces) fails, a real one does not.
 func TestForeignKeymapRealXkbcli(t *testing.T) {
 	if _, err := exec.LookPath("xkbcli"); err != nil {
-		t.Skip("xkbcli fehlt")
+		t.Skip("xkbcli missing")
 	}
 	real, err := exec.Command("xkbcli", "compile-keymap", "--layout", "de").Output()
 	if err != nil {
-		t.Skipf("xkbcli übersetzt nicht: %v", err)
+		t.Skipf("xkbcli does not compile: %v", err)
 	}
 	if err := checkForeignKeymap(real); err != nil {
-		t.Errorf("echte Belegung abgewiesen: %v", err)
+		t.Errorf("real keymap refused: %v", err)
 	}
-	if err := checkForeignKeymap([]byte("xkb_keymap { kaputt };")); err == nil {
-		t.Error("kaputte Belegung angenommen")
+	if err := checkForeignKeymap([]byte("xkb_keymap { broken };")); err == nil {
+		t.Error("broken keymap taken")
 	}
 }

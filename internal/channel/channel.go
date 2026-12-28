@@ -1,23 +1,26 @@
-// Package channel ist der eigene Kanal zwischen gekoppelten Rechnern: TLS 1.3 mit gegenseitiger Prüfung der
-// Zertifikats-Fingerabdrücke gegen die Vertrauensliste.
+// Package channel is the own channel between paired machines: TLS 1.3 with mutual checking of the certificate
+// fingerprints against the trust list.
 //
-// Jede Anfrage ist eine eigene Verbindung: ein Kopf (JSON-Zeile mit Art, Absender-Angaben und Länge), danach
-// genau Länge Bytes Nutzdaten; die Antwort hat dieselbe Form. Wer lange rechnet, nimmt den Kontext aus
-// Request.UntilHangup: er endet, wenn der Anfragende die Verbindung schließt, nicht an einer Lesefrist. Eine
-// Gegenstelle, deren Fingerabdruck nicht in der Vertrauensliste steht, scheitert schon im TLS-Handschlag und bekommt
-// kein einziges Anwendungs-Byte. Sitzungs-Tickets sind auf beiden Seiten aus: Bei einer Wiederaufnahme prüfte Go das
-// Zertifikat nicht noch einmal, ein entkoppelter Rechner käme so durch den Handschlag.
+// Every request is a connection of its own: a header (JSON line with kind, sender details and length), then exactly
+// length bytes of payload; the answer has the same form. Whoever computes for long takes the context from
+// Request.UntilHangup: it ends when the requester closes the connection, not at a read deadline. A peer whose
+// fingerprint is not in the trust list fails already in the TLS handshake and gets not a single application byte.
+// Session tickets are off on both sides: on a resumption Go did not check the certificate again, so an unpaired
+// machine would get through the handshake.
 //
-// Die Vertrauensliste wird zweimal gefragt: nach dem Handschlag und noch einmal, wenn der Kopf angekommen ist. Bis
-// zum Kopf gilt eine Frist, danach eine Fortschrittsfrist (BodyIdle) für jedes Lesen der Nutzdaten und jedes Stück
-// der Antwort. Offene Ströme und Anfragen führt der Server je Fingerabdruck, höchstens MaxLivePerPeer zugleich;
-// DropPeer schließt Ströme und jede Anfrage, deren Nutzdaten noch nicht ganz da sind, damit ein entkoppelter
-// Rechner nichts weiter liefern kann. Was danach noch wirkt, prüft der Handler selbst noch einmal gegen die
-// Vertrauensliste. Die erste Frage und das Führen geschehen unter derselben Sperre wie DropPeer (trackIfTrusted),
-// so rutscht keine Verbindung zwischen beiden hindurch.
+// The trust list is asked twice: after the handshake and once more when the header has arrived. Up to the header a
+// deadline applies, after it a progress deadline (BodyIdle) for every read of the payload and every chunk of the
+// answer. The server tracks open streams and requests per fingerprint, at most MaxLivePerPeer at once; DropPeer
+// closes streams and every request whose payload has not fully arrived, so an unpaired machine cannot deliver
+// anything more. Whatever still takes effect after that, the handler checks against the trust list once more itself.
+// The first question and the tracking happen under the same lock as DropPeer (trackIfTrusted), so no connection
+// slips through between the two.
 //
-// Plätze vor dem Kopf (pending) zählen je Absender: IPv4 je Adresse, IPv6 je /64. Adressen gekoppelter Rechner
-// zählen je voller Adresse und nicht zur Gesamtgrenze, so dass ein Fremder mit vielen Adressen sie nicht aussperrt.
+// Places before the header (pending) count per sender: IPv4 per address, IPv6 per /64. Addresses of paired machines
+// count per full address and not toward the total limit, so a stranger with many addresses does not lock them out.
+//
+// seamwalk 0.6.0 and older name the header fields in German. A 0.7 client recognizes their answer (no kind, no
+// error) and names the cause with OldPeerError instead of taking it for an empty success.
 package channel
 
 import (
@@ -41,9 +44,9 @@ import (
 	"github.com/datlippi/seamwalk/internal/ui"
 )
 
-// Grenzen des Kanals. BodyIdle ist die Fortschrittsfrist nach dem Kopf: so lange darf ein Lesen der Nutzdaten oder
-// ein Stück der Antwort höchstens auf die Gegenstelle warten. MaxLivePerPeer ist die Zahl der Verbindungen, die ein
-// gekoppelter Rechner zugleich offen halten darf (vor dem Kopf, Anfragen und Ströme zusammen).
+// Limits of the channel. BodyIdle is the progress deadline after the header: at most this long may a read of the
+// payload or a chunk of the answer wait for the peer. MaxLivePerPeer is the number of connections a paired machine
+// may hold open at once (before the header, requests and streams together).
 const (
 	MaxHeader      = 64 << 10
 	DialTimeout    = 5 * time.Second
@@ -51,48 +54,76 @@ const (
 	MaxLivePerPeer = 16
 )
 
-// writeChunk ist das größte Stück einer Antwort, für das eine Fortschrittsfrist gilt.
+// writeChunk is the largest chunk of an answer that one progress deadline covers.
 const writeChunk = 64 << 10
 
-// Fehler beim Führen einer Verbindung (trackIfTrusted).
+// Errors when tracking a connection (trackIfTrusted).
 var (
-	errNotTrusted = errors.New("nicht mehr gekoppelt")
-	errTooMany    = errors.New("zu viele offene Verbindungen von diesem Rechner")
+	errNotTrusted = errors.New("no longer paired")
+	errTooMany    = errors.New("too many open connections from this machine")
 )
 
-// ErrUnknownPeer heißt: Zertifikat nicht in der Vertrauensliste.
-var ErrUnknownPeer = errors.New("unbekannter Rechner, nicht gekoppelt")
+// ErrUnknownPeer means: certificate not in the trust list.
+var ErrUnknownPeer = errors.New("unknown machine, not paired")
 
-// Header ist der Kopf einer Anfrage oder Antwort.
-type Header struct {
-	Kind   string            `json:"art"`
-	Meta   map[string]string `json:"meta,omitempty"`
-	Length int64             `json:"laenge"`
-	Error  string            `json:"fehler,omitempty"`
+// OldPeerError means: the peer answered with the header of seamwalk 0.6.0 or older (German field names), so it does
+// not understand this version's requests.
+type OldPeerError struct {
+	Peer string
 }
 
-// Request ist eine eingehende Anfrage; Body liefert genau Header.Length Bytes.
+func (e *OldPeerError) Error() string {
+	return e.Peer + " runs seamwalk 0.6 or older – update seamwalk on both machines"
+}
+
+// Header is the header of a request or answer.
+type Header struct {
+	Kind   string            `json:"kind"`
+	Meta   map[string]string `json:"meta,omitempty"`
+	Length int64             `json:"length"`
+	Error  string            `json:"error,omitempty"`
+	// oldKind is the request kind of a seamwalk 0.6.0 (or older) header, which names its fields differently.
+	oldKind string
+}
+
+// header0_6 holds the field names of seamwalk 0.6.0 and older, only to recognize such a peer.
+type header0_6 struct {
+	Kind  string `json:"art"`    // german-ok: field name of seamwalk 0.6.0
+	Error string `json:"fehler"` // german-ok: field name of seamwalk 0.6.0
+}
+
+// writeHeader0_6 answers a 0.6.0 peer with an error it can read.
+func writeHeader0_6(w io.Writer, kind, msg string) error {
+	b, err := json.Marshal(header0_6{Kind: kind, Error: msg})
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(append(b, '\n'))
+	return err
+}
+
+// Request is an incoming request; Body delivers exactly Header.Length bytes.
 type Request struct {
 	Header
 	From trust.Peer
-	// RemoteHost ist die Absender-IP dieser Verbindung (ohne Port).
+	// RemoteHost is the sender IP of this connection (without port).
 	RemoteHost string
 	Body       io.Reader
-	rest       io.Reader // die Verbindung hinter den Nutzdaten (für UntilHangup), nil ohne Verbindung
-	conn       net.Conn  // dieselbe Verbindung, damit UntilHangup eine Lesefrist löschen kann; nil ohne Verbindung
+	rest       io.Reader // the connection behind the payload (for UntilHangup), nil without a connection
+	conn       net.Conn  // the same connection, so UntilHangup can clear a read deadline; nil without a connection
 }
 
-// UntilHangup liefert einen Kontext, der endet, sobald der Anfragende die Verbindung schließt, mehr schickt als
-// angekündigt oder ctx endet. So endet eine lange Arbeit (etwa eine Transkription) mit der Verbindung, für die sie
-// läuft. Nicht gelesene Nutzdaten werden vorher verworfen; je Anfrage gibt es einen Wächter, ein zweiter Aufruf
-// endet nur mit ctx oder cancel. Der Wächter liest, bis der Server die Verbindung nach der Antwort schließt.
+// UntilHangup returns a context that ends as soon as the requester closes the connection, sends more than announced
+// or ctx ends. So a long piece of work (a transcription, for example) ends with the connection it runs for. Unread
+// payload is discarded first; there is one watcher per request, a second call ends only with ctx or cancel. The
+// watcher reads until the server closes the connection after the answer.
 //
-// Eine Lesefrist auf der Verbindung (etwa eine Fortschrittsfrist für die Nutzdaten) gilt für den Wächter nicht:
-// UntilHangup löscht sie, nachdem die Nutzdaten gelesen sind. Sonst bräche jede Arbeit, die länger rechnet als die
-// Frist, ab, obwohl der Anfragende noch auf die Antwort wartet.
+// A read deadline on the connection (a progress deadline for the payload, for example) does not apply to the
+// watcher: UntilHangup clears it after the payload is read. Otherwise every piece of work that computes longer than
+// the deadline would break off, although the requester is still waiting for the answer.
 //
-// Kamen die Nutzdaten nicht vollständig an, ist der Anfragende schon weg: Der Kontext endet sofort, und es gibt
-// keinen Wächter, denn serveConn liest dann selbst noch auf der Verbindung.
+// If the payload did not arrive in full, the requester is already gone: the context ends at once, and there is no
+// watcher, because serveConn then still reads on the connection itself.
 func (r *Request) UntilHangup(ctx context.Context) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithCancel(ctx)
 	rest, conn := r.rest, r.conn
@@ -106,17 +137,17 @@ func (r *Request) UntilHangup(ctx context.Context) (context.Context, context.Can
 		return ctx, cancel
 	}
 	if conn != nil {
-		conn.SetReadDeadline(time.Time{}) // eine Frist für die Nutzdaten gilt nicht für das Warten auf das Auflegen
+		conn.SetReadDeadline(time.Time{}) // a deadline for the payload does not apply to waiting for the hangup
 	}
 	go func() {
 		var b [1]byte
-		rest.Read(b[:]) // EOF, Fehler oder ein Byte zu viel: der Anfragende wartet nicht mehr auf diese Antwort
+		rest.Read(b[:]) // EOF, error or one byte too many: the requester no longer waits for this answer
 		cancel()
 	}()
 	return ctx, cancel
 }
 
-// bodyLeft zählt, wie viele Bytes der Nutzdaten noch fehlen (für UntilHangup).
+// bodyLeft counts how many bytes of the payload are still missing (for UntilHangup).
 type bodyLeft struct {
 	r    io.Reader
 	left int64
@@ -128,64 +159,64 @@ func (b *bodyLeft) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// Response ist die Antwort eines Handlers.
+// Response is the answer of a handler.
 type Response struct {
 	Meta map[string]string
 	Body []byte
 	Err  error
 }
 
-// Handler beantwortet Anfragen einer Art.
+// Handler answers requests of one kind.
 type Handler func(ctx context.Context, r *Request) Response
 
-// StreamHandler bedient eine dauerhafte, beidseitige Verbindung (zum Beispiel Mausereignisse). Nach der Rückkehr
-// wird die Verbindung geschlossen. conn liest und schreibt Bytes ab dem Ende des Kopfes.
+// StreamHandler serves a lasting connection in both directions (mouse events, for example). After it returns, the
+// connection is closed. conn reads and writes bytes from the end of the header on.
 type StreamHandler func(ctx context.Context, from trust.Peer, meta map[string]string, conn net.Conn)
 
-// Server nimmt Anfragen gekoppelter Rechner an.
+// Server takes requests from paired machines.
 type Server struct {
 	id       *identity.Identity
 	store    *trust.Store
 	mu       sync.RWMutex
 	handlers map[string]Handler
 	streams  map[string]StreamHandler
-	// live führt je Fingerabdruck alle Verbindungen ab dem Handschlag bis zu ihrem Ende; der Wert sagt, ob DropPeer
-	// sie schließt (true, solange noch Nutzdaten fehlen, und bei Strömen). Die Zahl der Einträge ist die Grenze
+	// live tracks per fingerprint every connection from the handshake to its end; the value says whether DropPeer
+	// closes it (true while payload is still missing, and for streams). The number of entries is the limit
 	// MaxLivePerPeer.
 	live     map[string]map[net.Conn]bool
-	bodyIdle time.Duration // BodyIdle; Tests setzen sie vor Serve kürzer
-	// Rejected wird bei jedem abgewiesenen Handschlag aufgerufen (darf nil sein).
+	bodyIdle time.Duration // BodyIdle; tests set it shorter before Serve
+	// Rejected is called on every refused handshake (may be nil).
 	Rejected func(remote string, err error)
-	// pending zählt Verbindungen, die noch im Handschlag oder vor dem Kopf stehen, je Absender (pendingKey). Dort ist
-	// noch nicht klar, ob ein gekoppelter Rechner spricht. Die Grenze gilt je Absender, damit ein Fremder mit stummen
-	// Verbindungen nur sich selbst aussperrt und nicht die gekoppelten Rechner; pendingTotal zählt nur Absender, die
-	// keine Adresse eines gekoppelten Rechners sind.
+	// pending counts connections still in the handshake or before the header, per sender (pendingKey). There it is
+	// not yet clear whether a paired machine is speaking. The limit applies per sender, so a stranger with silent
+	// connections only locks out itself and not the paired machines; pendingTotal counts only senders that are not
+	// the address of a paired machine.
 	pendMu       sync.Mutex
 	pending      map[string]int
 	pendingTotal int
 }
 
-// MaxPendingPerHost ist die Zahl gleichzeitiger Verbindungen vor dem Kopf von einem Absender (IPv4-Adresse,
-// IPv6-/64, Adresse eines gekoppelten Rechners); MaxPending die aller fremden Absender zusammen. Jede weitere wird
-// sofort geschlossen.
+// MaxPendingPerHost is the number of simultaneous connections before the header from one sender (IPv4 address,
+// IPv6 /64, address of a paired machine); MaxPending that of all foreign senders together. Every further one is
+// closed at once.
 const (
 	MaxPendingPerHost = 8
 	MaxPending        = 512
 )
 
-// NewServer baut einen Server; Handler werden mit Handle angemeldet.
+// NewServer builds a server; handlers are registered with Handle.
 func NewServer(id *identity.Identity, store *trust.Store) *Server {
 	return &Server{id: id, store: store, handlers: map[string]Handler{}, streams: map[string]StreamHandler{}, live: map[string]map[net.Conn]bool{}, bodyIdle: BodyIdle, pending: map[string]int{}}
 }
 
-// Handle meldet einen Handler für eine Art an.
+// Handle registers a handler for one kind.
 func (s *Server) Handle(kind string, h Handler) {
 	s.mu.Lock()
 	s.handlers[kind] = h
 	s.mu.Unlock()
 }
 
-// HandleStream meldet einen Strom-Handler für eine Art an.
+// HandleStream registers a stream handler for one kind.
 func (s *Server) HandleStream(kind string, h StreamHandler) {
 	s.mu.Lock()
 	s.streams[kind] = h
@@ -200,7 +231,7 @@ func verifyAgainst(store *trust.Store, want string) func([][]byte, [][]*x509.Cer
 		fp := identity.Fingerprint(raw[0])
 		if want != "" {
 			if fp != want {
-				return fmt.Errorf("%w: Fingerabdruck passt nicht", ErrUnknownPeer)
+				return fmt.Errorf("%w: fingerprint does not match", ErrUnknownPeer)
 			}
 			return nil
 		}
@@ -217,27 +248,26 @@ func (s *Server) tlsConfig() *tls.Config {
 		Certificates:          []tls.Certificate{s.id.Cert},
 		ClientAuth:            tls.RequireAnyClientCert,
 		VerifyPeerCertificate: verifyAgainst(s.store, ""),
-		// Keine Wiederaufnahme: Jeder Handschlag prüft den Fingerabdruck gegen die Vertrauensliste von heute.
+		// No resumption: every handshake checks the fingerprint against today's trust list.
 		SessionTicketsDisabled: true,
 	}
 }
 
-// clientConfig ist die TLS-Einstellung für eine Verbindung zu einem Nachbarn mit Fingerabdruck want.
+// clientConfig is the TLS setting for a connection to a neighbor with fingerprint want.
 func (c *Client) clientConfig(want string) *tls.Config {
 	return &tls.Config{
 		MinVersion:             tls.VersionTLS13,
 		Certificates:           []tls.Certificate{c.id.Cert},
-		InsecureSkipVerify:     true, // geprüft wird der Fingerabdruck, nicht eine Zertifizierungsstelle
+		InsecureSkipVerify:     true, // what is checked is the fingerprint, not a certificate authority
 		VerifyPeerCertificate:  verifyAgainst(c.store, want),
-		SessionTicketsDisabled: true, // jeder Handschlag prüft den Fingerabdruck neu
+		SessionTicketsDisabled: true, // every handshake checks the fingerprint anew
 	}
 }
 
-// trackIfTrusted führt c unter dem Fingerabdruck fp, wenn der Rechner noch in der Vertrauensliste steht und weniger
-// als MaxLivePerPeer Verbindungen offen hat; sonst errNotTrusted oder errTooMany. Prüfen und Eintragen geschehen
-// unter s.mu: Entkoppeln entfernt erst den Eintrag und ruft dann DropPeer, das dieselbe Sperre nimmt. Eine
-// Verbindung ist also entweder abgewiesen oder wird von DropPeer geschlossen; eine Lücke, in der ein entkoppelter
-// Rechner ungeführt wartet, gibt es nicht.
+// trackIfTrusted tracks c under the fingerprint fp if the machine is still in the trust list and has fewer than
+// MaxLivePerPeer connections open; otherwise errNotTrusted or errTooMany. Checking and entering happen under s.mu:
+// unpairing first removes the entry and then calls DropPeer, which takes the same lock. So a connection is either
+// refused or closed by DropPeer; there is no gap in which an unpaired machine waits untracked.
 func (s *Server) trackIfTrusted(fp string, c net.Conn) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -254,8 +284,8 @@ func (s *Server) trackIfTrusted(fp string, c net.Conn) error {
 	return nil
 }
 
-// settle sagt: die Nutzdaten von c sind ganz da. Ab hier schließt DropPeer die Verbindung nicht mehr, damit die
-// Antwort (etwa auf „abmelden“, dessen Handler selbst entkoppelt) ankommt; sie zählt weiter zu MaxLivePerPeer.
+// settle says: the payload of c has fully arrived. From here on DropPeer no longer closes the connection, so the
+// answer (to "farewell", for example, whose handler unpairs itself) arrives; it still counts toward MaxLivePerPeer.
 func (s *Server) settle(fp string, c net.Conn) {
 	s.mu.Lock()
 	if _, ok := s.live[fp][c]; ok {
@@ -273,9 +303,9 @@ func (s *Server) untrack(fp string, c net.Conn) {
 	s.mu.Unlock()
 }
 
-// DropPeer schließt alle wartenden Verbindungen, laufenden Ströme und Anfragen, deren Nutzdaten noch nicht ganz da
-// sind, des Rechners mit Fingerabdruck fp (nach dem Entkoppeln). Anfragen mit vollständigen Nutzdaten laufen zu
-// Ende; ihre Handler prüfen vor jeder Wirkung selbst, ob der Absender noch gekoppelt ist.
+// DropPeer closes all waiting connections, running streams and requests whose payload has not fully arrived, of the
+// machine with fingerprint fp (after unpairing). Requests with complete payload run to the end; their handlers check
+// themselves before every effect whether the sender is still paired.
 func (s *Server) DropPeer(fp string) {
 	s.mu.Lock()
 	conns := s.live[fp]
@@ -288,7 +318,7 @@ func (s *Server) DropPeer(fp string) {
 	}
 }
 
-// Serve beantwortet Verbindungen auf ln, bis ctx endet.
+// Serve answers connections on ln until ctx ends.
 func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	stop := context.AfterFunc(ctx, func() { ln.Close() })
 	defer stop()
@@ -304,7 +334,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 			if errors.As(err, &ne) && ne.Timeout() {
 				continue
 			}
-			if acceptCanWait(err) { // keine Deskriptoren frei: kurz warten, bis Verbindungen enden, dann weiter
+			if acceptCanWait(err) { // no descriptors free: wait briefly until connections end, then go on
 				backoff = min(max(2*backoff, 5*time.Millisecond), time.Second)
 				select {
 				case <-ctx.Done():
@@ -318,7 +348,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 		backoff = 0
 		host := remoteHost(raw.RemoteAddr())
 		slot, ok := s.takePending(host)
-		if !ok { // zu viele offene Handschläge: nicht annehmen
+		if !ok { // too many open handshakes: do not accept
 			raw.Close()
 			continue
 		}
@@ -326,8 +356,8 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	}
 }
 
-// acceptCanWait sagt, ob ein Fehler von Accept vorübergeht: Prozess oder System haben keine Dateideskriptoren frei.
-// Der Dienst endet daran nicht, sonst beendete ein Nachbar, der viele Verbindungen hält, ihn ganz.
+// acceptCanWait says whether an error from Accept passes: the process or the system has no file descriptors free.
+// The service does not end on it, otherwise a neighbor that holds many connections would end it entirely.
 func acceptCanWait(err error) bool {
 	return errors.Is(err, syscall.EMFILE) || errors.Is(err, syscall.ENFILE)
 }
@@ -343,14 +373,14 @@ func remoteHost(a net.Addr) string {
 	return h
 }
 
-// pendSlot ist ein belegter Platz vor dem Kopf: unter welchem Schlüssel er zählt und ob er zur Gesamtgrenze zählt.
+// pendSlot is a taken place before the header: the key it counts under and whether it counts toward the total limit.
 type pendSlot struct {
 	key     string
 	counted bool
 }
 
-// pendingKey ist der Schlüssel, unter dem ein fremder Absender zählt: IPv4 je Adresse, IPv6 je /64 (ein Rechner im
-// LAN bekommt sein ganzes /64 und kann sich darin beliebig viele Adressen geben). Andere Angaben bleiben, wie sie sind.
+// pendingKey is the key a foreign sender counts under: IPv4 per address, IPv6 per /64 (a machine in the LAN gets
+// its whole /64 and can give itself any number of addresses in it). Other values stay as they are.
 func pendingKey(host string) string {
 	ip := net.ParseIP(host)
 	if ip == nil || ip.To4() != nil {
@@ -359,7 +389,7 @@ func pendingKey(host string) string {
 	return ip.Mask(net.CIDRMask(64, 128)).String() + "/64"
 }
 
-// pairedAddr sagt, ob host die Adresse eines gekoppelten Rechners ist (trust.Peer.Addr, aus seinem Ping gelernt).
+// pairedAddr says whether host is the address of a paired machine (trust.Peer.Addr, learned from its ping).
 func (s *Server) pairedAddr(host string) bool {
 	ip := net.ParseIP(host)
 	for _, p := range s.store.List() {
@@ -370,13 +400,13 @@ func (s *Server) pairedAddr(host string) bool {
 	return false
 }
 
-// takePending reserviert einen Platz vor dem Kopf für host; false, wenn sein Schlüssel oder alle fremden Absender
-// zusammen voll sind. Die Adresse eines gekoppelten Rechners zählt je voller Adresse (nicht im /64 eines Fremden im
-// selben LAN) und nicht zur Gesamtgrenze.
+// takePending reserves a place before the header for host; false if its key or all foreign senders together are
+// full. The address of a paired machine counts per full address (not in the /64 of a stranger in the same LAN) and
+// not toward the total limit.
 func (s *Server) takePending(host string) (pendSlot, bool) {
 	slot := pendSlot{key: pendingKey(host), counted: true}
 	if s.pairedAddr(host) {
-		slot = pendSlot{key: "gekoppelt " + host}
+		slot = pendSlot{key: "paired " + host}
 	}
 	s.pendMu.Lock()
 	defer s.pendMu.Unlock()
@@ -414,25 +444,30 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn, slot pendSlot) {
 		return
 	}
 	fp := identity.Fingerprint(conn.ConnectionState().PeerCertificates[0].Raw)
-	if err := s.trackIfTrusted(fp, conn); err != nil { // entkoppelt seit dem Handschlag, oder zu viele offen
+	if err := s.trackIfTrusted(fp, conn); err != nil { // unpaired since the handshake, or too many open
 		if errors.Is(err, errTooMany) {
 			writeHeader(conn, Header{Error: err.Error()})
 		}
 		return
 	}
-	defer s.untrack(fp, conn) // geführt bis zum Ende, damit MaxLivePerPeer alles zählt und DropPeer schließen kann
+	defer s.untrack(fp, conn) // tracked to the end, so MaxLivePerPeer counts everything and DropPeer can close it
 	if tc, ok := conn.NetConn().(*net.TCPConn); ok {
 		tc.SetNoDelay(true)
 	}
-	// Die Frist gilt weiter, bis der Kopf da ist: Eine leere Verbindung auf Vorrat gibt es nicht.
+	// The deadline keeps applying until the header is there: there is no empty connection held in reserve.
 	br := bufio.NewReader(conn)
 	hdr, err := readHeader(br)
 	if err != nil {
 		return
 	}
+	if hdr.oldKind != "" {
+		// A machine with seamwalk 0.6.0 or older: answer in its header format, so it shows why nothing works.
+		writeHeader0_6(conn, hdr.oldKind, "the other machine runs seamwalk 0.7 or newer – update seamwalk on this machine too")
+		return
+	}
 	conn.SetDeadline(time.Time{})
-	free() // ab hier spricht ein gekoppelter Rechner; sein Platz vor dem Kopf ist frei
-	// Noch einmal fragen: Zwischen Handschlag und Kopf kann der Rechner entkoppelt worden sein.
+	free() // from here on a paired machine is speaking; its place before the header is free
+	// Ask once more: between handshake and header the machine may have been unpaired.
 	peer, ok := s.store.ByFingerprint(fp)
 	if !ok {
 		return
@@ -442,8 +477,8 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn, slot pendSlot) {
 	sh := s.streams[hdr.Kind]
 	s.mu.RUnlock()
 	if sh != nil {
-		// Bestätigung, danach gehört die Verbindung dem Handler; bereits gelesene Bytes bleiben im Puffer. Der Strom
-		// bleibt bis zu seinem Ende schließbar.
+		// Confirmation, after that the connection belongs to the handler; bytes already read stay in the buffer. The
+		// stream stays closable until its end.
 		if writeHeader(conn, Header{Kind: hdr.Kind}) != nil {
 			return
 		}
@@ -457,13 +492,13 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn, slot pendSlot) {
 	}
 	var resp Response
 	if h == nil {
-		resp.Err = fmt.Errorf("unbekannte Anfrage %q", hdr.Kind)
+		resp.Err = fmt.Errorf("unknown request %q", hdr.Kind)
 	} else {
 		host, _, _ := net.SplitHostPort(conn.RemoteAddr().String())
 		resp = h(ctx, &Request{Header: hdr, From: peer, RemoteHost: host, Body: &bodyLeft{r: body, left: hdr.Length}, rest: br, conn: conn})
 	}
 	if _, err := io.Copy(io.Discard, body); err != nil {
-		return // Nutzdaten kamen nicht (mehr): keine Antwort
+		return // payload did not arrive (any more): no answer
 	}
 	out := Header{Kind: hdr.Kind, Meta: resp.Meta, Length: int64(len(resp.Body))}
 	if resp.Err != nil {
@@ -477,8 +512,8 @@ func (s *Server) serveConn(ctx context.Context, conn *tls.Conn, slot pendSlot) {
 	}
 }
 
-// payload liest die Nutzdaten einer Anfrage mit Fortschrittsfrist: jedes Lesen darf höchstens idle warten. Ist das
-// letzte Byte gelesen, ruft es done (einmal).
+// payload reads the payload of a request with a progress deadline: every read may wait at most idle. Once the last
+// byte is read, it calls done (once).
 type payload struct {
 	r    io.Reader
 	left int64
@@ -505,7 +540,7 @@ func (p *payload) Read(b []byte) (int, error) {
 	return n, err
 }
 
-// writeWithin schreibt b in Stücken von writeChunk; jedes Stück darf höchstens idle auf die Gegenstelle warten.
+// writeWithin writes b in chunks of writeChunk; every chunk may wait at most idle for the peer.
 func writeWithin(c net.Conn, b []byte, idle time.Duration) error {
 	for len(b) > 0 {
 		k := min(len(b), writeChunk)
@@ -518,7 +553,7 @@ func writeWithin(c net.Conn, b []byte, idle time.Duration) error {
 	return nil
 }
 
-// bufConn liest über den Puffer, der schon Bytes nach dem Kopf enthalten kann.
+// bufConn reads through the buffer, which may already hold bytes after the header.
 type bufConn struct {
 	net.Conn
 	r *bufio.Reader
@@ -526,19 +561,19 @@ type bufConn struct {
 
 func (b *bufConn) Read(p []byte) (int, error) { return b.r.Read(p) }
 
-// Client schickt Anfragen an gekoppelte Rechner.
+// Client sends requests to paired machines.
 type Client struct {
 	id    *identity.Identity
 	store *trust.Store
 }
 
-// NewClient baut einen Client.
+// NewClient builds a client.
 func NewClient(id *identity.Identity, store *trust.Store) *Client {
 	return &Client{id: id, store: store}
 }
 
-// Call schickt eine Anfrage an peer und liefert Kopf und Nutzdaten der Antwort. body darf nil sein; length muss
-// dann 0 sein. Antworten über maxResp Bytes werden abgewiesen.
+// Call sends a request to peer and returns header and payload of the answer. body may be nil; length must then be
+// 0. Answers above maxResp bytes are refused.
 func (c *Client) Call(ctx context.Context, peer trust.Peer, kind string, meta map[string]string, body io.Reader, length int64, maxResp int64) (Header, []byte, error) {
 	p, ok := c.store.Get(peer.Name)
 	if !ok || p.Fingerprint != peer.Fingerprint {
@@ -547,8 +582,8 @@ func (c *Client) Call(ctx context.Context, peer trust.Peer, kind string, meta ma
 	return c.call(ctx, p, p.Addr, kind, meta, body, length, maxResp)
 }
 
-// CallAt ist Call, aber an die Adresse addr statt an die gespeicherte (Port und Fingerabdruck wie gespeichert). So
-// prüft der Dienst einen Fund im Netz, bevor er ihn speichert: Nur der echte Rechner kommt durch den Handschlag.
+// CallAt is Call, but to the address addr instead of the stored one (port and fingerprint as stored). So the
+// service checks a find in the network before it stores it: only the real machine gets through the handshake.
 func (c *Client) CallAt(ctx context.Context, peer trust.Peer, addr, kind string, meta map[string]string, body io.Reader, length int64, maxResp int64) (Header, []byte, error) {
 	p, ok := c.store.Get(peer.Name)
 	if !ok || p.Fingerprint != peer.Fingerprint {
@@ -564,7 +599,7 @@ func (c *Client) call(ctx context.Context, p trust.Peer, host, kind string, meta
 	d := tls.Dialer{Config: c.clientConfig(p.Fingerprint)}
 	nc, err := d.DialContext(dctx, "tcp", addr)
 	if err != nil {
-		return Header{}, nil, fmt.Errorf("%s (%s) nicht erreichbar: %s", p.Name, addr, dialReason(err))
+		return Header{}, nil, fmt.Errorf("cannot reach %s (%s): %s", p.Name, addr, dialReason(err))
 	}
 	conn := nc.(*tls.Conn)
 	defer conn.Close()
@@ -576,19 +611,22 @@ func (c *Client) call(ctx context.Context, p trust.Peer, host, kind string, meta
 	}
 	if body != nil && length > 0 {
 		if n, err := io.CopyN(conn, body, length); err != nil {
-			return Header{}, nil, fmt.Errorf("senden nach %d von %d Bytes abgebrochen: %w", n, length, err)
+			return Header{}, nil, fmt.Errorf("sending stopped after %d of %d bytes: %w", n, length, err)
 		}
 	}
 	br := bufio.NewReader(conn)
 	hdr, err := readHeader(br)
 	if err != nil {
-		return Header{}, nil, fmt.Errorf("keine Antwort von %s: %s", p.Name, dialReason(err))
+		return Header{}, nil, fmt.Errorf("no answer from %s: %s", p.Name, dialReason(err))
 	}
 	if hdr.Error != "" {
 		return hdr, nil, &RemoteError{Peer: p.Name, Msg: hdr.Error}
 	}
+	if hdr.Kind == "" { // every answer of this version names its kind; 0.6.0 and older call the field differently
+		return hdr, nil, &OldPeerError{Peer: p.Name}
+	}
 	if hdr.Length > maxResp {
-		return hdr, nil, fmt.Errorf("Antwort von %s zu groß (%d Bytes)", p.Name, hdr.Length)
+		return hdr, nil, fmt.Errorf("answer from %s too large (%d bytes)", p.Name, hdr.Length)
 	}
 	data := make([]byte, hdr.Length)
 	if _, err := io.ReadFull(br, data); err != nil {
@@ -597,8 +635,8 @@ func (c *Client) call(ctx context.Context, p trust.Peer, host, kind string, meta
 	return hdr, data, nil
 }
 
-// Stream öffnet eine dauerhafte Verbindung zu peer, wartet auf die Bestätigung und gibt sie zurück. Der Aufrufer
-// schließt sie. ctx gilt nur für den Aufbau.
+// Stream opens a lasting connection to peer, waits for the confirmation and returns it. The caller closes it. ctx
+// applies only to setting it up.
 func (c *Client) Stream(ctx context.Context, peer trust.Peer, kind string, meta map[string]string) (net.Conn, error) {
 	p, ok := c.store.Get(peer.Name)
 	if !ok || p.Fingerprint != peer.Fingerprint {
@@ -609,11 +647,11 @@ func (c *Client) Stream(ctx context.Context, peer trust.Peer, kind string, meta 
 	defer cancel()
 	nc, err := (&tls.Dialer{Config: c.clientConfig(p.Fingerprint)}).DialContext(dctx, "tcp", addr)
 	if err != nil {
-		return nil, fmt.Errorf("%s (%s) nicht erreichbar: %s", p.Name, addr, dialReason(err))
+		return nil, fmt.Errorf("cannot reach %s (%s): %s", p.Name, addr, dialReason(err))
 	}
 	conn := nc.(*tls.Conn)
 	if tc, ok := conn.NetConn().(*net.TCPConn); ok {
-		tc.SetNoDelay(true) // kleine Ereignisse sofort senden, nicht sammeln
+		tc.SetNoDelay(true) // send small events at once, do not collect them
 	}
 	conn.SetDeadline(time.Now().Add(DialTimeout))
 	if err := writeHeader(conn, Header{Kind: kind, Meta: meta}); err != nil {
@@ -624,11 +662,15 @@ func (c *Client) Stream(ctx context.Context, peer trust.Peer, kind string, meta 
 	hdr, err := readHeader(br)
 	if err != nil {
 		conn.Close()
-		return nil, fmt.Errorf("keine Antwort von %s: %s", p.Name, dialReason(err))
+		return nil, fmt.Errorf("no answer from %s: %s", p.Name, dialReason(err))
 	}
 	if hdr.Error != "" {
 		conn.Close()
 		return nil, &RemoteError{Peer: p.Name, Msg: hdr.Error}
+	}
+	if hdr.Kind == "" {
+		conn.Close()
+		return nil, &OldPeerError{Peer: p.Name}
 	}
 	conn.SetDeadline(time.Time{})
 	return &bufConn{Conn: conn, r: br}, nil
@@ -652,7 +694,7 @@ func readHeader(br *bufio.Reader) (Header, error) {
 		}
 		line = append(line, chunk...)
 		if len(line) > MaxHeader {
-			return Header{}, errors.New("Kopf zu groß")
+			return Header{}, errors.New("header too large")
 		}
 		if !isPrefix {
 			break
@@ -662,29 +704,35 @@ func readHeader(br *bufio.Reader) (Header, error) {
 	if err := json.Unmarshal(line, &h); err != nil {
 		return Header{}, err
 	}
+	if h.Kind == "" {
+		var o header0_6
+		if json.Unmarshal(line, &o) == nil {
+			h.oldKind = o.Kind
+		}
+	}
 	if h.Length < 0 {
-		return Header{}, errors.New("negative Länge")
+		return Header{}, errors.New("negative length")
 	}
 	return h, nil
 }
 
-// dialReason macht aus einem Verbindungsfehler einen deutschen Satz.
+// dialReason turns a connection error into a plain sentence.
 func dialReason(err error) string {
 	var ne net.Error
 	switch {
 	case errors.Is(err, syscall.ECONNREFUSED):
-		return "dort läuft der seamwalk-Dienst nicht"
+		return "the seamwalk service is not running there"
 	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout():
-		return "keine Antwort (Rechner aus oder Firewall?)"
+		return "no answer (machine off or firewall?)"
 	case strings.Contains(err.Error(), "bad certificate"), strings.Contains(err.Error(), "certificate required"):
-		return "dort ist dieser Rechner nicht (mehr) gekoppelt – neu koppeln (der Rechner, der vergessen hat, tritt mit `seamwalk koppeln ADRESSE` bei)"
+		return "this machine is not paired there (any more) – pair again (the machine that forgot joins with `seamwalk pair ADDRESS`)"
 	case errors.Is(err, syscall.EHOSTUNREACH), errors.Is(err, syscall.ENETUNREACH):
-		return "Rechner nicht im Netz"
+		return "machine not on the network"
 	}
 	return err.Error()
 }
 
-// RemoteError ist eine Antwort, in der der Nachbar die Anfrage abgelehnt hat (er war erreichbar und hat geantwortet).
+// RemoteError is an answer in which the neighbor refused the request (it was reachable and answered).
 type RemoteError struct {
 	Peer, Msg string
 }

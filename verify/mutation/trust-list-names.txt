@@ -1,0 +1,24 @@
+$ go test -count=1 -run '^Test(NameTakenKeepsFirst|PeerNameChecked|StaleStoreDoesNotRestoreRemovedPeer|PeersFileRejectsInvalidSideAndEdge)$' ./internal/trust/
+mutate trust-list-names
+files internal/trust/store.go
+planted 9 edits from the list you wrote.
+killed    9. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     9 of 9 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/trust/store.go:287  edit: a taken name pushes out the first one. exit 1
+  killed    internal/trust/store.go:280  edit: name from the network unchecked. exit 1
+  killed    internal/trust/store.go:270  edit: space in the name. exit 1
+  killed    internal/trust/store.go:300  edit: rename leaves the old entry in place. exit 1
+  killed    internal/trust/store.go:234  edit: a stale list in memory brings an unpaired machine back. exit 1
+  killed    internal/trust/store.go:159  edit: peers.json loaded without checking side and edge mode (S38). exit 1
+  killed    internal/trust/store.go:169  edit: invalid side accepted. exit 1
+  killed    internal/trust/store.go:177  edit: unknown edge mode accepted. exit 1
+  killed    internal/trust/store.go:186  edit: Add/Update save what fails on reading. exit 1

@@ -16,10 +16,10 @@ func roundtrip(t *testing.T, f Frame) Frame {
 	}
 	g, err := Read(&buf)
 	if err != nil {
-		t.Fatalf("lesen: %v", err)
+		t.Fatalf("read: %v", err)
 	}
 	if buf.Len() != 0 {
-		t.Fatalf("%d Bytes übrig", buf.Len())
+		t.Fatalf("%d bytes left", buf.Len())
 	}
 	return g
 }
@@ -34,16 +34,16 @@ func TestRoundtripAllKinds(t *testing.T) {
 	} {
 		f, ok := FromEvent(e)
 		if !ok {
-			t.Fatalf("kein Rahmen für %v", e.Kind)
+			t.Fatalf("no frame for %v", e.Kind)
 		}
 		if g := roundtrip(t, f); g.Event != e {
-			t.Errorf("hin und zurück: %+v → %+v", e, g.Event)
+			t.Errorf("round trip: %+v → %+v", e, g.Event)
 		}
 	}
 	for _, typ := range []byte{TEnter, TReturn} {
 		g := roundtrip(t, Frame{Type: typ, Event: input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.278}})
 		if g.Type != typ || g.Event.Side != input.Left || g.Event.Frac != 0.278 {
-			t.Errorf("Rahmen %d: %+v", typ, g)
+			t.Errorf("frame %d: %+v", typ, g)
 		}
 	}
 	if g := roundtrip(t, Frame{Type: TPing}); g.Type != TPing {
@@ -53,58 +53,58 @@ func TestRoundtripAllKinds(t *testing.T) {
 
 func TestReadRejectsBadFrames(t *testing.T) {
 	for name, b := range map[string][]byte{
-		"leer":             {},
-		"Länge 0":          {0, 0},
-		"zu lang":          {0, 200, 1},
-		"abgeschnitten":    {0, 17, TMove, 1, 2},
-		"unbekannte Art":   {0, 1, 99},
-		"unbekannte Kante": {0, 10, TEnter, 9, 0, 0, 0, 0, 0, 0, 0, 0},
+		"empty":        {},
+		"length 0":     {0, 0},
+		"too long":     {0, 200, 1},
+		"cut off":      {0, 17, TMove, 1, 2},
+		"unknown kind": {0, 1, 99},
+		"unknown edge": {0, 10, TEnter, 9, 0, 0, 0, 0, 0, 0, 0, 0},
 	} {
 		if _, err := Read(bytes.NewReader(b)); err == nil {
-			t.Errorf("%s: kein Fehler", name)
+			t.Errorf("%s: no error", name)
 		}
 	}
 	nan, _ := Encode(Frame{Type: TMove, Event: input.Event{DX: math.NaN()}})
 	if _, err := Read(bytes.NewReader(nan)); err == nil {
-		t.Error("NaN angenommen")
+		t.Error("NaN accepted")
 	}
 	axis, _ := Encode(Frame{Type: TAxis, Event: input.Event{Value: math.NaN()}})
 	if _, err := Read(bytes.NewReader(axis)); err == nil {
-		t.Error("NaN als Scrollwert angenommen")
+		t.Error("NaN accepted as scroll value")
 	}
-	long := append([]byte{0, 200, TPing}, make([]byte, 199)...) // vollständig, aber über MaxFrame
+	long := append([]byte{0, 200, TPing}, make([]byte, 199)...) // complete, but above MaxFrame
 	if _, err := Read(bytes.NewReader(long)); err == nil {
-		t.Error("zu langer Rahmen angenommen")
+		t.Error("too long frame accepted")
 	}
 	inf, _ := Encode(Frame{Type: TEnter, Event: input.Event{Frac: math.Inf(1)}})
 	if _, err := Read(bytes.NewReader(inf)); err == nil {
-		t.Error("Unendlich angenommen")
+		t.Error("infinity accepted")
 	}
 }
 
 func TestFracIsClamped(t *testing.T) {
 	g := roundtrip(t, Frame{Type: TEnter, Event: input.Event{Side: input.Right, Frac: 7}})
 	if g.Event.Frac != 1 {
-		t.Errorf("Anteil %v, erwartet 1", g.Event.Frac)
+		t.Errorf("share %v, want 1", g.Event.Frac)
 	}
 }
 
-// Werte außerhalb dessen, was ein Mausereignis sein kann, werden abgewiesen, bevor sie den Compositor erreichen.
+// Values outside what a mouse event can be are refused before they reach the compositor.
 func TestReadRejectsOutOfRangeValues(t *testing.T) {
 	for name, f := range map[string]Frame{
-		"Achse 9":           {Type: TAxis, Event: input.Event{AxisID: 9, Value: 1}},
-		"Scrollwert riesig": {Type: TAxis, Event: input.Event{AxisID: 0, Value: 1e300}},
-		"Maustaste Zustand": {Type: TButton, Event: input.Event{Code: 0x110, State: 7}},
-		"Taste Zustand":     {Type: TKey, Event: input.Event{Code: 30, State: 3}},
-		"Taste Code":        {Type: TKey, Event: input.Event{Code: 0xFFFFFFFF, State: 1}},
-		"Bewegung riesig":   {Type: TMove, Event: input.Event{DX: 1e300}},
+		"axis 9":             {Type: TAxis, Event: input.Event{AxisID: 9, Value: 1}},
+		"scroll value huge":  {Type: TAxis, Event: input.Event{AxisID: 0, Value: 1e300}},
+		"mouse button state": {Type: TButton, Event: input.Event{Code: 0x110, State: 7}},
+		"key state":          {Type: TKey, Event: input.Event{Code: 30, State: 3}},
+		"key code":           {Type: TKey, Event: input.Event{Code: 0xFFFFFFFF, State: 1}},
+		"motion huge":        {Type: TMove, Event: input.Event{DX: 1e300}},
 	} {
 		b, err := Encode(f)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if _, err := Read(bytes.NewReader(b)); err == nil {
-			t.Errorf("%s: angenommen", name)
+			t.Errorf("%s: accepted", name)
 		}
 	}
 }

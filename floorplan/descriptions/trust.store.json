@@ -1,0 +1,12 @@
+{
+  "files": {
+    "internal/identity/identity.go": {
+      "name": "Own certificate",
+      "description": "Creates and loads this machine's certificate and computes the fingerprint other machines check."
+    },
+    "internal/trust/store.go": {
+      "name": "Trusted machines list",
+      "description": "The list of paired machines in peers.json with name, fingerprint, address and side; one neighbor per edge, and changes are made under a file lock."
+    }
+  }
+}

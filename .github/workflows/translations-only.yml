@@ -1,0 +1,39 @@
+# A pull request by the Copilot coding agent (task from readme-translate.yml) may change only the translations
+# README.<language>.md. Anything else fails this check, including a rename that starts from another file. Other pull
+# requests pass it without a check.
+#
+# pull_request_target, so that the check comes from the target branch: a pull request cannot switch it off by changing
+# this file or the script. The pull request's code is neither checked out nor run; the paths come from the API.
+# To be required, "translations-only" must be listed in the ruleset main-pruefungen.
+name: Copilot PR translations only
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] -- checks out only the target branch, paths come from the API
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  translations-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Without ref: the state of the target branch, never the pull request's code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check changed paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          SOURCE: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          gh api "repos/$REPO/pulls/$NR/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/paths.txt"
+          python3 scripts/copilot_task.py paths < "$RUNNER_TEMP/paths.txt"

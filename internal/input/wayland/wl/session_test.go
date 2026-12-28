@@ -7,16 +7,16 @@ type panicky struct{ calls int }
 func (p *panicky) Dispatch(uint32, int, []byte) {
 	p.calls++
 	var s any
-	_ = s.(*struct{}) // wie go-wayland bei einem Ereignis für ein schon zerstörtes Objekt
+	_ = s.(*struct{}) // as go-wayland does for an event for an object already destroyed
 }
 
-// Ein Ereignis für ein zerstörtes Objekt darf die Schleife nicht beenden: Es wird verworfen und gezählt.
+// An event for a destroyed object must not end the loop: it is dropped and counted.
 func TestDispatchSurvivesEventForDestroyedObject(t *testing.T) {
 	var s Session
 	p := &panicky{}
 	s.dispatch(p, 0, -1, nil)
 	s.dispatch(p, 0, -1, nil)
 	if p.calls != 2 || s.Discarded.Load() != 2 {
-		t.Fatalf("Aufrufe %d, verworfen %d", p.calls, s.Discarded.Load())
+		t.Fatalf("calls %d, dropped %d", p.calls, s.Discarded.Load())
 	}
 }

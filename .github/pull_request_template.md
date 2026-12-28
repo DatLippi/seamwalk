@@ -4,7 +4,7 @@
 
 ## How was it tested?
 
-<!-- e.g. ./pruefen.sh, manual steps -->
+<!-- e.g. ./check.sh, manual steps -->
 
-- [ ] `./pruefen.sh` passes locally
+- [ ] `./check.sh` passes locally
 - [ ] Docs (README, CHANGELOG-relevant commit message) updated where needed

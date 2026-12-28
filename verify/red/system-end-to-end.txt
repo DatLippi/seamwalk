@@ -1,0 +1,10 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^TestEndToEnd$' ./internal/demo/
+# defect: internal/clip/clip.go:110 edit: receipt is not remembered: echo between two nodes
+# exit: 1
+# digest: f8cc0b11c37fe74c
+FAIL  system-end-to-end. a planted defect made the check fail at internal/clip/clip.go:110: edit: receipt is not remembered: echo between two nodes (exit 1)
+# github.com/datlippi/seamwalk/internal/clip
+internal/clip/clip.go:106:2: declared and not used: h
+FAIL	github.com/datlippi/seamwalk/internal/demo [build failed]
+FAIL

@@ -1,0 +1,19 @@
+$ go test -count=1 -run '^Test(OuterOutputPicksOutermostMonitor|WarpPointSingleMonitorMatchesPlain|WarpPointUsesOuterMonitor|PropWarpStaysInOuterMonitor)$' ./internal/input/wayland/
+mutate monitor-edge
+files internal/input/wayland/outputs.go
+planted 4 edits from the list you wrote.
+killed    4. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     4 of 4 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/input/wayland/outputs.go:105  edit: left picks the rightmost monitor instead of the leftmost. exit 1
+  killed    internal/input/wayland/outputs.go:107  edit: right picks the left monitor. exit 1
+  killed    internal/input/wayland/outputs.go:170  edit: entry on the left lies outside the monitor. exit 1
+  killed    internal/input/wayland/outputs.go:178  edit: x is computed against the monitor instead of the layout. exit 1

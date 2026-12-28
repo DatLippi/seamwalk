@@ -1,0 +1,25 @@
+$ go test -count=1 -run '^(TestPreferMime|TestTransferable|TestReadStopsAtSizeLimit|TestReadGivesUpOnSilentClipboardOwner|TestReadDropsCopyThatChangedWhileReading|TestClipboardReceiverRefusesFileLists|TestTooBigLocalCopyIsReported)$' ./internal/desktop/ ./internal/node/
+mutate clipboard-read
+files internal/desktop/adapters.go, internal/node/clipboard.go
+planted 10 edits from the list you wrote.
+killed    10 (1 by a timeout). The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     10 of 10 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 9 of 10, 90%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/desktop/adapters.go:66  edit: the file list text/uri-list counts as transferable. exit 1
+  killed    internal/desktop/adapters.go:69  edit: every valid MIME type counts as transferable (file lists of GNOME and KDE). exit 1
+  killed    internal/node/clipboard.go:85  edit: the receiver takes every type (finding S18). exit 1
+  killed    internal/desktop/adapters.go:134  edit: secret copy not noticed after reading (finding S17). exit 1
+  killed    internal/desktop/adapters.go:137  edit: clipboard change while reading not noticed. exit 1
+  killed    internal/desktop/adapters.go:123  edit: secret copy not noticed before reading. exit 1
+  killed    internal/desktop/adapters.go:189  edit: limit one byte too tight. exit 1
+  killed    internal/desktop/adapters.go:189  edit: reading without a size limit (finding S26). exit 1
+  killed    internal/desktop/adapters.go:146  edit: reading without a deadline (finding S26). timed out after 10 s
+  killed    internal/node/clipboard.go:26  edit: a copy that is too large is skipped silently. exit 1

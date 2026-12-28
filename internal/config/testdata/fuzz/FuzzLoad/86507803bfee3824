@@ -1,2 +1,2 @@
 go test fuzz v1
-[]byte("{\"nAme\":\"0000000000\",\"diktAt\":{\"sprAChe\":\"\"}}")
+[]byte("{\"nAme\":\"0000000000\",\"dictAtion\":{\"lAnguAge\":\"\"}}")

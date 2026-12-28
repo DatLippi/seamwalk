@@ -1,0 +1,11 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(LockRequestsPerPeerAreRateLimited|PingChangesAreStoredAtMostOncePerInterval|FileNotificationsPerPeerAreCombined|RejectedHandshakesAreLoggedThrottled)$' ./internal/node/
+# defect: internal/node/upkeep.go:151 edit: every "lock" starts the lock command
+# exit: 1
+# digest: 360e39e29df1861e
+FAIL  rate-brakes. a planted defect made the check fail at internal/node/upkeep.go:151: edit: every "lock" starts the lock command (exit 1)
+--- FAIL: TestLockRequestsPerPeerAreRateLimited (0.19s)
+    brakes_test.go:63: 20 requests: locked 20 times, 0 refused (want 1 and 19)
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/node	0.911s
+FAIL

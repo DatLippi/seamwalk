@@ -21,7 +21,7 @@ func start(t *testing.T, uidOf func(net.Conn) (int, bool)) string {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	go serve(ctx, path, func(_ context.Context, req Request, emit func(any) error) error { return emit("pong") }, uidOf)
-	// Bereit ist der Socket erst mit 0600: zwischen Listen und Chmod gibt es ihn schon, und Call lehnt ihn dann ab.
+	// The socket is ready only with 0600: between Listen and Chmod it exists already, and Call then refuses it.
 	for i := 0; i < 100; i++ {
 		if fi, err := os.Stat(path); err == nil && fi.Mode().Perm() == 0o600 {
 			break
@@ -31,7 +31,7 @@ func start(t *testing.T, uidOf func(net.Conn) (int, bool)) string {
 	return path
 }
 
-// Das eigene Konto bekommt eine Antwort, Socket und Ordner gehören nur ihm.
+// The own account gets an answer, socket and folder belong to it only.
 func TestOwnUserIsServedAndSocketIsPrivate(t *testing.T) {
 	path := start(t, peerUID)
 	raw, err := Call(path, Request{Cmd: "ping"}, time.Second)
@@ -40,7 +40,7 @@ func TestOwnUserIsServedAndSocketIsPrivate(t *testing.T) {
 	}
 	var s string
 	if json.Unmarshal(raw, &s) != nil || s != "pong" {
-		t.Fatalf("Antwort %s", raw)
+		t.Fatalf("answer %s", raw)
 	}
 	for p, want := range map[string]os.FileMode{path: 0o600, filepath.Dir(path): 0o700} {
 		fi, err := os.Stat(p)
@@ -50,10 +50,10 @@ func TestOwnUserIsServedAndSocketIsPrivate(t *testing.T) {
 	}
 }
 
-// Ein anderes Konto (SO_PEERCRED) bekommt keine Antwort, auch wenn es den Socket öffnen kann.
+// Another account (SO_PEERCRED) gets no answer, even if it can open the socket.
 func TestOtherUserIsRefused(t *testing.T) {
 	path := start(t, func(net.Conn) (int, bool) { return os.Getuid() + 1, true })
 	if _, err := Call(path, Request{Cmd: "ping"}, time.Second); err == nil {
-		t.Fatal("fremdes Konto bekam eine Antwort")
+		t.Fatal("foreign account got an answer")
 	}
 }

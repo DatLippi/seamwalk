@@ -1589,3 +1589,399 @@ ts	id	event	commit	hash	note	result
 2026-12-21T05:16:58Z	kopplung-beleg	sync	8422bbf	b849335ba4deaeb6	Gelesen: CPace kommt jetzt aus internal/cpace (draft-irtf-cfrg-cpace-21) statt aus filippo.io/cpace; Start/Exchange nehmen []byte, CI = lv_cat der Rollen und seamwalk/2; alte 48-Byte-Nachricht wird benannt (errOldPeer, noGuess). Die Eigenschaft dieser Zeile bleibt gleich.	holds
 2026-12-21T05:16:59Z	kopplung-fremde	run	8422bbf	b849335ba4deaeb6	exit 0, 1 s	holds
 2026-12-21T05:17:00Z	kopplung-fremde	sync	8422bbf	b849335ba4deaeb6	Gelesen: CPace kommt jetzt aus internal/cpace (draft-irtf-cfrg-cpace-21) statt aus filippo.io/cpace; Start/Exchange nehmen []byte, CI = lv_cat der Rollen und seamwalk/2; alte 48-Byte-Nachricht wird benannt (errOldPeer, noGuess). Die Eigenschaft dieser Zeile bleibt gleich.	holds
+2026-12-21T08:08:28Z	kopplung-sitzung	run	98c86ad	eb837f338fea84e5	exit 0, 0.3 s	holds
+2026-12-21T08:08:29Z	kopplung-protokoll	run	98c86ad	a5e8e1b9901637c5	exit 0, 0.3 s	holds
+2026-12-21T08:08:29Z	kopplung-beleg	run	98c86ad	6aaf5f745b06ae90	exit 0, 0.2 s	holds
+2026-12-21T08:08:30Z	kopplung-fremde	run	98c86ad	6aaf5f745b06ae90	exit 0, 0.3 s	holds
+2026-12-21T08:08:30Z	fremde-texte	run	98c86ad	d12fdce680e1b826	exit 0, 0.4 s	holds
+2026-12-21T08:08:40Z	kopplung-sitzung	mutate	98c86ad	eb837f338fea84e5	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/kopplung-sitzung.txt	killed 10 of 10
+2026-12-21T08:08:42Z	kopplung-protokoll	mutate	98c86ad	a5e8e1b9901637c5	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/kopplung-protokoll.txt	killed 9 of 9
+2026-12-21T08:08:44Z	kopplung-beleg	mutate	98c86ad	6aaf5f745b06ae90	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/kopplung-beleg.txt	killed 9 of 9
+2026-12-21T08:08:56Z	kopplung-fremde	mutate	98c86ad	6aaf5f745b06ae90	killed 10 (2 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/kopplung-fremde.txt	killed 10 of 10
+2026-12-21T08:09:15Z	cpace-entwurf	amend	98c86ad	0281ab9fa1d26605	was {"property":"CPace folgt draft-irtf-cfrg-cpace-21 (CPACE-RISTR255-SHA512) Byte für Byte: prepend_len, lv_cat, transcript_ir, generator_string, Erzeuger, Ya, Yb, K und ISK gleichen den Testvektoren des Entwurfs; ein ungültiges oder neutrales Element, eine falsch aufgebaute Nachricht oder eine zweite Antwort bricht ab; gleiche Schlüssel nur bei gleichem Code, gleicher CI und unveränderter AD; eine Gegenstelle mit der alten Kopplung (bis 0.5.0) wird benannt und kostet keinen Fehlversuch","covers":"internal/cpace/cpace.go","command":"go test -count=1 -run '^Test' ./internal/cpace/ && go test -count=1 -run '^TestOldPeerIsNamedAndCostsNoFailure$' ./internal/pairing/","level":"exhaustive"} evidence: 0.7.0 changes CI and labels; both sides now carry seamwalk/3 in CPace AD and name a 0.6.0 peer (empty AD) like the 0.5.0 one; tests TestOldPeerIsNamedAndCostsNoFailure (0.5.0 and 0.6.0 joiner, 0.6.0 waiter) and TestVersionMarkerIsChecked	unchecked
+2026-12-21T08:09:34Z	cpace-entwurf	mutate	98c86ad	0281ab9fa1d26605	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/cpace-entwurf.txt	killed 9 of 9
+2026-12-21T08:09:41Z	cpace-entwurf	run	98c86ad	0281ab9fa1d26605	exit 0, 0.4 s	holds
+2026-12-21T08:09:41Z	kopplung-sitzung	sync	98c86ad	eb837f338fea84e5	translation to English (comments, messages, hello keys, labels) plus 0.7 version marker seamwalk/3 in CPace AD and CI; read the diff of protocol.go/session.go, tests and mutation edits renewed, all caught	holds
+2026-12-21T08:09:41Z	kopplung-protokoll	sync	98c86ad	a5e8e1b9901637c5	translation to English (comments, messages, hello keys, labels) plus 0.7 version marker seamwalk/3 in CPace AD and CI; read the diff of protocol.go/session.go, tests and mutation edits renewed, all caught	holds
+2026-12-21T08:09:41Z	kopplung-beleg	sync	98c86ad	6aaf5f745b06ae90	translation to English (comments, messages, hello keys, labels) plus 0.7 version marker seamwalk/3 in CPace AD and CI; read the diff of protocol.go/session.go, tests and mutation edits renewed, all caught	holds
+2026-12-21T08:09:42Z	kopplung-fremde	sync	98c86ad	6aaf5f745b06ae90	translation to English (comments, messages, hello keys, labels) plus 0.7 version marker seamwalk/3 in CPace AD and CI; read the diff of protocol.go/session.go, tests and mutation edits renewed, all caught	holds
+2026-12-21T08:09:42Z	cpace-entwurf	sync	98c86ad	0281ab9fa1d26605	translation to English (comments, messages, hello keys, labels) plus 0.7 version marker seamwalk/3 in CPace AD and CI; read the diff of protocol.go/session.go, tests and mutation edits renewed, all caught	holds
+2026-12-21T08:10:27Z	kanal-vertrauen	mutate	98c86ad	b359a3491c45c85c	killed 28 (1 by a timeout), survived 0, invalid 0. 28 planted. Report in verify/mutation/kanal-vertrauen.txt	killed 28 of 28
+2026-12-21T08:10:27Z	kanal-vertrauen	run	98c86ad	b359a3491c45c85c	exit 0, 2.6 s	holds
+2026-12-21T08:10:39Z	fremde-texte	mutate	98c86ad	d12fdce680e1b826	killed 13, survived 0, invalid 0. 13 planted. Report in verify/mutation/fremde-texte.txt	killed 13 of 13
+2026-12-21T08:10:39Z	fremde-texte	run	98c86ad	d12fdce680e1b826	exit 0, 0.4 s	holds
+2026-12-21T08:10:44Z	kanal-vertrauen	sync	98c86ad	b359a3491c45c85c	channel.go and trust/store.go translated to English (header fields kind/length/error, messages, comments); channel answers without kind from 0.6.0 peers now give OldPeerError; read both diffs, check and mutation edits renewed, all caught	holds
+2026-12-21T08:10:44Z	fremde-texte	sync	98c86ad	d12fdce680e1b826	pairing/protocol.go translated and given the seamwalk/3 version marker; Rejected still cleans the reason; check and mutation edits renewed, all caught	holds
+2026-12-21T08:34:39Z	old-peer-named	add	6cb6e7a	8ca8c94bca1d1e36	A neighbor that runs seamwalk 0.6 or older is named: a call or stream to it returns OldPeerError instead of an empty success, its own request gets an answer in its old header format naming the newer version and reaches no handler, and after one ping round it counts as offline (its edge stays closed) with the reason runs seamwalk 0.6 or older – update it	unchecked
+2026-12-21T08:34:41Z	old-peer-named	run	6cb6e7a	8ca8c94bca1d1e36	exit 0, 0.6 s	holds
+2026-12-21T08:34:48Z	old-peer-named	mutate	6cb6e7a	8ca8c94bca1d1e36	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/old-peer-named.txt	killed 6 of 6
+2026-12-21T08:34:57Z	kanal-vertrauen	run	6cb6e7a	4687692557f217a8	exit 0, 2.7 s	holds
+2026-12-21T08:34:59Z	datei-ablage	run	6cb6e7a	45c895bd16135062	exit 0, 0.4 s	holds
+2026-12-21T08:35:00Z	system-ende-zu-ende	run	6cb6e7a	e3edd545435c98fa	exit 0, 0.7 s	holds
+2026-12-21T08:35:01Z	anordnung-eck	run	6cb6e7a	305cc12508a881bb	exit 0, 2.1 s	holds
+2026-12-21T08:35:03Z	fern-tippen	run	6cb6e7a	e1f357dbdef34fdf	exit 0, 0.3 s	holds
+2026-12-21T08:35:03Z	ping-nackt	run	6cb6e7a	fe3b9be973a9699d	exit 0, 0.3 s	holds
+2026-12-21T08:35:04Z	platz-angabe	run	6cb6e7a	e3ae725f890514b2	exit 0, 1.6 s	holds
+2026-12-21T08:35:06Z	transkription-grenze	run	6cb6e7a	e05a6772e57bb075	exit 0, 1.9 s	holds
+2026-12-21T08:35:08Z	datei-platz	run	6cb6e7a	45c895bd16135062	exit 0, 2.3 s	holds
+2026-12-21T08:35:10Z	zwischenablage-lesen	run	6cb6e7a	0966324d66f8c95f	exit 0, 0.4 s	holds
+2026-12-21T08:35:11Z	tippen-ascii	run	6cb6e7a	726160b74589e9bd	exit 0, 0.3 s	holds
+2026-12-21T08:35:11Z	besuch-abweisen	run	6cb6e7a	1d82dd3491fca8c1	exit 0, 1.4 s	holds
+2026-12-21T08:35:13Z	seite-einmal	run	6cb6e7a	6ffd954a137d3fa1	exit 0, 1.5 s	holds
+2026-12-21T08:35:14Z	ratenbremse	run	6cb6e7a	8d535d1a1029f447	exit 0, 2.2 s	holds
+2026-12-21T08:35:16Z	entkoppeln-dienst	run	6cb6e7a	8e004d1369ae20ef	exit 0, 2.8 s	holds
+2026-12-21T08:35:19Z	adresse-wiederfinden	run	6cb6e7a	fa9a31fa743e5724	exit 0, 1.4 s	holds
+2026-12-21T08:35:21Z	netzauftrag	run	6cb6e7a	74c2878a11f32630	exit 0, 2 s	holds
+2026-12-21T08:35:28Z	kanal-vertrauen	sync	6cb6e7a	4687692557f217a8	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	datei-ablage	sync	6cb6e7a	45c895bd16135062	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	system-ende-zu-ende	sync	6cb6e7a	e3edd545435c98fa	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	anordnung-eck	sync	6cb6e7a	305cc12508a881bb	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	fern-tippen	sync	6cb6e7a	e1f357dbdef34fdf	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	ping-nackt	sync	6cb6e7a	fe3b9be973a9699d	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	platz-angabe	sync	6cb6e7a	e3ae725f890514b2	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	transkription-grenze	sync	6cb6e7a	e05a6772e57bb075	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	datei-platz	sync	6cb6e7a	45c895bd16135062	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:29Z	zwischenablage-lesen	sync	6cb6e7a	0966324d66f8c95f	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	tippen-ascii	sync	6cb6e7a	726160b74589e9bd	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	besuch-abweisen	sync	6cb6e7a	1d82dd3491fca8c1	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	seite-einmal	sync	6cb6e7a	6ffd954a137d3fa1	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	ratenbremse	sync	6cb6e7a	8d535d1a1029f447	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	entkoppeln-dienst	sync	6cb6e7a	8e004d1369ae20ef	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	adresse-wiederfinden	sync	6cb6e7a	fa9a31fa743e5724	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:30Z	netzauftrag	sync	6cb6e7a	74c2878a11f32630	internal/node translated to English (identifiers, messages, protocol kinds and meta keys per glossary, files renamed); behavior unchanged, check green	holds
+2026-12-21T08:35:51Z	anordnung-eck	mutate	6cb6e7a	305cc12508a881bb	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/anordnung-eck.txt	killed 11 of 11
+2026-12-21T08:35:53Z	ping-nackt	mutate	6cb6e7a	fe3b9be973a9699d	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/ping-nackt.txt	killed 2 of 2
+2026-12-21T08:36:04Z	netzauftrag	mutate	6cb6e7a	74c2878a11f32630	killed 8, survived 2, invalid 0. 10 planted. Report in verify/mutation/netzauftrag.txt	killed 8 of 10
+2026-12-21T08:36:07Z	fern-tippen	mutate	6cb6e7a	e1f357dbdef34fdf	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/fern-tippen.txt	killed 4 of 4
+2026-12-21T08:36:24Z	transkription-grenze	mutate	6cb6e7a	e05a6772e57bb075	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/transkription-grenze.txt	killed 14 of 14
+2026-12-21T08:36:34Z	ratenbremse	mutate	6cb6e7a	8d535d1a1029f447	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/ratenbremse.txt	killed 8 of 8
+2026-12-21T08:36:43Z	platz-angabe	mutate	6cb6e7a	e3ae725f890514b2	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/platz-angabe.txt	killed 8 of 8
+2026-12-21T08:36:47Z	tippen-ascii	mutate	6cb6e7a	726160b74589e9bd	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/tippen-ascii.txt	killed 6 of 6
+2026-12-21T08:37:01Z	zwischenablage-lesen	mutate	6cb6e7a	0966324d66f8c95f	killed 10 (1 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/zwischenablage-lesen.txt	killed 10 of 10
+2026-12-21T09:33:43Z	waived-internal-config-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-ctl-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-identity-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-mesh-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-pairing-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-tray-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-trust-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-ui-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-internal-wire-fuzz-test-go	waive	c9a01a9		Fuzz targets are checks themselves: go test ./... runs their seed corpus and testdata/fuzz/, longer runs are in docs/berichte/2026-12-21-fuzzing.md	waived
+2026-12-21T09:33:43Z	waived-cmd-seamwalk-gui-access-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-cmd-seamwalk-unpair-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-cpace-cpace-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-node-brakes-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-node-files-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-node-seat-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-node-side-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-trust-side-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-internal-visit-visit-end-test-go	waive	c9a01a9		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-21T09:33:43Z	waived-scripts-test-check-english-py	waive	c9a01a9		Test file; it is itself the check of scripts/check_english.py	waived
+2026-12-21T09:33:48Z	waived-scripts-check-english-py	waive	c9a01a9		A scanner for German left in the repo with no state in the program; its check is scripts/test_check_english.py, and check.sh runs it on the whole repo	waived
+2026-12-21T09:33:57Z	pairing-session	run	c9a01a9	eb837f338fea84e5	exit 0, 0.3 s	holds
+2026-12-21T09:33:57Z	pairing-protocol	run	c9a01a9	a5e8e1b9901637c5	exit 0, 0.3 s	holds
+2026-12-21T09:33:57Z	channel-trust	run	c9a01a9	4687692557f217a8	exit 0, 2.6 s	holds
+2026-12-21T09:34:00Z	edge-mode	run	c9a01a9	054d9d3a381f8295	exit 0, 5.6 s	holds
+2026-12-21T09:34:05Z	clipboard-echo	run	c9a01a9	dfbefdcedfed628a	exit 0, 1 s	holds
+2026-12-21T09:34:06Z	file-storage	run	c9a01a9	45c895bd16135062	exit 0, 0.4 s	holds
+2026-12-21T09:34:07Z	system-end-to-end	run	c9a01a9	f732d5db95cf44e9	exit 0, 0.6 s	holds
+2026-12-21T09:34:07Z	trust-list-names	run	c9a01a9	210df768061be6ff	exit 0, 0.2 s	holds
+2026-12-21T09:34:08Z	visit-owner	run	c9a01a9	e659eec4b81274c0	exit 0, 2.4 s	holds
+2026-12-21T09:34:10Z	frame-valid	run	c9a01a9	880c1949b0bb0d72	exit 0, 1.3 s	holds
+2026-12-21T09:34:11Z	monitor-edge	run	c9a01a9	4b06aaebab333cd1	exit 0, 0.2 s	holds
+2026-12-21T09:34:12Z	gui-access	run	c9a01a9	1f1ffe0acacb6172	exit 0, 1.3 s	holds
+2026-12-21T09:34:13Z	tray-menu	run	c9a01a9	886ac22f3cdf3803	exit 0, 0.7 s	holds
+2026-12-21T09:34:13Z	keymap-travels	run	c9a01a9	0ecfe4a849e1ed0b	exit 0, 1.3 s	holds
+2026-12-21T09:34:15Z	layout-corner	run	c9a01a9	305cc12508a881bb	exit 0, 2.1 s	holds
+2026-12-21T09:34:17Z	remote-typing	run	c9a01a9	e1f357dbdef34fdf	exit 0, 0.3 s	holds
+2026-12-21T09:34:17Z	listen-tailnet	run	c9a01a9	fef834e6d54956df	exit 0, 0.4 s	holds
+2026-12-21T09:34:17Z	identity-once	run	c9a01a9	85e2f6e61425bd0e	exit 0, 1.4 s	holds
+2026-12-21T09:34:19Z	foreign-text	run	c9a01a9	93181c30a4c40406	exit 0, 0.4 s	holds
+2026-12-21T09:34:19Z	bare-ping	run	c9a01a9	fe3b9be973a9699d	exit 0, 0.3 s	holds
+2026-12-21T09:34:20Z	seat-claim	run	c9a01a9	e3ae725f890514b2	exit 0, 1.6 s	holds
+2026-12-21T09:34:21Z	keymap-once	run	c9a01a9	e659eec4b81274c0	exit 0, 1.3 s	holds
+2026-12-21T09:34:22Z	keymap-checked	run	c9a01a9	ee4b2a0fe4628b48	exit 0, 0.4 s	holds
+2026-12-21T09:34:23Z	transcription-limit	run	c9a01a9	e05a6772e57bb075	exit 0, 1.9 s	holds
+2026-12-21T09:34:25Z	file-space	run	c9a01a9	45c895bd16135062	exit 0, 2.3 s	holds
+2026-12-21T09:34:27Z	gui-key	run	c9a01a9	6c688406e0eef53e	exit 0, 0.4 s	holds
+2026-12-21T09:34:27Z	units-hardened	run	c9a01a9	ad11444d298583f1	exit 0, 0.3 s	holds
+2026-12-21T09:34:28Z	copilot-task	run	c9a01a9	37092112208825df	exit 0, 0.1 s	holds
+2026-12-21T09:34:28Z	clipboard-read	run	c9a01a9	0966324d66f8c95f	exit 0, 0.4 s	holds
+2026-12-21T09:34:28Z	type-ascii	run	c9a01a9	726160b74589e9bd	exit 0, 0.3 s	holds
+2026-12-21T09:34:29Z	recorder-ends	run	c9a01a9	1e8fde6b554dd867	exit 0, 0.2 s	holds
+2026-12-21T09:34:29Z	refuse-visit	run	c9a01a9	1d82dd3491fca8c1	exit 0, 1.4 s	holds
+2026-12-21T09:34:30Z	one-per-side	run	c9a01a9	6ffd954a137d3fa1	exit 0, 1.5 s	holds
+2026-12-21T09:34:32Z	pairing-proof	run	c9a01a9	6aaf5f745b06ae90	exit 0, 0.3 s	holds
+2026-12-21T09:34:32Z	pairing-strangers	run	c9a01a9	6aaf5f745b06ae90	exit 0, 0.3 s	holds
+2026-12-21T09:34:32Z	rate-brakes	run	c9a01a9	8d535d1a1029f447	exit 0, 2.1 s	holds
+2026-12-21T09:34:34Z	unpair-service	run	c9a01a9	57eb0e94787c49fc	exit 0, 2.5 s	holds
+2026-12-21T09:34:37Z	address-recovery	run	c9a01a9	fa9a31fa743e5724	exit 0, 1.4 s	holds
+2026-12-21T09:34:38Z	mesh-plan	run	c9a01a9	2e95b4e7d62c02ce	exit 0, 0.5 s	holds
+2026-12-21T09:34:39Z	mesh-view	run	c9a01a9	ad9a1735b13b1d54	exit 0, 0.2 s	holds
+2026-12-21T09:34:39Z	mesh-order	run	c9a01a9	74c2878a11f32630	exit 0, 1.9 s	holds
+2026-12-21T09:34:41Z	cpace-draft	run	c9a01a9	0281ab9fa1d26605	exit 0, 0.4 s	holds
+2026-12-21T09:34:41Z	old-peer-named	run	c9a01a9	8ca8c94bca1d1e36	exit 0, 0.5 s	holds
+2026-12-21T09:34:57Z	pairing-session	mutate	c9a01a9	eb837f338fea84e5	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/pairing-session.txt	killed 10 of 10
+2026-12-21T09:34:59Z	pairing-protocol	mutate	c9a01a9	a5e8e1b9901637c5	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/pairing-protocol.txt	killed 9 of 9
+2026-12-21T09:35:27Z	channel-trust	mutate	c9a01a9	4687692557f217a8	killed 28 (1 by a timeout), survived 0, invalid 0. 28 planted. Report in verify/mutation/channel-trust.txt	killed 28 of 28
+2026-12-21T09:35:39Z	edge-mode	mutate	c9a01a9	054d9d3a381f8295	killed 14, survived 1, invalid 0. 15 planted. Report in verify/mutation/edge-mode.txt	killed 14 of 15
+2026-12-21T09:35:42Z	clipboard-echo	mutate	c9a01a9	dfbefdcedfed628a	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/clipboard-echo.txt	killed 6 of 6
+2026-12-21T09:35:48Z	file-storage	mutate	c9a01a9	45c895bd16135062	killed 17, survived 0, invalid 0. 17 planted. Report in verify/mutation/file-storage.txt	killed 17 of 17
+2026-12-21T09:35:51Z	system-end-to-end	mutate	c9a01a9	f732d5db95cf44e9	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/system-end-to-end.txt	killed 3 of 3
+2026-12-21T09:35:52Z	trust-list-names	mutate	c9a01a9	210df768061be6ff	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/trust-list-names.txt	killed 9 of 9
+2026-12-21T09:36:11Z	visit-owner	mutate	c9a01a9	e659eec4b81274c0	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/visit-owner.txt	killed 18 of 18
+2026-12-21T09:36:15Z	frame-valid	mutate	c9a01a9	880c1949b0bb0d72	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/frame-valid.txt	killed 10 of 10
+2026-12-21T09:36:16Z	monitor-edge	mutate	c9a01a9	4b06aaebab333cd1	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/monitor-edge.txt	killed 4 of 4
+2026-12-21T09:36:31Z	gui-access	mutate	c9a01a9	1f1ffe0acacb6172	killed 22, survived 1, invalid 0. 23 planted. Report in verify/mutation/gui-access.txt	killed 22 of 23
+2026-12-21T09:36:35Z	tray-menu	mutate	c9a01a9	886ac22f3cdf3803	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/tray-menu.txt	killed 7 of 7
+2026-12-21T09:36:39Z	keymap-travels	mutate	c9a01a9	0ecfe4a849e1ed0b	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/keymap-travels.txt	killed 10 of 10
+2026-12-21T09:36:50Z	layout-corner	mutate	c9a01a9	305cc12508a881bb	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/layout-corner.txt	killed 11 of 11
+2026-12-21T09:36:53Z	remote-typing	mutate	c9a01a9	e1f357dbdef34fdf	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/remote-typing.txt	killed 4 of 4
+2026-12-21T09:36:56Z	listen-tailnet	mutate	c9a01a9	fef834e6d54956df	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/listen-tailnet.txt	killed 3 of 3
+2026-12-21T09:36:59Z	identity-once	mutate	c9a01a9	85e2f6e61425bd0e	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/identity-once.txt	killed 2 of 2
+2026-12-21T09:37:08Z	foreign-text	mutate	c9a01a9	93181c30a4c40406	killed 13, survived 0, invalid 0. 13 planted. Report in verify/mutation/foreign-text.txt	killed 13 of 13
+2026-12-21T09:37:10Z	bare-ping	mutate	c9a01a9	fe3b9be973a9699d	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/bare-ping.txt	killed 2 of 2
+2026-12-21T09:37:19Z	seat-claim	mutate	c9a01a9	e3ae725f890514b2	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/seat-claim.txt	killed 8 of 8
+2026-12-21T09:37:22Z	keymap-once	mutate	c9a01a9	e659eec4b81274c0	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/keymap-once.txt	killed 4 of 4
+2026-12-21T09:37:29Z	keymap-checked	mutate	c9a01a9	ee4b2a0fe4628b48	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/keymap-checked.txt	killed 8 of 8
+2026-12-21T09:37:46Z	transcription-limit	mutate	c9a01a9	e05a6772e57bb075	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/transcription-limit.txt	killed 14 of 14
+2026-12-21T09:37:55Z	file-space	mutate	c9a01a9	45c895bd16135062	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/file-space.txt	killed 8 of 8
+2026-12-21T09:37:59Z	gui-key	mutate	c9a01a9	6c688406e0eef53e	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/gui-key.txt	killed 5 of 5
+2026-12-21T09:38:03Z	units-hardened	mutate	c9a01a9	ad11444d298583f1	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/units-hardened.txt	killed 7 of 7
+2026-12-21T09:38:04Z	copilot-task	mutate	c9a01a9	37092112208825df	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/copilot-task.txt	killed 18 of 18
+2026-12-21T09:38:18Z	clipboard-read	mutate	c9a01a9	0966324d66f8c95f	killed 10 (1 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/clipboard-read.txt	killed 10 of 10
+2026-12-21T09:38:22Z	type-ascii	mutate	c9a01a9	726160b74589e9bd	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/type-ascii.txt	killed 6 of 6
+2026-12-21T09:38:32Z	recorder-ends	mutate	c9a01a9	1e8fde6b554dd867	killed 2 (2 by a timeout), survived 0, invalid 0. 2 planted. Report in verify/mutation/recorder-ends.txt	killed 2 of 2
+2026-12-21T09:38:44Z	refuse-visit	mutate	c9a01a9	1d82dd3491fca8c1	killed 6, survived 1, invalid 0. 7 planted. Report in verify/mutation/refuse-visit.txt	killed 6 of 7
+2026-12-21T09:38:53Z	one-per-side	mutate	c9a01a9	6ffd954a137d3fa1	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/one-per-side.txt	killed 9 of 9
+2026-12-21T09:38:55Z	pairing-proof	mutate	c9a01a9	6aaf5f745b06ae90	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/pairing-proof.txt	killed 9 of 9
+2026-12-21T09:39:08Z	pairing-strangers	mutate	c9a01a9	6aaf5f745b06ae90	killed 10 (2 by a timeout), survived 0, invalid 0. 10 planted. Report in verify/mutation/pairing-strangers.txt	killed 10 of 10
+2026-12-21T09:39:18Z	rate-brakes	mutate	c9a01a9	8d535d1a1029f447	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/rate-brakes.txt	killed 8 of 8
+2026-12-21T09:39:28Z	unpair-service	mutate	c9a01a9	57eb0e94787c49fc	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/unpair-service.txt	killed 3 of 3
+2026-12-21T09:39:33Z	address-recovery	mutate	c9a01a9	fa9a31fa743e5724	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/address-recovery.txt	killed 3 of 3
+2026-12-21T09:39:37Z	mesh-plan	mutate	c9a01a9	2e95b4e7d62c02ce	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/mesh-plan.txt	killed 14 of 14
+2026-12-21T09:39:39Z	mesh-view	mutate	c9a01a9	ad9a1735b13b1d54	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/mesh-view.txt	killed 8 of 8
+2026-12-21T09:39:51Z	mesh-order	mutate	c9a01a9	74c2878a11f32630	killed 8, survived 2, invalid 0. 10 planted. Report in verify/mutation/mesh-order.txt	killed 8 of 10
+2026-12-21T09:39:54Z	cpace-draft	mutate	c9a01a9	0281ab9fa1d26605	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/cpace-draft.txt	killed 9 of 9
+2026-12-21T09:39:58Z	old-peer-named	mutate	c9a01a9	8ca8c94bca1d1e36	killed 6, survived 0, invalid 0. 6 planted. Report in verify/mutation/old-peer-named.txt	killed 6 of 6
+2026-12-21T09:40:55Z	edge-mode	mutate	c9a01a9	054d9d3a381f8295	killed 15, survived 0, invalid 0. 15 planted. Report in verify/mutation/edge-mode.txt	killed 15 of 15
+2026-12-21T09:41:09Z	gui-access	mutate	c9a01a9	1f1ffe0acacb6172	killed 23, survived 0, invalid 0. 23 planted. Report in verify/mutation/gui-access.txt	killed 23 of 23
+2026-12-21T09:41:21Z	refuse-visit	mutate	c9a01a9	1d82dd3491fca8c1	killed 6, survived 1, invalid 0. 7 planted. Report in verify/mutation/refuse-visit.txt	killed 6 of 7
+2026-12-21T09:41:52Z	edge-mode	sync	c9a01a9	054d9d3a381f8295	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:52Z	clipboard-echo	sync	c9a01a9	dfbefdcedfed628a	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:52Z	system-end-to-end	sync	c9a01a9	f732d5db95cf44e9	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:53Z	trust-list-names	sync	c9a01a9	210df768061be6ff	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:53Z	visit-owner	sync	c9a01a9	e659eec4b81274c0	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:53Z	frame-valid	sync	c9a01a9	880c1949b0bb0d72	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:53Z	monitor-edge	sync	c9a01a9	4b06aaebab333cd1	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:54Z	gui-access	sync	c9a01a9	1f1ffe0acacb6172	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:54Z	tray-menu	sync	c9a01a9	886ac22f3cdf3803	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:54Z	keymap-travels	sync	c9a01a9	0ecfe4a849e1ed0b	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:54Z	listen-tailnet	sync	c9a01a9	fef834e6d54956df	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:55Z	identity-once	sync	c9a01a9	85e2f6e61425bd0e	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:55Z	foreign-text	sync	c9a01a9	93181c30a4c40406	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:55Z	keymap-once	sync	c9a01a9	e659eec4b81274c0	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:56Z	keymap-checked	sync	c9a01a9	ee4b2a0fe4628b48	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:56Z	gui-key	sync	c9a01a9	6c688406e0eef53e	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:56Z	units-hardened	sync	c9a01a9	ad11444d298583f1	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:57Z	copilot-task	sync	c9a01a9	37092112208825df	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:57Z	recorder-ends	sync	c9a01a9	1e8fde6b554dd867	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:58Z	unpair-service	sync	c9a01a9	57eb0e94787c49fc	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:58Z	mesh-plan	sync	c9a01a9	2e95b4e7d62c02ce	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:41:59Z	mesh-view	sync	c9a01a9	ad9a1735b13b1d54	Read the English translation of the covered code (identifiers, messages, protocol names and file names per the glossary); behavior unchanged, id renamed to English, mutation set rerun on the new code	holds
+2026-12-21T09:42:49Z	recorder-ends	mutate	c9a01a9	1e8fde6b554dd867	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/recorder-ends.txt	killed 2 of 2
+2026-12-21T10:26:07Z	settings-migration	add	c2d357e	6191436ddaaaf0f5	Migrate turns a settings folder of seamwalk 0.6.0 into the current format without losing or changing the meaning of any setting or peer, keeps a .v0.6 copy with the original permissions, is idempotent and leaves a current folder untouched	unchecked
+2026-12-21T10:26:07Z	settings-migration-waits	add	c2d357e	d9ed09959b1ba357	seamwalk migrates old settings only when the folder still holds 0.6.0 files and no 0.6 service answers on its old control socket; otherwise it refuses and changes nothing	unchecked
+2026-12-21T10:26:07Z	command-aliases	add	c2d357e	75be60ef886d07d5	every old command name maps to exactly one current command, old flags and values (with =value too) translate only for the commands that take them, and help shows none of the old names	unchecked
+2026-12-21T10:26:10Z	settings-migration	run	c2d357e	6191436ddaaaf0f5	exit 0, 0.3 s	holds
+2026-12-21T10:26:14Z	settings-migration	mutate	c2d357e	6191436ddaaaf0f5	killed 6, survived 4, invalid 0. 10 planted. Report in verify/mutation/settings-migration.txt	killed 6 of 10
+2026-12-21T10:26:14Z	settings-migration-waits	run	c2d357e	d9ed09959b1ba357	exit 0, 0.9 s	holds
+2026-12-21T10:26:19Z	settings-migration-waits	mutate	c2d357e	d9ed09959b1ba357	killed 2, survived 1, invalid 0. 3 planted. Report in verify/mutation/settings-migration-waits.txt	killed 2 of 3
+2026-12-21T10:26:19Z	command-aliases	run	c2d357e	75be60ef886d07d5	exit 0, 0.4 s	holds
+2026-12-21T10:26:24Z	command-aliases	mutate	c2d357e	75be60ef886d07d5	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/command-aliases.txt	killed 5 of 5
+2026-12-21T10:26:57Z	settings-migration	amend	c2d357e	6191436ddaaaf0f5	was {"property":"Migrate turns a settings folder of seamwalk 0.6.0 into the current format without losing or changing the meaning of any setting or peer, keeps a .v0.6 copy with the original permissions, is idempotent and leaves a current folder untouched","covers":"internal/legacy/legacy.go","command":"go test -count=1 -run 'TestMigrate' ./internal/legacy/","level":"sampled"} evidence: Tests for every old value, current-key-wins, kept map.json and Pending on a single old key added after the first mutation run	unchecked
+2026-12-21T10:27:01Z	settings-migration	mutate	c2d357e	6191436ddaaaf0f5	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/settings-migration.txt	killed 10 of 10
+2026-12-21T10:27:04Z	settings-migration-waits	mutate	c2d357e	d9ed09959b1ba357	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/settings-migration-waits.txt	killed 3 of 3
+2026-12-21T10:27:04Z	settings-migration-waits	sync	c2d357e	d9ed09959b1ba357	read legacy.go, upgrade.go, renamed.go and their tests	holds
+2026-12-21T10:27:05Z	command-aliases	sync	c2d357e	75be60ef886d07d5	read legacy.go, upgrade.go, renamed.go and their tests	holds
+2026-12-21T10:27:07Z	settings-migration	run	c2d357e	6191436ddaaaf0f5	exit 0, 0.2 s	holds
+2026-12-21T10:27:08Z	settings-migration	sync	c2d357e	6191436ddaaaf0f5	read legacy.go and its tests	holds
+2026-12-21T10:56:29Z	pairing-session	run	a425857	1af54f69a027d57e	exit 0, 0.5 s	holds
+2026-12-21T10:56:29Z	pairing-protocol	run	a425857	0cf6896c78032c2e	exit 0, 0.2 s	holds
+2026-12-21T10:56:30Z	channel-trust	run	a425857	e54d4b1336e5be74	exit 0, 2.9 s	holds
+2026-12-21T10:56:32Z	edge-mode	run	a425857	054d9d3a381f8295	exit 0, 5.7 s	holds
+2026-12-21T10:56:38Z	clipboard-echo	run	a425857	dfbefdcedfed628a	exit 0, 1 s	holds
+2026-12-21T10:56:39Z	file-storage	run	a425857	bba417175fdc465e	exit 0, 0.4 s	holds
+2026-12-21T10:56:39Z	system-end-to-end	run	a425857	ba2298c60ed126eb	exit 0, 0.7 s	holds
+2026-12-21T10:56:40Z	trust-list-names	run	a425857	98016d5de85f60e1	exit 0, 0.2 s	holds
+2026-12-21T10:56:40Z	visit-owner	run	a425857	07d8f590e892bac5	exit 0, 2.3 s	holds
+2026-12-21T10:56:43Z	frame-valid	run	a425857	880c1949b0bb0d72	exit 0, 1.3 s	holds
+2026-12-21T10:56:44Z	monitor-edge	run	a425857	4b06aaebab333cd1	exit 0, 0.3 s	holds
+2026-12-21T10:56:44Z	gui-access	run	a425857	42093559c9e4f513	exit 0, 1.5 s	holds
+2026-12-21T10:56:46Z	tray-menu	run	a425857	886ac22f3cdf3803	exit 0, 0.6 s	holds
+2026-12-21T10:56:46Z	keymap-travels	run	a425857	0ecfe4a849e1ed0b	exit 0, 1.3 s	holds
+2026-12-21T10:56:48Z	layout-corner	run	a425857	1993dfc5d4d13dc9	exit 0, 2 s	holds
+2026-12-21T10:56:50Z	remote-typing	run	a425857	99bbef38ffcb79f5	exit 0, 0.3 s	holds
+2026-12-21T10:56:50Z	listen-tailnet	run	a425857	012ee1d6346309b0	exit 0, 0.3 s	holds
+2026-12-21T10:56:50Z	identity-once	run	a425857	85e2f6e61425bd0e	exit 0, 1.3 s	holds
+2026-12-21T10:56:52Z	foreign-text	run	a425857	372e32de03883538	exit 0, 0.4 s	holds
+2026-12-21T10:56:52Z	bare-ping	run	a425857	f793e1140b4db450	exit 0, 0.3 s	holds
+2026-12-21T10:56:52Z	seat-claim	run	a425857	43c36e33d63c5f44	exit 0, 1.6 s	holds
+2026-12-21T10:56:54Z	keymap-once	run	a425857	07d8f590e892bac5	exit 0, 1.3 s	holds
+2026-12-21T10:56:55Z	keymap-checked	run	a425857	ee4b2a0fe4628b48	exit 0, 0.4 s	holds
+2026-12-21T10:56:56Z	transcription-limit	run	a425857	89a71360c2d07a7c	exit 0, 1.9 s	holds
+2026-12-21T10:56:57Z	file-space	run	a425857	bba417175fdc465e	exit 0, 2.3 s	holds
+2026-12-21T10:57:00Z	gui-key	run	a425857	b3cf56da5dcd458d	exit 0, 0.4 s	holds
+2026-12-21T10:57:00Z	units-hardened	run	a425857	e338f67dd90e07e7	exit 0, 0.3 s	holds
+2026-12-21T10:57:00Z	copilot-task	run	a425857	37092112208825df	exit 0, 0.1 s	holds
+2026-12-21T10:57:00Z	clipboard-read	run	a425857	0966324d66f8c95f	exit 0, 0.4 s	holds
+2026-12-21T10:57:01Z	type-ascii	run	a425857	4bf06865469ba3e9	exit 0, 0.3 s	holds
+2026-12-21T10:57:01Z	recorder-ends	run	a425857	1e8fde6b554dd867	exit 0, 0.2 s	holds
+2026-12-21T10:57:01Z	refuse-visit	run	a425857	59e4bd3c2ad49883	exit 0, 1.4 s	holds
+2026-12-21T10:57:03Z	one-per-side	run	a425857	ceff4639ca652469	exit 0, 1.5 s	holds
+2026-12-21T10:57:04Z	pairing-proof	run	a425857	f1c65646f48d3a93	exit 0, 0.2 s	holds
+2026-12-21T10:57:04Z	pairing-strangers	run	a425857	f1c65646f48d3a93	exit 0, 0.3 s	holds
+2026-12-21T10:57:05Z	rate-brakes	run	a425857	09d07febcd69c27f	exit 0, 2.1 s	holds
+2026-12-21T10:57:07Z	unpair-service	run	a425857	9089d9b9de3cbf13	exit 0, 2.4 s	holds
+2026-12-21T10:57:09Z	address-recovery	run	a425857	3f07331d65a79038	exit 0, 1.4 s	holds
+2026-12-21T10:57:11Z	mesh-plan	run	a425857	f46471b269d3827f	exit 0, 0.6 s	holds
+2026-12-21T10:57:11Z	mesh-view	run	a425857	153c9c69896ca949	exit 0, 0.2 s	holds
+2026-12-21T10:57:12Z	mesh-order	run	a425857	64ff27538cd7c23d	exit 0, 1.9 s	holds
+2026-12-21T10:57:13Z	cpace-draft	run	a425857	753c1e5a05ae5b5b	exit 0, 0.4 s	holds
+2026-12-21T10:57:14Z	old-peer-named	run	a425857	a462680c57c6f666	exit 0, 0.5 s	holds
+2026-12-21T10:57:14Z	settings-migration	run	a425857	ea8f493f0d5bd178	exit 0, 0.2 s	holds
+2026-12-21T10:57:15Z	settings-migration-waits	run	a425857	6f8f9bd940b79e3d	exit 0, 0.4 s	holds
+2026-12-21T10:57:15Z	command-aliases	run	a425857	39017e674465768e	exit 0, 0.3 s	holds
+2026-12-21T10:57:25Z	settings-migration	mutate	a425857	ea8f493f0d5bd178	killed 12, survived 0, invalid 0. 12 planted. Report in verify/mutation/settings-migration.txt	killed 12 of 12
+2026-12-21T10:57:29Z	settings-migration-waits	mutate	a425857	6f8f9bd940b79e3d	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/settings-migration-waits.txt	killed 4 of 4
+2026-12-21T10:57:36Z	command-aliases	mutate	a425857	39017e674465768e	killed 7, survived 1, invalid 0. 8 planted. Report in verify/mutation/command-aliases.txt	killed 7 of 8
+2026-12-21T10:57:54Z	command-aliases	mutate	a425857	39017e674465768e	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/command-aliases.txt	killed 8 of 8
+2026-12-21T10:58:09Z	pairing-session	sync	a425857	1af54f69a027d57e	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:09Z	pairing-protocol	sync	a425857	0cf6896c78032c2e	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:09Z	channel-trust	sync	a425857	e54d4b1336e5be74	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:09Z	file-storage	sync	a425857	bba417175fdc465e	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:09Z	system-end-to-end	sync	a425857	ba2298c60ed126eb	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; node.go also removes the 0.6 cache folders aufnahme/hochgeladen in privateTempDir, which no property here depends on; visit.go reason text is now connection lost	holds
+2026-12-21T10:58:09Z	trust-list-names	sync	a425857	98016d5de85f60e1	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:09Z	visit-owner	sync	a425857	07d8f590e892bac5	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; the end reason of a lost connection reads connection lost	holds
+2026-12-21T10:58:09Z	gui-access	sync	a425857	42093559c9e4f513	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:09Z	layout-corner	sync	a425857	1993dfc5d4d13dc9	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:10Z	remote-typing	sync	a425857	99bbef38ffcb79f5	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; node.go also removes the 0.6 cache folders in privateTempDir, outside this property	holds
+2026-12-21T10:58:10Z	listen-tailnet	sync	a425857	012ee1d6346309b0	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; pair.go side-clash messages and sideClashMark reworded, listening unchanged	holds
+2026-12-21T10:58:10Z	foreign-text	sync	a425857	372e32de03883538	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:10Z	bare-ping	sync	a425857	f793e1140b4db450	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:10Z	seat-claim	sync	a425857	43c36e33d63c5f44	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:10Z	keymap-once	sync	a425857	07d8f590e892bac5	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; the end reason of a lost connection reads connection lost	holds
+2026-12-21T10:58:10Z	transcription-limit	sync	a425857	89a71360c2d07a7c	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; node.go also removes the 0.6 cache folders in privateTempDir, outside this property	holds
+2026-12-21T10:58:10Z	file-space	sync	a425857	bba417175fdc465e	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:11Z	gui-key	sync	a425857	b3cf56da5dcd458d	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; main.go usage line trimmed when a command has no arguments, key handling unchanged	holds
+2026-12-21T10:58:11Z	units-hardened	sync	a425857	e338f67dd90e07e7	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; tools.go limits and check texts reworded, units unchanged	holds
+2026-12-21T10:58:11Z	type-ascii	sync	a425857	4bf06865469ba3e9	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:11Z	refuse-visit	sync	a425857	59e4bd3c2ad49883	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; the end reason of a lost connection reads connection lost	holds
+2026-12-21T10:58:11Z	one-per-side	sync	a425857	ceff4639ca652469	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:11Z	pairing-proof	sync	a425857	f1c65646f48d3a93	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:11Z	pairing-strangers	sync	a425857	f1c65646f48d3a93	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:11Z	rate-brakes	sync	a425857	09d07febcd69c27f	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:11Z	unpair-service	sync	a425857	9089d9b9de3cbf13	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; node.go also removes the 0.6 cache folders in privateTempDir; commands.go arrange messages use relation() wording, outside this property	holds
+2026-12-21T10:58:12Z	address-recovery	sync	a425857	3f07331d65a79038	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; node.go also removes the 0.6 cache folders in privateTempDir, outside this property	holds
+2026-12-21T10:58:12Z	mesh-plan	sync	a425857	f46471b269d3827f	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:12Z	mesh-view	sync	a425857	153c9c69896ca949	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:12Z	mesh-order	sync	a425857	64ff27538cd7c23d	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; node.go also removes the 0.6 cache folders in privateTempDir, outside this property; mesh-order edits updated for the new quote	holds
+2026-12-21T10:58:12Z	cpace-draft	sync	a425857	753c1e5a05ae5b5b	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes	holds
+2026-12-21T10:58:12Z	old-peer-named	sync	a425857	a462680c57c6f666	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes; node.go also removes the 0.6 cache folders in privateTempDir, outside this property	holds
+2026-12-21T10:58:12Z	settings-migration	sync	a425857	ea8f493f0d5bd178	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes except: lock files reported once as LocksRemoved, symlinked files rewritten at their target (TestMigrateFollowsSymlink); mutate 12 of 12	holds
+2026-12-21T10:58:12Z	settings-migration-waits	sync	a425857	6f8f9bd940b79e3d	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes except: upgrade errors are wrapped as cannot upgrade the settings from 0.6; mutate 4 of 4	holds
+2026-12-21T10:58:12Z	command-aliases	sync	a425857	39017e674465768e	Read the diff: American spelling (Neighbour→Neighbor, cancelled→canceled, unauthorised→unauthorized, behaviour→behavior), German quotes in comments and strings to plain quotes, placement wording (is left of/above instead of stands); no change to what the code decides; the check passes except: values translate only at the position the command takes them (valueAt, valueFlags); mutate 8 of 8	holds
+2026-12-21T10:58:38Z	gui-access	mutate	a425857	42093559c9e4f513	killed 23, survived 0, invalid 0. 23 planted. Report in verify/mutation/gui-access.txt	killed 23 of 23
+2026-12-21T10:58:55Z	refuse-visit	mutate	a425857	59e4bd3c2ad49883	killed 6, survived 1, invalid 0. 7 planted. Report in verify/mutation/refuse-visit.txt	killed 6 of 7
+2026-12-21T10:58:58Z	mesh-view	mutate	a425857	153c9c69896ca949	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/mesh-view.txt	killed 8 of 8
+2026-12-21T11:14:49Z	settings-migration	mutate	8be9490	5bd841026d4a34af	killed 14, survived 0, invalid 0. 14 planted. Report in verify/mutation/settings-migration.txt	killed 14 of 14
+2026-12-21T11:14:55Z	settings-migration-waits	run	8be9490	f99245d11e41a087	exit 0, 0.8 s	holds
+2026-12-21T11:14:56Z	settings-migration-waits	sync	8be9490	f99245d11e41a087	Migrate now holds an flock on the folder; the wait for an old service is unchanged	holds
+2026-12-21T11:15:02Z	units-hardened	mutate	8be9490	0e6ac32001b7e323	killed 7, survived 0, invalid 0. 7 planted. Report in verify/mutation/units-hardened.txt	killed 7 of 7
+2026-12-21T11:15:05Z	settings-migration	run	8be9490	5bd841026d4a34af	exit 0, 0.3 s	holds
+2026-12-21T11:15:06Z	settings-migration	sync	8be9490	5bd841026d4a34af	flock against concurrent first starts and a quiet Pending next to map.json; 14/14 mutations	holds
+2026-12-21T11:15:09Z	units-hardened	run	8be9490	0e6ac32001b7e323	exit 0, 0.4 s	holds
+2026-12-21T11:15:10Z	units-hardened	sync	8be9490	0e6ac32001b7e323	mutation text uses the current flag --stay; 7/7	holds
+2026-12-21T11:35:58Z	settings-migration-waits	run	da281fc	6bac7136adea64cf	exit 0, 0.7 s	holds
+2026-12-21T11:35:59Z	settings-migration-waits	sync	da281fc	6bac7136adea64cf	upgrade note promises *.v0.6 copies only when a JSON file was rewritten	holds
+2026-12-21T11:48:08Z	system-end-to-end	run	7875a35	4d76ca1dea140011	exit 0, 0.7 s	holds
+2026-12-21T11:48:09Z	foreign-text	run	7875a35	ab0421a8d6442bd9	exit 0, 0.7 s	holds
+2026-12-21T11:48:09Z	units-hardened	run	7875a35	3e7ad711cddc84ec	exit 0, 0.3 s	holds
+2026-12-21T11:48:12Z	system-end-to-end	run	7875a35	4d76ca1dea140011	exit 0, 0.6 s	holds
+2026-12-21T11:48:13Z	system-end-to-end	sync	7875a35	4d76ca1dea140011	wording only: mouse sharing, brake text, tray tooltip	holds
+2026-12-21T11:48:13Z	foreign-text	run	7875a35	ab0421a8d6442bd9	exit 0, 0.4 s	holds
+2026-12-21T11:48:14Z	foreign-text	sync	7875a35	ab0421a8d6442bd9	wording only: mouse sharing, brake text, tray tooltip	holds
+2026-12-21T11:48:14Z	units-hardened	run	7875a35	3e7ad711cddc84ec	exit 0, 0.3 s	holds
+2026-12-21T11:48:14Z	units-hardened	sync	7875a35	3e7ad711cddc84ec	wording only: mouse sharing, brake text, tray tooltip	holds
+2026-12-21T18:41:02Z	system-end-to-end	run	60d8074	bff844f3ffffb9f4	exit 0, 0.7 s	holds
+2026-12-21T18:41:03Z	layout-corner	run	60d8074	7a9ea445a909527e	exit 0, 2.1 s	holds
+2026-12-21T18:41:05Z	remote-typing	run	60d8074	d028e7b75dd17eff	exit 0, 0.3 s	holds
+2026-12-21T18:41:05Z	foreign-text	run	60d8074	0934c199aa543224	exit 0, 0.8 s	holds
+2026-12-21T18:41:06Z	bare-ping	run	60d8074	0091efb2a0b9a137	exit 0, 0.3 s	holds
+2026-12-21T18:41:07Z	seat-claim	run	60d8074	3d905560bc3d50a4	exit 0, 1.6 s	holds
+2026-12-21T18:41:08Z	transcription-limit	run	60d8074	45ab862805d0079c	exit 0, 2 s	holds
+2026-12-21T18:41:11Z	gui-key	run	60d8074	e9a59618204adc68	exit 0, 0.5 s	holds
+2026-12-21T18:41:11Z	units-hardened	run	60d8074	350d999d6996e1d4	exit 0, 0.4 s	holds
+2026-12-21T18:41:12Z	refuse-visit	run	60d8074	7a475d11938f210a	exit 0, 1.5 s	holds
+2026-12-21T18:41:13Z	rate-brakes	run	60d8074	1493c86760455efe	exit 0, 2.3 s	holds
+2026-12-21T18:41:16Z	unpair-service	run	60d8074	a2bcd399c9c5accf	exit 0, 2.6 s	holds
+2026-12-21T18:41:18Z	address-recovery	run	60d8074	99ed544459d37ec9	exit 0, 1.5 s	holds
+2026-12-21T18:41:20Z	mesh-order	run	60d8074	9b34b752467db417	exit 0, 2 s	holds
+2026-12-21T18:41:22Z	old-peer-named	run	60d8074	be45835aac457dd4	exit 0, 0.6 s	holds
+2026-12-21T18:41:23Z	settings-migration-waits	run	60d8074	c8b7e5d141092835	exit 0, 0.4 s	holds
+2026-12-21T18:41:28Z	system-end-to-end	sync	60d8074	bff844f3ffffb9f4	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:29Z	system-end-to-end	run	60d8074	bff844f3ffffb9f4	exit 0, 0.7 s	holds
+2026-12-21T18:41:29Z	layout-corner	sync	60d8074	7a9ea445a909527e	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:30Z	layout-corner	run	60d8074	7a9ea445a909527e	exit 0, 2.1 s	holds
+2026-12-21T18:41:32Z	remote-typing	sync	60d8074	d028e7b75dd17eff	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:32Z	remote-typing	run	60d8074	d028e7b75dd17eff	exit 0, 0.3 s	holds
+2026-12-21T18:41:32Z	foreign-text	sync	60d8074	0934c199aa543224	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:33Z	foreign-text	run	60d8074	0934c199aa543224	exit 0, 0.4 s	holds
+2026-12-21T18:41:33Z	bare-ping	sync	60d8074	0091efb2a0b9a137	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:33Z	bare-ping	run	60d8074	0091efb2a0b9a137	exit 0, 0.3 s	holds
+2026-12-21T18:41:34Z	seat-claim	sync	60d8074	3d905560bc3d50a4	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:34Z	seat-claim	run	60d8074	3d905560bc3d50a4	exit 0, 1.7 s	holds
+2026-12-21T18:41:36Z	transcription-limit	sync	60d8074	45ab862805d0079c	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:36Z	transcription-limit	run	60d8074	45ab862805d0079c	exit 0, 2 s	holds
+2026-12-21T18:41:38Z	gui-key	sync	60d8074	e9a59618204adc68	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:38Z	gui-key	run	60d8074	e9a59618204adc68	exit 0, 0.4 s	holds
+2026-12-21T18:41:39Z	units-hardened	sync	60d8074	350d999d6996e1d4	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:39Z	units-hardened	run	60d8074	350d999d6996e1d4	exit 0, 0.4 s	holds
+2026-12-21T18:41:39Z	refuse-visit	sync	60d8074	7a475d11938f210a	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:39Z	refuse-visit	run	60d8074	7a475d11938f210a	exit 0, 1.5 s	holds
+2026-12-21T18:41:41Z	rate-brakes	sync	60d8074	1493c86760455efe	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:41Z	rate-brakes	run	60d8074	1493c86760455efe	exit 0, 2.3 s	holds
+2026-12-21T18:41:44Z	unpair-service	sync	60d8074	a2bcd399c9c5accf	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:44Z	unpair-service	run	60d8074	a2bcd399c9c5accf	exit 0, 2.6 s	holds
+2026-12-21T18:41:47Z	address-recovery	sync	60d8074	99ed544459d37ec9	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:47Z	address-recovery	run	60d8074	99ed544459d37ec9	exit 0, 1.5 s	holds
+2026-12-21T18:41:48Z	mesh-order	sync	60d8074	9b34b752467db417	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:48Z	mesh-order	run	60d8074	9b34b752467db417	exit 0, 2 s	holds
+2026-12-21T18:41:51Z	old-peer-named	sync	60d8074	be45835aac457dd4	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:51Z	old-peer-named	run	60d8074	be45835aac457dd4	exit 0, 0.6 s	holds
+2026-12-21T18:41:51Z	settings-migration-waits	sync	60d8074	c8b7e5d141092835	read the diff: user-visible wording only (transition/strip to edge, demo lines, tray Quit item, upgrade note in two lines, config fills a missing name); the property and its check are unchanged	holds
+2026-12-21T18:41:52Z	settings-migration-waits	run	60d8074	c8b7e5d141092835	exit 0, 0.4 s	holds
+2026-12-21T19:05:07Z	system-end-to-end	run	3c860b5	2b456f544560f3f5	exit 0, 0.8 s	holds
+2026-12-21T19:05:08Z	gui-access	run	3c860b5	4abd6d27cab3b180	exit 0, 1.6 s	holds
+2026-12-21T19:05:09Z	foreign-text	run	3c860b5	e38b3bbc66d1f1ea	exit 0, 0.9 s	holds
+2026-12-21T19:05:10Z	seat-claim	run	3c860b5	123adea196f09961	exit 0, 1.6 s	holds
+2026-12-21T19:05:12Z	units-hardened	run	3c860b5	5897ebfa6fc151f7	exit 0, 0.4 s	holds
+2026-12-21T19:05:13Z	type-ascii	run	3c860b5	df172431dd41fb93	exit 0, 0.3 s	holds
+2026-12-21T19:05:13Z	refuse-visit	run	3c860b5	f3b41f096ce3abc1	exit 0, 1.5 s	holds
+2026-12-21T19:05:15Z	one-per-side	run	3c860b5	9bbe8f8522279961	exit 0, 1.6 s	holds
+2026-12-21T19:05:17Z	unpair-service	run	3c860b5	2fb18d0baa1d9b48	exit 0, 2.6 s	holds
+2026-12-21T19:05:33Z	system-end-to-end	sync	3c860b5	2b456f544560f3f5	internal/node/edges.go: only the wording of two error messages for an unknown edge mode or key changed; no logic touched; check rerun green	holds
+2026-12-21T19:05:34Z	seat-claim	sync	3c860b5	123adea196f09961	internal/node/edges.go: only the wording of two error messages for an unknown edge mode or key changed; seat handling untouched; check rerun green	holds
+2026-12-21T19:05:34Z	refuse-visit	sync	3c860b5	f3b41f096ce3abc1	internal/node/edges.go: only the wording of two error messages for an unknown edge mode or key changed; refuse path untouched; check rerun green	holds
+2026-12-21T19:05:34Z	one-per-side	sync	3c860b5	9bbe8f8522279961	internal/node/edges.go: only the wording of two error messages for an unknown edge mode or key changed; side store untouched; check rerun green	holds
+2026-12-21T19:05:34Z	gui-access	sync	3c860b5	4abd6d27cab3b180	internal/gui/gui.go: CheckLine gained an optional fix field (json fix, omitempty); guard, tickets and sessions untouched; check rerun green	holds
+2026-12-21T19:05:34Z	foreign-text	sync	3c860b5	e38b3bbc66d1f1ea	internal/ui/ui.go: new Fix line printer (dim arrow + text) next to OK/Fail/Info/Warn, Clean untouched; internal/desktop/desktop.go: the no-session error became ErrNoSession plus NoSessionFix, NotifyArgs untouched; check rerun green	holds
+2026-12-21T19:05:34Z	type-ascii	sync	3c860b5	df172431dd41fb93	internal/desktop/desktop.go: only the no-session error became ErrNoSession plus NoSessionFix; cmdTyper and asciiOnly untouched; check rerun green	holds
+2026-12-21T19:05:34Z	units-hardened	sync	3c860b5	5897ebfa6fc151f7	cmd/seamwalk/tools.go: check names the old command of a 0.6 unit (oldUnits returns name, old and new command) with the fix on its own line, the desktop error splits into sentence and fix, a duplicated settings error line is gone, one Limits sentence updated; Unit and TrayUnit untouched; check rerun green	holds
+2026-12-21T19:05:34Z	unpair-service	sync	3c860b5	2fb18d0baa1d9b48	cmd/seamwalk/commands.go: only the wording of the edge command's usage and unknown-mode errors changed; unpair untouched; check rerun green	holds
+2026-12-21T19:22:44Z	units-hardened	run	02d4310	9b9e9a992a4bd404	exit 0, 0.4 s	holds
+2026-12-21T19:22:45Z	units-hardened	sync	02d4310	9b9e9a992a4bd404	text only: restart line names seamwalk-tray, setup restarts existing units	holds
+2026-12-21T19:22:45Z	settings-migration-waits	run	02d4310	3fff14d5d0530894	exit 0, 0.5 s	holds
+2026-12-21T19:22:46Z	settings-migration-waits	sync	02d4310	3fff14d5d0530894	text only: restart line names seamwalk-tray, setup restarts existing units	holds
+2026-12-21T19:22:48Z	units-hardened	run	02d4310	9b9e9a992a4bd404	exit 0, 0.4 s	holds
+2026-12-21T19:22:49Z	settings-migration-waits	run	02d4310	3fff14d5d0530894	exit 0, 0.4 s	holds

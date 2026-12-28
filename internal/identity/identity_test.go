@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Starten Dienst, Oberfläche und Leiste gleichzeitig auf einem frischen Ordner, entsteht genau eine Identität.
+// When service, interface and bar start at the same time on a fresh folder, exactly one identity is created.
 func TestConcurrentLoadOrCreateMakesOneIdentity(t *testing.T) {
 	for round := 0; round < 10; round++ {
 		dir := t.TempDir()
@@ -19,7 +19,7 @@ func TestConcurrentLoadOrCreateMakesOneIdentity(t *testing.T) {
 			go func(i int) {
 				defer wg.Done()
 				<-start
-				id, err := LoadOrCreate(dir, "rechner-a")
+				id, err := LoadOrCreate(dir, "machine-a")
 				errs[i] = err
 				if err == nil {
 					fps[i] = id.Fingerprint
@@ -30,10 +30,10 @@ func TestConcurrentLoadOrCreateMakesOneIdentity(t *testing.T) {
 		wg.Wait()
 		for i := 0; i < n; i++ {
 			if errs[i] != nil {
-				t.Fatalf("Runde %d, Prozess %d: %v", round, i, errs[i])
+				t.Fatalf("round %d, process %d: %v", round, i, errs[i])
 			}
 			if fps[i] != fps[0] {
-				t.Fatalf("Runde %d: zwei Identitäten %s und %s", round, fps[0], fps[i])
+				t.Fatalf("round %d: two identities %s and %s", round, fps[0], fps[i])
 			}
 		}
 	}

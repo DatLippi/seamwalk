@@ -1,0 +1,20 @@
+[
+  {
+    "file": "internal/node/node.go",
+    "find": "\t\tif gone, err := n.syncStore(); err != nil {",
+    "replace": "\t\tif gone, err := 0, error(nil); err != nil {",
+    "why": "the service does not reread the trust list on its interval"
+  },
+  {
+    "file": "cmd/seamwalk/commands.go",
+    "find": "\tif err := reloadDaemon(); err != nil {",
+    "replace": "\tif err := reloadDaemon(); false && err != nil {",
+    "why": "the command reports success although reload did not arrive"
+  },
+  {
+    "file": "cmd/seamwalk/commands.go",
+    "find": "\tif _, err := config.ControlSocket(); err != nil {\n\t\treturn fmt.Errorf(",
+    "replace": "\tif _, err := config.ControlSocket(); false && err != nil {\n\t\treturn fmt.Errorf(",
+    "why": "without XDG_RUNTIME_DIR the service counts as not running"
+  }
+]

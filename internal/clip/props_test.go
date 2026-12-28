@@ -8,25 +8,25 @@ import (
 	"github.com/datlippi/seamwalk/internal/desktop"
 )
 
-// Eigenschaften der Zwischenablage über drei Rechner, erschöpfend: jede Folge von bis zu 5 Kopien (Inhalt a, b,
-// leer oder zu groß, auf einem von drei Rechnern; 12^5 = 248 832 Folgen). Jeder Rechner hat ein echtes clip.Sync.
-// Eine Kopie löst Local aus; was gesendet wird, kommt bei den anderen per Remote an, wird dort in die
-// Zwischenablage geschrieben, und deren Beobachter ruft wieder Local auf – genau wie im Dienst.
+// Properties of the clipboard across three machines, exhaustive: every sequence of up to 5 copies (content a, b,
+// empty or too large, on one of three machines; 12^5 = 248 832 sequences). Every machine has a real clip.Sync.
+// A copy triggers Local; what is sent arrives at the others via Remote, is written into the clipboard there, and
+// their watcher calls Local again – just like in the service.
 //
-// Invarianten:  ein empfangener Inhalt wird nie weitergeschickt (kein Echo, keine Schleife); leere und zu große
-//               Inhalte werden nie gesendet; Nachrichten ≤ 2 je Kopie.
-// Lebendigkeit: nach jeder Kopie eines gültigen Inhalts haben alle Rechner genau diesen Inhalt – außer einem, auf
-//               dem seither ein nicht geteilter Inhalt (leer, zu groß) liegt.
-// Nachbed.:     eine Kopie wird genau dann gesendet, wenn sie gültig ist und sich vom zuletzt hier geteilten
-//               (gesendeten oder empfangenen) Inhalt unterscheidet.
-// Annahmen:     Zustellung und Beobachter sofort; zwischen zwei Kopien eines Menschen liegen ≥ 5 s.
+// Invariants:   received content is never passed on (no echo, no loop); empty and too large content is never
+//               sent; messages ≤ 2 per copy.
+// Liveness:     after every copy of valid content all machines have exactly that content – except one on which
+//               unshared content (empty, too large) has been placed since.
+// Postcond.:    a copy is sent exactly when it is valid and differs from the content last shared here (sent or
+//               received).
+// Assumptions:  delivery and watcher at once; ≥ 5 s pass between two copies by a person.
 
 type clipNode struct {
 	sync *Sync
 	have string
-	// shared: der zuletzt hier gesendete oder empfangene Inhalt.
+	// shared: the content last sent or received here.
 	shared string
-	// own: hier liegt ein Inhalt, der nicht geteilt wird (leer oder zu groß).
+	// own: content that is not shared lies here (empty or too large).
 	own bool
 }
 
@@ -55,19 +55,19 @@ func TestPropClipNoEcho(t *testing.T) {
 			send, _, err := ns[i].sync.Local(items[name])
 			valid := name != "" && name != "big"
 			if user && send != (valid && name != ns[i].shared) {
-				return fmt.Errorf("Rechner %d: Kopie %q gesendet=%v, zuletzt geteilt %q", i, name, send, ns[i].shared)
+				return fmt.Errorf("machine %d: copy %q sent=%v, last shared %q", i, name, send, ns[i].shared)
 			}
 			if send {
 				ns[i].shared = name
 			}
 			if (name == "big") != (err != nil) {
-				return fmt.Errorf("Grenze: %q gibt Fehler %v", name, err)
+				return fmt.Errorf("limit: %q gives error %v", name, err)
 			}
 			if (name == "" || name == "big") && send {
-				return fmt.Errorf("%q gesendet", name)
+				return fmt.Errorf("%q sent", name)
 			}
 			if !user && send {
-				return fmt.Errorf("Rechner %d schickt empfangenes %q weiter", i, name)
+				return fmt.Errorf("machine %d passes on received %q", i, name)
 			}
 			if !send {
 				return nil
@@ -80,9 +80,9 @@ func TestPropClipNoEcho(t *testing.T) {
 				apply, err := ns[j].sync.Remote(items[name])
 				ns[j].shared = name
 				if err != nil || !apply {
-					return fmt.Errorf("Rechner %d nimmt %q nicht an: %v", j, name, err)
+					return fmt.Errorf("machine %d does not accept %q: %v", j, name, err)
 				}
-				if err := copyAt(j, name, false); err != nil { // Beobachter dort
+				if err := copyAt(j, name, false); err != nil { // watcher there
 					return err
 				}
 			}
@@ -91,20 +91,20 @@ func TestPropClipNoEcho(t *testing.T) {
 		copies := 0
 		for _, x := range idx {
 			node, name := x/len(names), names[x%len(names)]
-			now = now.Add(5 * time.Second) // Annahme: zwischen zwei Kopien eines Menschen liegen ≥ 5 s
+			now = now.Add(5 * time.Second) // assumption: ≥ 5 s pass between two copies by a person
 			copies++
 			if err := copyAt(node, name, true); err != nil {
-				t.Fatalf("Folge %v: %v", idx, err)
+				t.Fatalf("sequence %v: %v", idx, err)
 			}
 			if name != "" && name != "big" {
 				for j, n := range ns {
 					if !n.own && n.have != name {
-						t.Fatalf("Folge %v: nach Kopie %q auf Rechner %d hat Rechner %d %q", idx, name, node, j, n.have)
+						t.Fatalf("sequence %v: after copy %q on machine %d, machine %d has %q", idx, name, node, j, n.have)
 					}
 				}
 			}
 			if msgs > 2*copies {
-				t.Fatalf("Folge %v: %d Nachrichten bei %d Kopien", idx, msgs, copies)
+				t.Fatalf("sequence %v: %d messages for %d copies", idx, msgs, copies)
 			}
 		}
 		seqs++
@@ -118,10 +118,10 @@ func TestPropClipNoEcho(t *testing.T) {
 		}
 		idx[k]++
 	}
-	t.Logf("%d Folgen erschöpfend", seqs)
+	t.Logf("%d sequences, exhaustive", seqs)
 }
 
-// Ein Beobachter, der einen empfangenen Inhalt verspätet meldet – auch nach einem neueren –, löst kein Echo aus.
+// A watcher that reports received content late – even after newer content – causes no echo.
 func TestPropLateWatcherNoEcho(t *testing.T) {
 	now := time.Unix(1_000_000, 0)
 	s := New(1<<20, func() time.Time { return now })
@@ -129,14 +129,14 @@ func TestPropLateWatcherNoEcho(t *testing.T) {
 	b := desktop.Item{Mime: "text/plain", Data: []byte("b")}
 	s.Remote(a)
 	s.Remote(b)
-	now = now.Add(time.Second) // Beobachter meldet nach 1 s
+	now = now.Add(time.Second) // the watcher reports after 1 s
 	for _, it := range []desktop.Item{a, b} {
 		if send, _, _ := s.Local(it); send {
-			t.Fatalf("verspätete Meldung von %q als neue Kopie gesendet", it.Data)
+			t.Fatalf("late report of %q sent as a new copy", it.Data)
 		}
 	}
-	now = now.Add(5 * time.Second) // bewusste Kopie 6 s später
+	now = now.Add(5 * time.Second) // deliberate copy 6 s later
 	if send, _, _ := s.Local(a); !send {
-		t.Fatal("bewusste neue Kopie von a nach dem Echo-Fenster nicht gesendet")
+		t.Fatal("deliberate new copy of a after the echo window not sent")
 	}
 }

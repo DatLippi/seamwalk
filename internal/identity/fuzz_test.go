@@ -1,7 +1,7 @@
 package identity
 
-// Fuzz-Ziel für cert.pem und key.pem aus beliebigen Bytes (beschädigt, von Hand ersetzt, falscher Schlüssel). Ohne
-// -fuzz läuft es nur mit dem Saat-Korpus. Länger laufen lassen:
+// Fuzz target for cert.pem and key.pem from arbitrary bytes (damaged, replaced by hand, wrong key). Without -fuzz it
+// runs only with the seed corpus. Run it longer:
 //
 //	go test -run '^$' -fuzz '^FuzzLoad$' -fuzztime 10m ./internal/identity/
 
@@ -11,19 +11,19 @@ import (
 	"testing"
 )
 
-// FuzzLoad: Load übersteht beliebige Bytes. Lädt es, passt der Schlüssel zum Zertifikat (sonst ginge kein Handshake)
-// und der Fingerabdruck ist der des ersten Zertifikats in gültiger Schreibweise.
+// FuzzLoad: Load survives arbitrary bytes. When it loads, the key matches the certificate (otherwise no handshake
+// would work) and the fingerprint is the first certificate's in valid spelling.
 func FuzzLoad(f *testing.F) {
-	certA, keyA, err := Generate("rechner-a")
+	certA, keyA, err := Generate("machine-a")
 	if err != nil {
 		f.Fatal(err)
 	}
-	_, keyB, err := Generate("rechner-b")
+	_, keyB, err := Generate("machine-b")
 	if err != nil {
 		f.Fatal(err)
 	}
 	f.Add(certA, keyA)
-	f.Add(certA, keyB) // Schlüssel passt nicht
+	f.Add(certA, keyB) // key does not match
 	f.Add(append(append([]byte{}, certA...), certA...), keyA)
 	f.Add(keyA, certA)
 	f.Add([]byte("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"), keyA)
@@ -40,20 +40,20 @@ func FuzzLoad(f *testing.F) {
 		id, err := Load(cp, kp)
 		if err != nil {
 			if id != nil {
-				t.Fatal("Identität trotz Fehler")
+				t.Fatal("identity despite an error")
 			}
 			return
 		}
 		if len(id.Cert.Certificate) == 0 || id.Cert.PrivateKey == nil {
-			t.Fatal("Identität ohne Zertifikat oder Schlüssel")
+			t.Fatal("identity without certificate or key")
 		}
 		if id.Fingerprint != Fingerprint(id.Cert.Certificate[0]) || !ValidFingerprint(id.Fingerprint) {
-			t.Fatalf("Fingerabdruck %q", id.Fingerprint)
+			t.Fatalf("fingerprint %q", id.Fingerprint)
 		}
 	})
 }
 
-// FuzzValidFingerprint: Was ValidFingerprint annimmt, hat genau die Form, die Fingerprint schreibt.
+// FuzzValidFingerprint: what ValidFingerprint accepts has exactly the form Fingerprint writes.
 func FuzzValidFingerprint(f *testing.F) {
 	f.Add(Fingerprint([]byte("x")))
 	f.Add("AB" + Fingerprint([]byte("x"))[2:])
@@ -64,15 +64,15 @@ func FuzzValidFingerprint(f *testing.F) {
 			return
 		}
 		if len(fp) != 32*3-1 {
-			t.Fatalf("%q hat %d Zeichen", fp, len(fp))
+			t.Fatalf("%q has %d characters", fp, len(fp))
 		}
 		for i, c := range fp {
 			if i%3 == 2 {
 				if c != ':' {
-					t.Fatalf("%q: Trenner an %d", fp, i)
+					t.Fatalf("%q: separator at %d", fp, i)
 				}
 			} else if !('0' <= c && c <= '9' || 'a' <= c && c <= 'f') {
-				t.Fatalf("%q: Zeichen %q an %d", fp, c, i)
+				t.Fatalf("%q: character %q at %d", fp, c, i)
 			}
 		}
 	})

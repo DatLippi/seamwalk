@@ -1,0 +1,6 @@
+[
+ {"file":"cmd/seamwalk/upgrade.go","find":"\tif rt, err := config.RuntimeDir(); err == nil && legacy.OldServiceRunning(rt) {\n\t\treturn errOldServiceRunning\n\t}","replace":"","why":"migrates while a 0.6 service still writes the old format"},
+ {"file":"cmd/seamwalk/upgrade.go","find":"\tif err != nil || !legacy.Pending(dir) {","replace":"\tif err != nil {","why":"runs on every start"},
+ {"file":"internal/legacy/legacy.go","find":"\tc, err := net.DialTimeout(\"unix\", filepath.Join(runtimeDir, OldSocket), 300*time.Millisecond)","replace":"\tc, err := net.DialTimeout(\"unix\", filepath.Join(runtimeDir, \"control.sock\"), 300*time.Millisecond)","why":"looks for the wrong socket"},
+ {"file": "cmd/seamwalk/upgrade.go", "find": "\t\treturn fmt.Errorf(\"cannot upgrade the settings from 0.6: %w\", err)", "replace": "\t\treturn err", "why": "an upgrade error does not say it came from the upgrade"}
+]

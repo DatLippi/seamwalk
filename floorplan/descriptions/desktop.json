@@ -1,32 +1,32 @@
 {
   "files": {
-    "internal/desktop/adapters.go": {
-      "name": "Desktop-Adapter",
-      "description": "Zwischenablage, Einfügen, Monitorliste, Aufnahme und Meldungen für Hyprland, wlroots, KDE, GNOME und X11 über deren Werkzeuge. Liest eine Kopie nur bis zur Größengrenze und mit Frist, nimmt keine Dateilisten, maskiert Markup in Meldungen und tippt mit ydotool nur ASCII."
-    },
-    "internal/desktop/desktop.go": {
-      "name": "Desktop erkennen",
-      "description": "Erkennt Hyprland, wlroots, KDE, GNOME oder X11 und wählt die passenden Adapter; Meldungen gehen gesäubert und sicher an notify-send."
-    },
-    "internal/desktop/fake.go": {
-      "name": "Nachgebauter Desktop",
-      "description": "Ein Desktop im Speicher für Tests und Vorführung; merkt sich Zwischenablage, getippten Text und Meldungen."
-    },
     "internal/desktop/adapters_test.go": {
-      "name": "Tests Desktop-Adapter",
-      "description": "Prüft die Auswahl der Zwischenablage-Typen (Dateilisten werden nicht übertragen), die Auswertung der Monitorliste und weitere Ausgabeformate der Werkzeuge."
+      "name": "Tests: desktop types",
+      "description": "Checks which clipboard types are carried and that password copies are never shared."
+    },
+    "internal/desktop/adapters.go": {
+      "name": "Desktop tool adapters",
+      "description": "Runs the desktop tools for clipboard, typing, recording and monitors; never reads copies marked as passwords and only passes text and images."
     },
     "internal/desktop/desktop_test.go": {
-      "name": "Tests Desktop",
-      "description": "Prüft, dass Meldungen keine Steuerzeichen durchlassen, Markup wörtlich zeigen und ein Titel nie als Schalter gelesen wird."
+      "name": "Tests: notifications",
+      "description": "Checks that foreign text in a notification can neither act as an option nor add formatting or links."
     },
-    "internal/desktop/lesen_test.go": {
-      "name": "Tests Lesen der Zwischenablage",
-      "description": "Eine zu große Kopie wird nicht ganz gelesen, ein stummer Besitzer hält nichts an, eine Kopie, die sich beim Lesen ändert, wird verworfen, und ydotool lehnt Text außerhalb von ASCII ab."
+    "internal/desktop/desktop.go": {
+      "name": "Desktop detection",
+      "description": "Recognizes the desktop (Hyprland, wlroots, KDE, GNOME, X11) and builds the matching adapter; without a session it says so in one sentence and keeps the fix apart. Also builds safe notification arguments."
     },
-    "internal/desktop/rekorder_test.go": {
-      "name": "Tests Rekorder",
-      "description": "Stirbt der Dienst mitten in einer Aufnahme, endet auch der Rekorder und das Mikrofon bleibt nicht offen."
+    "internal/desktop/fake.go": {
+      "name": "Stand-in desktop",
+      "description": "A pretend desktop for tests and the demo: one monitor, a clipboard in memory, typed text and notifications recorded."
+    },
+    "internal/desktop/read_test.go": {
+      "name": "Tests: clipboard reading",
+      "description": "Checks the size limit, giving up on a silent clipboard owner and dropping a copy that changed while it was read."
+    },
+    "internal/desktop/recorder_test.go": {
+      "name": "Tests: recorder ends",
+      "description": "Checks that the recording program stops when the service dies, so the microphone does not stay open."
     }
   }
 }

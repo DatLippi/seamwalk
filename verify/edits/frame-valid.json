@@ -1,0 +1,62 @@
+[
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\tif n < 1 || n > MaxFrame {",
+  "replace": "\tif n < 1 {",
+  "why": "frames that are too long are accepted"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif p[0] > byte(input.Bottom) {",
+  "replace": "\t\tif false {",
+  "why": "unknown edge is accepted"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif !finite(f.Event.Frac) {",
+  "replace": "\t\tif false {",
+  "why": "NaN as a share is accepted"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tf.Event.Frac = math.Min(1, math.Max(0, f.Event.Frac))",
+  "replace": "",
+  "why": "share is not clamped"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif !finite(f.Event.Value) || math.Abs(f.Event.Value) > maxDelta {",
+  "replace": "\t\tif false {",
+  "why": "NaN as a scroll value is accepted"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\treturn f, fmt.Errorf(\"wire: unknown kind %d\", f.Type)",
+  "replace": "\t\treturn f, nil",
+  "why": "unknown kind is accepted"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif f.Event.AxisID > 1 {",
+  "replace": "\t\tif false {",
+  "why": "unknown scroll axis is accepted"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif f.Event.State > 1 || f.Event.Code > maxCode {",
+  "replace": "\t\tif false {",
+  "why": "invalid key state or code is accepted"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif math.Abs(f.Event.DX) > maxDelta || math.Abs(f.Event.DY) > maxDelta {",
+  "replace": "\t\tif false {",
+  "why": "huge motion is accepted"
+ },
+ {
+  "file": "internal/wire/wire.go",
+  "find": "\t\tif f.Event.Code == 0 || f.Event.Code > MaxKeymapPacked {",
+  "replace": "\t\tif false {",
+  "why": "keymap end with a nonsensical length is accepted"
+ }
+]

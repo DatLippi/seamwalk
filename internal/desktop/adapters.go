@@ -1,6 +1,6 @@
-// Adapter der Werkzeuge: wl-clipboard und xclip (Zwischenablage), wtype, ydotool und xdotool (Tippen), pw-record und
-// parecord (Aufnahme), hyprctl und xdotool (Monitore). Gelesen wird die Zwischenablage mit Größen- und Zeitgrenze
-// (readTool); eine Kopie gilt nur, wenn sich ihre Typenliste beim Lesen nicht geändert hat.
+// Tool adapters: wl-clipboard and xclip (clipboard), wtype, ydotool and xdotool (typing), pw-record and parecord
+// (recording), hyprctl and xdotool (monitors). The clipboard is read with a size and time limit (readTool); a copy
+// counts only if its type list did not change while it was read.
 
 package desktop
 
@@ -23,29 +23,28 @@ import (
 	"time"
 )
 
-// ErrSecret meldet eine Kopie, die ihr Programm als geheim markiert hat (Passwortverwalter). Sie wird weder
-// gelesen noch weitergegeben.
-var ErrSecret = errors.New("als geheim markierte Kopie (Passwortverwalter) wird nicht geteilt")
+// ErrSecret reports a copy its program marked as secret (password manager). It is neither read nor passed on.
+var ErrSecret = errors.New("copy marked as secret (password manager) is not shared")
 
-// ErrTooBig meldet eine Kopie über der Grenze, die Read bekommt; gelesen wird nur bis knapp über die Grenze.
-var ErrTooBig = errors.New("Zwischenablage zu groß")
+// ErrTooBig reports a copy above the limit Read gets; it reads only to just past the limit.
+var ErrTooBig = errors.New("clipboard too big")
 
-// ErrChanged meldet, dass sich die Zwischenablage während des Lesens geändert hat. Die Kopie wird verworfen; der
-// Beobachter meldet den neuen Inhalt ohnehin.
-var ErrChanged = errors.New("Zwischenablage hat sich beim Lesen geändert")
+// ErrChanged reports that the clipboard changed while it was read. The copy is dropped; the watcher reports the new
+// content anyway.
+var ErrChanged = errors.New("clipboard changed while it was read")
 
-// ErrNotTypable meldet Text, den das Werkzeug zum Tippen nicht richtig tippen kann (ydotool: nur ASCII).
-var ErrNotTypable = errors.New("tippt nur ASCII, keine Umlaute")
+// ErrNotTypable reports text the typing tool cannot type correctly (ydotool: ASCII only).
+var ErrNotTypable = errors.New("types ASCII only, no accented letters")
 
-// readTimeout ist die Frist für jede Abfrage der Zwischenablage: Ein Programm, das die Auswahl hält und nicht
-// antwortet, hält sonst Read (und mit ihm das Teilen) bis zum Neustart auf.
+// readTimeout is the deadline for every clipboard query: a program that holds the selection and does not answer
+// would otherwise hold up Read (and sharing with it) until a restart.
 var readTimeout = 10 * time.Second
 
-// maxTypes begrenzt die Typenliste einer Kopie.
+// maxTypes limits the type list of a copy.
 const maxTypes = 64 << 10
 
-// IsSecret sagt, ob die angebotenen Typen eine geheime Kopie anzeigen: KeePassXC, KDE und andere hängen
-// x-kde-passwordManagerHint an, was KDE Connect und GSConnect ebenfalls beachten.
+// IsSecret says whether the offered types mark a secret copy: KeePassXC, KDE and others add
+// x-kde-passwordManagerHint, which KDE Connect and GSConnect respect too.
 func IsSecret(types []string) bool {
 	for _, t := range types {
 		if strings.TrimSpace(t) == "x-kde-passwordManagerHint" {
@@ -55,10 +54,10 @@ func IsSecret(types []string) bool {
 	return false
 }
 
-// Transferable sagt, ob ein Typ zwischen Rechnern übertragen wird: nur Text und Bilder (text/…, image/…) als gültiger
-// MIME-Typ. Dateilisten (text/uri-list, x-special/gnome-copied-files) nennen Pfade eines Rechners; eingefügt im
-// Dateimanager verschöben sie dort Dateien. Interne Ziele des Desktops (TARGETS, x-kde-…) fallen ebenso weg. Absender
-// (PreferMime) und Empfänger prüfen mit derselben Regel.
+// Transferable says whether a type is carried between machines: only text and images (text/…, image/…) as a valid
+// MIME type. File lists (text/uri-list, x-special/gnome-copied-files) name paths of one machine; pasted in a file
+// manager they would move files there. Internal desktop targets (TARGETS, x-kde-…) are dropped as well. Sender
+// (PreferMime) and receiver check with the same rule.
 func Transferable(t string) bool {
 	if len(t) > 255 {
 		return false
@@ -70,8 +69,8 @@ func Transferable(t string) bool {
 	return strings.HasPrefix(base, "text/") || strings.HasPrefix(base, "image/")
 }
 
-// PreferMime wählt aus den angebotenen Typen den, der übertragen wird: Text vor Bild (eine Tabellenzelle bietet beides
-// an und soll als Text ankommen), sonst der erste übertragbare (Transferable).
+// PreferMime picks the offered type that is carried: text before image (a table cell offers both and should arrive
+// as text), otherwise the first transferable one (Transferable).
 func PreferMime(types []string) string {
 	clean := types[:0:0]
 	for _, t := range types {
@@ -92,30 +91,30 @@ func PreferMime(types []string) string {
 	return ""
 }
 
-// wlClipboard nutzt wl-clipboard (Wayland).
+// wlClipboard uses wl-clipboard (Wayland).
 type wlClipboard struct{}
 
 func (wlClipboard) Read(ctx context.Context, max int64) (Item, error) {
 	list := func() ([]string, error) {
 		out, err := readTool(ctx, maxTypes, "wl-paste", "--list-types")
 		if err != nil {
-			return nil, fmt.Errorf("Zwischenablage leer oder wl-paste fehlt: %w", err)
+			return nil, fmt.Errorf("clipboard empty or wl-paste missing: %w", err)
 		}
 		return strings.Split(string(out), "\n"), nil
 	}
 	return readChecked(list, func(types []string) (Item, error) {
 		mime := PreferMime(types)
 		if mime == "" {
-			return Item{}, fmt.Errorf("kein übertragbarer Typ in der Zwischenablage")
+			return Item{}, fmt.Errorf("no transferable type in the clipboard")
 		}
 		data, err := readTool(ctx, max, "wl-paste", "--no-newline", "--type", mime)
 		return Item{Mime: mime, Data: data}, err
 	})
 }
 
-// readChecked liest eine Kopie zwischen zwei Abfragen der Typenliste. Zeigt eine davon eine geheime Kopie, oder
-// unterscheiden sie sich (die Zwischenablage wechselte, während read lief), gilt die Kopie nicht: Typen und Daten
-// kommen aus getrennten Abfragen, und ein Passwortverwalter kann dazwischen kopieren.
+// readChecked reads a copy between two queries of the type list. If one of them shows a secret copy, or they differ
+// (the clipboard changed while read ran), the copy does not count: types and data come from separate queries, and a
+// password manager can copy in between.
 func readChecked(list func() ([]string, error), read func(types []string) (Item, error)) (Item, error) {
 	types, err := list()
 	if err != nil {
@@ -141,30 +140,30 @@ func readChecked(list func() ([]string, error), read func(types []string) (Item,
 	return it, nil
 }
 
-// readTool führt ein Werkzeug aus und liefert seine Ausgabe, höchstens max Bytes und innerhalb von readTimeout.
-// Wird die Ausgabe größer, endet das Werkzeug sofort und readTool meldet ErrTooBig, ohne den Rest zu lesen.
+// readTool runs a tool and returns its output, at most max bytes and within readTimeout. If the output grows larger,
+// the tool ends at once and readTool reports ErrTooBig without reading the rest.
 func readTool(ctx context.Context, max int64, bin string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, readTimeout)
 	defer cancel()
 	out := &cappedBuffer{max: max, over: cancel}
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Stdout = out
-	cmd.WaitDelay = time.Second // ein Kindprozess, der stdout offen hält, hält Wait nicht auf
+	cmd.WaitDelay = time.Second // a child process that keeps stdout open does not hold up Wait
 	err := cmd.Run()
 	data, exceeded := out.result()
 	switch {
 	case exceeded:
-		return nil, fmt.Errorf("%w: mehr als %.0f MB", ErrTooBig, float64(max)/(1<<20))
+		return nil, fmt.Errorf("%w: more than %.0f MB", ErrTooBig, float64(max)/(1<<20))
 	case err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return nil, fmt.Errorf("%s antwortet nicht (Frist %s)", bin, readTimeout)
+		return nil, fmt.Errorf("%s does not answer (deadline %s)", bin, readTimeout)
 	case err != nil:
 		return nil, err
 	}
 	return data, nil
 }
 
-// cappedBuffer nimmt höchstens max Bytes an; beim ersten Byte darüber ruft es over auf und verweigert den Rest. Nach
-// result nimmt es nichts mehr an: Die Kopier-Goroutine von os/exec kann nach Ablauf von WaitDelay noch laufen.
+// cappedBuffer takes at most max bytes; at the first byte beyond it calls over and refuses the rest. After result it
+// takes nothing more: the copy goroutine of os/exec can still run after WaitDelay has passed.
 type cappedBuffer struct {
 	mu       sync.Mutex
 	buf      bytes.Buffer
@@ -202,7 +201,7 @@ func (wlClipboard) Write(ctx context.Context, it Item) error {
 }
 
 func (wlClipboard) Watch(ctx context.Context, _ int64, changed func()) error {
-	// wl-paste --watch startet den Befehl bei jeder Änderung; echo liefert je Änderung eine Zeile.
+	// wl-paste --watch starts the command on every change; echo gives one line per change.
 	cmd := exec.CommandContext(ctx, "wl-paste", "--watch", "echo")
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -218,7 +217,7 @@ func (wlClipboard) Watch(ctx context.Context, _ int64, changed func()) error {
 	return cmd.Wait()
 }
 
-// xClipboard nutzt xclip; X11 meldet Änderungen nicht, darum wird alle 700 ms verglichen.
+// xClipboard uses xclip; X11 does not report changes, so it compares every 700 ms.
 type xClipboard struct{}
 
 func (xClipboard) Read(ctx context.Context, max int64) (Item, error) {
@@ -259,8 +258,8 @@ func (c xClipboard) Watch(ctx context.Context, max int64, changed func()) error 
 		case <-t.C:
 			it, err := c.Read(ctx, max)
 			if errors.Is(err, ErrTooBig) {
-				// Einmal melden, damit der Dienst „zu groß“ zeigen kann; der Inhalt selbst wird nicht gelesen.
-				it = Item{Mime: "zu groß"}
+				// Report once so the service can show "too big"; the content itself is not read.
+				it = Item{Mime: "too big"}
 			} else if err != nil {
 				continue
 			}
@@ -273,9 +272,9 @@ func (c xClipboard) Watch(ctx context.Context, max int64, changed func()) error 
 	}
 }
 
-// cmdTyper schreibt Text über ein Werkzeug, das ihn auf stdin liest. asciiOnly: das Werkzeug kennt nur ASCII
-// (ydotool 1.0.x schlägt Bytes ab 0x80 vorzeichenbehaftet in seiner Tastentabelle nach, Umlaute gingen still verloren
-// oder würden zu falschen Tasten); solcher Text wird nicht getippt, sondern mit ErrNotTypable abgelehnt.
+// cmdTyper writes text through a tool that reads it on stdin. asciiOnly: the tool knows only ASCII (ydotool 1.0.x
+// looks up bytes from 0x80 as signed in its key table, so accented letters were silently lost or became wrong keys);
+// such text is not typed but refused with ErrNotTypable.
 type cmdTyper struct {
 	bin       string
 	args      []string
@@ -303,9 +302,9 @@ func isASCII(s string) bool {
 	return true
 }
 
-// cmdRecorder nimmt mit pw-record oder parecord auf und beendet mit SIGINT, damit die WAV-Datei sauber endet. Stirbt
-// seamwalk, bekommt der Rekorder SIGTERM (Pdeathsig): Von Hand gestartet räumt keine systemd-Unit hinter ihm auf, und
-// das Mikrofon bliebe offen.
+// cmdRecorder records with pw-record or parecord and ends with SIGINT so the WAV file ends cleanly. If seamwalk dies,
+// the recorder gets SIGTERM (Pdeathsig): started by hand, no systemd unit cleans up after it, and the microphone
+// would stay open.
 type cmdRecorder struct {
 	bin  string
 	args []string
@@ -327,13 +326,13 @@ func (c cmdRecorder) Start(ctx context.Context, path string) (func() error, erro
 			cmd.Process.Kill()
 		}
 		if st, err := os.Stat(path); err != nil || st.Size() <= 44 {
-			return fmt.Errorf("Aufnahme leer (%s)", c.bin)
+			return fmt.Errorf("recording empty (%s)", c.bin)
 		}
 		return nil
 	}, nil
 }
 
-// hyprPointer nutzt hyprctl.
+// hyprPointer uses hyprctl.
 type hyprPointer struct{}
 
 func (p *hyprPointer) Monitors(ctx context.Context) ([]Rect, error) {
@@ -344,8 +343,8 @@ func (p *hyprPointer) Monitors(ctx context.Context) ([]Rect, error) {
 	return ParseHyprMonitors(out)
 }
 
-// ParseHyprMonitors liest `hyprctl monitors -j` in logische Rechtecke (Größe geteilt durch Skalierung,
-// bei 90°/270° gedreht).
+// ParseHyprMonitors reads `hyprctl monitors -j` into logical rectangles (size divided by scale, swapped at
+// 90°/270°).
 func ParseHyprMonitors(data []byte) ([]Rect, error) {
 	var ms []struct {
 		X, Y          int
@@ -375,7 +374,7 @@ func ParseHyprMonitors(data []byte) ([]Rect, error) {
 	return out, nil
 }
 
-// xPointer nutzt xdotool; der ganze Bildschirm gilt als ein Monitor.
+// xPointer uses xdotool; the whole screen counts as one monitor.
 type xPointer struct{}
 
 func (xPointer) Monitors(ctx context.Context) ([]Rect, error) {

@@ -1,0 +1,25 @@
+{
+ "name": "machine-a",
+ "port": 45101,
+ "kopplungs_port": 45102,
+ "netz": "lan",
+ "platz": true,
+ "kante": "halten",
+ "zwischenablage_max_bytes": 20971520,
+ "zwischenablage": true,
+ "im_netz_melden": false,
+ "desktop": "fake",
+ "sperre_gemeinsam": true,
+ "notbremse_taste": 70,
+ "notbremse_esc": false,
+ "anordnung_sperren": true,
+ "downloads": "/home/user/Downloads/seamwalk",
+ "diktat": {
+  "server": "",
+  "backend": "fake",
+  "mikro": "platz",
+  "mikro_verleihen": "alle",
+  "sprache": "de",
+  "modell": "/home/user/models/ggml-base.bin"
+ }
+}
