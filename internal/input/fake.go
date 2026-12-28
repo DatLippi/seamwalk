@@ -16,9 +16,36 @@ type Fake struct {
 	Ungrabs  []Event  // Side, Frac
 	Own      []byte   // own keymap (Keymapper)
 	Used     [][]byte // calls of UseKeymap, nil = back to the own one
+	notReady string   // why the backend is not ready; "" = ready (Readier)
+	ready    chan struct{}
+	Lenient  bool // takes Warp and Inject even while not ready, as a locked KDE does
 }
 
-var _ Keymapper = (*Fake)(nil)
+var (
+	_ Keymapper = (*Fake)(nil)
+	_ Readier   = (*Fake)(nil)
+)
+
+// Ready see Readier.
+func (f *Fake) Ready() (bool, string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.notReady == "", f.notReady
+}
+
+// ReadyChanged see Readier.
+func (f *Fake) ReadyChanged() <-chan struct{} { return f.ready }
+
+// SetReady makes the backend ready (why "") or not; then Warp and Inject fail, as with a real one.
+func (f *Fake) SetReady(why string) {
+	f.mu.Lock()
+	f.notReady = why
+	f.mu.Unlock()
+	select {
+	case f.ready <- struct{}{}:
+	default:
+	}
+}
 
 // Keymap see Keymapper.
 func (f *Fake) Keymap() []byte {
@@ -47,7 +74,9 @@ func (f *Fake) Lock()   { f.mu.Lock() }
 func (f *Fake) Unlock() { f.mu.Unlock() }
 
 // NewFake creates a fake.
-func NewFake() *Fake { return &Fake{events: make(chan Event, 256), Edges: map[Side]EdgeKind{}} }
+func NewFake() *Fake {
+	return &Fake{events: make(chan Event, 256), Edges: map[Side]EdgeKind{}, ready: make(chan struct{}, 1)}
+}
 
 func (f *Fake) SetEdges(k map[Side]EdgeKind) error {
 	f.mu.Lock()
@@ -71,6 +100,9 @@ func (f *Fake) Ungrab(side Side, frac float64) error {
 func (f *Fake) Warp(side Side, frac float64) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.notReady != "" && !f.Lenient {
+		return errors.New(f.notReady)
+	}
 	f.Warps = append(f.Warps, Event{Kind: Cross, Side: side, Frac: frac})
 	return nil
 }
@@ -80,6 +112,9 @@ func (f *Fake) Inject(e Event) error {
 	defer f.mu.Unlock()
 	if e.Kind == Cross || e.Kind == Lost {
 		return errors.New("input: Cross and Lost cannot be injected")
+	}
+	if f.notReady != "" && !f.Lenient {
+		return errors.New(f.notReady)
 	}
 	f.Injected = append(f.Injected, e)
 	return nil

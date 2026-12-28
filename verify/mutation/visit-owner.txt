@@ -21,13 +21,13 @@ every defect
   killed    internal/visit/visit.go:195  edit: a lost grab does not end the visit. exit 1
   killed    internal/visit/visit.go:266  edit: a full queue blocks the event loop, the emergency brake does not work. exit 1
   killed    internal/visit/visit.go:252  edit: three Esc do not end the visit (only the fourth press). exit 1
-  killed    internal/visit/visit.go:652  edit: chain: forwarding on B stays after A's visit ends. exit 1
+  killed    internal/visit/visit.go:655  edit: chain: forwarding on B stays after A's visit ends. exit 1
   killed    internal/visit/visit.go:327  edit: the keymap also goes to receivers that did not agree. exit 1
   killed    internal/visit/visit.go:492  edit: a new visit without a keymap types with the keymap of the previous one. exit 1
-  killed    internal/visit/visit.go:575  edit: a replaced visit still applies its keymap. exit 1
-  killed    internal/visit/visit.go:674  edit: after the last visit the foreign keymap stays. exit 1
-  killed    internal/visit/visit.go:582  edit: the foreign keymap is not recorded and never reset. exit 1
-  killed    internal/visit/visit.go:536  edit: applying runs outside the lock: if the visit ends meanwhile, the key stays down. exit 1
-  killed    internal/visit/visit.go:538  edit: after the visit ends inject keeps applying. exit 1
-  killed    internal/visit/visit.go:657  edit: endReceive does not mark the visit as ended. exit 1
-  killed    internal/visit/visit.go:638  edit: the way back waits in the Run loop for a sender that does not read. exit 1
+  killed    internal/visit/visit.go:578  edit: a replaced visit still applies its keymap. exit 1
+  killed    internal/visit/visit.go:677  edit: after the last visit the foreign keymap stays. exit 1
+  killed    internal/visit/visit.go:585  edit: the foreign keymap is not recorded and never reset. exit 1
+  killed    internal/visit/visit.go:539  edit: applying runs outside the lock: if the visit ends meanwhile, the key stays down. exit 1
+  killed    internal/visit/visit.go:541  edit: after the visit ends inject keeps applying. exit 1
+  killed    internal/visit/visit.go:660  edit: endReceive does not mark the visit as ended. exit 1
+  killed    internal/visit/visit.go:641  edit: the way back waits in the Run loop for a sender that does not read. exit 1

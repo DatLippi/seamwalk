@@ -226,9 +226,18 @@
           "id": "input.ei",
           "label": "KDE and GNOME input protocol",
           "kind": "library",
-          "summary": "Speaks the language in which KDE and GNOME hand over and accept mouse and keyboard input. It is the first building block for running there; nothing in the program uses it yet.",
+          "summary": "Speaks the language in which KDE and GNOME hand over and accept mouse and keyboard input. The permission sessions next to it use it.",
           "paths": [
             "internal/input/ei"
+          ]
+        },
+        {
+          "id": "input.portal",
+          "label": "KDE and GNOME permission",
+          "kind": "library",
+          "summary": "Asks KDE or GNOME for permission to use mouse and keyboard, remembers it, and knows when sharing is possible, for example not while the screen is locked. The mouse does not move there yet, so it is off by default.",
+          "paths": [
+            "internal/input/portal"
           ]
         },
         {

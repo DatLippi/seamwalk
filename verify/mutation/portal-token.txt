@@ -1,0 +1,24 @@
+$ go test -count=1 -race ./internal/input/portal/
+mutate portal-token
+files internal/input/portal/tokens.go, internal/input/portal/bus.go, internal/input/portal/worker.go
+planted 9 edits from the list you wrote.
+killed    9. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     9 of 9 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/input/portal/tokens.go:39  edit: delete(t.m, k.String()) t.save() becomes delete(t.m, k.String()). exit 1
+  killed    internal/input/portal/tokens.go:39  edit: delete delete(t.m, k.String()) t.save(). exit 1
+  killed    internal/input/portal/tokens.go:47  edit: t.m[k.String()] = tok t.save() becomes t.m[k.String()] = tok. exit 1
+  killed    internal/input/portal/bus.go:326  edit: delete if err := op.free(); err != nil { // the last moment before a token could be spent return err }. exit 1
+  killed    internal/input/portal/bus.go:348  edit: delete op.tokens.put(k, tok). exit 1
+  killed    internal/input/portal/bus.go:330  edit: delete o["restore_token"] = dbus.MakeVariant(tok). exit 1
+  killed    internal/input/portal/bus.go:108  edit: registryIf+".Register", AppID, options{}).Err becomes registryIf+".Register", "", options{}).Err. exit 1
+  killed    internal/input/portal/worker.go:221  edit: if w.off == "" && w.lock == unlocked && !w.opening { becomes if w.off == "" && !w.opening {. exit 1
+  killed    internal/input/portal/worker.go:214  edit: delete if d := w.bad.at.Add(w.o.times.settle).Sub(now); d > 0 { w.publish(w.reason()) return d }. exit 1

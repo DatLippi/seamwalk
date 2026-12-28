@@ -13,7 +13,7 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/visit/visit.go:554  edit: keymaps are taken during the whole visit. exit 1
+  killed    internal/visit/visit.go:557  edit: keymaps are taken during the whole visit. exit 1
   killed    internal/visit/visit.go:523  edit: a keymap after the first input frame is taken. exit 1
-  killed    internal/visit/visit.go:527  edit: a keymap after a ping is taken. exit 1
-  killed    internal/visit/visit.go:561  edit: a second keymap in the same visit is taken. exit 1
+  killed    internal/visit/visit.go:530  edit: a keymap after a ping is taken. exit 1
+  killed    internal/visit/visit.go:564  edit: a second keymap in the same visit is taken. exit 1

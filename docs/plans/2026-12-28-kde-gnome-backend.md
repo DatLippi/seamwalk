@@ -1,4 +1,4 @@
-Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`) and step 1 done (2026-12-28); next: step 2
+Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`), step 1 and step 2 done (2026-12-28); next: step 3
 
 # Plan: mouse and keyboard on KDE and GNOME
 
@@ -139,10 +139,20 @@ ran in the VMs against the real compositors, KDE Plasma 6.8.4 and GNOME 51.2: mo
 scrolling, capturing keys, buttons and wheel, 80 and 120 captures in a row, and a held key is let go when the connection
 closes. These VM runs are done by hand and are not part of `./check.sh`.
 
-### Step 2 – Sessions (`internal/input/portal`)
+### Step 2 – Sessions (`internal/input/portal`) – done 2026-12-28
 
 App id, both sessions, consent, tokens, lock state, `Readier` and its use in `node`. Tests against a fake portal on a
 private D-Bus. After this step the ping says correctly when the machine is ready; the mouse does not move yet.
+
+Result: the service uses the backend only with `SEAMWALK_PORTAL=1` until the mouse moves. The ledger rows `portal-ready`
+(18 planted faults), `portal-token` (9) and `input-ready` (6) catch every fault. The real service ran by hand in the VMs
+on KDE Plasma 6.8.4 and GNOME 51.2: after the first consent it came back without a dialog after locking (also for 0.2 s),
+a restart, `kill -9`, a start while locked, a killed portal and a new resolution. Switching it off in the desktop or
+refusing keeps it off until a restart. New on KDE:
+
+- The capture dialog leaves "Allow … without asking next time" unticked. Without the tick KDE asks at every start; the
+  log says so, `setup` and the page must say it before the dialog appears (step 5).
+- KDE closes the session before it answers a refusal. Taken literally, that reads as "switched off".
 
 ### Step 3 – Receiving
 

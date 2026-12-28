@@ -521,7 +521,10 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 		switch f.Type {
 		case wire.TMove, wire.TKey, wire.TMods, wire.TButton, wire.TAxis:
 			r.kmShut = true
-			c.inject(r, f.Event)
+			if err := c.inject(r, f.Event); err != nil { // the desktop took its access away
+				c.endReceive(r, "input not injected: "+err.Error())
+				return
+			}
 		case wire.TKeymap, wire.TKeymapEnd:
 			c.takeKeymap(r, f)
 		default:
@@ -532,11 +535,11 @@ func (c *Controller) Accept(ctx context.Context, from string, conn net.Conn) {
 
 // inject injects an event of the visitor. Recording and injecting run under the same lock as the release in
 // endReceive: once the visit is over nothing gets through, and what got through endReceive releases afterwards.
-func (c *Controller) inject(r *receiver, e input.Event) {
+func (c *Controller) inject(r *receiver, e input.Event) error {
 	r.kmu.Lock()
 	defer r.kmu.Unlock()
 	if r.ended {
-		return
+		return nil
 	}
 	switch e.Kind {
 	case input.Key:
@@ -544,7 +547,7 @@ func (c *Controller) inject(r *receiver, e input.Event) {
 	case input.Button:
 		r.buttons[e.Code] = e.State == 1
 	}
-	c.cfg.Backend.Inject(e)
+	return c.cfg.Backend.Inject(e)
 }
 
 // takeKeymap collects the sender's keymap and applies it once it is complete. One keymap counts per visit, and only

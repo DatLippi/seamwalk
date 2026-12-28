@@ -1,0 +1,47 @@
+[
+ {
+  "file": "internal/input/portal/tokens.go",
+  "find": "\t\tdelete(t.m, k.String())\n\t\tt.save()\n",
+  "replace": "\t\tdelete(t.m, k.String())\n"
+ },
+ {
+  "file": "internal/input/portal/tokens.go",
+  "find": "\t\tdelete(t.m, k.String())\n\t\tt.save()\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/tokens.go",
+  "find": "\tt.m[k.String()] = tok\n\tt.save()\n",
+  "replace": "\tt.m[k.String()] = tok\n"
+ },
+ {
+  "file": "internal/input/portal/bus.go",
+  "find": "\tif err := op.free(); err != nil { // the last moment before a token could be spent\n\t\treturn err\n\t}\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/bus.go",
+  "find": "\t\top.tokens.put(k, tok)\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/bus.go",
+  "find": "\t\to[\"restore_token\"] = dbus.MakeVariant(tok)\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/bus.go",
+  "find": "registryIf+\".Register\", AppID, options{}).Err",
+  "replace": "registryIf+\".Register\", \"\", options{}).Err"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "if w.off == \"\" && w.lock == unlocked && !w.opening {",
+  "replace": "if w.off == \"\" && !w.opening {"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tif d := w.bad.at.Add(w.o.times.settle).Sub(now); d > 0 {\n\t\t\tw.publish(w.reason())\n\t\t\treturn d\n\t\t}\n",
+  "replace": ""
+ }
+]

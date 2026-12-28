@@ -1,0 +1,21 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race ./internal/input/portal/
+# defect: internal/input/portal/worker.go:241 edit: delete case w.lock == locked: return whyLocked
+# exit: 1
+# digest: 4adb72bc08c478be
+FAIL  portal-ready. a planted defect made the check fail at internal/input/portal/worker.go:241: edit: delete case w.lock == locked: return whyLocked (exit 1)
+--- FAIL: TestStartedWhileLocked (0.00s)
+    --- FAIL: TestStartedWhileLocked/KDE (5.01s)
+        portal_test.go:238: reason "waiting for the desktop", want "locked"
+    --- FAIL: TestStartedWhileLocked/GNOME (5.03s)
+        portal_test.go:238: reason "waiting for the desktop", want "locked"
+--- FAIL: TestLockKDEKeepsTheSessions (5.36s)
+    portal_test.go:226: reason "", want "locked"
+--- FAIL: TestLockDuringTheDialogGNOME (5.51s)
+    worker.go:302: mouse sharing: remote_desktop: refused by the user
+    portal_test.go:254: reason "waiting for the desktop", want "locked"
+--- FAIL: TestLockGNOME (5.40s)
+    portal_test.go:196: reason "waiting for the desktop", want "locked"
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/input/portal	12.610s
+FAIL

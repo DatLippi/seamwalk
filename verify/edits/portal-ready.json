@@ -1,0 +1,92 @@
+[
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\tcase w.lock == locked:\n\t\treturn whyLocked\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\tcase w.lock == lockUnknown:\n\t\treturn whyUnknown\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\tcase w.up[remote] == nil || w.up[capture] == nil:",
+  "replace": "\tcase w.up[remote] == nil:"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\tcase !w.up[remote].conn.Ready():\n\t\treturn whyNoInput\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "if w.off == \"\" && w.lock == unlocked && !w.opening {",
+  "replace": "if w.lock == unlocked && !w.opening {"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.stop(whySwitched)\n",
+  "replace": "\t\tw.after(now, w.o.times.settle)\n"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.stop(whyRefused)\n",
+  "replace": "\t\tw.after(now, w.o.times.settle)\n"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": " || w.lastLocked.After(t.at.Add(-w.o.times.settle)):",
+  "replace": ":"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "w.fails >= maxFails",
+  "replace": "w.fails >= 1000*maxFails"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\tw.off = why\n\tif w.opening {\n\t\tw.openEnd(context.Canceled) // takes the dialog away\n\t}\n\tw.dropAll()\n",
+  "replace": "\tw.off = why\n"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.lock = lockUnknown\n\t\tw.askLock()\n",
+  "replace": "\t\tw.askLock()\n"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tif was != \"\" && owner != was {",
+  "replace": "\t\tif false {"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "name != \"\" && s.Name == name+\".ActiveChanged\" && b.from(s, name)",
+  "replace": "name != \"\" && s.Name == name+\".ActiveChanged\""
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "s.Name == sessionIf+\".Closed\" && b.from(s, portalName)",
+  "replace": "s.Name == sessionIf+\".Closed\""
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.closed(s.Path)\n",
+  "replace": ""
+ },
+ {
+  "file": "internal/input/portal/bus.go",
+  "find": "[]string{gnomeSaver, fdoSaver} {\n\t\tif b.owner",
+  "replace": "[]string{fdoSaver, gnomeSaver} {\n\t\tif b.owner"
+ },
+ {
+  "file": "internal/input/portal/bus.go",
+  "find": "\treturn n&wantDevices == wantDevices\n",
+  "replace": "\treturn n&wantDevices != 0\n"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.dropAll()\n\t\tw.wg.Wait()\n",
+  "replace": "\t\tw.up = [kinds]*session{}\n"
+ }
+]

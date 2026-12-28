@@ -7,8 +7,8 @@
  },
  {
   "file": "internal/visit/visit.go",
-  "find": "\t\t\tr.kmShut = true\n\t\t\tc.inject(r, f.Event)",
-  "replace": "\t\t\tc.inject(r, f.Event)",
+  "find": "\t\t\tr.kmShut = true\n\t\t\tif err := c.inject(r, f.Event); err != nil {",
+  "replace": "\t\t\tif err := c.inject(r, f.Event); err != nil {",
   "why": "a keymap after the first input frame is taken"
  },
  {

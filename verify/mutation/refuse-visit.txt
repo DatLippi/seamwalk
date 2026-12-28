@@ -8,7 +8,7 @@ invalid   0. The edit left code that does not parse, so it was not run.
 score     6 of 7 caught of the defects that ran, 85.7%.
 
 survivors. Each is a defect the check did not notice.
-  internal/node/edges.go:237  edit: the neighbor is not pinged at once
+  internal/node/edges.go:279  edit: the neighbor is not pinged at once
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
@@ -22,6 +22,6 @@ every defect
   killed    internal/visit/visit.go:435  edit: refusing does not end the running visit. exit 1
   killed    internal/visit/visit.go:447  edit: RefusedUntil reports no refusal. exit 1
   killed    internal/visit/visit.go:430  edit: lifting does not lift the refusal. exit 1
-  killed    internal/node/ping.go:62  edit: the refused neighbor is not told and leaves its edge open. exit 1
-  killed    internal/node/edges.go:236  edit: RefuseVisits does not refuse. exit 1
-  survived  internal/node/edges.go:237  edit: the neighbor is not pinged at once
+  killed    internal/node/ping.go:63  edit: the refused neighbor is not told and leaves its edge open. exit 1
+  killed    internal/node/edges.go:278  edit: RefuseVisits does not refuse. exit 1
+  survived  internal/node/edges.go:279  edit: the neighbor is not pinged at once

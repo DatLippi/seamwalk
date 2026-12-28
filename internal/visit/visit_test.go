@@ -545,3 +545,15 @@ func TestOnlyOneKeymapPerVisitRightAfterEnter(t *testing.T) {
 		})
 	}
 }
+
+// A desktop that takes its access away (portal closed, screen locked) refuses to inject: the visit must end, otherwise
+// the sender keeps a mouse that moves nothing.
+func TestVisitEndsWhenInjectFails(t *testing.T) {
+	r := newRig(t)
+	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})
+	waitFor(t, "visit", func() bool { _, w, _ := r.b.Snapshot(); return len(w) == 1 })
+	r.b.SetReady("the screen is locked")
+	r.a.Push(input.Event{Kind: input.Move, DX: 1})
+	waitFor(t, "both ends free", func() bool { return r.ca.State().SendingTo == "" && r.cb.State().ReceivingFrom == "" })
+	waitFor(t, "the mouse is back", func() bool { _, _, u := r.a.Snapshot(); return len(u) == 1 })
+}
