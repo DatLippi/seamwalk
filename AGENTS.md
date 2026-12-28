@@ -601,7 +601,9 @@ the Copilot coding agent, which translates, stamps and opens a pull request; rev
 `translations-only.yml` (`pull_request_target`, runs the base branch's script, never PR code) fails a Copilot pull
 request that touches anything but `README.<lang>.md`, including the old path of a rename; it blocks merging only once
 `translations-only` is a required check in the ruleset `main-pruefungen`. zizmor runs pinned (`version:` in <!-- german-ok: GitHub ruleset name -->
-`security.yml`); bump it by hand. The workflow assigns Copilot with the repo secret `COPILOT_ZUWEISEN_TOKEN` (its name <!-- german-ok: secret name in the repo settings -->
+`security.yml`); bump it by hand. GitHub blocks `pull_request_target` in public repos by default (every run ends as
+`startup_failure`, no job, no log); an Actions policy of the repo (`gh api repos/OWNER/REPO/actions/policies`) allows it
+for exactly this workflow path, so renaming the file means changing the policy too. The workflow assigns Copilot with the repo secret `COPILOT_ZUWEISEN_TOKEN` (its name <!-- german-ok: secret name in the repo settings -->
 stays until the owner creates a renamed secret; then change the one line in `readme-translate.yml` along with it).
 Ledger row `copilot-task`.
 `scripts/readme_languages.py` is a translated copy of `readme_sprachen.py` from `dev/ablage` (stamp and language bar
