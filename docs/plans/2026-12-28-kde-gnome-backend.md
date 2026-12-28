@@ -1,4 +1,4 @@
-Status: open – plan is ready, waiting for Lippi's go for step 0
+Status: in progress – step 0: KDE passed in a VM (2026-12-28, `docs/reports/2026-12-28-portal-spike.md`), GNOME open
 
 # Plan: mouse and keyboard on KDE and GNOME
 
@@ -43,13 +43,13 @@ Read in the sources of the versions named; "asks" means the consent dialog for c
 
 The portal itself needs xdg-desktop-portal 1.21.1 or later for remembering.
 
-**Proposal:** support Plasma 6.7+ and GNOME 51+. Older versions run with a warning in `check`, because they ask at every
+**Decided (Lippi, 2026-12-28):** support Plasma 6.7+ and GNOME 51+. Older versions run with a warning in `check`, because they ask at every
 start of the service. Ubuntu 26.04 LTS (GNOME 50) falls into that group.
 
 ## What differs from Hyprland
 
 Findings from mutter 51.2, KWin 6.8.3, both portal backends and the field reports of Deskflow and lan-mouse. Each one
-is read in code or in a report, none is measured by us yet; step 0 does that.
+is read in code or in a report; step 0 measures them. Measured on KDE so far: 1, 2, 3, 5, 8, 9 and 11 hold.
 
 | # | Finding | Consequence for the backend |
 |---|---|---|
@@ -107,7 +107,8 @@ Each step ends with a green `./check.sh` and its own PR.
 
 ### Step 0 – Spike on real desktops (decides whether the rest is built)
 
-Throwaway program in `work/`, two containers or VMs (Arch: GNOME 51, Plasma 6.8), later one real machine each. Answers:
+Throwaway program in `work/`, one QEMU VM at a time (Arch: Plasma 6.8, then GNOME 51), with a relative virtio mouse,
+because a tablet reports absolute positions. A VM has the real dialogs and the real lock screen. Answers:
 
 - Does injected motion trigger the barrier, and does the way back work without a visible flicker? (finding 2)
 - Does entry work with the absolute pointer without a screencast? Fallback: relative motion into the corner, then to the
@@ -186,16 +187,15 @@ hardware for two weeks without a stuck capture (finding 10).
 |---|---|
 | Stuck capture on GNOME, cause unknown | Rule 1, own D-Bus connection, two weeks on real hardware before the trial note goes |
 | Behavior changes between desktop versions | Pinned container images plus one run against the newest |
-| No KDE or GNOME machine in daily use here | Containers find protocol faults, not the feel; a real machine is needed for steps 0 and 7 |
+| No KDE or GNOME machine in daily use here | VMs find protocol faults, not the feel; a real machine is needed for step 7 |
 | Users decline the dialog | The service goes on without the mouse, `check` names the way back to the question |
 
-## Decisions for Lippi
+## Decided (Lippi, 2026-12-28)
 
-1. **Versions:** only Plasma 6.7+ and GNOME 51+ officially? Proposal: yes.
-2. **Order:** both at once, or KDE first? Proposal: spike both, then build KDE first; it keeps its
-   sessions over a lock, and we found no report of a stuck capture there.
-3. **Machine:** which computer may run KDE and GNOME for the spike and the trial? Proposal: extra login sessions on one of
-   the laptops.
+1. **Versions:** officially only Plasma 6.7+ and GNOME 51+.
+2. **Order:** spike both, then build KDE first; it keeps its sessions over a lock, and we found no report of a stuck
+   capture there.
+3. **Machine:** step 0 runs in VMs. The trial of step 7 needs a real machine; which one is open.
 
 ## Sources
 
