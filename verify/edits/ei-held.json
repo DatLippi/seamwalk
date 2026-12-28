@@ -1,0 +1,50 @@
+[
+ {
+  "file": "internal/input/ei/sender.go",
+  "find": "\tif down == (d != nil) {\n\t\treturn nil\n\t}\n",
+  "replace": "\tif down && d != nil {\n\t\treturn nil\n\t}\n\tif d == nil {\n\t\td = c.find(iface, nil)\n\t}\n",
+  "why": "a release goes to a device that never got the press"
+ },
+ {
+  "file": "internal/input/ei/sender.go",
+  "find": "\t\tc.held[p] = d\n",
+  "replace": "",
+  "why": "what is held is not noted"
+ },
+ {
+  "file": "internal/input/ei/sender.go",
+  "find": "\t\tw.Begin(d.ifaces[p.iface], 1).Uint(p.code).Uint(0).End()\n",
+  "replace": "",
+  "why": "ReleaseAll lifts nothing"
+ },
+ {
+  "file": "internal/input/ei/sender.go",
+  "find": "\tclear(c.held)\n",
+  "replace": "",
+  "why": "ReleaseAll forgets to forget"
+ },
+ {
+  "file": "internal/input/ei/sender.go",
+  "find": "\t\tif touched[d] {\n\t\t\tw.Begin(d.id, 3).Uint(c.serial).Long(now()).End()\n\t\t}\n",
+  "replace": "",
+  "why": "the releases are never framed"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\tvar w frame.Writer\n\tc.release(&w)\n",
+  "replace": "\tvar w frame.Writer\n",
+  "why": "Close leaves keys down"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\t\tif on == d {\n\t\t\tdelete(c.held, p)\n\t\t}\n",
+  "replace": "",
+  "why": "a device that is gone or paused still counts as holding"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\tc.c.SetWriteDeadline(time.Now().Add(writeWait))\n",
+  "replace": "",
+  "why": "a desktop that hangs holds the caller"
+ }
+]

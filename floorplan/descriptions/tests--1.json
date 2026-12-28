@@ -163,6 +163,14 @@
     "internal/node/meshmap_test.go": {
       "name": "Tests: map in the service",
       "description": "Checks seeing machines behind neighbors, moving machines over the map and refusing changes when locked."
+    },
+    "internal/input/ei/ei_test.go": {
+      "name": "KDE and GNOME input tests",
+      "description": "Checks the input connection against the stand-in desktop: greeting, devices, takeover and release, held keys, broken messages and random data."
+    },
+    "internal/input/ei/eistest/libei_test.go": {
+      "name": "Stand-in desktop check",
+      "description": "Lets the original client library talk to the stand-in desktop, so the tests rest on a faithful copy. Skipped when the library is not installed."
     }
   }
 }
