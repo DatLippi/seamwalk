@@ -26,6 +26,8 @@ the normal way through the kernel and libinput; injected input comes from our pr
 | Program killed while an injected key is down | KWin releases the key |
 | Consent after restarting the program, after a reboot, and started while locked | restored without a dialog, each time with a new token |
 | Suspend and wake (in the VM) | the session survives, capture works after unlocking |
+| Wheel | captured as `scroll_discrete`, 120 per notch; ten notches injected scroll KWrite by 30 lines |
+| Consent dialog refused (Esc) | `Start` answers with response 1; the program goes on and can ask again |
 | App id through `Registry.Register` with an installed desktop file | works, the dialogs name "seamwalk" |
 
 ## What the backend must do because of it
@@ -45,5 +47,6 @@ the normal way through the kernel and libinput; injected input comes from our pr
 
 ## Not covered
 
-Feel of the pointer, touchpad, a real graphics card, real standby, weeks of use, versions before 6.8.4 and the run
-between two machines through `visit`. Remains: the same run on GNOME.
+Whether the pointer visibly flickers on the way back, smooth scrolling, the feel of the pointer, a touchpad, a real
+graphics card, real standby, weeks of use, versions before 6.8.4, a start without an app id, whether a used token is
+refused, and the run between two machines through `visit`. Remains: the same run on GNOME.

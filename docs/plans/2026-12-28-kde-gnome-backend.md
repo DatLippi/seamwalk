@@ -49,7 +49,8 @@ start of the service. Ubuntu 26.04 LTS (GNOME 50) falls into that group.
 ## What differs from Hyprland
 
 Findings from mutter 51.2, KWin 6.8.3, both portal backends and the field reports of Deskflow and lan-mouse. Each one
-is read in code or in a report; step 0 measures them. Measured on KDE so far: 1, 2, 3, 5, 8, 9 and 11 hold.
+is read in code or in a report; step 0 measures them. Measured on KDE so far:
+1, 2, 3, 5 and 11 hold; of 8 the new token per start, of 9 the registration.
 
 | # | Finding | Consequence for the backend |
 |---|---|---|
