@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:9174e04155a9 -->
+<!-- translated-from: README.md sha256:b61ca4e80edb -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -14,7 +14,7 @@
 Ratón, teclado, portapapeles, archivos y dictado entre varias máquinas Linux – configurado con un código de 6 dígitos, tan fácil como "Mouse without Borders".
 
 > **Estado de las pruebas:** En dos máquinas reales con Hyprland, cada una con un monitor, se han confirmado el paso de ida y vuelta, el freno de emergencia (Pausa y Esc tres veces), escribir, desplazar, hacer clic, arrastrar, el portapapeles y los archivos
-> (`docs/reports/2026-12-08-first-real-run.md`, la última con el estado tras la ronda 2 de revisión). **Probado en dos escritorios Sway invisibles (`tests/headless.sh`), aún no en hardware real:** la distribución de teclado que viaja con la visita (AltGr, Shift, Z/Y), la repetición de teclas, Esc tras clics y desplazamiento, ir y volver varias veces, la pantalla de bloqueo en ambos lados, varios monitores incluido desconectarlos y volver a conectarlos, el paso en esquina (sale por la izquierda, entra por abajo). **Probado solo contra simulaciones:** la supresión de atajos de teclado durante una visita, un tiempo de espera más corto tras una caída del Wi-Fi. **Probado solo en máquinas virtuales:** el ratón en KDE Plasma 6.8 y GNOME 51 (`docs/reports/2026-12-28-portal-spike.md`). Aún falta X11 (ver "Límites").
+> (`docs/reports/2026-12-08-first-real-run.md`, la última con el estado tras la ronda 2 de revisión). **Probado en dos escritorios Sway invisibles (`tests/headless.sh`), aún no en hardware real:** la distribución de teclado que viaja con la visita (AltGr, Shift, Z/Y), la repetición de teclas, Esc tras clics y desplazamiento, ir y volver varias veces, la pantalla de bloqueo en ambos lados, varios monitores incluido desconectarlos y volver a conectarlos, el paso en esquina (sale por la izquierda, entra por abajo). **Probado solo contra simulaciones:** la supresión de atajos de teclado durante una visita, un tiempo de espera más corto tras una caída del Wi-Fi. **Probado solo en máquinas virtuales y contenedores:** el ratón en KDE Plasma 6.8 y GNOME 51 (`docs/reports/2026-12-28-portal-spike.md`, `tests/headless-portal.sh`). Aún falta X11 (ver "Límites").
 
 ```
   ┌───────────┐    ┌───────────────┐    ┌─────────┐
@@ -232,9 +232,10 @@ La tecla de dictado debe estar en cada máquina: seamwalk lleva la pulsación al
 ```
 ./check.sh          # gofmt, vet, pruebas con el detector de carreras, revisión de inglés, compilación, demo, dos servicios reales, headless, PKGBUILD
 tests/headless.sh   # solo la prueba de Wayland: dos Sway invisibles (necesita sway y xkbcli), unos 1,5 minutos
+tests/headless-portal.sh   # solo KDE y GNOME a través de sus portales, en contenedores (necesita podman; crea una vez una imagen de 3 GB), alrededor de 1 minuto
 ```
 
-Sin `sway` y `xkbcli`, `./check.sh` avisa de que se salta la prueba de Wayland. El equipo de CI no tiene ninguno de los dos, así que la CI no comprueba el backend de Wayland; ejecuta `tests/headless.sh` en local antes de publicar una versión. Los números de versión los escribe release-please en `cmd/seamwalk/main.go` y `PKGBUILD` (marca `x-release-please-version`, ajustes en `release-please-config.json`).
+Sin `sway` y `xkbcli`, `./check.sh` avisa de que se salta la prueba de Wayland. Sin podman, o antes de crear la imagen, se salta la prueba con KDE y GNOME. El equipo de CI no tiene nada de esto, así que la CI no comprueba ni el backend de Wayland ni KDE y GNOME; ejecuta `tests/headless.sh` y `NEWEST=1 tests/headless-portal.sh` (KDE y GNOME de hoy) en local antes de publicar una versión. Los números de versión los escribe release-please en `cmd/seamwalk/main.go` y `PKGBUILD` (marca `x-release-please-version`, ajustes en `release-please-config.json`).
 
 Las propiedades que nunca deben romperse están en `verify/ledger.tsv` (emparejamiento, canal, borde, visita, formato de trama, portapapeles, almacenamiento de archivos, protección de acceso de la interfaz, menú de la bandeja, sistema completo); las comprobaciones son los archivos `props_test.go`, exhaustivas sobre modelos pequeños o como muestra. `verify/red/` muestra, por propiedad, un fallo implantado con el que la comprobación falla.
 

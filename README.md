@@ -13,7 +13,7 @@
 Mouse, keyboard, clipboard, files and dictation across several Linux machines – set up with a 6-digit code, as easy as "Mouse without Borders".
 
 > **Test status:** On two real Hyprland machines, each with one monitor, moving over and back, the emergency brake (Pause and Esc three times), typing, scrolling, clicking, dragging, clipboard and files are confirmed
-> (`docs/reports/2026-12-08-first-real-run.md`, latest with the state after judge round 2). **Checked in two invisible Sway desktops (`tests/headless.sh`), not yet on real hardware:** the keyboard layout traveling along (AltGr, Shift, Z/Y), key repeat, Esc after clicks and scrolling, crossing back and forth repeatedly, the lock screen on either side, several monitors including unplugging and plugging back in, crossing across a corner (out on the left, in at the bottom). **Checked only against simulations:** suppressing keyboard shortcuts during a visit, a shorter timeout after a Wi-Fi dropout. **Checked only in virtual machines:** the mouse on KDE Plasma 6.8 and GNOME 51 (`docs/reports/2026-12-28-portal-spike.md`). X11 is still missing (see "Limits").
+> (`docs/reports/2026-12-08-first-real-run.md`, latest with the state after judge round 2). **Checked in two invisible Sway desktops (`tests/headless.sh`), not yet on real hardware:** the keyboard layout traveling along (AltGr, Shift, Z/Y), key repeat, Esc after clicks and scrolling, crossing back and forth repeatedly, the lock screen on either side, several monitors including unplugging and plugging back in, crossing across a corner (out on the left, in at the bottom). **Checked only against simulations:** suppressing keyboard shortcuts during a visit, a shorter timeout after a Wi-Fi dropout. **Checked only in virtual machines and containers:** the mouse on KDE Plasma 6.8 and GNOME 51 (`docs/reports/2026-12-28-portal-spike.md`, `tests/headless-portal.sh`). X11 is still missing (see "Limits").
 
 ```
   ┌───────────┐    ┌───────────────┐    ┌─────────┐
@@ -231,9 +231,10 @@ The dictation key belongs on every machine: seamwalk brings the key press to whe
 ```
 ./check.sh          # gofmt, vet, tests with the race detector, English scan, build, demo, two real services, headless, PKGBUILD
 tests/headless.sh   # only the Wayland run: two invisible Sways (needs sway and xkbcli), about 1.5 minutes
+tests/headless-portal.sh   # only KDE and GNOME over their portals, in containers (needs podman; builds an image of 3 GB once), about 1 minute
 ```
 
-Without `sway` and `xkbcli`, `./check.sh` says that it skips the Wayland run. The CI runner has neither, so CI does not check the Wayland backend; run `tests/headless.sh` locally before a release. Version numbers: release-please writes them into `cmd/seamwalk/main.go` and `PKGBUILD` (marker `x-release-please-version`, settings in `release-please-config.json`).
+Without `sway` and `xkbcli`, `./check.sh` says that it skips the Wayland run. Without podman or before the image is built, it skips the run with KDE and GNOME. The CI runner has none of this, so CI checks neither the Wayland backend nor KDE and GNOME; run `tests/headless.sh` and `NEWEST=1 tests/headless-portal.sh` (today's KDE and GNOME) locally before a release. Version numbers: release-please writes them into `cmd/seamwalk/main.go` and `PKGBUILD` (marker `x-release-please-version`, settings in `release-please-config.json`).
 
 Properties that must never break are listed in `verify/ledger.tsv` (pairing, channel, edge, visit, frame format, clipboard, file storage, access protection of the interface, tray menu, whole system); the checks are the `props_test.go` files, exhaustive over small models or as a sample. `verify/red/` shows, per property, an implanted fault on which the check fails.
 

@@ -1,0 +1,9 @@
+# KWin and gnome-shell with their real portals, for tests/headless-portal.sh. Everything comes from one day of the Arch
+# archive, so a run today and one in a year test the same versions; DATE=newest takes what is current.
+FROM docker.io/library/archlinux@sha256:4d20337386fe97f8da4f9815250ea19adbb813db31a8e2cf47d9c8dceefd6c7b
+ARG DATE=2026/12/27
+RUN if [ "$DATE" != newest ]; then \
+      echo "Server = https://archive.archlinux.org/repos/$DATE/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist; fi \
+ && pacman -Syyuu --noconfirm --needed kwin gnome-shell xdg-desktop-portal-kde xdg-desktop-portal-gnome dbus mesa ttf-dejavu \
+ && rm -rf /var/cache/pacman/pkg/* \
+ && setcap -r /usr/bin/kwin_wayland `# cap_sys_nice: a container without it could not start KWin at all`

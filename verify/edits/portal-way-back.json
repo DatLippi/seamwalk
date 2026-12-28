@@ -94,5 +94,17 @@
   "find": "if k == capture && w.edges.active != 0 {",
   "replace": "if false {",
   "why": "a broken connection leaves the mouse captured until the lock state settled"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "if e.jumped {",
+  "replace": "if false {",
+  "why": "an entry swallowed by a capture leaves the visitor in GNOME's hot corner"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "if e.jumped {",
+  "replace": "if true {",
+  "why": "the pointer jumps back to the entry after the way back"
  }
 ]

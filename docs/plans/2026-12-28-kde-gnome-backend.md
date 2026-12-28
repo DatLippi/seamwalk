@@ -1,4 +1,4 @@
-Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`), steps 1 to 5 done (2026-12-28); next: step 6
+Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`), steps 1 to 6 done (2026-12-28); next: step 7
 
 # Plan: mouse and keyboard on KDE and GNOME
 
@@ -226,13 +226,32 @@ the page. Found and decided on the way:
 - At every start the log said for a moment that the lock state is unknown; while the question is under way, the reason is
   now only that we wait.
 
-### Step 6 – Automatic run
+### Step 6 – Automatic run – done 2026-12-28
 
 `tests/headless-portal.sh`: headless `gnome-shell` and virtual `kwin_wayland` in Podman containers. The consent dialog
 cannot be clicked there, so a small test portal answers it and passes through to the compositors' private interfaces. It
 drives the scenarios of `tests/headless.sh` that apply (back_and_forth, lock, monitors, corner, hold, esc). A headless
 gnome-shell does not close sessions on lock (`main.js` exempts it), so the test portal closes them itself there. The real
 portals with their dialogs and the real GNOME lock stay a hand check, collected in one open item like O743.
+
+Result: one container holds a KDE and a GNOME, and visits go from one to the other over the packages `visit` and
+`input/portal`, both directions at once, in about a minute. What came out differently, and what it found:
+
+- **No test portal.** The real portals run in the container. Both skip their dialog for a permission stored earlier, so
+  the test writes such a permission into the desktop's permission store (`tests/headless/portal/seed.go`). That covers
+  more than a stand-in: the tokens, their renewal at every start and both portal backends are the real ones.
+- **The real GNOME lock screen** runs too. A headless shell only leaves it out, so the test loads it, and closes the
+  remote sessions with the same lines as `main.js`. On KDE the lock is real and only its password window is replaced.
+- **A fault in seamwalk, fixed:** if the pointer of a GNOME machine had been pushed into its top left corner (that is how
+  the overview opens), a visitor arrived in that corner instead of halfway down the edge and found no way back. GNOME
+  lets the first jump out of its corner move along one axis only; the entry now jumps twice (scenario `parked`). Right
+  after a login the pointer lies there by itself, and our own edge could swallow the jump: 5 of 12 first visits had no
+  way back, now 0 of 12. The entry repeats after such a capture.
+- **mutter #5327 reproduced:** a program that connects right while the monitors change crashed gnome-shell 51.2 in 3
+  of 16 runs (`eis_seat_destroy: Assertion "device list not empty"`). A standing connection survived every run
+  (scenario `stress`), which confirms finding 15. The scenario `reconnect` provokes the crash and is not in the default.
+- One run against the packages of the day (`NEWEST=1`) is part of the check before a release.
+- Still by hand: the dialogs themselves, a login with GDM or SDDM, a real monitor being unplugged.
 
 ### Step 7 – Release
 
@@ -260,7 +279,7 @@ hardware for two weeks without a stuck capture (finding 10).
 | Risk | Answer |
 |---|---|
 | Stuck capture on GNOME, cause unknown | Rule 1, own D-Bus connection, two weeks on real hardware before the trial note goes |
-| gnome-shell crashes on reconnect (mutter #5327) and takes the session along | Finding 15; the stress run of the spike becomes part of step 6 |
+| gnome-shell crashes on reconnect (mutter #5327) and takes the session along | Finding 15; `tests/headless-portal.sh stress` checks it, `reconnect` shows whether a newer GNOME still crashes |
 | Behavior changes between desktop versions | Pinned container images plus one run against the newest |
 | No KDE or GNOME machine in daily use here | VMs find protocol faults, not the feel; a real machine is needed for step 7 |
 | Users decline the dialog | The service goes on without the mouse, `check` names the way back to the question |

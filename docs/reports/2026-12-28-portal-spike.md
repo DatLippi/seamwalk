@@ -100,7 +100,8 @@ normal way through the kernel and libinput; injected input comes from our progra
 change ends the whole GNOME session). A stress run of one minute, 155 clients killed and restarted during 188 resolution
 changes, did not crash the shell, but twice logged the message that precedes the crash in the report ("EIS: Failed to add
 device, disconnecting client"). So the risk is real: keep the connection over a monitor change, reconnect seldom, and
-never within a second of one.
+never within a second of one. (Later the same day `tests/headless-portal.sh reconnect` reproduced the crash itself: a client
+connecting right while the monitors change, in 3 of 16 runs.)
 
 ## Not covered
 

@@ -2205,3 +2205,15 @@ ts	id	event	commit	hash	note	result
 2026-12-28T08:30:39Z	portal-token	sync	a1e305b	79ada1b13d5b617e	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
 2026-12-28T08:30:40Z	portal-way-back	sync	a1e305b	496b65928bf4bba9	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
 2026-12-28T08:30:40Z	portal-send	sync	a1e305b	200defb6125b349a	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T09:56:19Z	portal-held	run	474d266	e0392c9e240b5adb	exit 0, 1.5 s	holds
+2026-12-28T09:56:21Z	portal-held	sync	474d266	e0392c9e240b5adb	The entry jumps twice, because GNOME's hot corner swallows part of the first jump	holds
+2026-12-28T09:56:38Z	portal-held	mutate	474d266	e0392c9e240b5adb	killed 12, survived 0, invalid 0. 12 planted. Report in verify/mutation/portal-held.txt	killed 12 of 12
+2026-12-28T10:07:50Z	portal-held	run	474d266	5400caa63aaf6587	exit 0, 2.2 s	holds
+2026-12-28T10:07:52Z	portal-held	sync	474d266	5400caa63aaf6587	An entry lands twice, and again after a capture that swallowed it (GNOME's hot corner)	holds
+2026-12-28T10:07:52Z	portal-way-back	run	474d266	dc2b533cb6d018c7	exit 0, 33.1 s	holds
+2026-12-28T10:08:26Z	portal-way-back	sync	474d266	dc2b533cb6d018c7	An entry lands twice, and again after a capture that swallowed it (GNOME's hot corner)	holds
+2026-12-28T10:08:26Z	portal-send	run	474d266	298d5fc6730aca1e	exit 0, 17 s	holds
+2026-12-28T10:08:43Z	portal-send	sync	474d266	298d5fc6730aca1e	An entry lands twice, and again after a capture that swallowed it (GNOME's hot corner)	holds
+2026-12-28T10:09:00Z	portal-held	mutate	474d266	5400caa63aaf6587	killed 12, survived 0, invalid 0. 12 planted. Report in verify/mutation/portal-held.txt	killed 12 of 12
+2026-12-28T10:12:04Z	portal-way-back	mutate	474d266	dc2b533cb6d018c7	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/portal-way-back.txt	killed 18 of 18
+2026-12-28T10:14:36Z	portal-send	mutate	474d266	298d5fc6730aca1e	killed 27 (1 by a timeout), survived 0, invalid 0. 27 planted. Report in verify/mutation/portal-send.txt	killed 27 of 27

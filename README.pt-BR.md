@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:9174e04155a9 -->
+<!-- translated-from: README.md sha256:b61ca4e80edb -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -14,7 +14,7 @@
 Mouse, teclado, área de transferência, arquivos e ditado entre várias máquinas Linux – configurado com um código de 6 dígitos, tão fácil quanto "Mouse without Borders".
 
 > **Estado dos testes:** Em duas máquinas reais com Hyprland, cada uma com um monitor, foram confirmados a passagem de ida e volta, o freio de emergência (Pause e Esc três vezes), digitar, rolar, clicar, arrastar, a área de transferência e os arquivos
-> (`docs/reports/2026-12-08-first-real-run.md`, a mais recente com o estado após a rodada 2 de revisão). **Testado em dois desktops Sway invisíveis (`tests/headless.sh`), ainda não em hardware real:** o layout de teclado que viaja junto (AltGr, Shift, Z/Y), a repetição de teclas, Esc após cliques e rolagem, ir e voltar várias vezes, a tela de bloqueio dos dois lados, vários monitores inclusive desconectar e reconectar, a passagem em diagonal (sai pela esquerda, entra por baixo). **Testado apenas contra simulações:** a supressão de atalhos de teclado durante uma visita, um tempo limite mais curto após uma queda do Wi-Fi. **Testado apenas em máquinas virtuais:** o mouse no KDE Plasma 6.8 e no GNOME 51 (`docs/reports/2026-12-28-portal-spike.md`). Ainda falta o X11 (ver "Limites").
+> (`docs/reports/2026-12-08-first-real-run.md`, a mais recente com o estado após a rodada 2 de revisão). **Testado em dois desktops Sway invisíveis (`tests/headless.sh`), ainda não em hardware real:** o layout de teclado que viaja junto (AltGr, Shift, Z/Y), a repetição de teclas, Esc após cliques e rolagem, ir e voltar várias vezes, a tela de bloqueio dos dois lados, vários monitores inclusive desconectar e reconectar, a passagem em diagonal (sai pela esquerda, entra por baixo). **Testado apenas contra simulações:** a supressão de atalhos de teclado durante uma visita, um tempo limite mais curto após uma queda do Wi-Fi. **Testado apenas em máquinas virtuais e contêineres:** o mouse no KDE Plasma 6.8 e no GNOME 51 (`docs/reports/2026-12-28-portal-spike.md`, `tests/headless-portal.sh`). Ainda falta o X11 (ver "Limites").
 
 ```
   ┌───────────┐    ┌───────────────┐    ┌─────────┐
@@ -232,9 +232,10 @@ A tecla do ditado precisa estar em toda máquina: o seamwalk leva o toque da tec
 ```
 ./check.sh          # gofmt, vet, testes com o detector de corridas, verificação de inglês, build, demo, dois serviços reais, headless, PKGBUILD
 tests/headless.sh   # só o teste de Wayland: dois Sway invisíveis (precisa de sway e xkbcli), cerca de 1,5 minuto
+tests/headless-portal.sh   # só KDE e GNOME pelos seus portais, em contêineres (precisa de podman; cria uma vez uma imagem de 3 GB), cerca de 1 minuto
 ```
 
-Sem `sway` e `xkbcli`, `./check.sh` avisa que pula o teste de Wayland. A máquina da CI não tem nenhum dos dois, então a CI não verifica o backend de Wayland; rode `tests/headless.sh` localmente antes de um release. Os números de versão são escritos pelo release-please em `cmd/seamwalk/main.go` e `PKGBUILD` (marca `x-release-please-version`, configurações em `release-please-config.json`).
+Sem `sway` e `xkbcli`, `./check.sh` avisa que pula o teste de Wayland. Sem podman, ou antes de criar a imagem, ele pula o teste com KDE e GNOME. A máquina da CI não tem nada disso, então a CI não verifica nem o backend de Wayland nem o KDE e o GNOME; rode `tests/headless.sh` e `NEWEST=1 tests/headless-portal.sh` (KDE e GNOME de hoje) localmente antes de um release. Os números de versão são escritos pelo release-please em `cmd/seamwalk/main.go` e `PKGBUILD` (marca `x-release-please-version`, configurações em `release-please-config.json`).
 
 As propriedades que nunca podem quebrar estão em `verify/ledger.tsv` (pareamento, canal, borda, visita, formato de quadro, área de transferência, armazenamento de arquivos, proteção de acesso da interface, menu da bandeja, sistema inteiro); as verificações são os arquivos `props_test.go`, exaustivas sobre modelos pequenos ou por amostragem. `verify/red/` mostra, para cada propriedade, uma falha implantada na qual a verificação falha.
 

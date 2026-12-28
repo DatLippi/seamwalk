@@ -23,17 +23,26 @@ func ready(t *testing.T, opt portaltest.Options) (*portaltest.Desktop, *Backend)
 }
 
 // played waits until the desktop got n inputs (without start and stop) and returns them in short form.
+// An entry has to jump twice to the same point (GNOME's hot corner swallows part of the first one): both together are
+// one "jump".
 func played(t *testing.T, d *portaltest.Desktop, n int) []string {
 	t.Helper()
 	var got []string
+	const once = "motion_absolute"
 	ok := d.EIS(remoteK).Wait(func(v eistest.View) bool {
 		got = nil
 		for _, i := range v.Inputs {
-			if i.What != "start" && i.What != "stop" {
-				got = append(got, fmt.Sprintf("%s %g %g", i.What, math.Round(i.A*100)/100, math.Round(i.B*100)/100))
+			if i.What == "start" || i.What == "stop" {
+				continue
 			}
+			at := fmt.Sprintf(" %g %g", math.Round(i.A*100)/100, math.Round(i.B*100)/100)
+			if n := len(got); i.What == once && n > 0 && got[n-1] == once+at {
+				got[n-1] = "jump" + at
+				continue
+			}
+			got = append(got, i.What+at)
 		}
-		return len(got) >= n
+		return len(got) >= n && !strings.HasPrefix(got[len(got)-1], once)
 	})
 	if v := d.EIS(remoteK).View(); !ok || len(v.Wrong) > 0 {
 		t.Fatalf("got %v, want %d inputs; against the protocol: %v", got, n, v.Wrong)
@@ -72,7 +81,7 @@ func TestInputArrives(t *testing.T) {
 		}
 		inject(t, b, input.Event{Kind: input.Move, DX: 3, DY: -2.5}, press(30), release(30),
 			input.Event{Kind: input.Button, Code: 272, State: 1}, input.Event{Kind: input.Button, Code: 272})
-		same(t, played(t, d, 6), "motion_absolute 19.2 400", "motion 3 -2.5", "key 30 1", "key 30 0", "button 272 1", "button 272 0")
+		same(t, played(t, d, 6), "jump 19.2 400", "motion 3 -2.5", "key 30 1", "key 30 0", "button 272 1", "button 272 0")
 		if b.Inject(input.Event{Kind: input.Cross}) == nil {
 			t.Error("an edge event is no input")
 		}
@@ -103,8 +112,8 @@ func TestEntryPoint(t *testing.T) {
 			t.Fatalf("%v: %v", w, err)
 		}
 	}
-	same(t, played(t, d, 6), "motion_absolute 15 48", "motion_absolute 2970 500", "motion_absolute 2952 15",
-		"motion_absolute 1048 985", "motion_absolute 2970 952", "motion_absolute 15 752")
+	same(t, played(t, d, 6), "jump 15 48", "jump 2970 500", "jump 2952 15",
+		"jump 1048 985", "jump 2970 952", "jump 15 752")
 }
 
 // The desktop computes modifiers from keys. One the visitor arrives with gets its key pressed, once, until let go.
@@ -117,7 +126,7 @@ func TestModifiersHeldOnArrival(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	const at = "motion_absolute 19.2 48"
+	const at = "jump 19.2 48"
 	enter()
 	inject(t, b, mods(1|64), mods(1|64), mods(64), press(30), mods(0)) // Shift and Super, Shift let go first
 	want := []string{at, "key 42 1", "key 125 1", "key 42 0", "key 30 1", "key 125 0"}
@@ -458,7 +467,8 @@ func TestEntryWaitsForTheWayBack(t *testing.T) {
 	})
 }
 
-// The jump of the entry itself may touch the edge; the visitor stays, at the place of the entry.
+// The jump of the entry itself may touch the edge; the visitor stays, at the place of the entry. The capture may have
+// swallowed the jump, so it comes again, and only then.
 func TestEntryIsNoWayBack(t *testing.T) {
 	t.Parallel()
 	d, b := ready(t, portaltest.Options{GNOME: true})
@@ -473,9 +483,14 @@ func TestEntryIsNoWayBack(t *testing.T) {
 	if got := d.Released(); got[0] != (portaltest.Release{X: 19.2, Y: 400}) {
 		t.Errorf("released to %+v", got)
 	}
+	same(t, played(t, d, 2), "jump 19.2 400", "jump 19.2 400")
 	time.Sleep(300 * time.Millisecond)
 	d.Touch(leftID, 0, 100)
 	if e := next(t, b); e.Kind != input.Cross {
 		t.Errorf("%+v", e)
 	}
+	eventually(t, "released", func() bool { return !d.Capturing() })
+	quiet(t, b)
+	inject(t, b, press(30))
+	same(t, played(t, d, 3), "jump 19.2 400", "jump 19.2 400", "key 30 1")
 }
