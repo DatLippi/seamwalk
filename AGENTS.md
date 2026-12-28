@@ -40,8 +40,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   test that feeds an old peer's message, or an old name in the upgrade notes). The only other language files are the
   README translations (`README.de.md`, `README.es.md`, `README.pt-BR.md`). Decision
   `docs/decisions/2026-12-21-english-only.md`.
-- One vocabulary for users (GUI, CLI output and help, tray, demo, README and its translations): the section "User terms"
-  in `.100x/glossary.md`. "edge" is where the mouse crosses and "edge mode" its setting; "transition" and "strip" do not
+- One vocabulary for users (GUI, CLI output and help, tray, demo, README and its translations):
+  "edge" is where the mouse crosses and "edge mode" its setting; "transition" and "strip" do not
   appear in user-facing text ("strip" only in code comments about the layer surface); "neighbor" = paired machine,
   "machine" = any computer; "visit" and "seat machine" are explained in the map legend (the fold "What do these mean?" under the map). Straight quotes, and every
   sentence ends with a period.
@@ -101,9 +101,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   comment saying why; a single line gets the marker `german-ok`.
 - Before every commit, bring the docs and `floorplan/` up to date (rule A10).
 - `main` is protected: force-push and deletion are blocked for everyone (ruleset `main-schutz`). A PR with green checks <!-- german-ok: GitHub ruleset names -->
-  `check`, `secrets`, `workflows` (ruleset `main-pruefungen`; until 0.7.0 the CI job was called `pruefen`, and the <!-- german-ok: GitHub ruleset names -->
-  ruleset must name `check` from the merge of the English rework on, otherwise every PR waits for a check that no
-  longer runs; `.100x/ruleset-change.txt`); admins may push directly. Versions and CHANGELOG
+  `check`, `secrets`, `workflows` (ruleset `main-pruefungen`; whoever renames a CI job renames it <!-- german-ok: GitHub ruleset names -->
+  there too, otherwise every PR waits for a check that no longer runs); admins may push directly. Versions and CHANGELOG
   come from the release PR of release-please, so commit messages follow Conventional Commits. release-please runs with the repo secret `RELEASE_PLEASE_TOKEN` (fine-grained PAT) so its release PR triggers the required checks; when the PAT expires, renew the secret. release-please also
   writes the version into `cmd/seamwalk/main.go` and `PKGBUILD` (marker `x-release-please-version`,
   `release-please-config.json`, `.release-please-manifest.json`); keep the markers on those lines. Before 1.0, `bump-minor-pre-major` makes a breaking change (`feat!`) raise only the minor version (0.6.x → 0.7.0).
