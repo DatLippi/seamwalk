@@ -1,0 +1,164 @@
+[
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\t\tcase give != nil:\n",
+  "replace": "\t\tcase give != nil && w.off != \"\":\n",
+  "why": "the core cannot get the mouse back"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "w.reason() != \"\" || w.grab.broken()",
+  "replace": "w.grab.broken()",
+  "why": "a visit goes on while the screen is locked"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "|| w.stuck(now):",
+  "replace": ":",
+  "why": "a core that hangs keeps the mouse"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "return now.Sub(e.alive) > w.o.times.stall\n",
+  "replace": "return waiting && now.Sub(e.alive) > w.o.times.stall/1000\n",
+  "why": "a busy core loses the visit"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": " || e.active != 0 { // new barriers",
+  "replace": " { // new barriers",
+  "why": "a change of the edges ends the visit"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\t\t\tw.letGo(s.path, e.active, w.back(e.from))\n\t\t}\n\t\te.active = 0\n",
+  "replace": "\t\t}\n\t\te.active = 0\n",
+  "why": "when one device goes away the other stays captured"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\tw.grab.end()\n\to := options",
+  "replace": "\to := options",
+  "why": "input still reaches the core after the mouse was given back"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "kind == input.EdgeGrab && w.reason() == \"\" &&",
+  "replace": "kind == input.EdgeGrab &&",
+  "why": "a visit starts while the machine is not ready"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\t\tw.inj.drop(w.grab.dropped())\n",
+  "replace": "",
+  "why": "a dragged window sticks to the mouse"
+ },
+ {
+  "file": "internal/input/portal/edges.go",
+  "find": "\tw.give = nil\n",
+  "replace": "",
+  "why": "an old wish of the core ends the next visit"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\tif id == 0 || id == g.over ||",
+  "replace": "\tif id == 0 ||",
+  "why": "a visit starts whose capture is already over"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\t\tg.out.put(input.Event{Kind: input.Lost})\n",
+  "replace": "",
+  "why": "the core never hears that the capture ended"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\tif e.Kind != input.Lost && len(o.ch) >= cap(o.ch)-spare {\n\t\treturn false\n\t}\n",
+  "replace": "",
+  "why": "the end gets lost when the core is behind"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\t\tg.lag = true\n\t\tg.wake()\n",
+  "replace": "\t\tg.lag = true\n",
+  "why": "input that got lost does not end the visit at once"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\t\tif len(g.early) < maxEarly {\n",
+  "replace": "\t\tif false {\n",
+  "why": "input before the signal of its capture is lost"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\t\tif e.Down && g.down[e.Code] {\n",
+  "replace": "\t\tif false {\n",
+  "why": "key repeats go to the neighbor"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\t\tif !e.Down && !g.down[e.Code] {\n",
+  "replace": "\t\tif false {\n",
+  "why": "the release of a key held before crosses"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\tclear(g.down)\n",
+  "replace": "",
+  "why": "a key held at the end counts as held in the next visit"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\tg.sent = g.desk\n",
+  "replace": "",
+  "why": "a modifier held while crossing is unknown over there"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\tif g.id == 0 || g.own || same {",
+  "replace": "\tif g.id == 0 || same {",
+  "why": "late modifiers of the other connection overwrite the right ones"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\t\t\tif g.await(); e.Seq != g.id {",
+  "replace": "\t\t\tif e.Seq != g.id {",
+  "why": "a letter overtakes its Shift"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\tg.owe(-1)\n",
+  "replace": "",
+  "why": "keys wait although the modifiers are there"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "\t\tg.scroll(e.X*notch/notchSteps, e.Y*notch/notchSteps)\n",
+  "replace": "\t\tg.scroll(e.X, e.Y)\n",
+  "why": "a wheel notch scrolls eight times as far"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "input.Event{Kind: input.Axis, AxisID: 1, Value: x}",
+  "replace": "input.Event{Kind: input.Axis, AxisID: 0, Value: x}",
+  "why": "sideways becomes up and down"
+ },
+ {
+  "file": "internal/input/portal/grab.go",
+  "find": "g.lag || len(g.drag) > 0",
+  "replace": "g.lag",
+  "why": "a drag goes on over there"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\t\t\tif k == capture {\n\t\t\t\t\tw.mu.Lock()",
+  "replace": "\t\t\t\tif false {\n\t\t\t\t\tw.mu.Lock()",
+  "why": "the neighbor gets no keymap"
+ },
+ {
+  "file": "internal/input/portal/worker.go",
+  "find": "\t\tw.grab.reset()\n",
+  "replace": "",
+  "why": "after a new session the first visit does not start"
+ }
+]

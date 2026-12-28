@@ -1,13 +1,13 @@
 # made by 100x verify mutate
-# command: go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|LateWayBackStartsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|VisitorEntersAtOwnArrangedEdge|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn|NoKeyStuckWhenVisitEndsDuringInject|NoKeyInjectedAfterVisitEnded|ReturnDoesNotWaitForSenderThatStopsReading)$' ./internal/visit/
-# defect: internal/visit/visit.go:239 edit: the emergency-brake key does not end the visit
+# command: go test -count=1 -race -run '^Test(VisitThereAndBack|ClosedEdgeSendsNothing|LateWayBackStartsNothing|DialFailureReleasesAtOnce|EmergencyKeyEndsVisit|LostGrabEndsVisit|VisitorAtWrongEdgeIsRefused|VisitorEntersAtOwnArrangedEdge|FrozenLinkWithFullQueueEndsVisit|TripleEscEndsVisit|TripleEscCanBeSwitchedOff|ChainEndsWhenFirstVisitEnds|KeymapTravelsWithVisitAndIsResetAfter|NoKeymapForOldReceiver|ReplacingVisitWithoutKeymapRestoresOwn|NoKeyStuckWhenVisitEndsDuringInject|NoKeyInjectedAfterVisitEnded|ReturnDoesNotWaitForSenderThatStopsReading|CrossingEachOtherFreesTheCapture)$' ./internal/visit/
+# defect: internal/visit/visit.go:242 edit: the emergency-brake key does not end the visit
 # exit: 1
-# digest: af013c6e7f4226b2
-FAIL  visit-owner. a planted defect made the check fail at internal/visit/visit.go:239: edit: the emergency-brake key does not end the visit (exit 1)
---- FAIL: TestEmergencyKeyEndsVisit (2.14s)
+# digest: add3adb12f5310c7
+FAIL  visit-owner. a planted defect made the check fail at internal/visit/visit.go:242: edit: the emergency-brake key does not end the visit (exit 1)
+--- FAIL: TestEmergencyKeyEndsVisit (2.13s)
     visit_test.go:187: timed out: A releases
---- FAIL: TestChainEndsWhenFirstVisitEnds (2.17s)
+--- FAIL: TestChainEndsWhenFirstVisitEnds (2.12s)
     visit_test.go:358: timed out: A released
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/visit	5.405s
+FAIL	github.com/datlippi/seamwalk/internal/visit	5.273s
 FAIL

@@ -1,4 +1,4 @@
-Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`), steps 1 to 3 done (2026-12-28); next: step 4
+Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`), steps 1 to 4 done (2026-12-28); next: step 5
 
 # Plan: mouse and keyboard on KDE and GNOME
 
@@ -177,12 +177,32 @@ ledger rows `portal-held` (11 planted faults) and `portal-way-back` (17). New fi
 - KDE takes up to half a second to drop the barriers after a visit when the machine is very busy; a visitor who
   returns within that time waits for it.
 
-### Step 4 – Sending
+### Step 4 – Sending – done 2026-12-28
 
 Barriers on the outermost monitor of each side (share the geometry of `wayland/outputs.go`), `Cross` with side and share
 from barrier and cursor position, events only between the matching start and stop (activation id), key repeats dropped,
 modifiers from the keymap (checked against `xkbcli`), `Lost`, our own brakes, the release deadline. Chain A → B → C with a KDE or GNOME
 machine in the middle.
+
+Result: a KDE and a GNOME machine send their mouse and keyboard. In the VMs (KDE Plasma 6.8.4, GNOME 51.2) the machine's own
+mouse left over the edge and came back, 24 of 24 times each; typing with Shift held before and during the visit, clicking
+and the wheel; our own brakes (Pause, three times Esc); KDE's own brake; a neighbor that is off; locking during a visit (the
+password went into the lock screen, not to the neighbor); killing the program during a visit (the mouse came back); a
+chain A → B → C with KDE or GNOME in the middle. Then two real services, KDE and GNOME, paired with each other over the
+network: visits in both directions with typing. New ledger row `portal-send` (27 planted faults). New findings:
+
+- Finding 6 is only half true: GNOME sends no modifiers with the captured input, but its remote control connection
+  reports them all the time, also during a capture. So nothing is computed from the keymap, and layouts of any kind work.
+- The desktop does not say that a mouse button is held when the pointer touches the edge, and it does not see the
+  button go up during the capture. A window dragged over the edge stuck to the mouse afterwards. Now letting go ends the
+  visit and drops the window at the edge, where both desktops then tile it.
+- A capture can end for one device only; the other stays captured. The backend then releases it itself.
+- Two machines crossing the same edge toward each other in the same moment left the mouse of one of them captured. That was
+  a gap in `visit` for every desktop, and is closed there.
+- A held letter key is typed over there once more, because its repeat looks like a press. This stays.
+
+The service still uses the backend only with `SEAMWALK_PORTAL=1`: without the explanations of step 5, an update would
+surprise KDE and GNOME users with two unexplained permission dialogs. The variable goes with step 5.
 
 ### Step 5 – What the user sees
 
@@ -190,6 +210,7 @@ machine in the middle.
 - `seamwalk setup` and the page say **before** the dialog appears that the desktop will ask twice (capture, remote
   control) and what to click: on KDE tick the box in the capture dialog, on GNOME turn on the switch in both. On KDE also
   how to silence the message "Input Capture Started" (its settings button).
+- The backend no longer needs `SEAMWALK_PORTAL=1`.
 - Map and status show why a machine is not ready ("waiting for consent", "screen locked").
 - README with its translations, `AGENTS.md`, `floorplan/`.
 

@@ -14,6 +14,9 @@ As of: 2026-12-28 · Occasion: step 0 of `docs/plans/2026-12-28-kde-gnome-backen
 - If the user closes remote control through GNOME's sharing sign, it stays off until they turn it on again.
 - The brake we promise is our own (Pause, three times Esc), because GNOME's can stop working.
 
+- A drag never crosses (added with step 4): letting go of a button that was pressed before the edge ends the visit, and the
+  drag ends at the edge. The portals do not tell whether a button is held, so the crossing itself cannot be refused.
+
 ## Why
 
 The way back was the open question on which everything depended. It worked in about 240 tries in a row on each desktop,

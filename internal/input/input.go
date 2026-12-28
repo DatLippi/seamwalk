@@ -77,7 +77,7 @@ const (
 	Button
 	// Axis: scroll wheel (AxisID 0 vertical, 1 horizontal; Value).
 	Axis
-	// Lost: the compositor ended the capture (lock or keyboard focus lost).
+	// Lost: the capture is over (lock, keyboard focus lost, the desktop's own shortcut). It may also follow an Ungrab.
 	Lost
 )
 
@@ -112,12 +112,17 @@ type Backend interface {
 	Close() error
 }
 
-// Keymapper is a backend that can swap the keyboard layout. The sender sends its keymap along, the receiver injects
+// KeymapSource is a backend that knows the own keyboard layout, so that it can travel with a visit.
+type KeymapSource interface {
+	// Keymap is the own keymap as XKB text; nil if unknown.
+	Keymap() []byte
+}
+
+// Keymapper is a backend that can also swap the keyboard layout. The sender sends its keymap along, the receiver injects
 // the visit's keys with it: so the keyboard types over there as it does here, also with different keymaps (AltGr,
 // layout switching). Modifier masks always belong to the keymap they come from.
 type Keymapper interface {
-	// Keymap is the own keymap as XKB text; nil if unknown.
-	Keymap() []byte
+	KeymapSource
 	// UseKeymap injects with km from now on; nil restores the own keymap. On an error (such as a foreign keymap that
 	// fails the check) the previous one stays in effect.
 	UseKeymap(km []byte) error

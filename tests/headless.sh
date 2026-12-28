@@ -55,7 +55,9 @@ run() {
   [ -z "${RAW:-}" ] || { echo "=== $name"; echo "$OUT"; } >&2
   WINDOW=$(cat "$RUN/swb/window.log")
   if [ $rc -ne 0 ] || grep -q '^FAIL' <<<"$OUT"; then
-    echo "✗ $name"; grep -E '^(FAIL|panic|Monitor)' <<<"$OUT" | sed 's/^/    /'; FAILED=1; return 1
+    echo "✗ $name"; grep -E '^(FAIL|panic|Monitor)' <<<"$OUT" | sed 's/^/    /'
+    tail -n 5 "$RUN"/sw[ab]/sway.log 2>/dev/null | sed 's/^/    /' # why a Sway dropped the connection, if it says so
+    FAILED=1; return 1
   fi
 }
 ok()     { echo "✓ $1"; }

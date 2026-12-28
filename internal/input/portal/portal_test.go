@@ -15,8 +15,9 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
-var fast = timing{settle: 150 * time.Millisecond, retry: 50 * time.Millisecond, retryMax: 200 * time.Millisecond, steady: time.Minute,
-	release: 100 * time.Millisecond, rearm: 5 * time.Millisecond, edge: 500 * time.Millisecond, entry: 20 * time.Millisecond}
+var fast = timing{settle: 300 * time.Millisecond, retry: 50 * time.Millisecond, retryMax: 200 * time.Millisecond, steady: time.Minute,
+	release: 500 * time.Millisecond, rearm: 5 * time.Millisecond, edge: 2 * time.Second, entry: 20 * time.Millisecond,
+	stall: 300 * time.Millisecond, mods: 30 * time.Millisecond}
 
 const (
 	remoteK  = portaltest.Remote

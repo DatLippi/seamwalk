@@ -256,17 +256,6 @@ func TestBarriersOnOuterMonitors(t *testing.T) {
 	})
 }
 
-// Leaving through an edge is not built yet, so such an edge must not capture the mouse.
-func TestOnlyWaysBackCapture(t *testing.T) {
-	t.Parallel()
-	d, b := ready(t, portaltest.Options{})
-	b.SetEdges(map[input.Side]input.EdgeKind{input.Left: input.EdgeWatch, input.Right: input.EdgeGrab})
-	watching(t, d, leftEdge)
-	b.SetEdges(map[input.Side]input.EdgeKind{input.Right: input.EdgeGrab})
-	watching(t, d)
-	stays(t, "no barrier", func() bool { return len(d.Barriers()) == 0 })
-}
-
 // A touch the core no longer waits for is given back all the same, and nobody hears of it.
 func TestLateTouchIsReleasedSilently(t *testing.T) {
 	t.Parallel()

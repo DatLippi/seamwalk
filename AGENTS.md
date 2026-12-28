@@ -53,10 +53,11 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   (injection); `ei/frame` is the message format, `ei/eistest` a fake compositor side for tests. `internal/input/portal`
   holds the two portal sessions (RemoteDesktop to inject, InputCapture to capture) with consent, one-use tokens
   (`portal.json`, 0600, in the settings folder) and the lock state; `portal/portaltest` is a fake KDE or GNOME on its own
-  D-Bus. It receives a visit (`inject.go`, `edges.go`) but cannot send one yet (`EdgeGrab` sets no barrier), so the service
-  uses it only with `SEAMWALK_PORTAL=1` (`usePortal` in `cmd/seamwalk/daemon.go`). Next: step 4 of
-  `docs/plans/2026-12-28-kde-gnome-backend.md`. Decision `docs/decisions/2026-12-28-portal-backend.md`; ledger rows
-  `ei-frames`, `ei-held`, `portal-ready`, `portal-token`, `portal-held`, `portal-way-back`.
+  D-Bus. It receives a visit (`inject.go`) and sends one (`grab.go`), both over the barriers of `edges.go`. The service
+  uses it only with `SEAMWALK_PORTAL=1` (`usePortal` in `cmd/seamwalk/daemon.go`) until setup and the page explain the two
+  permission dialogs. Next: step 5 of `docs/plans/2026-12-28-kde-gnome-backend.md`. Decision
+  `docs/decisions/2026-12-28-portal-backend.md`; ledger rows `ei-frames`, `ei-held`, `portal-ready`, `portal-token`,
+  `portal-held`, `portal-way-back`, `portal-send`.
 - A backend whose access comes and goes implements `input.Readier`. While it is not ready, `node.watchReady` ends every
   visit, the ping says `input=no` and the `input` handler refuses; each change is pinged at once. An `Inject` error ends
   the visit. Ledger row `input-ready`.
@@ -243,8 +244,25 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   - GNOME's hot corner has its own barrier on the topmost 32 px at the left and wins there. Entries keep 48 px from the
     ends of the edge (`corner`); a visitor who moves into that corner gets back only a bit further down.
   - GNOME sends motion with NaN when a visitor enters: `frame.Float` reads NaN and infinity as 0.
-  - No barrier stands while the screen is locked, and the injector is shut (`injector.set`), because KDE captures and types
-    on its lock screen too.
+- Leaving KDE and GNOME (`internal/input/portal/grab.go`, `holds` in `edges.go`): the capture of an `EdgeGrab` side stays
+  until `Ungrab`. Found on Plasma 6.8 and GNOME 51:
+  - The input (EI) arrives before `Activated` (D-Bus) says which edge it was; `grab.early` keeps it until then.
+  - Every capture that began ends with exactly one `Lost`, also after our own `Ungrab`, so the core never believes in a
+    capture that is gone. `Lost` always finds a place in the channel (`spare`); any other event that finds none ends the visit.
+  - GNOME reports no modifiers with the captured keys, but the RemoteDesktop connection of both desktops reports them all
+    the time, also during a capture. KDE reports them with the keys too; then only those count (`grab.own`). On GNOME a
+    letter waits up to `times.mods` (30 ms) for the modifiers of the key before it, or a fast Shift would get lost.
+  - A drag does not cross. The desktop does not say that a button is held at the touch, and it never sees the button go up
+    during the capture: a dragged window would stick to the mouse. So a button that goes up without having gone down ends
+    the visit, and `injector.drop` presses and releases it over here (a release alone both desktops ignore).
+  - A letter key held while crossing arrives over there as pressed, because its repeat looks like a press.
+  - New barriers end a capture, so `watch` waits for its end. If the core takes nothing for `times.stall` (2 s), the
+    screen locks or a session goes, the worker gives the mouse back by itself.
+  - If one device goes away (EI stop without `Deactivated` within `times.rearm`), the desktop still holds the others:
+    `holds` releases them. KDE ignores the number in `Release`, so never send one for a capture that is surely over.
+  - Two programs with a barrier on the same edge: the first one gets the mouse. For a test, stop the other one.
+- In both directions there, no barrier stands while the screen is locked, and the injector is shut (`injector.set`),
+  because KDE captures and types on its lock screen too.
 - `verify/edits/`: an edit that does not compile counts as caught although no test ran. Build every new edit once
   (`go build -overlay`) before trusting the score.
 - `portaltest` starts its dbus-daemon with its own config without service folders. With the standard session config the

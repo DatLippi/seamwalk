@@ -78,7 +78,9 @@ type session struct {
 	barriers []Barrier
 	enabled  bool
 	active   uint32 // the capture that runs
+	captures uint32 // number of the last one; every session starts anew
 	asked    bool   // GetZones was called for the current monitors
+	again    bool   // once more is fine: the call may have crossed the signal
 }
 
 // Desktop is a running fake.
@@ -102,7 +104,6 @@ type Desktop struct {
 	apps     map[string]string // sender → app id
 	talked   map[string]bool   // sender called a portal
 	zoneSet  uint32
-	captures uint32 // number of the last capture
 	given    []Release
 }
 

@@ -105,6 +105,18 @@ func (i *injector) warp(side input.Side, frac float64) error {
 	return i.conn.MoveTo(i.at.X, i.at.Y)
 }
 
+// drop ends drags whose button was let go while the desktop did not look. A release alone it would ignore.
+func (i *injector) drop(buttons []uint32) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	for _, b := range buttons {
+		if i.open {
+			i.conn.Button(b, true)
+			i.conn.Button(b, false)
+		}
+	}
+}
+
 // entry says when and where the last visitor came in.
 func (i *injector) entry() (time.Time, point) {
 	i.mu.Lock()

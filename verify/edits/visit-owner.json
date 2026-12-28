@@ -112,5 +112,11 @@
   "find": "if s != nil || e.Watch {",
   "replace": "if s != nil {",
   "why": "a late way back starts a visit"
+ },
+ {
+  "file": "internal/visit/visit.go",
+  "find": "\t\tif !e.Watch { // left here",
+  "replace": "\t\tif false { // left here",
+  "why": "crossing each other leaves the mouse captured"
  }
 ]

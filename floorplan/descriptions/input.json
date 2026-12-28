@@ -82,7 +82,7 @@
     },
     "internal/input/portal/backend.go": {
       "name": "KDE and GNOME input backend",
-      "description": "The entry point for KDE and GNOME: says whether mouse sharing is possible right now and why not, and lets a visitor in. Leaving over an edge comes in a later step."
+      "description": "The entry point for KDE and GNOME: says whether mouse sharing is possible right now and why not, lets a visitor in, and gives the mouse back after a visit from here."
     },
     "internal/input/portal/worker.go": {
       "name": "Permission watcher",
@@ -109,12 +109,16 @@
       "description": "Places the visitor's pointer just inside the edge, moves, clicks, scrolls and types for them, and lets go of everything when the visit ends or the screen locks."
     },
     "internal/input/portal/edges.go": {
-      "name": "Way back over the edge",
-      "description": "Asks KDE or GNOME to watch the edge a visitor came through. When the pointer touches it, the desktop hands over the mouse; this gives it back at once and reports that the visitor wants to leave."
+      "name": "Edges of the screen",
+      "description": "Asks KDE or GNOME to watch the edges. When the pointer touches one, the desktop hands over the mouse: for a visit to a neighbor it stays handed over until the end, for a visitor going back it is returned at once. Makes sure the mouse always comes back."
     },
     "internal/input/portal/portaltest/edges.go": {
       "name": "Stand-in edges",
       "description": "The part of the pretend desktop that watches edges and takes the mouse over, including the quirks of the real KDE and GNOME and a desktop that will not let go."
+    },
+    "internal/input/portal/grab.go": {
+      "name": "Passing input on",
+      "description": "During a visit from a KDE or GNOME machine, passes moves, clicks, scrolling and keys on in the right order, with Shift and the like, and reports the end exactly once."
     }
   }
 }

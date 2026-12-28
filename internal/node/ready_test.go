@@ -12,8 +12,9 @@ import (
 // A machine whose desktop does not let the mouse in (no consent yet, screen locked) says so in the ping: the neighbor
 // closes its edge at once and opens it again when the access is back.
 func TestNeighborFollowsReadiness(t *testing.T) {
-	a := start(t, "machine-a", true, nil, nil)
-	b := start(t, "machine-b", false, nil, nil)
+	// a never pings, and b only when something kicks it: whatever a learns after up comes from a kicked round of b.
+	a := startQuiet(t, "machine-a", true)
+	b := startPrepared(t, "machine-b", false, nil, nil, trust.Memory(), func(n *Node) { n.pingEvery = time.Hour })
 	b.in.SetReady("waiting for consent")
 	waitUntil(t, "b knows", func() bool { ok, _ := b.n.inputReady(); return !ok })
 	link(a, b, trust.Right)
@@ -22,11 +23,13 @@ func TestNeighborFollowsReadiness(t *testing.T) {
 	if k := a.edgeKind(input.Right); k != input.EdgeOff {
 		t.Fatalf("edge to a machine that is not ready: %v", k)
 	}
-	b.in.SetReady("")
-	waitUntil(t, "a opens the edge", func() bool { return a.edgeKind(input.Right) == input.EdgeGrab })
-	time.Sleep(2 * netKickEvery) // the ping rounds kicked by the change before are over; only its own kick reports the next one
-	b.in.SetReady("the screen is locked")
-	waitUntil(t, "a closes the edge", func() bool { return a.edgeKind(input.Right) == input.EdgeOff })
+	// A round kicked by a changed net report may still carry the first change along; it does not come every time.
+	for range 3 {
+		b.in.SetReady("")
+		waitUntil(t, "a opens the edge", func() bool { return a.edgeKind(input.Right) == input.EdgeGrab })
+		b.in.SetReady("the screen is locked")
+		waitUntil(t, "a closes the edge", func() bool { return a.edgeKind(input.Right) == input.EdgeOff })
+	}
 }
 
 // When the access goes away during a visit, both ends are free at once, on whichever side it happens.

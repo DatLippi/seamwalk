@@ -1,0 +1,37 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(VisitFromHere|DragEndsAtTheEdge|InputBeforeTheSignal|ModifiersFromTheDesktop|ModifiersWithTheKeys|TheDesktopEndsTheVisit|LockEndsTheVisit|NoDepartureWhileNotReady|StuckCoreGivesTheMouseBack|StuckDepartureCutsTheConnection|EdgesWaitForTheEndOfTheVisit|UngrabWithoutCapture|KeymapOfTheDesktop|PropEveryDepartureEnds)$' ./internal/input/portal/
+# defect: internal/input/portal/edges.go:328 edit: the core cannot get the mouse back
+# exit: 1
+# digest: fefcee182e644778
+FAIL  portal-send. a planted defect made the check fail at internal/input/portal/edges.go:328: edit: the core cannot get the mouse back (exit 1)
+--- FAIL: TestVisitFromHere (0.00s)
+    --- FAIL: TestVisitFromHere/GNOME (5.85s)
+        grab_test.go:105: no event
+    --- FAIL: TestVisitFromHere/KDE (5.85s)
+        grab_test.go:105: no event
+--- FAIL: TestDragEndsAtTheEdge (0.00s)
+    --- FAIL: TestDragEndsAtTheEdge/KDE (5.04s)
+        grab_test.go:140: no event
+    --- FAIL: TestDragEndsAtTheEdge/GNOME (5.04s)
+        grab_test.go:140: no event
+--- FAIL: TestStuckDepartureCutsTheConnection (0.00s)
+    --- FAIL: TestStuckDepartureCutsTheConnection/KDE (5.03s)
+        grab_test.go:375: no event
+    --- FAIL: TestStuckDepartureCutsTheConnection/GNOME (5.03s)
+        grab_test.go:375: no event
+--- FAIL: TestEdgesWaitForTheEndOfTheVisit (0.00s)
+    --- FAIL: TestEdgesWaitForTheEndOfTheVisit/GNOME (5.94s)
+        grab_test.go:393: no event
+    --- FAIL: TestEdgesWaitForTheEndOfTheVisit/KDE (5.94s)
+        grab_test.go:393: no event
+--- FAIL: TestInputBeforeTheSignal (5.07s)
+    grab_test.go:164: no event
+--- FAIL: TestPropEveryDepartureEnds (5.12s)
+    grab_test.go:463: did not happen:  an edge
+--- FAIL: TestModifiersFromTheDesktop (5.14s)
+    grab_test.go:221: no event
+--- FAIL: TestModifiersWithTheKeys (5.14s)
+    grab_test.go:244: no event
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/input/portal	35.162s
+FAIL

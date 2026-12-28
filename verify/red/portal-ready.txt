@@ -1,21 +1,28 @@
 # made by 100x verify mutate
 # command: go test -count=1 -race ./internal/input/portal/
-# defect: internal/input/portal/worker.go:290 edit: delete case w.lock == locked: return whyLocked
+# defect: internal/input/portal/worker.go:304 edit: delete case w.lock == locked: return whyLocked
 # exit: 1
-# digest: f20780e6debc8c8f
-FAIL  portal-ready. a planted defect made the check fail at internal/input/portal/worker.go:290: edit: delete case w.lock == locked: return whyLocked (exit 1)
+# digest: e4211001ec6afd04
+FAIL  portal-ready. a planted defect made the check fail at internal/input/portal/worker.go:304: edit: delete case w.lock == locked: return whyLocked (exit 1)
+--- FAIL: TestLockEndsTheVisit (0.00s)
+    --- FAIL: TestLockEndsTheVisit/KDE (5.03s)
+        grab_test.go:292: no event
 --- FAIL: TestStartedWhileLocked (0.00s)
+    --- FAIL: TestStartedWhileLocked/KDE (5.01s)
+        portal_test.go:238: reason "waiting for the desktop", want "locked"
     --- FAIL: TestStartedWhileLocked/GNOME (5.01s)
-        portal_test.go:237: reason "waiting for the desktop", want "locked"
---- FAIL: TestLockDuringTheDialogGNOME (5.11s)
-    worker.go:353: mouse sharing: remote_desktop: refused by the user
-    portal_test.go:253: reason "waiting for the desktop", want "locked"
---- FAIL: TestLockGNOME (5.08s)
-    portal_test.go:195: reason "waiting for the desktop", want "locked"
---- FAIL: TestNothingHeldOrTypedWhileLocked (5.06s)
+        portal_test.go:238: reason "waiting for the desktop", want "locked"
+--- FAIL: TestNothingHeldOrTypedWhileLocked (5.03s)
     visit_test.go:161: reason "", want "locked"
---- FAIL: TestLockKDEKeepsTheSessions (5.05s)
-    portal_test.go:225: reason "", want "locked"
+--- FAIL: TestLockKDEKeepsTheSessions (5.03s)
+    portal_test.go:226: reason "", want "locked"
+--- FAIL: TestLockDuringTheDialogGNOME (5.05s)
+    worker.go:382: mouse sharing: remote_desktop: refused by the user
+    portal_test.go:254: reason "waiting for the desktop", want "locked"
+--- FAIL: TestLockGNOME (5.06s)
+    worker.go:410: mouse sharing: remote_desktop: connection over: EOF
+    worker.go:410: mouse sharing: input_capture: connection over: EOF
+    portal_test.go:196: reason "waiting for the desktop", want "locked"
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/input/portal	14.238s
+FAIL	github.com/datlippi/seamwalk/internal/input/portal	34.191s
 FAIL

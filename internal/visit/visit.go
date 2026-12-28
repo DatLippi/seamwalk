@@ -205,6 +205,9 @@ func (c *Controller) onCross(ctx context.Context, e input.Event) {
 	r, s := c.rcv, c.snd
 	if r != nil && e.Side == r.side {
 		c.mu.Unlock()
+		if !e.Watch { // left here in the same moment as the visitor came in: the capture must not stay
+			c.cfg.Backend.Ungrab(e.Side, e.Frac)
+		}
 		c.sendReturn(r, e.Frac) // way back to the sender; never waits for the line
 		return
 	}
@@ -323,7 +326,7 @@ func (c *Controller) runSender(ctx context.Context, s *sender, enter input.Event
 // sendKeymap sends the own keymap if the neighbor takes it and the backend knows it. Without it, the receiver's
 // keymap types over there.
 func (c *Controller) sendKeymap(conn net.Conn, peer string) error {
-	km, ok := c.cfg.Backend.(input.Keymapper)
+	km, ok := c.cfg.Backend.(input.KeymapSource)
 	if !ok || c.cfg.SendKeymap == nil || !c.cfg.SendKeymap(peer) {
 		return nil
 	}
