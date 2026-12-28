@@ -2142,3 +2142,66 @@ ts	id	event	commit	hash	note	result
 2026-12-28T06:56:32Z	portal-send	sync	00267fc	b5d1039252cc5023	Read the diff: the portal package now also keeps a capture for a visit from here (grab.go, edges.go, worker.go); the rule still describes the code	holds
 2026-12-28T06:56:32Z	system-end-to-end	run	00267fc	d2154c70efe23ee4	exit 0, 1.4 s	holds
 2026-12-28T06:56:34Z	system-end-to-end	sync	00267fc	d2154c70efe23ee4	Read the diff of visit.go: sendKeymap asks the new input.KeymapSource, and a touch that captured during an incoming visit is given back; the rule still describes the code	holds
+2026-12-28T07:45:30Z	portal-consent	add	a1e305b	3d06ea5c3e29e650	On KDE and GNOME the desktop is asked for mouse and keyboard only after the user agreed in seamwalk; a refusal in its dialog takes the agreement back, so no later start asks; agreeing again starts anew after a refusal, a switch-off or giving up, without a restart; the state says whether the user has to agree or the desktop is asking; looking at the portals for the check asks nothing	unchecked
+2026-12-28T07:45:31Z	portal-ready	amend	a1e305b	7f7a479f78879932	was {"property":"On KDE and GNOME the backend is ready only while both desktop sessions stand with mouse and keyboard and the screen is known to be unlocked; a refusal, the desktop's own off switch and too many failures in a row keep it off until a restart; signals from other programs count for nothing","covers":"internal/input/portal/worker.go,internal/input/portal/bus.go,internal/input/portal/backend.go","command":"go test -count=1 -race ./internal/input/portal/","level":"sampled"} evidence: step 5: after a refusal, a switch-off or giving up the user can ask again from the page or seamwalk setup --mouse, so a restart is no longer the only way	unchecked
+2026-12-28T07:45:31Z	input-ready	amend	a1e305b	64f7ec95b9d6e105	was {"property":"While the input backend is not ready, neighbors hear input=no, no visit is accepted and a running one ends; an input that cannot be injected ends the visit instead of being lost silently","covers":"internal/node/edges.go,internal/node/ping.go,internal/node/node.go,internal/visit/visit.go","command":"go test -count=1 -race -run '^Test(NeighborFollowsReadiness|VisitEndsWhenAccessGoes|NotReadyRefusesAVisit|VisitEndsWhenInjectFails)$' ./internal/node/ ./internal/visit/","level":"sampled"} evidence: step 5: neighbors hear and show the reason too	unchecked
+2026-12-28T07:45:31Z	waived-cmd-seamwalk-mouse-test-go	waive	a1e305b		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-28T07:45:31Z	waived-internal-input-portal-consent-test-go	waive	a1e305b		Test files are the checks themselves; they are tested through the mutation runs of the ledger rows	waived
+2026-12-28T07:45:31Z	waived-cmd-seamwalk-mouse-go	waive	a1e305b		Command line and terminal output: glue code and texts; the consent itself is checked by portal-consent, the wording was compared with the real dialogs of Plasma 6.8 and GNOME 51	waived
+2026-12-28T07:46:21Z	portal-consent	mutate	a1e305b	3d06ea5c3e29e650	killed 8, survived 4, invalid 0. 12 planted. Report in verify/mutation/portal-consent.txt	killed 8 of 12
+2026-12-28T07:46:58Z	input-ready	mutate	a1e305b	64f7ec95b9d6e105	killed 9, survived 1, invalid 0. 10 planted. Report in verify/mutation/input-ready.txt	killed 9 of 10
+2026-12-28T07:47:45Z	portal-consent	amend	a1e305b	3d06ea5c3e29e650	was {"property":"On KDE and GNOME the desktop is asked for mouse and keyboard only after the user agreed in seamwalk; a refusal in its dialog takes the agreement back, so no later start asks; agreeing again starts anew after a refusal, a switch-off or giving up, without a restart; the state says whether the user has to agree or the desktop is asking; looking at the portals for the check asks nothing","covers":"internal/input/portal/worker.go,internal/input/portal/tokens.go,internal/input/portal/probe.go","command":"go test -count=1 -race -run '^Test(AsksOnlyAfterTheUserAgreed|RefusalTakesTheAgreementBack|AskAfterSwitchingOff|ForgottenPermissionCountsAsAsking|AskWithoutABus|Probe|ReasonWhileAskingForTheLock|GivesUpAfterTooManyFailures)$' ./internal/input/portal/","level":"sampled"} evidence: three cases added for surviving faults	unchecked
+2026-12-28T07:48:36Z	portal-consent	mutate	a1e305b	3d06ea5c3e29e650	killed 12, survived 0, invalid 0. 12 planted. Report in verify/mutation/portal-consent.txt	killed 12 of 12
+2026-12-28T07:49:21Z	input-ready	mutate	a1e305b	64f7ec95b9d6e105	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/input-ready.txt	killed 10 of 10
+2026-12-28T07:51:28Z	portal-consent	mutate	a1e305b	3d06ea5c3e29e650	killed 12, survived 0, invalid 0. 12 planted. Report in verify/mutation/portal-consent.txt	killed 12 of 12
+2026-12-28T07:57:28Z	portal-ready	mutate	a1e305b	7f7a479f78879932	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/portal-ready.txt	killed 18 of 18
+2026-12-28T07:59:15Z	portal-token	mutate	a1e305b	79ada1b13d5b617e	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/portal-token.txt	killed 9 of 9
+2026-12-28T08:02:00Z	portal-way-back	mutate	a1e305b	496b65928bf4bba9	killed 16, survived 0, invalid 0. 16 planted. Report in verify/mutation/portal-way-back.txt	killed 16 of 16
+2026-12-28T08:05:08Z	portal-send	mutate	a1e305b	200defb6125b349a	killed 27 (1 by a timeout), survived 0, invalid 0. 27 planted. Report in verify/mutation/portal-send.txt	killed 27 of 27
+2026-12-28T08:21:23Z	portal-send	mutate	a1e305b	200defb6125b349a	killed 26, survived 1, invalid 0. 27 planted. Report in verify/mutation/portal-send.txt	killed 26 of 27
+2026-12-28T08:24:13Z	portal-way-back	mutate	a1e305b	496b65928bf4bba9	killed 16, survived 0, invalid 0. 16 planted. Report in verify/mutation/portal-way-back.txt	killed 16 of 16
+2026-12-28T08:24:25Z	portal-held	mutate	a1e305b	479c717a61857f38	killed 11, survived 0, invalid 0. 11 planted. Report in verify/mutation/portal-held.txt	killed 11 of 11
+2026-12-28T08:27:32Z	portal-send	mutate	a1e305b	200defb6125b349a	killed 27 (1 by a timeout), survived 0, invalid 0. 27 planted. Report in verify/mutation/portal-send.txt	killed 27 of 27
+2026-12-28T08:27:39Z	system-end-to-end	run	a1e305b	03f25d0e47047795	exit 0, 1 s	holds
+2026-12-28T08:27:41Z	gui-access	run	a1e305b	73ba88de9c3cbbc2	exit 0, 1.1 s	holds
+2026-12-28T08:27:42Z	layout-corner	run	a1e305b	70149a6003462fe4	exit 0, 2.4 s	holds
+2026-12-28T08:27:45Z	remote-typing	run	a1e305b	1d487f471ba01ba7	exit 0, 1.1 s	holds
+2026-12-28T08:27:46Z	foreign-text	run	a1e305b	c3de41d68222bb47	exit 0, 1.5 s	holds
+2026-12-28T08:27:48Z	bare-ping	run	a1e305b	4abeef8f0a24280c	exit 0, 0.3 s	holds
+2026-12-28T08:27:49Z	seat-claim	run	a1e305b	86864a2ec6158e75	exit 0, 1.8 s	holds
+2026-12-28T08:27:51Z	transcription-limit	run	a1e305b	7e7bf33576524585	exit 0, 2.1 s	holds
+2026-12-28T08:27:53Z	gui-key	run	a1e305b	9d5facd394924f14	exit 0, 0.5 s	holds
+2026-12-28T08:27:54Z	units-hardened	run	a1e305b	5c5bae03df623af0	exit 0, 0.6 s	holds
+2026-12-28T08:27:55Z	refuse-visit	run	a1e305b	8a1c96a47f46caa2	exit 0, 1.6 s	holds
+2026-12-28T08:27:57Z	one-per-side	run	a1e305b	9a4b6630c72f0523	exit 0, 1.8 s	holds
+2026-12-28T08:27:59Z	rate-brakes	run	a1e305b	5e52fac1e57f02e0	exit 0, 2.5 s	holds
+2026-12-28T08:28:01Z	unpair-service	run	a1e305b	90d796c2db06e059	exit 0, 2.7 s	holds
+2026-12-28T08:28:04Z	address-recovery	run	a1e305b	cf710735afd7de76	exit 0, 1.5 s	holds
+2026-12-28T08:28:06Z	mesh-order	run	a1e305b	defb874838209576	exit 0, 2.1 s	holds
+2026-12-28T08:28:09Z	old-peer-named	run	a1e305b	81ee6259903734b7	exit 0, 0.9 s	holds
+2026-12-28T08:28:10Z	portal-ready	run	a1e305b	7f7a479f78879932	exit 0, 33.7 s	holds
+2026-12-28T08:28:44Z	portal-token	run	a1e305b	79ada1b13d5b617e	exit 0, 33.5 s	holds
+2026-12-28T08:29:18Z	input-ready	run	a1e305b	64f7ec95b9d6e105	exit 0, 11.6 s	holds
+2026-12-28T08:29:29Z	portal-way-back	run	a1e305b	496b65928bf4bba9	exit 0, 33.3 s	holds
+2026-12-28T08:30:03Z	portal-send	run	a1e305b	200defb6125b349a	exit 0, 17.1 s	holds
+2026-12-28T08:30:20Z	portal-consent	run	a1e305b	3d06ea5c3e29e650	exit 0, 9.1 s	holds
+2026-12-28T08:30:36Z	system-end-to-end	sync	a1e305b	03f25d0e47047795	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:37Z	gui-access	sync	a1e305b	73ba88de9c3cbbc2	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:37Z	layout-corner	sync	a1e305b	70149a6003462fe4	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:37Z	remote-typing	sync	a1e305b	1d487f471ba01ba7	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:37Z	foreign-text	sync	a1e305b	c3de41d68222bb47	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:37Z	bare-ping	sync	a1e305b	4abeef8f0a24280c	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:37Z	seat-claim	sync	a1e305b	86864a2ec6158e75	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:38Z	transcription-limit	sync	a1e305b	7e7bf33576524585	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:38Z	gui-key	sync	a1e305b	9d5facd394924f14	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:38Z	units-hardened	sync	a1e305b	5c5bae03df623af0	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:38Z	refuse-visit	sync	a1e305b	8a1c96a47f46caa2	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:38Z	one-per-side	sync	a1e305b	9a4b6630c72f0523	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:38Z	rate-brakes	sync	a1e305b	5e52fac1e57f02e0	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:38Z	unpair-service	sync	a1e305b	90d796c2db06e059	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:39Z	address-recovery	sync	a1e305b	cf710735afd7de76	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:39Z	mesh-order	sync	a1e305b	defb874838209576	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:39Z	old-peer-named	sync	a1e305b	81ee6259903734b7	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:39Z	portal-token	sync	a1e305b	79ada1b13d5b617e	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:40Z	portal-way-back	sync	a1e305b	496b65928bf4bba9	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds
+2026-12-28T08:30:40Z	portal-send	sync	a1e305b	200defb6125b349a	step 5 of the KDE/GNOME plan: consent gate, reason in ping, status and page, setup --mouse; the rule itself is unchanged	holds

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:bf0b35d508b2 -->
+<!-- translated-from: README.md sha256:9174e04155a9 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -20,8 +20,8 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 > unsichtbaren Sway-Desktops geprüft (`tests/headless.sh`), noch nicht an echter Hardware:** die mitreisende
 > Tastaturbelegung (AltGr, Shift, Z/Y), Tastenwiederholung, Esc nach Klick und Scrollen, mehrfaches Hin und Zurück, der
 > Sperrbildschirm auf beiden Seiten, mehrere Monitore samt Ab- und Anstecken, der Weg über Eck (links hinaus, unten hinein). **Nur gegen Nachbildungen geprüft:**
-> Unterdrückung der Tastenkürzel während des Besuchs, kürzere Totzeit bei einem WLAN-Aussetzer. KDE, GNOME und X11
-> fehlen noch (Details unter „Grenzen“).
+> Unterdrückung der Tastenkürzel während des Besuchs, kürzere Totzeit bei einem WLAN-Aussetzer. **Nur in virtuellen Maschinen geprüft:**
+> die Maus unter KDE Plasma 6.8 und GNOME 51 (`docs/reports/2026-12-28-portal-spike.md`). X11 fehlt noch (Details unter „Grenzen“).
 
 ```
   ┌───────────┐    ┌───────────────┐    ┌─────────┐
@@ -69,8 +69,8 @@ bleiben unberührt; jeder Schritt zeigt seine Zeit.
 
 ## Einrichten
 
-Voraussetzungen: Linux mit Wayland (Hyprland, Sway, KDE; GNOME siehe Grenzen) oder X11, Go ≥ 1.27.5 zum Bauen. Die Maus
-weitergeben und empfangen kann seamwalk heute unter Wayland mit wlroots-Protokollen (Hyprland, Sway). Je nach Desktop: `wl-clipboard` und `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` und
+Voraussetzungen: Linux mit Wayland (Hyprland, Sway, KDE Plasma, GNOME; siehe Grenzen) oder X11, Go ≥ 1.27.5 zum Bauen. Die Maus
+gibt seamwalk unter Wayland weiter und empfängt sie: unter Hyprland und Sway mit den wlroots-Protokollen, unter KDE Plasma (ab 6.7) und GNOME (ab 51) über die Portale des Desktops, sobald du es dort erlaubt hast. Je nach Desktop: `wl-clipboard` und `wtype` (wlroots/Hyprland), `ydotool` (KDE/GNOME), `xclip` und
 `xdotool` (X11), unter KDE/GNOME dazu ein laufender `ydotoold`; `pipewire` für die Aufnahme, `avahi` zum Finden im Heimnetz, `whisper.cpp` fürs Diktat, `xkbcli` (libxkbcommon), um die Belegung eines besuchenden Rechners zu übernehmen.
 
 Arch: `makepkg -si` im Repo baut und installiert das Paket samt der systemd-User-Unit `seamwalk.service`.
@@ -94,8 +94,16 @@ Auf jedem Rechner:
 
 ```
 systemctl --user enable --now seamwalk
-seamwalk setup        # Firewall-Vorschlag, Tastenbindungen
+seamwalk setup        # Firewall-Vorschlag, Tastenbindungen; KDE und GNOME: Erlaubnis für die Maus
 ```
+
+Unter KDE und GNOME fragt der Desktop selbst mit zwei Dialogen, ob seamwalk Maus und Tastatur teilen darf. seamwalk
+lässt ihn erst fragen, wenn du zugestimmt hast: in `seamwalk setup` (nur dieser Schritt: `seamwalk setup --mouse`) oder
+mit dem Knopf auf der Übersichtsseite. Beide sagen vorher, was anzuklicken ist. Unter KDE in beiden Dialogen „Allow the
+application to do this without asking next time“ ankreuzen (so heißt das Feld im englischen Plasma), im zweiten ist das
+Kästchen zuerst leer; unter GNOME in beiden den Schalter einschalten. Lehnst du ab, gehen Zwischenablage, Dateien und
+Diktat ohne die Maus, und seamwalk fragt nicht von selbst noch einmal. `seamwalk check`, `seamwalk status` und die Karte
+sagen, warum die Maus irgendwo nicht hinüber kann.
 
 Koppeln – auf Rechner A:
 
@@ -291,9 +299,14 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 
 ## Grenzen
 
-- Die Maus weitergeben und empfangen geht heute nur unter Wayland mit den wlroots-Protokollen (Hyprland, Sway). KDE und
-  GNOME (Portale) und X11 brauchen eigene Backends und fehlen noch; solche Rechner nehmen an Zwischenablage, Dateien
-  und Diktat teil, aber nicht an der Maus.
+- Die Maus weitergeben und empfangen geht nur unter Wayland. X11 braucht ein eigenes Backend, das noch fehlt; solche
+  Rechner nehmen an Zwischenablage, Dateien und Diktat teil, aber nicht an der Maus.
+- Die Maus unter KDE und GNOME ist neu und bisher nur in virtuellen Maschinen geprüft (Plasma 6.8, GNOME 51). Ältere
+  Versionen (ab Plasma 6.1 und GNOME 46) können gehen, fragen aber bei jeder Anmeldung. Ein Besucher tippt mit der
+  Tastaturbelegung des KDE- oder GNOME-Rechners, ein Fenster lässt sich nicht über die Kante ziehen, und ein gesperrter
+  Rechner nimmt keinen Besuch an. KDE zeigt bei jedem Verlassen die Meldung „Input Capture Started“; ihr
+  Einstellungsknopf schaltet sie ab. GNOME zeigt sein orangefarbenes Freigabezeichen, solange seamwalk die Maus teilen
+  darf; ein Klick darauf kann das abschalten.
 - Mehrere Monitore: Jede Kante liegt am äußersten Monitor ihrer Seite (Lage über xdg-output), eintritt am Rand dieses
   Monitors. Wird ein Monitor ab- oder angesteckt, ziehen die Streifen mit. Geprüft in unsichtbaren Sway-Desktops mit
   versetzten Monitoren und Skalierung, noch nicht an einem echten Mehrmonitor-Aufbau. Bietet der Compositor xdg-output
@@ -316,7 +329,7 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
   Belegung können y/z vertauscht sein. Zeichen außerhalb von ASCII (Akzente, Umlaute) kann `ydotool` nicht tippen: Ein solcher
   Text wird nicht getippt, sondern in die Zwischenablage gelegt, und eine Meldung sagt, ihn mit Strg+V einzufügen. Unter Hyprland, Sway und X11 tippt `wtype` bzw. `xdotool`.
 - GNOME: Die gemeinsame Zwischenablage braucht das Wayland-Protokoll data-control, das GNOME nicht anbietet;
-  `seamwalk check` probiert es aus und meldet es. KDE und GNOME sind nicht auf echten Rechnern erprobt.
+  `seamwalk check` probiert es aus und meldet es. KDE und GNOME sind nicht auf echter Hardware erprobt.
 - Oberfläche: Die Seite ist in kopflosem Chrome und Chromium mit Klickfolgen (Koppeln, Ziehen über den Ziehweg des Browsers, Dateien bis 1,5 GiB, Einstellungen, Diktat) gegen zwei echte Dienste geprüft; `seamwalk gui` öffnet ein App-Fenster. Firefox ist nicht geprüft. Das Symbol im Systemabschnitt meldet sich an der Omarchy-Leiste an und wird von ihr abgefragt; Bild und Menü-Klick an einer echten Leiste sind noch nicht gesehen. GNOME zeigt solche Symbole nur mit Erweiterung. Ohne Chromium-Browser öffnet der Standardbrowser die Seite als gewöhnlichen Tab.
 - Ein Paket fürs AUR fehlt: `PKGBUILD` baut aus dem ausgecheckten Repo.
 - Getestet ist alles mit Nachbildungen (Fake-Desktop, Fake-Eingabe, Fake-Diktat) und zwei echten Diensten auf einem
@@ -347,7 +360,7 @@ Stichprobe. `verify/red/` zeigt je Eigenschaft einen eingepflanzten Fehler, an d
 
 Aufbau: `cmd/seamwalk` (Befehle), `internal/pairing` (Code), `internal/cpace` (CPace), `internal/channel` (mTLS-Kanal),
 `internal/trust` (Vertrauensliste), `internal/input` (Eingabe-Schnittstelle, Fake) mit `internal/input/wayland`
-(Wayland-Backend), `internal/input/ei` (Eingabeprotokoll von KDE und GNOME) und `internal/input/portal` (Erlaubnis, Sitzungen und Empfang eines Besuchs dort; das Senden fehlt noch, deshalb ist es ab Werk aus), `internal/wire` (Rahmenformat des Eingabestroms), `internal/visit` (Besuch: wer hat die Maus),
+(Wayland-Backend), `internal/input/ei` (Eingabeprotokoll von KDE und GNOME) und `internal/input/portal` (Erlaubnis, Sitzungen, Empfangen und Senden eines Besuchs dort), `internal/wire` (Rahmenformat des Eingabestroms), `internal/visit` (Besuch: wer hat die Maus),
 `internal/node` (Dienst), `internal/mesh` (Netzkarte),
 `internal/desktop` (Adapter je Desktop), `internal/clip`, `internal/dictation`, `internal/edge`,
 `internal/discovery`, `internal/ctl` (Steuer-Socket), `internal/demo` (Vorführung = Ende-zu-Ende-Test),
@@ -375,10 +388,10 @@ Stand: 2026-12-28 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Relea
   Diktat mit Rückfall, Status und Waybar, Finden per mDNS/Tailscale, Paket und systemd-Unit, grafische Oberfläche
   (`seamwalk gui`, seit 2026-12-20 mit einer Karte des ganzen Netzes) und Symbol im Systemabschnitt (`seamwalk tray`; Entscheidung `docs/decisions/2026-12-08-gui.md`).
 - 0.7.0 (veröffentlicht am 2026-12-28): alles auf Englisch – Code, Befehle, Oberfläche, Einstellungen, Protokoll und Doku; Einstellungen von 0.6 werden einmal umgeschrieben, alte Befehlsnamen gehen bis 0.8.0. Die deutschen Originale der Pläne, Entscheidungen und Berichte bleiben als Archiv in `docs/plaene/`, `docs/entscheidungen/` und `docs/berichte/`.
-- Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
+- Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); KDE und GNOME auf echter Hardware; ein Backend für X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk jump` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 54 Eigenschaften im Ledger, alle halten und sind samt Mutationen geprüft (46 davon am 2026-12-21 erneut, die acht für KDE und GNOME am 2026-12-28); Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 55 Eigenschaften im Ledger, alle halten und sind samt Mutationen geprüft (46 davon am 2026-12-21 erneut, die neun für KDE und GNOME am 2026-12-28); Bericht
   `docs/reports/2026-12-07-verification.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/reports/2026-12-09-security-review.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon

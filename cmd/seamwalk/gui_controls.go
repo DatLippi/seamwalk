@@ -54,6 +54,13 @@ func (b *guiBackend) Lock(ctx context.Context) ([]string, []string, error) {
 	return r["locked"], r["failed"], nil
 }
 
+func (b *guiBackend) AskMouse(context.Context) error {
+	if !daemonRunning() {
+		return errNoDaemon
+	}
+	return callDaemon(ctlReq("mouse"), 3*time.Second, nil)
+}
+
 func (b *guiBackend) SetPeerEdge(_ context.Context, name, what string) error {
 	return setPeerEdgeQuiet(name, what)
 }

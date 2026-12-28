@@ -86,7 +86,7 @@
     },
     "internal/input/portal/worker.go": {
       "name": "Permission watcher",
-      "description": "Keeps both desktop sessions open, waits while the screen is locked, comes back after a crash and stays off when the user said no or switched it off."
+      "description": "Lets the desktop ask only after the user agreed in seamwalk, keeps both sessions open, waits while the screen is locked, comes back after a crash and stays off when the user said no or switched it off, until they agree again."
     },
     "internal/input/portal/bus.go": {
       "name": "Desktop requests",
@@ -94,7 +94,7 @@
     },
     "internal/input/portal/tokens.go": {
       "name": "Remembered permission",
-      "description": "Stores the desktop's one-use permission tickets in a private file, so the dialog appears only once."
+      "description": "Stores in a private file whether the user agreed and the desktop's one-use permission tickets, so the dialog appears only once."
     },
     "internal/input/portal/portaltest/desktop.go": {
       "name": "Stand-in KDE and GNOME",
@@ -119,6 +119,10 @@
     "internal/input/portal/grab.go": {
       "name": "Passing input on",
       "description": "During a visit from a KDE or GNOME machine, passes moves, clicks, scrolling and keys on in the right order, with Shift and the like, and reports the end exactly once."
+    },
+    "internal/input/portal/probe.go": {
+      "name": "Look without asking",
+      "description": "Tells the check whether the desktop offers mouse sharing, remembers a permission and knows seamwalk by name, without opening a dialog."
     }
   }
 }

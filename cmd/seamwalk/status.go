@@ -14,6 +14,7 @@ import (
 
 	"github.com/datlippi/seamwalk/internal/config"
 	"github.com/datlippi/seamwalk/internal/ctl"
+	"github.com/datlippi/seamwalk/internal/input"
 	"github.com/datlippi/seamwalk/internal/node"
 	"github.com/datlippi/seamwalk/internal/ui"
 )
@@ -134,6 +135,14 @@ func printStatus(st node.Status) {
 		}
 	}
 	fmt.Printf("  Mouse       %s\n", where)
+	if st.NoMouse != "" {
+		fmt.Printf("  Mouse       cannot cross here right now: %s\n", noMouseHint(st))
+	}
+	for _, n := range st.Neighbors {
+		if n.Online && n.NoMouse != "" {
+			fmt.Printf("  Mouse       cannot cross to %s right now: %s\n", n.Name, n.NoMouse)
+		}
+	}
 	fmt.Printf("  Edge        %s\n", edge)
 	for _, n := range st.Neighbors {
 		if n.Edge == "" {
@@ -152,6 +161,14 @@ func printStatus(st node.Status) {
 	fmt.Printf("  Dictation   %s\n", st.Dictation)
 	fmt.Printf("  Clipboard   %d sent, %d received\n", st.ClipSent, st.ClipRecv)
 	fmt.Println()
+}
+
+// noMouseHint is why the mouse cannot cross here, with the command where the user has to allow it.
+func noMouseHint(st node.Status) string {
+	if st.Consent == string(input.ConsentNeeded) {
+		return st.NoMouse + " – allow it with: " + askCommand
+	}
+	return st.NoMouse
 }
 
 // WaybarOut is one line for a Waybar module with "return-type": "json".
@@ -188,12 +205,16 @@ func Waybar(st node.Status) WaybarOut {
 		on = append(on, fmt.Sprintf("%s (%s, %s)", n.Name, side, mark))
 	}
 	sort.Strings(on)
+	mouse := st.Active
+	if st.NoMouse != "" {
+		mouse += " (cannot cross: " + noMouseHint(st) + ")"
+	}
 	neighbors := "none"
 	if len(on) > 0 {
 		neighbors = strings.Join(on, ", ")
 	}
 	out.Tooltip = fmt.Sprintf("Mouse: %s\nEdge: %s\nMic: %s\nDictation: %s\nNeighbors: %s",
-		st.Active, st.Edge, micWord(st.Mic), st.Dictation, neighbors)
+		mouse, st.Edge, micWord(st.Mic), st.Dictation, neighbors)
 	return out
 }
 

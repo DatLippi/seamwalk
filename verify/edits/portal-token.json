@@ -36,8 +36,8 @@
  },
  {
   "file": "internal/input/portal/worker.go",
-  "find": "if w.off == \"\" && w.lock == unlocked && !w.opening {",
-  "replace": "if w.off == \"\" && !w.opening {"
+  "find": "if w.off == \"\" && w.tokens.agreed() && w.lock == unlocked && !w.opening {",
+  "replace": "if w.off == \"\" && w.tokens.agreed() && !w.opening {"
  },
  {
   "file": "internal/input/portal/worker.go",

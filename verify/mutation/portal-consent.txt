@@ -1,0 +1,27 @@
+$ go test -count=1 -race -run '^Test(AsksOnlyAfterTheUserAgreed|RefusalTakesTheAgreementBack|AskAfterSwitchingOff|ForgottenPermissionCountsAsAsking|AskWithoutABus|AskIsNoticedAtOnce|AskWhileReady|StoredNeedsBoth|Probe|ReasonWhileAskingForTheLock|GivesUpAfterTooManyFailures)$' ./internal/input/portal/
+mutate portal-consent
+files internal/input/portal/worker.go, internal/input/portal/tokens.go
+planted 12 edits from the list you wrote.
+killed    12. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     12 of 12 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/input/portal/worker.go:353  edit: if w.off == "" && w.tokens.agreed() && w.lock becomes if w.off == "" && w.lock. exit 1
+  killed    internal/input/portal/worker.go:517  edit: delete w.tokens.agree(false) // do not ask again at the next login. exit 1
+  killed    internal/input/portal/worker.go:211  edit: delete w.off, w.fails, w.notBefore = "", 0, time.Time{}. exit 1
+  killed    internal/input/portal/worker.go:210  edit: delete w.tokens.agree(true). exit 1
+  killed    internal/input/portal/worker.go:165  edit: case w.off != "" || !w.tokens.agreed(): need becomes case !w.tokens.agreed(): need. exit 1
+  killed    internal/input/portal/worker.go:246  edit: on && !w.askWaits(); { becomes on; {. exit 1
+  killed    internal/input/portal/worker.go:392  edit: true, end, true, !w.tokens.has(k) becomes true, end, true, false. exit 1
+  killed    internal/input/portal/worker.go:351  edit: delete w.dialog = wait <= 0. exit 1
+  killed    internal/input/portal/worker.go:192  edit: needed := w.need == input.ConsentNeeded becomes needed := true. exit 1
+  killed    internal/input/portal/worker.go:377  edit: w.lock == lockUnknown && w.lockAsked != w.lockGen+1 becomes w.lock == lockUnknown. exit 1
+  killed    internal/input/portal/tokens.go:53  edit: delete(t.m, agreedKey) } t.save() becomes delete(t.m, agreedKey) }. exit 1
+  killed    internal/input/portal/tokens.go:70  edit: t.has(remote) && t.has(capture) becomes t.has(remote). exit 1

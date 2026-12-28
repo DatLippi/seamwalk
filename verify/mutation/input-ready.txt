@@ -1,11 +1,11 @@
-$ go test -count=1 -race -run '^Test(NeighborFollowsReadiness|VisitEndsWhenAccessGoes|NotReadyRefusesAVisit|VisitEndsWhenInjectFails)$' ./internal/node/ ./internal/visit/
+$ go test -count=1 -race -run '^Test(NeighborFollowsReadiness|NeighborHearsTheReason|ConsentInTheStatus|VisitEndsWhenAccessGoes|NotReadyRefusesAVisit|VisitEndsWhenInjectFails)$' ./internal/node/ ./internal/visit/
 mutate input-ready
 files internal/node/ping.go, internal/node/edges.go, internal/node/node.go, internal/visit/visit.go
-planted 6 edits from the list you wrote.
-killed    6. The check failed on a planted defect.
+planted 10 edits from the list you wrote.
+killed    10. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     6 of 6 caught of the defects that ran, 100%.
+score     10 of 10 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -14,8 +14,12 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   killed    internal/node/ping.go:63  edit: takes := ready && n.vis becomes takes := (ready || n.vis != nil) && n.vis. exit 1
-  killed    internal/node/edges.go:134  edit: delete if !ok { n.vis.ReleaseAll(why) }. exit 1
-  killed    internal/node/edges.go:144  edit: delete if ok != was { n.kickNet() }. exit 1
-  killed    internal/node/node.go:231  edit: if ok, why := n.inputReady(); !ok { becomes if ok, why := n.inputReady(); !ok && why == "" {. exit 1
+  killed    internal/node/edges.go:154  edit: delete if !ok { n.vis.ReleaseAll(why) }. exit 1
+  killed    internal/node/edges.go:168  edit: delete if ok != was || why != said { n.kickNet() // the reason too: the neighbors show it }. exit 1
+  killed    internal/node/node.go:233  edit: if ok, why := n.inputReady(); !ok { becomes if ok, why := n.inputReady(); !ok && why == "" {. exit 1
   killed    internal/visit/visit.go:528  edit: c.endReceive(r, "input not injected: "+err.Error()) return becomes c.logf("%v", err). exit 1
   killed    internal/visit/visit.go:553  edit: return c.cfg.Backend.Inject(e) becomes c.cfg.Backend.Inject(e) return nil. exit 1
+  killed    internal/node/ping.go:74  edit: m["input_reason"] = why becomes _ = why. exit 1
+  killed    internal/node/node.go:535  edit: if why = ui.Clean(why); can { becomes if _ = ui.Clean(why); can {. exit 1
+  killed    internal/node/node.go:537  edit: len(r) > maxReason { becomes len(r) > 1<<30 {. exit 1
+  killed    internal/node/edges.go:168  edit: if ok != was || why != said { n.kick becomes if ok != was { n.kick. exit 1

@@ -128,6 +128,27 @@ type Keymapper interface {
 	UseKeymap(km []byte) error
 }
 
+// Consent says whether the desktop still wants a yes from the user before the mouse may cross.
+type Consent string
+
+const (
+	// ConsentNone: nothing to ask.
+	ConsentNone Consent = ""
+	// ConsentNeeded: nobody agreed yet, or the desktop was told no; Ask starts it.
+	ConsentNeeded Consent = "needed"
+	// ConsentAsking: the desktop shows its dialog.
+	ConsentAsking Consent = "asking"
+)
+
+// Asker is a Readier whose desktop asks the user in dialogs of its own. It asks only after Ask, so that seamwalk can
+// explain the dialogs before they appear.
+type Asker interface {
+	Readier
+	Consent() Consent
+	// Ask lets the desktop ask now, and from then on at every start if it has to. Without need it does nothing.
+	Ask()
+}
+
 // Readier is a backend that needs the user's consent or loses its access for a while (desktop portals, lock screen).
 // While it is not ready, Warp and Inject return an error.
 type Readier interface {

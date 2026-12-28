@@ -1,12 +1,14 @@
 # made by 100x verify mutate
-# command: go test -count=1 -race -run '^Test(NeighborFollowsReadiness|VisitEndsWhenAccessGoes|NotReadyRefusesAVisit|VisitEndsWhenInjectFails)$' ./internal/node/ ./internal/visit/
+# command: go test -count=1 -race -run '^Test(NeighborFollowsReadiness|NeighborHearsTheReason|ConsentInTheStatus|VisitEndsWhenAccessGoes|NotReadyRefusesAVisit|VisitEndsWhenInjectFails)$' ./internal/node/ ./internal/visit/
 # defect: internal/node/ping.go:63 edit: takes := ready && n.vis becomes takes := (ready || n.vis != nil) && n.vis
 # exit: 1
-# digest: 5badb4c3cf28ca9d
+# digest: 86f256892978eb91
 FAIL  input-ready. a planted defect made the check fail at internal/node/ping.go:63: edit: takes := ready && n.vis becomes takes := (ready || n.vis != nil) && n.vis (exit 1)
---- FAIL: TestNeighborFollowsReadiness (0.07s)
-    ready_test.go:24: edge to a machine that is not ready: 1
+--- FAIL: TestNeighborFollowsReadiness (0.06s)
+    ready_test.go:25: edge to a machine that is not ready: 1
+--- FAIL: TestNeighborHearsTheReason (3.03s)
+    ready_test.go:91: timed out: a shows not allowed yet
 FAIL
-FAIL	github.com/datlippi/seamwalk/internal/node	0.816s
-ok  	github.com/datlippi/seamwalk/internal/visit	1.045s
+FAIL	github.com/datlippi/seamwalk/internal/node	3.795s
+ok  	github.com/datlippi/seamwalk/internal/visit	1.028s
 FAIL

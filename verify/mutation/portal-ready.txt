@@ -13,21 +13,21 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/input/portal/worker.go:304  edit: delete case w.lock == locked: return whyLocked. exit 1
-  killed    internal/input/portal/worker.go:306  edit: delete case w.lock == lockUnknown: return whyUnknown. exit 1
-  killed    internal/input/portal/worker.go:310  edit: case w.up[remote] == nil || w.up[capture] == nil: becomes case w.up[remote] == nil:. exit 1
-  killed    internal/input/portal/worker.go:312  edit: delete case !w.up[remote].conn.Ready(): return whyNoInput. exit 1
-  killed    internal/input/portal/worker.go:284  edit: if w.off == "" && w.lock == unlocked && !w.opening { becomes if w.lock == unlocked && !w.opening {. exit 1
-  killed    internal/input/portal/worker.go:447  edit: w.stop(whySwitched) becomes w.after(now, w.o.times.settle). exit 1
-  killed    internal/input/portal/worker.go:445  edit: w.stop(whyRefused) becomes w.after(now, w.o.times.settle). exit 1
-  killed    internal/input/portal/worker.go:442  edit: || w.lastLocked.After(t.at.Add(-w.o.times.settle)): becomes :. exit 1
-  killed    internal/input/portal/worker.go:461  edit: w.fails >= maxFails becomes w.fails >= 1000*maxFails. exit 1
-  killed    internal/input/portal/worker.go:471  edit: w.off = why if w.opening { w.openEnd(context.Canceled) // takes the dialog away } w.dropAll() becomes w.off = why. exit 1
-  killed    internal/input/portal/worker.go:528  edit: w.lock = lockUnknown w.askLock() becomes w.askLock(). exit 1
-  killed    internal/input/portal/worker.go:523  edit: if was != "" && owner != was { becomes if was == owner && false {. exit 1
-  killed    internal/input/portal/worker.go:502  edit: name != "" && s.Name == name+".ActiveChanged" && b.from(s, name) becomes name != "" && s.Name == name+".ActiveChanged". exit 1
-  killed    internal/input/portal/worker.go:497  edit: s.Name == sessionIf+".Closed" && b.from(s, portalName) becomes s.Name == sessionIf+".Closed". exit 1
-  killed    internal/input/portal/worker.go:498  edit: delete w.closed(s.Path). exit 1
+  killed    internal/input/portal/worker.go:375  edit: delete case w.lock == locked: return whyLocked. exit 1
+  killed    internal/input/portal/worker.go:377  edit: delete case w.lock == lockUnknown && w.lockAsked != w.lockGen+1: return whyUnknown. exit 1
+  killed    internal/input/portal/worker.go:381  edit: case w.lock == lockUnknown || w.up[remote] == nil || w.up[capture] == nil: becomes case w.up[remote] == nil:. exit 1
+  killed    internal/input/portal/worker.go:383  edit: delete case !w.up[remote].conn.Ready(): return whyNoInput. exit 1
+  killed    internal/input/portal/worker.go:353  edit: if w.off == "" && w.tokens.agreed() && w.lock == unlocked && !w.opening { becomes if w.tokens.agreed() && w.lock == unlocked && !w.opening {. exit 1
+  killed    internal/input/portal/worker.go:520  edit: w.stop(whySwitched) becomes w.after(now, w.o.times.settle). exit 1
+  killed    internal/input/portal/worker.go:518  edit: w.stop(whyRefused) becomes w.after(now, w.o.times.settle). exit 1
+  killed    internal/input/portal/worker.go:514  edit: || w.lastLocked.After(t.at.Add(-w.o.times.settle)): becomes :. exit 1
+  killed    internal/input/portal/worker.go:534  edit: w.fails >= maxFails becomes w.fails >= 1000*maxFails. exit 1
+  killed    internal/input/portal/worker.go:544  edit: w.off = why if w.opening { w.openEnd(context.Canceled) // takes the dialog away } w.dropAll() becomes w.off = why. exit 1
+  killed    internal/input/portal/worker.go:601  edit: w.lock = lockUnknown w.askLock() becomes w.askLock(). exit 1
+  killed    internal/input/portal/worker.go:596  edit: if was != "" && owner != was { becomes if was == owner && false {. exit 1
+  killed    internal/input/portal/worker.go:575  edit: name != "" && s.Name == name+".ActiveChanged" && b.from(s, name) becomes name != "" && s.Name == name+".ActiveChanged". exit 1
+  killed    internal/input/portal/worker.go:570  edit: s.Name == sessionIf+".Closed" && b.from(s, portalName) becomes s.Name == sessionIf+".Closed". exit 1
+  killed    internal/input/portal/worker.go:571  edit: delete w.closed(s.Path). exit 1
   killed    internal/input/portal/bus.go:165  edit: []string{gnomeSaver, fdoSaver} { if b.owner becomes []string{fdoSaver, gnomeSaver} { if b.owner. exit 1
   killed    internal/input/portal/bus.go:371  edit: return n&wantDevices == wantDevices becomes return n&wantDevices != 0. exit 1
-  killed    internal/input/portal/worker.go:211  edit: w.dropAll() w.grab.end() w.publish(w.reason()) w.wg.Wait() becomes w.up = [kinds]*session{} w.publish(w.reason()). exit 1
+  killed    internal/input/portal/worker.go:273  edit: w.dropAll() w.grab.end() w.publish(w.reason()) w.wg.Wait() becomes w.up = [kinds]*session{} w.publish(w.reason()). exit 1

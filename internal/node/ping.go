@@ -26,7 +26,7 @@ func (n *Node) handlePing(_ context.Context, r *channel.Request) channel.Respons
 	if _, service := r.Meta["input"]; service {
 		n.learnFromPing(r.From.Name, r.RemoteHost, r.Meta["port"], r.Meta["seat"])
 		n.learnActive(r.Meta["active"], r.Meta["active_seq"])
-		n.setCanInput(r.From.Name, r.Meta["input"] == "yes")
+		n.setCanInput(r.From.Name, r.Meta["input"] == "yes", r.Meta["input_reason"])
 		n.setCanKeymap(r.From.Name, r.Meta["keymap"] == "yes")
 		n.setCanCorner(r.From.Name, r.Meta["corner"] == "yes")
 		n.learnNet(r.From.Name, r.Meta["mesh"])
@@ -59,7 +59,7 @@ func (n *Node) pingMeta(to string) map[string]string {
 	n.mu.Lock()
 	active, seq := n.active, n.activeSeq
 	n.mu.Unlock()
-	ready, _ := n.inputReady()
+	ready, why := n.inputReady()
 	takes := ready && n.vis.RefusedUntil(to).IsZero() // does this machine take the mouse from to?
 	m := map[string]string{
 		"proto":      "3",
@@ -69,6 +69,9 @@ func (n *Node) pingMeta(to string) map[string]string {
 		"port":       strconv.Itoa(n.cfg.Port),
 		"input":      map[bool]string{true: "yes", false: "no"}[takes],
 		"corner":     "yes", // knows transitions across a corner (side_at_you, arrange there)
+	}
+	if !ready {
+		m["input_reason"] = why
 	}
 	if n.keymaps && n.vis != nil {
 		m["keymap"] = "yes" // takes the sender's keymap (wire.TKeymap)

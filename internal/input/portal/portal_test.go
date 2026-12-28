@@ -15,18 +15,25 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
-var fast = timing{settle: 300 * time.Millisecond, retry: 50 * time.Millisecond, retryMax: 200 * time.Millisecond, steady: time.Minute,
-	release: 500 * time.Millisecond, rearm: 5 * time.Millisecond, edge: 2 * time.Second, entry: 20 * time.Millisecond,
-	stall: 300 * time.Millisecond, mods: 30 * time.Millisecond}
+var fast = timing{settle: 300 * time.Millisecond, restore: 200 * time.Millisecond, retry: 50 * time.Millisecond,
+	retryMax: 200 * time.Millisecond, steady: time.Minute, release: time.Second, rearm: 100 * time.Millisecond,
+	edge: 2 * time.Second, entry: 20 * time.Millisecond, stall: 300 * time.Millisecond, mods: 30 * time.Millisecond}
 
 const (
 	remoteK  = portaltest.Remote
 	captureK = portaltest.Capture
 )
 
+// open starts the backend for a user who agreed that the desktop asks.
 func open(t *testing.T, d *portaltest.Desktop, tokens string) *Backend {
 	t.Helper()
-	b := Open(Options{Address: d.Addr, TokenFile: tokens, times: fast, Log: t.Logf})
+	openTokens(tokens, t.Logf).agree(true)
+	return openFresh(t, d.Addr, tokens)
+}
+
+func openFresh(t *testing.T, addr, tokens string) *Backend {
+	t.Helper()
+	b := Open(Options{Address: addr, TokenFile: tokens, times: fast, Log: t.Logf})
 	t.Cleanup(func() { b.Close() })
 	return b
 }
@@ -102,7 +109,7 @@ func TestAsksOnceThenRestores(t *testing.T) {
 			if got := d.Dialogs(); !reflect.DeepEqual(got, []string{remoteK, captureK}) {
 				t.Fatalf("start %d: dialogs %v", i+1, got)
 			}
-			if got := stored(t, file); len(got) != 2 || got["remote_desktop"] == "" || got["input_capture"] == "" {
+			if got := stored(t, file); len(got) != 3 || got["agreed"] == "" || got["remote_desktop"] == "" || got["input_capture"] == "" {
 				t.Fatalf("stored %v", got)
 			}
 			if fi, _ := os.Stat(file); fi.Mode().Perm() != 0o600 {
@@ -161,7 +168,7 @@ func TestRefusalStaysOff(t *testing.T) {
 			both(t, func(t *testing.T, gnome bool) {
 				d := portaltest.Start(t, portaltest.Options{GNOME: gnome, Say: say})
 				b := open(t, d, tokens(t))
-				waitWhy(t, b, "not allowed")
+				waitWhy(t, b, whyRefused)
 				d.Lock()
 				d.Unlock()
 				stays(t, "one dialog only", func() bool { return len(d.Dialogs()) == 1 })
@@ -181,7 +188,7 @@ func TestSecondRefusalGivesTheFirstBack(t *testing.T) {
 	d.Answer(portaltest.Allow)
 	eventually(t, "the second dialog", func() bool { return len(d.Dialogs()) == 2 && d.Asking() })
 	d.Answer(portaltest.Refuse)
-	waitWhy(t, b, "not allowed")
+	waitWhy(t, b, whyRefused)
 	eventually(t, "no session left", func() bool { return len(d.Sessions()) == 0 })
 }
 
@@ -279,7 +286,7 @@ func TestSwitchedOffByTheUserStaysOff(t *testing.T) {
 		b := open(t, d, file)
 		waitWhy(t, b, "")
 		d.CloseSession(remoteK)
-		waitWhy(t, b, "switched off")
+		waitWhy(t, b, whySwitched)
 		eventually(t, "capture given back", func() bool { return len(d.Sessions()) == 0 })
 		d.Lock()
 		d.Unlock()
@@ -341,6 +348,8 @@ func TestGivesUpAfterTooManyFailures(t *testing.T) {
 		t.Errorf("%d starts", n)
 	}
 	stays(t, "no more tries", func() bool { return d.Starts() == n })
+	b.Ask() // but the user may want it once more
+	waitWhy(t, b, "")
 }
 
 func TestPortalRestart(t *testing.T) {
@@ -362,7 +371,9 @@ func TestPortalRestart(t *testing.T) {
 
 func TestDesktopWithoutPortal(t *testing.T) {
 	t.Parallel()
-	b := Open(Options{Address: portaltest.Bus(t), TokenFile: tokens(t), times: fast})
+	b := openFresh(t, portaltest.Bus(t), tokens(t))
+	waitWhy(t, b, whyNew)
+	b.Ask()
 	waitWhy(t, b, "no portal")
 	b.Close()
 	d := portaltest.Start(t, portaltest.Options{NoCapture: true})
@@ -376,6 +387,7 @@ func TestAllowedOnlyOnce(t *testing.T) {
 	file := tokens(t)
 	var mu sync.Mutex
 	said := ""
+	openTokens(file, t.Logf).agree(true)
 	b := Open(Options{Address: d.Addr, TokenFile: file, times: fast, Log: func(f string, a ...any) {
 		mu.Lock()
 		said += fmt.Sprintf(f, a...) + "\n"
@@ -388,8 +400,11 @@ func TestAllowedOnlyOnce(t *testing.T) {
 	if strings.Count(said, "will ask again at the next start") != 2 {
 		t.Errorf("said %q", said)
 	}
-	if _, err := os.Stat(file); err == nil {
-		t.Errorf("stored %v", stored(t, file))
+	if got := stored(t, file); len(got) != 1 || got["agreed"] == "" {
+		t.Errorf("stored %v", got)
+	}
+	if got := ReadStored(file); got != (Stored{Agreed: true}) {
+		t.Errorf("read %+v", got)
 	}
 }
 

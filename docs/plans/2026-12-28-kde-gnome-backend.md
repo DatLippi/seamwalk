@@ -1,4 +1,4 @@
-Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`), steps 1 to 4 done (2026-12-28); next: step 5
+Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`), steps 1 to 5 done (2026-12-28); next: step 6
 
 # Plan: mouse and keyboard on KDE and GNOME
 
@@ -204,7 +204,7 @@ network: visits in both directions with typing. New ledger row `portal-send` (27
 The service still uses the backend only with `SEAMWALK_PORTAL=1`: without the explanations of step 5, an update would
 surprise KDE and GNOME users with two unexplained permission dialogs. The variable goes with step 5.
 
-### Step 5 – What the user sees
+### Step 5 – What the user sees – done 2026-12-28
 
 - `seamwalk check`: portal version, consent missing, app id empty, version that asks every time, own brake shortcut.
 - `seamwalk setup` and the page say **before** the dialog appears that the desktop will ask twice (capture, remote
@@ -213,6 +213,18 @@ surprise KDE and GNOME users with two unexplained permission dialogs. The variab
 - The backend no longer needs `SEAMWALK_PORTAL=1`.
 - Map and status show why a machine is not ready ("waiting for consent", "screen locked").
 - README with its translations, `AGENTS.md`, `floorplan/`.
+
+Result: checked by hand in both VMs (Plasma 6.8, GNOME 51) with the real service, `setup --mouse`, `check`, `status` and
+the page. Found and decided on the way:
+
+- Explaining is not enough if the dialogs come at the first start after an update. So the desktop is asked only after
+  the user agreed in seamwalk; a refusal takes that back, and nothing asks at the next login. Ledger row `portal-consent`.
+- After a refusal or the desktop's own switch, agreeing again works at once; until now it took a service restart.
+- KDE's first dialog has its box ticked, the second one does not. Without it, KDE asks again at every login, and `check`
+  says so. KDE also shows "Remote Control Started" at login.
+- Neighbors hear the reason (`input_reason` in the ping) and show it under the map; on the card there was no room.
+- At every start the log said for a moment that the lock state is unknown; while the question is under way, the reason is
+  now only that we wait.
 
 ### Step 6 – Automatic run
 

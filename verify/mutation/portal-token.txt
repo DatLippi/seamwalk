@@ -13,12 +13,12 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/input/portal/tokens.go:39  edit: delete(t.m, k.String()) t.save() becomes delete(t.m, k.String()). exit 1
-  killed    internal/input/portal/tokens.go:39  edit: delete delete(t.m, k.String()) t.save(). exit 1
-  killed    internal/input/portal/tokens.go:47  edit: t.m[k.String()] = tok t.save() becomes t.m[k.String()] = tok. exit 1
+  killed    internal/input/portal/tokens.go:79  edit: delete(t.m, k.String()) t.save() becomes delete(t.m, k.String()). exit 1
+  killed    internal/input/portal/tokens.go:79  edit: delete delete(t.m, k.String()) t.save(). exit 1
+  killed    internal/input/portal/tokens.go:89  edit: t.m[k.String()] = tok t.save() becomes t.m[k.String()] = tok. exit 1
   killed    internal/input/portal/bus.go:336  edit: delete if err := op.free(); err != nil { // the last moment before a token could be spent return err }. exit 1
   killed    internal/input/portal/bus.go:358  edit: delete op.tokens.put(k, tok). exit 1
   killed    internal/input/portal/bus.go:340  edit: delete o["restore_token"] = dbus.MakeVariant(tok). exit 1
   killed    internal/input/portal/bus.go:109  edit: registryIf+".Register", AppID, options{}).Err becomes registryIf+".Register", "", options{}).Err. exit 1
-  killed    internal/input/portal/worker.go:284  edit: if w.off == "" && w.lock == unlocked && !w.opening { becomes if w.off == "" && !w.opening {. exit 1
-  killed    internal/input/portal/worker.go:277  edit: delete if d := w.bad.at.Add(w.o.times.settle).Sub(now); d > 0 { w.publish(w.reason()) return d }. exit 1
+  killed    internal/input/portal/worker.go:353  edit: if w.off == "" && w.tokens.agreed() && w.lock == unlocked && !w.opening { becomes if w.off == "" && w.tokens.agreed() && !w.opening {. exit 1
+  killed    internal/input/portal/worker.go:339  edit: delete if d := w.bad.at.Add(w.o.times.settle).Sub(now); d > 0 { w.publish(w.reason()) return d }. exit 1

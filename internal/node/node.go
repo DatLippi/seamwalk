@@ -31,6 +31,7 @@ import (
 	"github.com/datlippi/seamwalk/internal/input"
 	"github.com/datlippi/seamwalk/internal/mesh"
 	"github.com/datlippi/seamwalk/internal/trust"
+	"github.com/datlippi/seamwalk/internal/ui"
 	"github.com/datlippi/seamwalk/internal/visit"
 )
 
@@ -99,6 +100,7 @@ type Node struct {
 	online     map[string]bool
 	why        map[string]string // reason why a neighbor is unreachable
 	canInput   map[string]bool   // neighbor reports in the ping that it can receive the mouse
+	noMouse    map[string]string // otherwise why not, in its words
 	canKeymap  map[string]bool   // neighbor reports in the ping that it takes the sender's keymap
 	canCorner  map[string]bool   // neighbor reports in the ping that it knows transitions across a corner (corner=yes)
 	subs       map[chan Status]struct{}
@@ -194,7 +196,7 @@ func New(o Options) (*Node, error) {
 		active:  o.Cfg.Name,
 		dict:    dictState{phase: DictReady},
 		resolve: o.Resolve, misses: map[string]int{}, drift: map[string]string{},
-		online: map[string]bool{}, why: map[string]string{}, canInput: map[string]bool{}, canKeymap: map[string]bool{}, canCorner: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
+		online: map[string]bool{}, why: map[string]string{}, canInput: map[string]bool{}, noMouse: map[string]string{}, canKeymap: map[string]bool{}, canCorner: map[string]bool{}, subs: map[chan Status]struct{}{}, recordings: map[string]*recording{},
 		transcribeIn: make(chan struct{}, 1+TranscribeQueue), transcribeRun: make(chan struct{}, 1), transcribeBy: map[string]bool{},
 		incoming:  map[*incomingFile]bool{},
 		pingEvery: PingEvery, brakes: newBrakes(),
@@ -385,7 +387,7 @@ func (n *Node) pingPeer(ctx context.Context, p trust.Peer) (time.Duration, error
 		n.noteSideDrift(p, hdr.Meta["side_of_you"], hdr.Meta["side_at_you"], hdr.Meta["side_time"], hdr.Meta["side_refused"], hdr.Meta["away_at_you"] == "yes", hdr.Meta["side_by_map"] == "yes")
 		n.learnNet(p.Name, hdr.Meta["mesh"])
 		n.setCanCorner(p.Name, hdr.Meta["corner"] == "yes")
-		n.setCanInput(p.Name, hdr.Meta["input"] == "yes")
+		n.setCanInput(p.Name, hdr.Meta["input"] == "yes", hdr.Meta["input_reason"])
 		n.setCanKeymap(p.Name, hdr.Meta["keymap"] == "yes")
 	}
 	n.setReachable(p.Name, err)
@@ -524,14 +526,26 @@ func (n *Node) dropActive(name string) {
 	n.refreshEdges()
 }
 
-// setCanInput notes whether the neighbor can receive the mouse; only then does the edge to it open.
-func (n *Node) setCanInput(name string, can bool) {
+// maxReason is how much of a reason in a neighbor's words is shown.
+const maxReason = 120
+
+// setCanInput notes whether the neighbor can receive the mouse; only then does the edge to it open. why is its reason
+// if not; one older than 0.8 sends none.
+func (n *Node) setCanInput(name string, can bool, why string) {
+	if why = ui.Clean(why); can {
+		why = ""
+	} else if r := []rune(why); len(r) > maxReason {
+		why = string(r[:maxReason-1]) + "…"
+	}
 	n.mu.Lock()
-	changed := n.canInput[name] != can
-	n.canInput[name] = can
+	changed, news := n.canInput[name] != can, n.noMouse[name] != why
+	n.canInput[name], n.noMouse[name] = can, why
 	n.mu.Unlock()
 	if changed {
 		n.refreshEdges()
+	}
+	if news {
+		n.publish()
 	}
 }
 

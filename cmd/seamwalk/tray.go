@@ -13,6 +13,7 @@ import (
 
 	"github.com/datlippi/seamwalk/internal/desktop"
 	"github.com/datlippi/seamwalk/internal/gui"
+	"github.com/datlippi/seamwalk/internal/input"
 	"github.com/datlippi/seamwalk/internal/node"
 	"github.com/datlippi/seamwalk/internal/tray"
 )
@@ -76,6 +77,8 @@ func trayLook(s gui.State) tray.Look {
 		l.Tooltip = "Service not running"
 	case l.Remote:
 		l.Tooltip = "Mouse is on " + s.Active
+	case s.Consent != "":
+		l.Tooltip = "The mouse cannot cross yet: " + s.NoMouse
 	default:
 		l.Tooltip = "Mouse is here"
 	}
@@ -85,7 +88,7 @@ func trayLook(s gui.State) tray.Look {
 // trayMenuKey changes exactly when the menu looks different.
 func trayMenuKey(s gui.State) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%v|%s|%s|", s.Running, s.Active, s.Dictation)
+	fmt.Fprintf(&b, "%v|%s|%s|%s|", s.Running, s.Active, s.Dictation, s.Consent)
 	for _, n := range s.Neighbors {
 		fmt.Fprintf(&b, "%s/%s/%v;", n.Name, n.Side, n.Online)
 	}
@@ -103,6 +106,9 @@ func trayMenu(s gui.State, open func() error, quit func(), be *guiBackend) []tra
 		where = "Mouse is on " + s.Active
 	}
 	items = append(items, tray.Item{ID: 3, Label: where, Disabled: true})
+	if s.Running && s.Consent == string(input.ConsentNeeded) { // the page explains the desktop's dialogs first
+		items = append(items, tray.Item{ID: 7, Label: "Allow mouse sharing …", Run: func() { open() }})
+	}
 	for i, n := range s.Neighbors {
 		dot := "○ "
 		if n.Online {

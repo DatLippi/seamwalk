@@ -53,11 +53,7 @@ func cmdDaemon(ctx context.Context, args []string) error {
 	if e.cfg.Desktop == "fake" { // self-tests: no real pointer
 		in = input.NewFake()
 	} else if usePortal(desk.Name) {
-		dir, err := config.Dir()
-		if err != nil {
-			return err
-		}
-		pb := portal.Open(portal.Options{TokenFile: filepath.Join(dir, "portal.json"), Log: lg.Printf})
+		pb := portal.Open(portal.Options{TokenFile: portalFile(e.dir), Log: lg.Printf})
 		defer pb.Close()
 		in = pb
 	} else if wayland.Available() {
@@ -117,11 +113,14 @@ func cmdDaemon(ctx context.Context, args []string) error {
 	}
 }
 
+// portalFile keeps the user's agreement and the desktop's permission tokens.
+func portalFile(dir string) string { return filepath.Join(dir, "portal.json") }
+
 // usePortal says whether mouse and keyboard go through the desktop portals: on KDE and GNOME, where the compositor
-// lacks the wlroots protocols. The mouse crosses in both directions, but only with SEAMWALK_PORTAL=1 until setup and the
-// page explain the two permission dialogs of the desktop before they appear.
+// lacks the wlroots protocols. The desktop asks the user twice, but only after `seamwalk setup --mouse` or the page
+// explained that (node.AskMouse).
 func usePortal(desk string) bool {
-	if os.Getenv("SEAMWALK_PORTAL") != "1" || desk != "kde" && desk != "gnome" || !wayland.Available() {
+	if desk != "kde" && desk != "gnome" || !wayland.Available() {
 		return false
 	}
 	missing, err := wayland.Probe()
@@ -221,6 +220,8 @@ func handler(n *node.Node, e *env) ctl.Handler {
 		case "lock":
 			locked, failed := n.LockOthers(ctx)
 			return emit(map[string][]string{"locked": locked, "failed": failed})
+		case "mouse": // seamwalk setup --mouse: let the desktop ask for mouse and keyboard
+			return n.AskMouse()
 		case "neighbors":
 			res := n.PingAll(ctx)
 			ms := map[string]float64{}

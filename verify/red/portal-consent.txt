@@ -1,0 +1,25 @@
+# made by 100x verify mutate
+# command: go test -count=1 -race -run '^Test(AsksOnlyAfterTheUserAgreed|RefusalTakesTheAgreementBack|AskAfterSwitchingOff|ForgottenPermissionCountsAsAsking|AskWithoutABus|AskIsNoticedAtOnce|AskWhileReady|StoredNeedsBoth|Probe|ReasonWhileAskingForTheLock|GivesUpAfterTooManyFailures)$' ./internal/input/portal/
+# defect: internal/input/portal/worker.go:353 edit: if w.off == "" && w.tokens.agreed() && w.lock becomes if w.off == "" && w.lock
+# exit: 1
+# digest: fdf1b0e7646642b4
+FAIL  portal-consent. a planted defect made the check fail at internal/input/portal/worker.go:353: edit: if w.off == "" && w.tokens.agreed() && w.lock becomes if w.off == "" && w.lock (exit 1)
+--- FAIL: TestAsksOnlyAfterTheUserAgreed (0.00s)
+    --- FAIL: TestAsksOnlyAfterTheUserAgreed/KDE (0.03s)
+        consent_test.go:26: changed:  the desktop is not asked
+    --- FAIL: TestAsksOnlyAfterTheUserAgreed/GNOME (0.36s)
+        consent_test.go:26: changed:  the desktop is not asked
+--- FAIL: TestRefusalTakesTheAgreementBack (0.00s)
+    --- FAIL: TestRefusalTakesTheAgreementBack/KDE (0.39s)
+        worker.go:456: mouse sharing: remote_desktop: refused by the user
+        consent_test.go:72: changed:  no second dialog
+    --- FAIL: TestRefusalTakesTheAgreementBack/GNOME (0.40s)
+        worker.go:456: mouse sharing: remote_desktop: refused by the user
+        consent_test.go:72: changed:  no second dialog
+--- FAIL: TestAskAfterSwitchingOff (0.00s)
+    --- FAIL: TestAskAfterSwitchingOff/KDE (0.71s)
+        worker.go:484: mouse sharing: remote_desktop: connection over: EOF
+        desktop.go:163: the client broke the rules: second RemoteDesktop session
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/input/portal	5.305s
+FAIL

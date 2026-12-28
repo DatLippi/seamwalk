@@ -191,6 +191,14 @@
     "internal/input/portal/grab_test.go": {
       "name": "Tests: leaving KDE and GNOME",
       "description": "Plays visits from this machine against the stand-in desktop: input that comes too early, fast typing with Shift, dragging over the edge, locking, broken connections and a program that hangs."
+    },
+    "internal/input/portal/consent_test.go": {
+      "name": "Tests: agreeing first",
+      "description": "Checks that no dialog appears before the user agreed, that a no in the dialog is remembered, and that agreeing again works at once."
+    },
+    "cmd/seamwalk/mouse_test.go": {
+      "name": "Tests: permission in the terminal",
+      "description": "Checks what the check and the setup say about the permission on KDE and GNOME in each state."
     }
   }
 }

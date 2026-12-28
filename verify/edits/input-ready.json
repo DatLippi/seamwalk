@@ -11,7 +11,7 @@
  },
  {
   "file": "internal/node/edges.go",
-  "find": "\t\tif ok != was {\n\t\t\tn.kickNet()\n\t\t}\n",
+  "find": "\t\tif ok != was || why != said {\n\t\t\tn.kickNet() // the reason too: the neighbors show it\n\t\t}\n",
   "replace": ""
  },
  {
@@ -28,5 +28,25 @@
   "file": "internal/visit/visit.go",
   "find": "\treturn c.cfg.Backend.Inject(e)\n",
   "replace": "\tc.cfg.Backend.Inject(e)\n\treturn nil\n"
+ },
+ {
+  "file": "internal/node/ping.go",
+  "find": "\t\tm[\"input_reason\"] = why\n",
+  "replace": "\t\t_ = why\n"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "if why = ui.Clean(why); can {",
+  "replace": "if _ = ui.Clean(why); can {"
+ },
+ {
+  "file": "internal/node/node.go",
+  "find": "len(r) > maxReason {",
+  "replace": "len(r) > 1<<30 {"
+ },
+ {
+  "file": "internal/node/edges.go",
+  "find": "if ok != was || why != said {\n\t\t\tn.kick",
+  "replace": "if ok != was {\n\t\t\tn.kick"
  }
 ]

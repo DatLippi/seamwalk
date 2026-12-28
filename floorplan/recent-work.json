@@ -1,44 +1,54 @@
 {
   "tasks": [
     {
-      "title": "Leaving KDE and GNOME",
-      "request": "Merge #47 and start with step 4.",
-      "summary": "Mouse and keyboard of a KDE or GNOME machine can now go over the edge to a neighbor and come back; checked on both real desktops in virtual machines, also between two real services. It stays off by default until setup explains the permission dialogs.",
+      "title": "Permission on KDE and GNOME",
+      "request": "Merge #48 and start with step 5.",
+      "summary": "Mouse sharing on KDE and GNOME no longer needs a hidden switch. seamwalk explains the desktop's two dialogs first and lets it ask only after the user agreed; setup, check, status, tray and the page say why the mouse cannot cross. Checked by hand on both desktops in virtual machines.",
       "items": [
         {
-          "ref": "internal/input/portal/grab.go",
+          "ref": "cmd/seamwalk/mouse.go",
           "change": "new",
-          "note": "Passes everything the user does during a visit on to the neighbor, in the right order and with Shift and the like."
-        },
-        {
-          "ref": "internal/input/portal/edges.go",
-          "change": "changed",
-          "note": "An edge to a neighbor now takes the mouse over and keeps it until the visit ends. If the desktop, the lock screen or seamwalk itself gets in the way, the mouse comes back by itself."
-        },
-        {
-          "ref": "internal/input/portal/inject.go",
-          "change": "changed",
-          "note": "Ends a drag at the edge: a window dragged over it used to stick to the mouse afterwards."
+          "note": "Says in the terminal what to click in the two dialogs before they appear, then waits for the answer. The check gets its lines about the permission from here."
         },
         {
           "ref": "internal/input/portal/worker.go",
           "change": "changed",
-          "note": "Collects the captured input and the state of Shift and the like from both desktop sessions."
+          "note": "The desktop is asked only after the user agreed. A no in the dialog is remembered, and agreeing again works without a restart."
         },
         {
-          "ref": "internal/input/portal/backend.go",
+          "ref": "internal/input/portal/tokens.go",
           "change": "changed",
-          "note": "Gives the mouse back after a visit and hands out the keyboard layout, so that it can travel to the neighbor."
+          "note": "Also keeps whether the user agreed, so no login brings an unexplained dialog."
         },
         {
-          "ref": "internal/visit/visit.go",
-          "change": "changed",
-          "note": "If two people cross toward each other in the same moment, neither mouse stays caught any more. This was possible on every desktop."
+          "ref": "internal/input/portal/probe.go",
+          "change": "new",
+          "note": "Lets the check say what this version of the desktop can do, without asking the user."
         },
         {
-          "ref": "internal/input/portal/portaltest/edges.go",
+          "ref": "internal/gui/web/app.js",
           "change": "changed",
-          "note": "The stand-in desktop now sends input before it says which edge was touched, as the real ones do."
+          "note": "Shows a notice with the steps and a button that lets the desktop ask, and under the map which machine cannot share the mouse and why."
+        },
+        {
+          "ref": "internal/gui/gui.go",
+          "change": "changed",
+          "note": "Takes the click on that button and passes the reason and the steps to the page."
+        },
+        {
+          "ref": "internal/node/ping.go",
+          "change": "changed",
+          "note": "Tells the neighbors why this machine cannot share the mouse, so they can show it."
+        },
+        {
+          "ref": "cmd/seamwalk/status.go",
+          "change": "changed",
+          "note": "Names the reason and the way to the permission in the terminal and in the bar."
+        },
+        {
+          "ref": "cmd/seamwalk/tray.go",
+          "change": "changed",
+          "note": "Offers the permission in the tray menu while it is missing."
         }
       ]
     }

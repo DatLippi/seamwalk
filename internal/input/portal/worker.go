@@ -21,6 +21,8 @@ type timing struct {
 	// screen is locked, so why a session ended is judged only after this time. After an unlock it is the pause before
 	// the sessions come back (never right beside a monitor change, mutter #5327).
 	settle time.Duration
+	// restore: a stored permission needs no longer than this; after it the desktop is showing its dialog after all.
+	restore time.Duration
 	// retry is the pause after a failure; it doubles up to retryMax.
 	retry, retryMax time.Duration
 	// steady: a connection that held this long clears the count of failures.
@@ -40,24 +42,23 @@ type timing struct {
 	entry time.Duration
 }
 
-var defaultTiming = timing{settle: time.Second, retry: 5 * time.Second, retryMax: 5 * time.Minute, steady: time.Minute,
+var defaultTiming = timing{settle: time.Second, restore: 3 * time.Second, retry: 5 * time.Second, retryMax: 5 * time.Minute, steady: time.Minute,
 	release: time.Second, rearm: 100 * time.Millisecond, edge: time.Second, entry: 100 * time.Millisecond,
 	stall: 2 * time.Second, mods: 30 * time.Millisecond}
 
 // maxFails in a row, then we stop: every try may show a dialog, and GNOME leaks a little per try.
 const maxFails = 6
 
-const again = " – to try again: systemctl --user restart seamwalk"
-
 // Reasons for Ready, one sentence each.
 const (
+	whyNew      = "not allowed yet"
 	whyStarting = "waiting for the desktop"
 	whyLocked   = "the screen is locked"
 	whyUnknown  = "the desktop does not say whether the screen is locked"
 	whyAsking   = "waiting for the desktop to allow it (look for its dialog)"
 	whyNoInput  = "the desktop offers no mouse and keyboard to control right now"
-	whyRefused  = "not allowed in the desktop's dialog" + again
-	whySwitched = "switched off in the desktop" + again
+	whyRefused  = "not allowed in the desktop's dialog"
+	whySwitched = "switched off in the desktop"
 )
 
 type lockState int
@@ -89,6 +90,8 @@ type worker struct {
 	mu     sync.Mutex
 	ok     bool
 	why    string
+	need   input.Consent
+	ask    bool                          // Ask was called and not looked at yet
 	kinds  map[input.Side]input.EdgeKind // the wish of the core
 	stand  [4]bool                       // the sides whose barrier stands
 	give   *place                        // the core wants the mouse back, here
@@ -108,11 +111,14 @@ type worker struct {
 	wg         sync.WaitGroup
 	lock       lockState
 	lockGen    int       // counts the lock signals: an older answer to GetActive does not overwrite them
+	lockAsked  int       // lockGen+1 while GetActive is under way for it
 	lockKnown  bool      // the lock state was known once
 	lastLocked time.Time // the last moment it was not surely unlocked
 	up         [kinds]*session
 	upSince    time.Time
 	opening    bool
+	dialog     bool // the desktop asks the user for the session being opened
+	openSince  time.Time
 	openPath   dbus.ObjectPath // the session being opened; under mu
 	openEnd    context.CancelCauseFunc
 	notBefore  time.Time
@@ -126,6 +132,9 @@ func newWorker(o Options) *worker {
 	w := &worker{o: o, out: out, tokens: openTokens(o.TokenFile, o.Log), changed: make(chan struct{}, 1), why: whyStarting,
 		post: make(chan func()), poke: make(chan struct{}, 1)}
 	w.grab = newGrab(out, w.look, o.times.mods)
+	if !w.tokens.agreed() {
+		w.why, w.need = whyNew, input.ConsentNeeded
+	}
 	return w
 }
 
@@ -151,17 +160,59 @@ func (w *worker) publish(why string) {
 		conn = s.conn
 	}
 	w.inj.set(conn, why)
+	need := input.ConsentNone
+	switch {
+	case w.off != "" || !w.tokens.agreed():
+		need = input.ConsentNeeded
+	case w.opening && w.dialog:
+		need = input.ConsentAsking
+	}
 	w.mu.Lock()
-	changed := w.why != why
-	w.ok, w.why = why == "", why
+	if w.ask && need == input.ConsentNeeded { // what Ask said holds until step has seen it
+		why, need = whyStarting, input.ConsentNone
+	}
+	changed := w.why != why || w.need != need
+	w.ok, w.why, w.need = why == "", why, need
 	w.mu.Unlock()
 	if changed {
-		select {
-		case w.changed <- struct{}{}:
-		default:
-		}
+		w.tell()
 	}
 }
+
+func (w *worker) tell() {
+	select {
+	case w.changed <- struct{}{}:
+	default:
+	}
+}
+
+// askUser lets the desktop ask, or ask again. The state changes at once, so nobody takes the old "no" for the answer.
+func (w *worker) askUser() {
+	w.mu.Lock()
+	needed := w.need == input.ConsentNeeded
+	if needed {
+		w.ask, w.why, w.need = true, whyStarting, input.ConsentNone
+	}
+	w.mu.Unlock()
+	if needed {
+		w.tell()
+		w.look()
+	}
+}
+
+// takeAsk takes the order of askUser: from here on the user has agreed, and what was refused or given up starts anew.
+func (w *worker) takeAsk() {
+	w.mu.Lock()
+	ask := w.ask
+	w.ask = false
+	w.mu.Unlock()
+	if ask {
+		w.tokens.agree(true)
+		w.off, w.fails, w.notBefore = "", 0, time.Time{}
+	}
+}
+
+func (w *worker) askWaits() bool { w.mu.Lock(); defer w.mu.Unlock(); return w.ask }
 
 // run keeps a connection to the bus until ctx ends.
 func (w *worker) run(ctx context.Context) {
@@ -183,12 +234,23 @@ func (w *worker) run(ctx context.Context) {
 		if w.asked { // the portal went away while we used it
 			w.failed(err)
 		}
-		if w.off == "" {
+		w.takeAsk()
+		switch {
+		case w.off != "":
+			w.publish(w.off)
+		case !w.tokens.agreed():
+			w.publish(whyNew)
+		default:
 			w.publish(fmt.Sprintf("%v – trying again", err))
 		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(pause):
+		for wait, on := time.After(pause), true; on && !w.askWaits(); {
+			select {
+			case <-ctx.Done():
+				on = false
+			case <-wait:
+				on = false
+			case <-w.poke:
+			}
 		}
 		pause = min(2*pause, w.o.times.retryMax)
 	}
@@ -204,7 +266,7 @@ func (w *worker) life(ctx context.Context) error {
 		return err
 	}
 	w.b, w.ctx = b, ctx
-	w.lock, w.lockKnown, w.lastLocked, w.notBefore = lockUnknown, false, time.Time{}, time.Time{}
+	w.lock, w.lockAsked, w.lockKnown, w.lastLocked, w.notBefore = lockUnknown, 0, false, time.Time{}, time.Time{}
 	w.up, w.opening, w.bad, w.asked, w.edges = [kinds]*session{}, false, nil, false, edges{}
 	defer func() {
 		cancel() // whoever is opening gives up and cleans up
@@ -280,8 +342,15 @@ func (w *worker) step(now time.Time) time.Duration {
 		}
 		w.judge(now)
 	}
+	if !w.opening { // a dialog that is being taken away ends first
+		w.takeAsk()
+	}
 	wait := time.Duration(0)
-	if w.off == "" && w.lock == unlocked && !w.opening {
+	if w.opening && !w.dialog {
+		wait = w.openSince.Add(w.o.times.restore).Sub(now)
+		w.dialog = wait <= 0
+	}
+	if w.off == "" && w.tokens.agreed() && w.lock == unlocked && !w.opening {
 		for k := range kinds {
 			if w.up[k] != nil {
 				continue
@@ -301,13 +370,15 @@ func (w *worker) reason() string {
 	switch {
 	case w.off != "":
 		return w.off
+	case !w.tokens.agreed():
+		return whyNew
 	case w.lock == locked:
 		return whyLocked
-	case w.lock == lockUnknown:
+	case w.lock == lockUnknown && w.lockAsked != w.lockGen+1:
 		return whyUnknown
-	case w.opening:
+	case w.opening && w.dialog:
 		return whyAsking
-	case w.up[remote] == nil || w.up[capture] == nil:
+	case w.lock == lockUnknown || w.up[remote] == nil || w.up[capture] == nil:
 		return whyStarting
 	case !w.up[remote].conn.Ready():
 		return whyNoInput
@@ -318,7 +389,8 @@ func (w *worker) reason() string {
 // open opens the session of k beside the worker.
 func (w *worker) open(k kind) {
 	ctx, end := context.WithCancelCause(w.ctx)
-	w.opening, w.openEnd, w.asked = true, end, true
+	w.opening, w.openEnd, w.asked, w.dialog = true, end, true, !w.tokens.has(k)
+	w.openSince = time.Now()
 	stopped := &atomic.Uint32{}
 	op := opener{tokens: w.tokens, stopped: stopped,
 		made: w.made,
@@ -442,11 +514,12 @@ func (w *worker) judge(now time.Time) {
 	case errors.Is(t.err, errHeld), w.lock != unlocked || w.lastLocked.After(t.at.Add(-w.o.times.settle)):
 		w.after(now, w.o.times.settle)
 	case errors.Is(t.err, errRefused):
+		w.tokens.agree(false) // do not ask again at the next login
 		w.stop(whyRefused)
 	case t.closed:
 		w.stop(whySwitched)
 	case errors.Is(t.err, errNoPortal):
-		w.stop(errNoPortal.Error() + again)
+		w.stop(errNoPortal.Error())
 	default:
 		if !w.upSince.IsZero() && t.at.Sub(w.upSince) > w.o.times.steady {
 			w.fails = 0
@@ -459,14 +532,14 @@ func (w *worker) judge(now time.Time) {
 // failed counts a failure; after maxFails in a row we stay off.
 func (w *worker) failed(err error) {
 	if w.fails++; w.fails >= maxFails {
-		w.stop(fmt.Sprintf("the desktop does not let seamwalk in: %v%s", err, again))
+		w.stop(fmt.Sprintf("the desktop does not let seamwalk in: %v", err))
 	}
 }
 
 // after sets the earliest time for the next session.
 func (w *worker) after(now time.Time, d time.Duration) { w.notBefore = now.Add(d) }
 
-// stop stays off until the service restarts and gives back what still stands.
+// stop stays off until the user asks again or the service restarts, and gives back what still stands.
 func (w *worker) stop(why string) {
 	w.off = why
 	if w.opening {
@@ -561,6 +634,7 @@ func (w *worker) askLock() {
 		return
 	}
 	ctx, gen := w.ctx, w.lockGen
+	w.lockAsked = gen + 1
 	w.wg.Add(1)
 	go func() {
 		defer w.wg.Done()
@@ -570,6 +644,7 @@ func (w *worker) askLock() {
 			switch {
 			case gen != w.lockGen: // a signal was faster
 			case err != nil:
+				w.lockAsked = 0
 				w.o.Log("mouse sharing: lock state unknown: %v", err)
 			default:
 				w.setLock(on)

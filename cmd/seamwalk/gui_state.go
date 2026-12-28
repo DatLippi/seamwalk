@@ -125,13 +125,17 @@ func stateFrom(st *node.Status) gui.State {
 	out.Name, out.Desktop, out.Edge, out.EdgeOpen = st.Name, st.Desktop, st.Edge, st.EdgeOpen
 	out.Active, out.Mic, out.Dictation = st.Active, st.Mic, st.Dictation
 	out.ClipSent, out.ClipRecv = st.ClipSent, st.ClipRecv
+	out.NoMouse, out.Consent = st.NoMouse, st.Consent
+	if st.Consent != "" {
+		out.Steps = consentSteps(st.Desktop)
+	}
 	if e != nil {
 		out.Seat = e.cfg.Seat
 	}
 	for _, n := range st.Neighbors {
 		p := peers[n.Name]
 		out.Neighbors = append(out.Neighbors, gui.Neighbor{Name: n.Name, Side: n.Side, Online: n.Online, Seat: n.Seat, Addr: p.Addr, Port: p.Port, There: string(p.SideThere),
-			Edge: n.Edge, Open: n.Open, Why: n.Why, Drift: n.Drift, Away: p.Away})
+			Edge: n.Edge, Open: n.Open, Why: n.Why, Drift: n.Drift, Away: p.Away, NoMouse: n.NoMouse})
 	}
 	if len(st.Net) > 0 {
 		m := mesh.LayoutHinted(st.Name, st.Net, loadMapHints())

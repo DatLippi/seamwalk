@@ -7,6 +7,7 @@ package node
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"strings"
@@ -122,15 +123,34 @@ func (n *Node) inputReady() (bool, string) {
 	return n.readier.Ready()
 }
 
+// consent says whether the desktop still wants a yes from the user (input.Asker).
+func (n *Node) consent() input.Consent {
+	if a, ok := n.readier.(input.Asker); ok {
+		return a.Consent()
+	}
+	return input.ConsentNone
+}
+
+// AskMouse lets the desktop ask the user whether seamwalk may share mouse and keyboard; Status says how it goes on.
+func (n *Node) AskMouse() error {
+	a, ok := n.readier.(input.Asker)
+	if !ok {
+		return errors.New("mouse sharing needs no permission on this desktop")
+	}
+	a.Ask()
+	return nil
+}
+
 // watchReady follows a backend whose access comes and goes (input.Readier): when it is gone, every visit ends, and the
 // neighbors hear each change with a ping at once, so they open or close their edge to here.
 func (n *Node) watchReady(ctx context.Context) {
 	if n.readier == nil {
 		return
 	}
-	said, was := "", true
+	said, was, asked := "", true, input.ConsentNone
 	for {
 		ok, why := n.readier.Ready()
+		need := n.consent()
 		if !ok {
 			n.vis.ReleaseAll(why)
 		}
@@ -138,13 +158,20 @@ func (n *Node) watchReady(ctx context.Context) {
 			if ok {
 				n.log.Printf("mouse sharing: ready")
 			} else {
-				n.log.Printf("mouse sharing is off: %s", why)
+				hint := ""
+				if need == input.ConsentNeeded {
+					hint = " – to allow it: seamwalk setup --mouse"
+				}
+				n.log.Printf("mouse sharing is off: %s%s", why, hint)
 			}
 		}
-		if ok != was {
-			n.kickNet()
+		if ok != was || why != said {
+			n.kickNet() // the reason too: the neighbors show it
 		}
-		said, was = why, ok
+		if ok != was || why != said || need != asked {
+			n.publish()
+		}
+		said, was, asked = why, ok, need
 		select {
 		case <-ctx.Done():
 			return

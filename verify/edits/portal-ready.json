@@ -6,12 +6,12 @@
  },
  {
   "file": "internal/input/portal/worker.go",
-  "find": "\tcase w.lock == lockUnknown:\n\t\treturn whyUnknown\n",
+  "find": "\tcase w.lock == lockUnknown && w.lockAsked != w.lockGen+1:\n\t\treturn whyUnknown\n",
   "replace": ""
  },
  {
   "file": "internal/input/portal/worker.go",
-  "find": "\tcase w.up[remote] == nil || w.up[capture] == nil:",
+  "find": "\tcase w.lock == lockUnknown || w.up[remote] == nil || w.up[capture] == nil:",
   "replace": "\tcase w.up[remote] == nil:"
  },
  {
@@ -21,8 +21,8 @@
  },
  {
   "file": "internal/input/portal/worker.go",
-  "find": "if w.off == \"\" && w.lock == unlocked && !w.opening {",
-  "replace": "if w.lock == unlocked && !w.opening {"
+  "find": "if w.off == \"\" && w.tokens.agreed() && w.lock == unlocked && !w.opening {",
+  "replace": "if w.tokens.agreed() && w.lock == unlocked && !w.opening {"
  },
  {
   "file": "internal/input/portal/worker.go",
