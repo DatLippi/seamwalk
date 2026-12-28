@@ -1,4 +1,4 @@
-Status: in progress – step 0: KDE passed in a VM (2026-12-28, `docs/reports/2026-12-28-portal-spike.md`), GNOME open
+Status: in progress – step 0 done, KDE and GNOME passed in VMs (2026-12-28, `docs/reports/2026-12-28-portal-spike.md`); next: step 1
 
 # Plan: mouse and keyboard on KDE and GNOME
 
@@ -43,14 +43,14 @@ Read in the sources of the versions named; "asks" means the consent dialog for c
 
 The portal itself needs xdg-desktop-portal 1.21.1 or later for remembering.
 
-**Decided (Lippi, 2026-12-28):** support Plasma 6.7+ and GNOME 51+. Older versions run with a warning in `check`, because they ask at every
-start of the service. Ubuntu 26.04 LTS (GNOME 50) falls into that group.
+**Decided (Lippi, 2026-12-28):** support Plasma 6.7+ and GNOME 51+. Older versions run with a warning in
+`check`, because they ask at every start of the service. Ubuntu 26.04 LTS (GNOME 50) falls into that group.
 
 ## What differs from Hyprland
 
 Findings from mutter 51.2, KWin 6.8.3, both portal backends and the field reports of Deskflow and lan-mouse. Each one
-is read in code or in a report; step 0 measures them. Measured on KDE so far:
-1, 2, 3, 5 and 11 hold; of 8 the new token per start, of 9 the registration.
+was read in code or in a report; step 0 measured all but 7 and 10 (of 9 only the registration). 12 to 15 came out of
+step 0.
 
 | # | Finding | Consequence for the backend |
 |---|---|---|
@@ -64,7 +64,11 @@ is read in code or in a report; step 0 measures them. Measured on KDE so far:
 | 8 | Restore tokens are valid once; each start returns a new one. | Write it to `portal.json` (0600, atomically) right after `Start`, before anything else. |
 | 9 | The portal knows a program by its app id: from a unit named `app-ID.service` or by registering an installed `.desktop` file. `seamwalk.service` gives neither, so all such programs share the empty id. | Register as `seamwalk` (the desktop file is in the package) as the first call on our own D-Bus connection. A build without the package installed falls back to the empty id, with a hint in `check`. |
 | 10 | Deskflow #10248: on GNOME 50 a capture sometimes never ends; mouse, keyboard and even the switch to a console are dead until the program is killed. Cause unknown. | Every release has a deadline, see below. |
-| 11 | Both desktops have their own brake: Super+Shift+Esc (default on both). | Treat it as `Lost`, re-enable afterwards. Name it in `check` and the README. |
+| 11 | Both desktops have their own brake: Super+Shift+Esc (default on both). | Treat it as `Lost`, re-enable afterwards. Name it in `check` and the README. On GNOME do not promise it, see 12. |
+| 12 | GNOME: after one held key (key repeat) the desktop's brake is dead for the rest of the session; mutter counts repeats as presses. | Our own brake (Pause, three times Esc) must work on the capture connection alone. `check` names ours, not the desktop's. |
+| 13 | GNOME refuses barriers unless the session is disabled, and the old ones are gone. | The worker of 3 always runs `Disable`, `GetZones`, set, `Enable` and checks `failed_barriers`. |
+| 14 | GNOME: the sessions close 10 to 300 ms before the lock signal. A click on the sharing sign in the top bar closes remote control without any lock. | After `Closed` wait 1 s for the lock state. Locked: restore after the unlock. Not locked: the user's wish, stay off and say so. |
+| 15 | gnome-shell 51.2 can crash when a client reconnects around a monitor change (mutter #5327). | Keep the connection over monitor changes, never reconnect within a second of one. |
 
 ## Rules that must hold
 
@@ -77,7 +81,8 @@ They become ledger rows in `verify/ledger.tsv` with mutations:
 3. **`portal-ready`:** `input=yes` only if both sessions stand and the screen is unlocked. Without capture there is no
    way back, so injecting alone is not enough.
 4. **`portal-held`:** after the end of a visit no injected key or button stays down, also when the session dies.
-5. **`portal-token`:** a token is never tried while locked and never tried twice.
+5. **`portal-token`:** a token is never tried while locked, nor before the lock state has settled after `Closed`, and
+   never twice.
 6. **`ei-frames`:** broken, truncated or oversized EI messages end the connection with an error, never with a panic or a
    hang (fuzz target `FuzzRead` in `internal/input/ei`).
 
@@ -142,14 +147,14 @@ real use: Hyprland visits KDE and GNOME.
 
 Barriers on the outermost monitor of each side (share the geometry of `wayland/outputs.go`), `Cross` with side and share
 from barrier and cursor position, events only between the matching start and stop (activation id), key repeats dropped,
-modifiers from the keymap (checked against `xkbcli`), `Lost`, the release deadline. Chain A → B → C with a KDE or GNOME
+modifiers from the keymap (checked against `xkbcli`), `Lost`, our own brakes, the release deadline. Chain A → B → C with a KDE or GNOME
 machine in the middle.
 
 ### Step 5 – What the user sees
 
 - `seamwalk check`: portal version, consent missing, app id empty, version that asks every time, own brake shortcut.
 - `seamwalk setup` and the page say **before** the dialog appears that the desktop will ask twice (capture, remote
-  control) and which box remembers the choice.
+  control) and what to click: on KDE tick the box in the capture dialog, on GNOME turn on the switch in both.
 - Map and status show why a machine is not ready ("waiting for consent", "screen locked").
 - README with its translations, `AGENTS.md`, `floorplan/`.
 
@@ -187,6 +192,7 @@ hardware for two weeks without a stuck capture (finding 10).
 | Risk | Answer |
 |---|---|
 | Stuck capture on GNOME, cause unknown | Rule 1, own D-Bus connection, two weeks on real hardware before the trial note goes |
+| gnome-shell crashes on reconnect (mutter #5327) and takes the session along | Finding 15; the stress run of the spike becomes part of step 6 |
 | Behavior changes between desktop versions | Pinned container images plus one run against the newest |
 | No KDE or GNOME machine in daily use here | VMs find protocol faults, not the feel; a real machine is needed for step 7 |
 | Users decline the dialog | The service goes on without the mouse, `check` names the way back to the question |
@@ -206,4 +212,4 @@ hardware for two weeks without a stuck capture (finding 10).
   gnome-shell 51.0: `main.js`, `sessionMode.js`; xdg-desktop-portal-gnome 50.0 and 51.0: `inputcapture.c`
 - KWin 6.8.3: `src/plugins/eis/`, `src/input.h`; xdg-desktop-portal-kde 6.6.5, 6.7.0, 6.8.3: `inputcapture.cpp`
 - Field reports: <https://github.com/deskflow/deskflow/issues/9845>, <https://github.com/deskflow/deskflow/issues/10248>,
-  <https://github.com/deskflow/deskflow/discussions/7499>, <https://github.com/feschber/lan-mouse/issues/316>
+  <https://github.com/deskflow/deskflow/discussions/7499>, <https://gitlab.gnome.org/GNOME/mutter/-/issues/5327>, <https://github.com/feschber/lan-mouse/issues/316>
