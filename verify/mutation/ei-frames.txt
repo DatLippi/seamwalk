@@ -1,0 +1,31 @@
+$ go test -count=1 -run '^(Test(Handshake|Receiver.*|Capture.*|KeymapArrives|ReasonOfTheEnd|FileDescriptorsAreClosed|FromFD.*|Broken.*|Message.*)|FuzzRead)$' ./internal/input/ei/
+mutate ei-frames
+files internal/input/ei/frame/frame.go, internal/input/ei/conn.go
+planted 16 edits from the list you wrote.
+killed    16 (1 by a timeout). The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     16 of 16 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 15 of 16, 93.8%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/input/ei/frame/frame.go:166  edit: a length below the header is accepted. exit 1
+  killed    internal/input/ei/frame/frame.go:166  edit: a message of any length is waited for. exit 1
+  killed    internal/input/ei/frame/frame.go:166  edit: a length not in steps of 4 is accepted. exit 1
+  killed    internal/input/ei/frame/frame.go:138  edit: arguments left over are accepted. exit 1
+  killed    internal/input/ei/frame/frame.go:106  edit: NaN and infinity are passed on. timed out after 10 s
+  killed    internal/input/ei/frame/frame.go:121  edit: a text longer than the message is accepted. exit 1
+  killed    internal/input/ei/frame/frame.go:129  edit: a text without closing zero byte is accepted. exit 1
+  killed    internal/input/ei/frame/frame.go:184  edit: file descriptors nobody asked for stay open. exit 1
+  killed    internal/input/ei/conn.go:274  edit: ids outside the range of the desktop are accepted. exit 1
+  killed    internal/input/ei/conn.go:276  edit: an object is replaced by another with the same id. exit 1
+  killed    internal/input/ei/conn.go:278  edit: a version we do not know is accepted. exit 1
+  killed    internal/input/ei/conn.go:280  edit: any number of objects is taken in. exit 1
+  killed    internal/input/ei/conn.go:626  edit: a keymap of any size is read. exit 1
+  killed    internal/input/ei/conn.go:622  edit: the descriptor of the keymap stays open. exit 1
+  killed    internal/input/ei/conn.go:607  edit: input outside a capture is passed on. exit 1
+  killed    internal/input/ei/conn.go:440  edit: a capture that ends with its device gives no Stop. exit 1

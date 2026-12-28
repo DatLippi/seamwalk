@@ -63,6 +63,22 @@
     "internal/wire/wire.go": {
       "name": "Input frames",
       "description": "The small frames for pointer moves, buttons, scrolling and keys between two machines, with strict checks on every value that arrives."
+    },
+    "internal/input/ei/conn.go": {
+      "name": "Input connection",
+      "description": "Holds the connection to KDE or GNOME over which mouse and keyboard come in or go out: the greeting, the devices on offer and the monitor areas. Every takeover of the mouse is guaranteed to end with a stop. Not used by the program yet."
+    },
+    "internal/input/ei/eistest/server.go": {
+      "name": "Stand-in desktop",
+      "description": "Plays the desktop's side of the input connection in tests, so they run without KDE or GNOME."
+    },
+    "internal/input/ei/frame/frame.go": {
+      "name": "Message reading and writing",
+      "description": "Packs and unpacks the single messages of the KDE and GNOME input connection, with strict checks on length and content of everything that arrives."
+    },
+    "internal/input/ei/sender.go": {
+      "name": "Playing input back",
+      "description": "Moves the pointer, clicks, scrolls and types on a KDE or GNOME desktop, and remembers what is held down so that everything can be let go at the end."
     }
   }
 }

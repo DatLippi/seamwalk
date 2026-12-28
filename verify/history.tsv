@@ -1985,3 +1985,13 @@ ts	id	event	commit	hash	note	result
 2026-12-21T19:22:46Z	settings-migration-waits	sync	02d4310	3fff14d5d0530894	text only: restart line names seamwalk-tray, setup restarts existing units	holds
 2026-12-21T19:22:48Z	units-hardened	run	02d4310	9b9e9a992a4bd404	exit 0, 0.4 s	holds
 2026-12-21T19:22:49Z	settings-migration-waits	run	02d4310	3fff14d5d0530894	exit 0, 0.4 s	holds
+2026-12-28T04:24:15Z	ei-frames	add	ad882f0	3de764aaab485abf	A message of the desktop over the EI protocol counts only if length, arguments, numbers, object ids and versions are valid; broken, truncated or oversized ones end the connection with an error, never with a panic or a hang; input outside a capture is dropped, every capture ends with Stop, and no file descriptor stays open	unchecked
+2026-12-28T04:24:15Z	ei-held	add	ad882f0	ca236b4e5708b48b	What we inject over the EI protocol never stays down: a release goes to the device that got the press, ReleaseAll and Close lift everything held, a device that is gone or paused counts as released; a desktop that does not read ends the connection within a second	unchecked
+2026-12-28T04:24:37Z	ei-frames	mutate	ad882f0	3de764aaab485abf	killed 11 (1 by a timeout), survived 6, invalid 0. 17 planted. Report in verify/mutation/ei-frames.txt	killed 11 of 17
+2026-12-28T04:24:52Z	ei-held	mutate	ad882f0	ca236b4e5708b48b	killed 8 (2 by a timeout), survived 0, invalid 0. 8 planted. Report in verify/mutation/ei-held.txt	killed 8 of 8
+2026-12-28T04:25:56Z	ei-frames	mutate	ad882f0	3de764aaab485abf	killed 16 (1 by a timeout), survived 0, invalid 0. 16 planted. Report in verify/mutation/ei-frames.txt	killed 16 of 16
+2026-12-28T04:27:29Z	ei-frames	run	ad882f0	3de764aaab485abf	exit 0, 0.5 s	holds
+2026-12-28T04:27:30Z	ei-held	run	ad882f0	ca236b4e5708b48b	exit 0, 1.2 s	holds
+2026-12-28T04:27:38Z	waived-internal-input-ei-ei-test-go	waive	ad882f0		Test files and the fake compositor side for tests: they are the checks themselves and run through the mutations of ei-frames and ei-held; the fake is checked against the real libei client	waived
+2026-12-28T04:27:38Z	waived-internal-input-ei-eistest-libei-test-go	waive	ad882f0		Test files and the fake compositor side for tests: they are the checks themselves and run through the mutations of ei-frames and ei-held; the fake is checked against the real libei client	waived
+2026-12-28T04:27:38Z	waived-internal-input-ei-eistest-server-go	waive	ad882f0		Test files and the fake compositor side for tests: they are the checks themselves and run through the mutations of ei-frames and ei-held; the fake is checked against the real libei client	waived

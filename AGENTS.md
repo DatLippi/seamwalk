@@ -49,6 +49,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   layer-shell strip, pointer constraints, virtual pointer/keyboard). New desktops = new backend. The core stays
   free of Wayland. Decision `docs/decisions/2026-12-08-own-input-core.md`, plan
   `docs/plans/2026-12-08-own-core.md`.
+- KDE and GNOME: `internal/input/ei` speaks the EI protocol (libei) in pure Go, as receiver (capture) and sender
+  (injection); `ei/frame` is the message format, `ei/eistest` a fake compositor side for tests. Nothing uses it yet: the
+  portal sessions (`internal/input/portal`) are step 2 of `docs/plans/2026-12-28-kde-gnome-backend.md`. Decision
+  `docs/decisions/2026-12-28-portal-backend.md`; ledger rows `ei-frames`, `ei-held`.
 - "Who has the mouse" has one owner per visit: `internal/visit.Controller` (sender and receiver, emergency-brake key,
   ping, edge strip on the receiver). The service (`node.onVisit`) only mirrors that as `active`.
 
@@ -92,7 +96,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 - Fuzz targets (`fuzz_test.go` next to the code; `go test ./...` runs only their seed corpus and `testdata/fuzz/`):
   `wire` FuzzRead, FuzzKeymapStream, FuzzKeymapRoundtrip, FuzzCheckKeymap; `pairing` FuzzReadFrame, FuzzServeOne;
   `config` FuzzLoad; `trust` FuzzOpen; `mesh` FuzzMergeFrom; `ctl` FuzzServeConn; `identity` FuzzLoad,
-  FuzzValidFingerprint; `tray` FuzzMenuEvent; `ui` FuzzClean; `cpace` FuzzExchange (in `cpace_test.go`). Run one longer with
+  FuzzValidFingerprint; `input/ei` FuzzRead; `tray` FuzzMenuEvent; `ui` FuzzClean; `cpace` FuzzExchange (in `cpace_test.go`). Run one longer with
   `go test -run '^$' -fuzz '^FuzzRead$' -fuzztime 10m -parallel 4 ./internal/wire/` (one target per call, at most four
   at once). A crash writes its input to `testdata/fuzz/<Target>/`: find the cause, fix it, commit that file. Not part of
   `./check.sh`; last long run in `docs/reports/2026-12-21-fuzzing.md`.
@@ -206,6 +210,12 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   read; further ones that arrived with it stay open, and an fd event that is not first in the compositor's batch gets -1. So the backend keeps exactly one `wl_keyboard` per connection (`b.kb`, also
   used for the initial keymap in `Open`): a second one received every keymap change alongside and leaked one
   descriptor plus the compositor's keymap file each time (`TestHeadlessKeymapSwitchDoesNotLeakFds`).
+- `internal/input/ei`: every capture ends with exactly one `Stop`, also when the device disappears or the connection
+  breaks, and input outside a capture is dropped, so the core never waits for an end that does not come. The sender
+  counts held keys and buttons per device; `ReleaseAll` and `Close` let them go. File descriptors travel beside the
+  byte stream and are claimed in order; `frame.Reader.Close` closes those nobody claimed. The handler runs without a
+  lock and may call the sender. `eistest/libei_test.go` checks the fake against the real client (`ei-debug-events` of
+  libei) and is skipped where that is missing (CI), so run the tests once on a machine with libei after changing the fake.
 - The live test `SEAMWALK_LIVE=1 go test ./internal/input/wayland/` moves the real pointer; without the variable it
   does not run.
 - Edge strip at least 8 px: the pointer reaches only width−3. Entry just behind the edge (1.5 %), otherwise the strip

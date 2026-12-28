@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:4b64462f5a82 -->
+<!-- translated-from: README.md sha256:820750643300 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -347,7 +347,7 @@ Stichprobe. `verify/red/` zeigt je Eigenschaft einen eingepflanzten Fehler, an d
 
 Aufbau: `cmd/seamwalk` (Befehle), `internal/pairing` (Code), `internal/cpace` (CPace), `internal/channel` (mTLS-Kanal),
 `internal/trust` (Vertrauensliste), `internal/input` (Eingabe-Schnittstelle, Fake) mit `internal/input/wayland`
-(Wayland-Backend), `internal/wire` (Rahmenformat des Eingabestroms), `internal/visit` (Besuch: wer hat die Maus),
+(Wayland-Backend) und `internal/input/ei` (Eingabeprotokoll von KDE und GNOME, noch nicht angeschlossen), `internal/wire` (Rahmenformat des Eingabestroms), `internal/visit` (Besuch: wer hat die Maus),
 `internal/node` (Dienst), `internal/mesh` (Netzkarte),
 `internal/desktop` (Adapter je Desktop), `internal/clip`, `internal/dictation`, `internal/edge`,
 `internal/discovery`, `internal/ctl` (Steuer-Socket), `internal/demo` (Vorführung = Ende-zu-Ende-Test),
@@ -378,7 +378,7 @@ Stand: 2026-12-28 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Relea
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk jump` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 46 Eigenschaften im Ledger, alle halten und sind am 2026-12-21 samt Mutationen neu geprüft; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 48 Eigenschaften im Ledger, alle halten und sind samt Mutationen geprüft (46 davon am 2026-12-21 erneut, die zwei des Eingabeprotokolls für KDE/GNOME am 2026-12-28); Bericht
   `docs/reports/2026-12-07-verification.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/reports/2026-12-09-security-review.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon

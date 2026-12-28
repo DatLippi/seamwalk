@@ -1,11 +1,30 @@
 {
   "tasks": [
     {
-      "title": "Steady counter test",
-      "request": "TestActiveCounterNeverRunsOut fails now and then under load; prove the cause and make the test stable (O872).",
-      "summary": "The test jumps the counter by almost half its range each round, so a ping left over from the round before looked newer again. The services in the test now ping only when the test says so. The service itself is unchanged.",
+      "title": "Input on KDE and GNOME",
+      "request": "Build mouse and keyboard support for KDE and GNOME, starting with the input protocol (O1181).",
+      "summary": "The protocol is written and passed against real KDE and GNOME desktops in virtual machines. It is not connected to the program yet; asking the desktop for permission comes next.",
       "items": [
-        { "ref": "internal/node/node_test.go", "change": "changed", "note": "New helper that starts a service without background pings; the counter test uses it and no longer depends on timing." }
+        {
+          "ref": "internal/input/ei/conn.go",
+          "change": "new",
+          "note": "The connection through which KDE and GNOME hand over mouse and keyboard; both only offer this way."
+        },
+        {
+          "ref": "internal/input/ei/sender.go",
+          "change": "new",
+          "note": "Plays pointer, clicks, scrolling and keys on those desktops and lets go of everything held at the end."
+        },
+        {
+          "ref": "internal/input/ei/frame/frame.go",
+          "change": "new",
+          "note": "Reads and writes the single messages and refuses broken ones, so a faulty peer cannot upset the program."
+        },
+        {
+          "ref": "internal/input/ei/eistest/server.go",
+          "change": "new",
+          "note": "A stand-in desktop, so the new part is tested on every change without KDE or GNOME."
+        }
       ]
     }
   ]

@@ -1,0 +1,98 @@
+[
+ {
+  "file": "internal/input/ei/frame/frame.go",
+  "find": "n < Header || n > MaxMessage || n%4 != 0",
+  "replace": "n > MaxMessage || n%4 != 0",
+  "why": "a length below the header is accepted"
+ },
+ {
+  "file": "internal/input/ei/frame/frame.go",
+  "find": "n < Header || n > MaxMessage || n%4 != 0",
+  "replace": "n < Header || n%4 != 0",
+  "why": "a message of any length is waited for"
+ },
+ {
+  "file": "internal/input/ei/frame/frame.go",
+  "find": "n < Header || n > MaxMessage || n%4 != 0",
+  "replace": "n < Header || n > MaxMessage",
+  "why": "a length not in steps of 4 is accepted"
+ },
+ {
+  "file": "internal/input/ei/frame/frame.go",
+  "find": "if m.err == nil && len(m.args) > 0 {",
+  "replace": "if false {",
+  "why": "arguments left over are accepted"
+ },
+ {
+  "file": "internal/input/ei/frame/frame.go",
+  "find": "if math.IsNaN(f) || math.IsInf(f, 0) {",
+  "replace": "if false {",
+  "why": "NaN and infinity are passed on"
+ },
+ {
+  "file": "internal/input/ei/frame/frame.go",
+  "find": "\tif n > int64(len(m.args)) {\n\t\tm.err = errShort\n\t\treturn \"\"\n\t}\n",
+  "replace": "\tif n > int64(len(m.args)) {\n\t\treturn \"\"\n\t}\n",
+  "why": "a text longer than the message is accepted"
+ },
+ {
+  "file": "internal/input/ei/frame/frame.go",
+  "find": "if b[n-1] != 0 {",
+  "replace": "if false {",
+  "why": "a text without closing zero byte is accepted"
+ },
+ {
+  "file": "internal/input/ei/frame/frame.go",
+  "find": "\t\t\tr.closeFDs() // everything that came with these messages has been handled; nobody asks for them any more\n",
+  "replace": "",
+  "why": "file descriptors nobody asked for stay open"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\tcase id < frame.ServerID:\n\t\treturn fmt.Errorf(\"object id %#x is not one of the desktop\", id)\n",
+  "replace": "",
+  "why": "ids outside the range of the desktop are accepted"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\tcase c.objects[id] != nil:\n\t\treturn fmt.Errorf(\"object id %#x is already in use\", id)\n",
+  "replace": "",
+  "why": "an object is replaced by another with the same id"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\tcase v == 0 || v > version:\n\t\treturn fmt.Errorf(\"version %d of %s was not agreed\", v, o.iface)\n",
+  "replace": "",
+  "why": "a version we do not know is accepted"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\tcase len(c.objects) >= maxObjects:\n\t\treturn errors.New(\"too many objects\")\n",
+  "replace": "",
+  "why": "any number of objects is taken in"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\tif size > maxKeymap {\n\t\treturn fmt.Errorf(\"keymap of %d bytes\", size)\n\t}\n",
+  "replace": "",
+  "why": "a keymap of any size is read"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\tdefer syscall.Close(fd)\n",
+  "replace": "",
+  "why": "the descriptor of the keymap stays open"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "if d.emulating { // input outside",
+  "replace": "if true { // input outside",
+  "why": "input outside a capture is passed on"
+ },
+ {
+  "file": "internal/input/ei/conn.go",
+  "find": "\tif d.emulating && c.role == Receiver {\n\t\tc.emit(Event{Kind: Stop, Seq: d.seq})\n\t}\n",
+  "replace": "",
+  "why": "a capture that ends with its device gives no Stop"
+ }
+]

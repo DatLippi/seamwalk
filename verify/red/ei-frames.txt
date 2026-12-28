@@ -1,0 +1,23 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^(Test(Handshake|Receiver.*|Capture.*|KeymapArrives|ReasonOfTheEnd|FileDescriptorsAreClosed|FromFD.*|Broken.*|Message.*)|FuzzRead)$' ./internal/input/ei/
+# defect: internal/input/ei/frame/frame.go:166 edit: a length below the header is accepted
+# exit: 1
+# digest: 3ef73505dfe9d12d
+FAIL  ei-frames. a planted defect made the check fail at internal/input/ei/frame/frame.go:166: edit: a length below the header is accepted (exit 1)
+panic: runtime error: slice bounds out of range [16:8:]
+
+goroutine 73 [running]:
+github.com/datlippi/seamwalk/internal/input/ei/frame.(*Reader).parse(0x38f960e1c798?)
+	<project>/internal/input/ei/frame/frame.go:173 +0x1e5
+github.com/datlippi/seamwalk/internal/input/ei/frame.(*Reader).Next(0x38f960e43c00)
+	<project>/internal/input/ei/frame/frame.go:179 +0x2d
+github.com/datlippi/seamwalk/internal/input/ei.(*Conn).run(0x38f960e4a140)
+	<project>/internal/input/ei/conn.go:205 +0x30
+github.com/datlippi/seamwalk/internal/input/ei.(*Conn).Run(0x38f960e4a140)
+	<project>/internal/input/ei/conn.go:184 +0x1c
+github.com/datlippi/seamwalk/internal/input/ei.dial.func2()
+	<project>/internal/input/ei/ei_test.go:43 +0x1f
+created by github.com/datlippi/seamwalk/internal/input/ei.dial in goroutine 71
+	<project>/internal/input/ei/ei_test.go:43 +0x45a
+FAIL	github.com/datlippi/seamwalk/internal/input/ei	0.016s
+FAIL

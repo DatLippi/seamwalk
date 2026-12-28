@@ -1,4 +1,4 @@
-Status: in progress – step 0 done, KDE and GNOME passed in VMs (2026-12-28, `docs/reports/2026-12-28-portal-spike.md`); next: step 1
+Status: in progress – step 0 (`docs/reports/2026-12-28-portal-spike.md`) and step 1 done (2026-12-28); next: step 2
 
 # Plan: mouse and keyboard on KDE and GNOME
 
@@ -127,11 +127,17 @@ because a tablet reports absolute positions. A VM has the real dialogs and the r
 **Stop rule:** if the way back does not work on a desktop, that desktop gets sending only or is dropped, and the plan is
 changed before step 1. Result: `docs/reports/…-portal-spike.md` and the decision `docs/decisions/…-portal-backend.md`.
 
-### Step 1 – EI protocol (`internal/input/ei`)
+### Step 1 – EI protocol (`internal/input/ei`) – done 2026-12-28
 
 Reader and writer, handshake, object table, sender and receiver role, ping/pong, keymap by file descriptor. Plus a fake
 EIS server in Go for the tests, itself checked against the real libei client (`ei-debug-events --socketfd`). Fuzz
 target.
+
+Result: the package passes its tests under the race detector, `FuzzRead` ran 40 s (about 540,000 inputs) without a
+finding, and the ledger rows `ei-frames` (16 planted faults) and `ei-held` (8) catch every fault. The same package also
+ran in the VMs against the real compositors, KDE Plasma 6.8.4 and GNOME 51.2: moving, clicking, typing, both kinds of
+scrolling, capturing keys, buttons and wheel, 80 and 120 captures in a row, and a held key is let go when the connection
+closes. These VM runs are done by hand and are not part of `./check.sh`.
 
 ### Step 2 – Sessions (`internal/input/portal`)
 

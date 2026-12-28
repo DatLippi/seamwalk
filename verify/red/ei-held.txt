@@ -1,0 +1,13 @@
+# made by 100x verify mutate
+# command: go test -count=1 -run '^Test(Sender.*|HeldIsReleased|ReleaseGoes.*|MoveTo.*|Hanging.*|HandlerMaySend|ConcurrentUse)$' ./internal/input/ei/
+# defect: internal/input/ei/sender.go:169 edit: a release goes to a device that never got the press
+# exit: 1
+# digest: 848af93b41b7a426
+FAIL  ei-held. a planted defect made the check fail at internal/input/ei/sender.go:169: edit: a release goes to a device that never got the press (exit 1)
+--- FAIL: TestHeldIsReleased (0.00s)
+    ei_test.go:246: against the protocol: [key 42 on keyboard is already in state 0]
+--- FAIL: TestReleaseGoesToTheDeviceOfThePress (0.00s)
+    ei_test.go:270: call 1: ei: the desktop offers no device for this input
+FAIL
+FAIL	github.com/datlippi/seamwalk/internal/input/ei	1.020s
+FAIL

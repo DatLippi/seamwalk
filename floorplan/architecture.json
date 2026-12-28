@@ -223,6 +223,15 @@
           ]
         },
         {
+          "id": "input.ei",
+          "label": "KDE and GNOME input protocol",
+          "kind": "library",
+          "summary": "Speaks the language in which KDE and GNOME hand over and accept mouse and keyboard input. It is the first building block for running there; nothing in the program uses it yet.",
+          "paths": [
+            "internal/input/ei"
+          ]
+        },
+        {
           "id": "input.visit",
           "label": "Visit controller",
           "kind": "feature",

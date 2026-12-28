@@ -1,0 +1,23 @@
+$ go test -count=1 -run '^Test(Sender.*|HeldIsReleased|ReleaseGoes.*|MoveTo.*|Hanging.*|HandlerMaySend|ConcurrentUse)$' ./internal/input/ei/
+mutate ei-held
+files internal/input/ei/sender.go, internal/input/ei/conn.go
+planted 8 edits from the list you wrote.
+killed    8 (2 by a timeout). The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     8 of 8 caught of the defects that ran, 100%. Without the 2 that only ran out of time: 6 of 8, 75%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/input/ei/sender.go:169  edit: a release goes to a device that never got the press. exit 1
+  killed    internal/input/ei/sender.go:176  edit: what is held is not noted. timed out after 10 s
+  killed    internal/input/ei/sender.go:205  edit: ReleaseAll lifts nothing. exit 1
+  killed    internal/input/ei/sender.go:208  edit: ReleaseAll forgets to forget. exit 1
+  killed    internal/input/ei/sender.go:210  edit: the releases are never framed. exit 1
+  killed    internal/input/ei/conn.go:230  edit: Close leaves keys down. exit 1
+  killed    internal/input/ei/conn.go:436  edit: a device that is gone or paused still counts as holding. exit 1
+  killed    internal/input/ei/conn.go:260  edit: a desktop that hangs holds the caller. timed out after 10 s
