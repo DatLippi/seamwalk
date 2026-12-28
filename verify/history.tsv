@@ -2217,3 +2217,5 @@ ts	id	event	commit	hash	note	result
 2026-12-28T10:09:00Z	portal-held	mutate	474d266	5400caa63aaf6587	killed 12, survived 0, invalid 0. 12 planted. Report in verify/mutation/portal-held.txt	killed 12 of 12
 2026-12-28T10:12:04Z	portal-way-back	mutate	474d266	dc2b533cb6d018c7	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/portal-way-back.txt	killed 18 of 18
 2026-12-28T10:14:36Z	portal-send	mutate	474d266	298d5fc6730aca1e	killed 27 (1 by a timeout), survived 0, invalid 0. 27 planted. Report in verify/mutation/portal-send.txt	killed 27 of 27
+2026-12-28T14:47:04Z	copilot-task	run	03cfbbb	30fe9018bad70d27	exit 0, 0.2 s	holds
+2026-12-28T14:47:05Z	copilot-task	sync	03cfbbb	30fe9018bad70d27	only a comment in translations-only.yml: the job is now a required check	holds

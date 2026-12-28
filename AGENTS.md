@@ -131,8 +131,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   comment saying why; a single line gets the marker `german-ok`.
 - Before every commit, bring the docs and `floorplan/` up to date (rule A10).
 - `main` is protected: force-push and deletion are blocked for everyone (ruleset `main-schutz`). A PR with green checks <!-- german-ok: GitHub ruleset names -->
-  `check`, `secrets`, `workflows` (ruleset `main-pruefungen`; whoever renames a CI job renames it <!-- german-ok: GitHub ruleset names -->
-  there too, otherwise every PR waits for a check that no longer runs); admins may push directly. Versions and CHANGELOG
+  `check`, `secrets`, `workflows`, `translations-only` (ruleset `main-pruefungen`; whoever renames a CI job renames it <!-- german-ok: GitHub ruleset names -->
+  there too, otherwise every PR waits for a check that no longer runs) is the only way in, for admins too (no bypass). Versions and CHANGELOG
   come from the release PR of release-please, so commit messages follow Conventional Commits. release-please runs with the repo secret `RELEASE_PLEASE_TOKEN` (fine-grained PAT) so its release PR triggers the required checks; when the PAT expires, renew the secret. release-please also
   writes the version into `cmd/seamwalk/main.go` and `PKGBUILD` (marker `x-release-please-version`,
   `release-please-config.json`, `.release-please-manifest.json`); keep the markers on those lines. Before 1.0, `bump-minor-pre-major` makes a breaking change (`feat!`) raise only the minor version (0.6.x → 0.7.0).
@@ -599,9 +599,11 @@ the Copilot coding agent, which translates, stamps and opens a pull request; rev
 `scripts/copilot_task.py` builds the issue (findings and commit range only, never README text; rules in
 `custom_instructions`) and finds an open one only if the workflow or someone with write access opened it.
 `translations-only.yml` (`pull_request_target`, runs the base branch's script, never PR code) fails a Copilot pull
-request that touches anything but `README.<lang>.md`, including the old path of a rename; it blocks merging only once
-`translations-only` is a required check in the ruleset `main-pruefungen`. zizmor runs pinned (`version:` in <!-- german-ok: GitHub ruleset name -->
-`security.yml`); bump it by hand. The workflow assigns Copilot with the repo secret `COPILOT_ZUWEISEN_TOKEN` (its name <!-- german-ok: secret name in the repo settings -->
+request that touches anything but `README.<lang>.md`, including the old path of a rename; it is
+a required check in the ruleset `main-pruefungen`, so every PR waits for it. zizmor runs pinned (`version:` in <!-- german-ok: GitHub ruleset name -->
+`security.yml`); bump it by hand. GitHub blocks `pull_request_target` in public repos by default (every run ends as
+`startup_failure`, no job, no log); an Actions policy of the repo (`gh api repos/OWNER/REPO/actions/policies`) allows it
+for exactly this workflow path, so renaming the file means changing the policy too. The workflow assigns Copilot with the repo secret `COPILOT_ZUWEISEN_TOKEN` (its name <!-- german-ok: secret name in the repo settings -->
 stays until the owner creates a renamed secret; then change the one line in `readme-translate.yml` along with it).
 Ledger row `copilot-task`.
 `scripts/readme_languages.py` is a translated copy of `readme_sprachen.py` from `dev/ablage` (stamp and language bar

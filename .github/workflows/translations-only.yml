@@ -4,7 +4,7 @@
 #
 # pull_request_target, so that the check comes from the target branch: a pull request cannot switch it off by changing
 # this file or the script. The pull request's code is neither checked out nor run; the paths come from the API.
-# To be required, "translations-only" must be listed in the ruleset main-pruefungen.
+# "translations-only" is a required check in the ruleset main-pruefungen; renaming the job means changing it there.
 name: Copilot PR translations only
 
 on:

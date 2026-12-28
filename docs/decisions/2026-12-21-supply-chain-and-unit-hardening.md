@@ -20,8 +20,13 @@ automation), S50 (zizmor at version `latest`).
 - The check runs with `pull_request_target`, that is, from the target branch: a PR cannot switch it off by changing the
   workflow or the script. It checks out only the target branch and gets the paths through the API; code of the PR never
   runs. zizmor reports `pull_request_target` in principle (`dangerous-triggers`); the line is excluded with a reason.
+- Added 2026-12-28: GitHub blocks `pull_request_target` in public repos by default, so all 45 runs since 2026-12-20 had
+  ended as `startup_failure` and the check had never run. The repo now has its own Actions policy (Settings → Actions →
+  Policies, "Allow pull_request_target for the translations check") that allows this event for
+  `.github/workflows/translations-only.yml` only. Rejected: the event `pull_request`, because then a PR could change the
+  check that judges it.
 - For the check to block merging, `translations-only` has to be in the ruleset `main-pruefungen`. That is a GitHub
-  setting and not part of this commit.
+  setting and not part of this commit; it is set since 2026-12-28.
 - Whether a task is already open is decided only by an issue with exactly the title, created by the workflow
   (`github-actions[bot]`) or by someone with write access (`author_association` OWNER, MEMBER, COLLABORATOR). The list
   comes from the REST API (`/issues?state=open`), not from the search: the search also matches titles that merely contain
