@@ -127,6 +127,30 @@
     "tests/two-services.sh": {
       "name": "Two-service run",
       "description": "Starts two real services and walks through pairing, status, send, edge, dictation, arrange, the window and unpair."
+    },
+    "tests/headless-portal.sh": {
+      "name": "KDE and GNOME desktop run",
+      "description": "Runs visits between a real KDE and a real GNOME in containers, in both directions."
+    },
+    "tests/headless/portal/main.go": {
+      "name": "Scenarios for KDE and GNOME",
+      "description": "Plays the visits: back and forth, held keys, screen lock, monitors, the hot corner."
+    },
+    "tests/headless/portal/desktops.go": {
+      "name": "The person at the desktop",
+      "description": "Moves the mouse, types, locks the screen and unplugs monitors on the test desktops."
+    },
+    "tests/headless/portal/seed.go": {
+      "name": "Stored permissions",
+      "description": "Stores the permission a user would give in the dialogs, so that no dialog appears."
+    },
+    "tests/headless/portal/run.sh": {
+      "name": "Container start",
+      "description": "Starts both desktops in the container and runs the scenarios one after another."
+    },
+    "tests/headless/portal/desktop.sh": {
+      "name": "Desktop start",
+      "description": "Starts one KDE or GNOME with its permission services, without a screen."
     }
   }
 }

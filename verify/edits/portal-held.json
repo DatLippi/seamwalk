@@ -64,5 +64,11 @@
   "find": "keep := min(corner/max(long, 1), 0.5)",
   "replace": "keep := 0 * long",
   "why": "the visitor enters in the corner of the desktop"
+ },
+ {
+  "file": "internal/input/portal/inject.go",
+  "find": "return errors.Join(i.conn.MoveTo(i.at.X, i.at.Y), i.conn.MoveTo(i.at.X, i.at.Y))",
+  "replace": "return i.conn.MoveTo(i.at.X, i.at.Y)",
+  "why": "GNOME's hot corner keeps the visitor off the edge"
  }
 ]

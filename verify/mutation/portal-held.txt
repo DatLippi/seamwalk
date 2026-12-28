@@ -1,11 +1,11 @@
 $ go test -count=1 -race -run '^Test(InputArrives|Scrolling|EntryPoint|ModifiersHeldOnArrival|NothingHeldOrTypedWhileLocked)$' ./internal/input/portal/
 mutate portal-held
 files internal/input/portal/inject.go
-planted 11 edits from the list you wrote.
-killed    11. The check failed on a planted defect.
+planted 12 edits from the list you wrote.
+killed    12. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     11 of 11 caught of the defects that ran, 100%.
+score     12 of 12 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -14,13 +14,14 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   killed    internal/input/portal/inject.go:64  edit: keys stay down when the machine locks. exit 1
-  killed    internal/input/portal/inject.go:141  edit: the visitor types on the lock screen. exit 1
-  killed    internal/input/portal/inject.go:143  edit: a release after the lock counts as an error. exit 1
+  killed    internal/input/portal/inject.go:157  edit: the visitor types on the lock screen. exit 1
+  killed    internal/input/portal/inject.go:159  edit: a release after the lock counts as an error. exit 1
   killed    internal/input/portal/inject.go:91  edit: what the last visitor held stays down for the next one. exit 1
   killed    internal/input/portal/inject.go:73  edit: a modifier held on arrival counts as held in the next visit. exit 1
-  killed    internal/input/portal/inject.go:171  edit: a modifier the visitor presses here is pressed twice. exit 1
+  killed    internal/input/portal/inject.go:187  edit: a modifier the visitor presses here is pressed twice. exit 1
   killed    internal/input/portal/inject.go:33  edit: Shift and Control are swapped. exit 1
-  killed    internal/input/portal/inject.go:188  edit: the wheel scrolls sideways. exit 1
-  killed    internal/input/portal/inject.go:185  edit: a touchpad scrolls in whole notches or not at all. exit 1
+  killed    internal/input/portal/inject.go:204  edit: the wheel scrolls sideways. exit 1
+  killed    internal/input/portal/inject.go:201  edit: a touchpad scrolls in whole notches or not at all. exit 1
   killed    internal/input/portal/inject.go:104  edit: the visitor enters on the wrong monitor. exit 1
-  killed    internal/input/portal/inject.go:133  edit: the visitor enters in the corner of the desktop. exit 1
+  killed    internal/input/portal/inject.go:149  edit: the visitor enters in the corner of the desktop. exit 1
+  killed    internal/input/portal/inject.go:112  edit: GNOME's hot corner keeps the visitor off the edge. exit 1

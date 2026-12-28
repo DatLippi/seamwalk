@@ -1,54 +1,34 @@
 {
   "tasks": [
     {
-      "title": "Permission on KDE and GNOME",
-      "request": "Merge #48 and start with step 5.",
-      "summary": "Mouse sharing on KDE and GNOME no longer needs a hidden switch. seamwalk explains the desktop's two dialogs first and lets it ask only after the user agreed; setup, check, status, tray and the page say why the mouse cannot cross. Checked by hand on both desktops in virtual machines.",
+      "title": "Automatic run on KDE and GNOME",
+      "request": "Merge #49 and start with step 6.",
+      "summary": "A script now plays visits between a real KDE and a real GNOME without a screen, in about a minute. It found a fault: with the pointer resting in GNOME's top left corner a visitor found no way back. That is fixed.",
       "items": [
         {
-          "ref": "cmd/seamwalk/mouse.go",
+          "ref": "tests/headless-portal.sh",
           "change": "new",
-          "note": "Says in the terminal what to click in the two dialogs before they appear, then waits for the answer. The check gets its lines about the permission from here."
+          "note": "The new automatic run: starts both desktops in containers and says which scenario works in which direction."
         },
         {
-          "ref": "internal/input/portal/worker.go",
-          "change": "changed",
-          "note": "The desktop is asked only after the user agreed. A no in the dialog is remembered, and agreeing again works without a restart."
-        },
-        {
-          "ref": "internal/input/portal/tokens.go",
-          "change": "changed",
-          "note": "Also keeps whether the user agreed, so no login brings an unexplained dialog."
-        },
-        {
-          "ref": "internal/input/portal/probe.go",
+          "ref": "tests/headless/portal/main.go",
           "change": "new",
-          "note": "Lets the check say what this version of the desktop can do, without asking the user."
+          "note": "The scenarios, played with the same code as in the service."
         },
         {
-          "ref": "internal/gui/web/app.js",
-          "change": "changed",
-          "note": "Shows a notice with the steps and a button that lets the desktop ask, and under the map which machine cannot share the mouse and why."
+          "ref": "tests/headless/portal/desktops.go",
+          "change": "new",
+          "note": "Stands in for the person at the desktop, because nobody sits there."
         },
         {
-          "ref": "internal/gui/gui.go",
-          "change": "changed",
-          "note": "Takes the click on that button and passes the reason and the steps to the page."
+          "ref": "tests/headless/portal/seed.go",
+          "change": "new",
+          "note": "Nobody can click the permission dialogs there, so the permission is stored beforehand."
         },
         {
-          "ref": "internal/node/ping.go",
+          "ref": "internal/input/portal/inject.go",
           "change": "changed",
-          "note": "Tells the neighbors why this machine cannot share the mouse, so they can show it."
-        },
-        {
-          "ref": "cmd/seamwalk/status.go",
-          "change": "changed",
-          "note": "Names the reason and the way to the permission in the terminal and in the bar."
-        },
-        {
-          "ref": "cmd/seamwalk/tray.go",
-          "change": "changed",
-          "note": "Offers the permission in the tray menu while it is missing."
+          "note": "A visitor on GNOME now always arrives halfway down the edge, also when the pointer rested in the top left corner. The new run found this fault."
         }
       ]
     }

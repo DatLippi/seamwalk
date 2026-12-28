@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:9174e04155a9 -->
+<!-- translated-from: README.md sha256:b61ca4e80edb -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -20,8 +20,8 @@ Maus, Tastatur, Zwischenablage, Dateien und Diktat über mehrere Linux-Rechner �
 > unsichtbaren Sway-Desktops geprüft (`tests/headless.sh`), noch nicht an echter Hardware:** die mitreisende
 > Tastaturbelegung (AltGr, Shift, Z/Y), Tastenwiederholung, Esc nach Klick und Scrollen, mehrfaches Hin und Zurück, der
 > Sperrbildschirm auf beiden Seiten, mehrere Monitore samt Ab- und Anstecken, der Weg über Eck (links hinaus, unten hinein). **Nur gegen Nachbildungen geprüft:**
-> Unterdrückung der Tastenkürzel während des Besuchs, kürzere Totzeit bei einem WLAN-Aussetzer. **Nur in virtuellen Maschinen geprüft:**
-> die Maus unter KDE Plasma 6.8 und GNOME 51 (`docs/reports/2026-12-28-portal-spike.md`). X11 fehlt noch (Details unter „Grenzen“).
+> Unterdrückung der Tastenkürzel während des Besuchs, kürzere Totzeit bei einem WLAN-Aussetzer. **Nur in virtuellen Maschinen und Containern geprüft:**
+> die Maus unter KDE Plasma 6.8 und GNOME 51 (`docs/reports/2026-12-28-portal-spike.md`, `tests/headless-portal.sh`). X11 fehlt noch (Details unter „Grenzen“).
 
 ```
   ┌───────────┐    ┌───────────────┐    ┌─────────┐
@@ -347,10 +347,13 @@ Klick schaltet die Kante, Rechtsklick das Diktat.
 ```
 ./check.sh          # gofmt, vet, Tests mit Race-Detector, Englisch-Prüfung, Build, Vorführung, zwei echte Dienste, kopflos, PKGBUILD
 tests/headless.sh   # nur der Wayland-Lauf: zwei unsichtbare Sways (braucht sway und xkbcli), etwa 1,5 Minuten
+tests/headless-portal.sh   # nur KDE und GNOME über ihre Portale, in Containern (braucht podman; baut einmal ein Image von 3 GB), etwa 1 Minute
 ```
 
-Ohne `sway` und `xkbcli` sagt `./check.sh`, dass es den Wayland-Lauf überspringt. Der CI-Rechner hat beides nicht,
-die CI prüft das Wayland-Backend also nicht; vor einem Release `tests/headless.sh` lokal laufen lassen.
+Ohne `sway` und `xkbcli` sagt `./check.sh`, dass es den Wayland-Lauf überspringt. Ohne podman oder
+vor dem Bau des Images überspringt es den Lauf mit KDE und GNOME. Der CI-Rechner hat nichts davon, die CI prüft also
+weder das Wayland-Backend noch KDE und GNOME; vor einem Release `tests/headless.sh` und
+`NEWEST=1 tests/headless-portal.sh` (KDE und GNOME von heute) lokal laufen lassen.
 Versionsnummern schreibt release-please in `cmd/seamwalk/main.go` und `PKGBUILD` (Marke `x-release-please-version`,
 Einstellungen in `release-please-config.json`).
 

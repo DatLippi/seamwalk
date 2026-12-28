@@ -102,7 +102,23 @@ func (i *injector) warp(side input.Side, frac float64) error {
 		return errors.New(whyNoInput)
 	}
 	i.at, i.entered = inside(screens[n], side, frac), time.Now()
-	return i.conn.MoveTo(i.at.X, i.at.Y)
+	return i.land()
+}
+
+// land puts the pointer where the visitor comes in; mu is held. GNOME holds a pointer that lies in its hot corner and
+// lets the first jump move it along one axis only. There the visitor would find no way back, so the pointer jumps
+// twice; the second time nothing holds it any more.
+func (i *injector) land() error {
+	return errors.Join(i.conn.MoveTo(i.at.X, i.at.Y), i.conn.MoveTo(i.at.X, i.at.Y))
+}
+
+// landAgain repeats the entry after a capture that swallowed it.
+func (i *injector) landAgain() {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.open {
+		i.land() // an error also shows at the visitor's next event
+	}
 }
 
 // drop ends drags whose button was let go while the desktop did not look. A release alone it would ignore.

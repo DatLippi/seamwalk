@@ -1,40 +1,40 @@
 # made by 100x verify mutate
 # command: go test -count=1 -race ./internal/input/portal/
-# defect: internal/input/portal/edges.go:292 edit: the capture is not released
+# defect: internal/input/portal/edges.go:293 edit: the capture is not released
 # exit: 1
-# digest: 66a51b6622c70204
-FAIL  portal-way-back. a planted defect made the check fail at internal/input/portal/edges.go:292: edit: the capture is not released (exit 1)
+# digest: b03b66ad4b5eaf82
+FAIL  portal-way-back. a planted defect made the check fail at internal/input/portal/edges.go:293: edit: the capture is not released (exit 1)
 --- FAIL: TestVisitFromHere (0.00s)
-    --- FAIL: TestVisitFromHere/GNOME (2.34s)
+    --- FAIL: TestVisitFromHere/KDE (2.37s)
         worker.go:232: mouse sharing: the desktop did not give mouse and keyboard back in time
         grab_test.go:112: released to []
-    --- FAIL: TestVisitFromHere/KDE (2.34s)
+    --- FAIL: TestVisitFromHere/GNOME (2.37s)
         worker.go:232: mouse sharing: the desktop did not give mouse and keyboard back in time
         grab_test.go:112: released to []
---- FAIL: TestDragEndsAtTheEdge (1.03s)
-    --- FAIL: TestDragEndsAtTheEdge/KDE (1.03s)
+--- FAIL: TestDragEndsAtTheEdge (1.10s)
+    --- FAIL: TestDragEndsAtTheEdge/GNOME (1.10s)
         worker.go:232: mouse sharing: the desktop did not give mouse and keyboard back in time
 panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
 [signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x895e44]
 
-goroutine 888 [running]:
-testing.tRunner.func1.2({0xc788a8, 0xcdc1f0})
+goroutine 890 [running]:
+testing.tRunner.func1.2({0xc79f78, 0xcdd1f0})
 	~/.local/share/mise/installs/go/1.27.5/src/testing/testing.go:2125 +0x419
 testing.tRunner.func1()
 	~/.local/share/mise/installs/go/1.27.5/src/testing/testing.go:2128 +0x65f
-panic({0xc788a8?, 0xcdc1f0?})
+panic({0xc79f78?, 0xcdd1f0?})
 	~/.local/share/mise/installs/go/1.27.5/src/runtime/panic.go:859 +0x125
-github.com/datlippi/seamwalk/internal/input/ei/eistest.(*Server).Wait(0x0, 0xc0001d9b68)
+github.com/datlippi/seamwalk/internal/input/ei/eistest.(*Server).Wait(0x0, 0xc00040fb68)
 	<project>/internal/input/ei/eistest/server.go:337 +0x1a4
-github.com/datlippi/seamwalk/internal/input/portal.played(0xc0001626c8, 0xc00052a6c0, 0x2)
-	<project>/internal/input/portal/visit_test.go:29 +0x10d
-github.com/datlippi/seamwalk/internal/input/portal.TestDragEndsAtTheEdge.func1(0xc0001626c8, 0x0)
+github.com/datlippi/seamwalk/internal/input/portal.played(0xc000152008, 0xc00051c6c0, 0x2)
+	<project>/internal/input/portal/visit_test.go:32 +0x10d
+github.com/datlippi/seamwalk/internal/input/portal.TestDragEndsAtTheEdge.func1(0xc000152008, 0x1)
 	<project>/internal/input/portal/grab_test.go:137 +0x2f4
-github.com/datlippi/seamwalk/internal/input/portal.both.func1(0xc0001626c8)
+github.com/datlippi/seamwalk/internal/input/portal.both.func1(0xc000152008)
 	<project>/internal/input/portal/portal_test.go:98 +0x4c
-testing.tRunner(0xc0001626c8, 0xc000016510)
+testing.tRunner(0xc000152008, 0xc00021e0a8)
 	~/.local/share/mise/installs/go/1.27.5/src/testing/testing.go:2195 +0x21d
-created by testing.(*T).Run in goroutine 887
+created by testing.(*T).Run in goroutine 916
 	~/.local/share/mise/installs/go/1.27.5/src/testing/testing.go:2260 +0xb13
-FAIL	github.com/datlippi/seamwalk/internal/input/portal	7.496s
+FAIL	github.com/datlippi/seamwalk/internal/input/portal	7.700s
 FAIL

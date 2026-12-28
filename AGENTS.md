@@ -54,7 +54,7 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   holds the two portal sessions (RemoteDesktop to inject, InputCapture to capture) with consent, one-use tokens
   (`portal.json`, 0600, in the settings folder) and the lock state; `portal/portaltest` is a fake KDE or GNOME on its own
   D-Bus. It receives a visit (`inject.go`) and sends one (`grab.go`), both over the barriers of `edges.go`. The service
-  uses it on KDE and GNOME when the wlroots protocols are missing (`usePortal` in `cmd/seamwalk/daemon.go`). Next: step 6
+  uses it on KDE and GNOME when the wlroots protocols are missing (`usePortal` in `cmd/seamwalk/daemon.go`). Next: step 7
   of `docs/plans/2026-12-28-kde-gnome-backend.md`. Decision
   `docs/decisions/2026-12-28-portal-backend.md`; ledger rows `ei-frames`, `ei-held`, `portal-ready`, `portal-token`,
   `portal-held`, `portal-way-back`, `portal-send`, `portal-consent`.
@@ -90,7 +90,8 @@ CI and security checks live in `.github/workflows/`, and the check before switch
 
 - `./check.sh` (`gofmt`, `go vet ./...`, `go test -race ./...`, the workflow script tests `scripts/test_*.py`, the
   English scan `scripts/check_english.py`, build, `seamwalk demo` in its own settings folder, `tests/two-services.sh`,
-  `tests/mesh-services.sh`, `tests/headless.sh` when sway and xkbcli are installed, `makepkg --printsrcinfo` when makepkg is).
+  `tests/mesh-services.sh`, `tests/headless.sh` when sway and xkbcli are installed, `tests/headless-portal.sh` when podman
+  and its image are there, `makepkg --printsrcinfo` when makepkg is).
 - Unit tests run against simulations (fake desktop, `input.Fake`, fake dictation). The Wayland backend runs in
   `tests/headless.sh` on headless Sways and through the live test (`SEAMWALK_LIVE=1`), which grabs the real mouse and keyboard. A service with `desktop: fake` takes
   `input.Fake`.
@@ -108,6 +109,15 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   `./check.sh` runs it when both are installed and otherwise prints that it skipped it (CI has no sway, so CI does
   not cover the Wayland backend). Each run uses its own folder under `$XDG_RUNTIME_DIR` (`swk.XXXXXX`, passed to the
   helper as `HEADLESS_RUN`) and stops only the PIDs it started. It never touches the real desktop.
+- `tests/headless-portal.sh [scenario …]` plays visits between a real KDE and a real GNOME over their real portals, headless
+  in Podman containers, both directions at once, in about a minute (scenarios back_and_forth, parked, corner, hold, esc,
+  lock, monitors, stress; `reconnect` on request, it provokes the crash mutter #5327; `RAW=1` prints the logs). The first
+  run builds the image (about 5 minutes, 3 GB, packages of one day of the Arch archive); `NEWEST=1` takes today's
+  packages, once before a release. `./check.sh` skips it while there is no image; CI does not run it. In
+  `tests/headless/portal/`: `run.sh` and `desktop.sh` (in the container), `seed.go` (stored permissions instead of the
+  dialogs), `desktops.go` (the person at the desktop: mouse, keys, lock, monitors, never over the portals), `main.go`
+  (the scenarios). A new version of a portal may store permissions in another form; then the check "ready without a
+  dialog" fails first, and `seed.go` has to follow.
 - `verify/history.tsv` is the verifier's append-only log: its rows from before 0.7 keep their German ids and texts and are never rewritten (the scanner allows the file); the current ids are in `verify/ledger.tsv`.
 - Fuzz targets (`fuzz_test.go` next to the code; `go test ./...` runs only their seed corpus and `testdata/fuzz/`):
   `wire` FuzzRead, FuzzKeymapStream, FuzzKeymapRoundtrip, FuzzCheckKeymap; `pairing` FuzzReadFrame, FuzzServeOne;
@@ -249,6 +259,10 @@ CI and security checks live in `.github/workflows/`, and the check before switch
   - GNOME ignores a pointer that already lies on a barrier when it is set, so `Warp` waits until the way back stands
     (`waitEdge`, at most 1 s, below `deadAfter`). GNOME can report the entry's own jump as a touch: one within
     `times.entry` (100 ms) after the entry is no way back.
+  - GNOME's hot corner also holds a pointer that was pushed into it: the first jump out moves along one axis only. So
+    `injector.land` jumps twice to the same point (`parked` in `tests/headless-portal.sh`, "jump" in `visit_test.go`).
+    If a capture swallowed the jump (`edges.jumped`), it comes again once that capture is over: the place given with
+    `Release` is a single jump too. Seen on a fresh login, where the pointer starts in that corner.
   - GNOME's hot corner has its own barrier on the topmost 32 px at the left and wins there. Entries keep 48 px from the
     ends of the edge (`corner`); a visitor who moves into that corner gets back only a bit further down.
   - GNOME sends motion with NaN when a visitor enters: `frame.Float` reads NaN and infinity as 0.

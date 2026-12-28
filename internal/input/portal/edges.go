@@ -46,6 +46,7 @@ type edges struct {
 	by     time.Time // it must be over by then; zero = its input goes to the core
 	cut    time.Time // the desktop ended the input itself; if it says nothing more until then, we give the rest back
 	from   place     // where it began
+	jumped bool      // by the entry of a visitor, whose jump it may have swallowed
 	taken  uint64    // how much the core had taken …
 	alive  time.Time // … and when that last changed
 }
@@ -241,7 +242,7 @@ func (w *worker) activated(path dbus.ObjectPath, o options) {
 	if known && !jump && w.lock == unlocked {
 		kind = w.edgeKind(side)
 	}
-	e.active, e.by, e.cut, e.from = max(id, 1), time.Time{}, time.Time{}, from
+	e.active, e.by, e.cut, e.from, e.jumped = max(id, 1), time.Time{}, time.Time{}, from, jump
 	cross := input.Event{Kind: input.Cross, Side: side, Frac: from.frac}
 	if kind == input.EdgeGrab && w.reason() == "" && w.grab.begin(id, cross) {
 		e.alive = time.Now()
@@ -317,6 +318,9 @@ func (w *worker) holds(now time.Time) (time.Duration, error) {
 			w.letGo(s.path, e.active, w.back(e.from))
 		}
 		e.active = 0
+		if e.jumped { // the place we gave with the release is again a single jump
+			w.inj.landAgain()
+		}
 	}
 	if e.active == 0 || s == nil {
 		w.grab.end()
