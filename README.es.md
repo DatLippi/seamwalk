@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:51da69230557 -->
+<!-- translated-from: README.md sha256:4b64462f5a82 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -243,17 +243,17 @@ Licencia: GPL-3.0-only.
 
 ## Estado
 
-Estado: 2026-12-21 · activo, público desde el 2026-12-08, versión actual v0.6.0; llega 0.7.0 (cambio incompatible: inglés en todas partes, ver "Actualizar desde 0.6"; decisión `docs/decisions/2026-12-21-english-only.md`); núcleo de entrada propio terminado, pruebas manuales en hardware real pendientes
+Estado: 2026-12-28 · activo, público desde el 2026-12-08, versión actual v0.7.0 (cambio incompatible: inglés en todas partes, ver "Actualizar desde 0.6"; decisión `docs/decisions/2026-12-21-english-only.md`); núcleo de entrada propio terminado, pruebas manuales en hardware real pendientes
 - **Reconstrucción (desde el 2026-12-08):** seamwalk captura y reproduce el ratón y el teclado por sí mismo, sin lan-mouse
   (decisión `docs/decisions/2026-12-08-own-input-core.md`, plan `docs/plans/2026-12-08-own-core.md`).
   Hecho: backend de Wayland, formato de trama, flujo por el canal protegido, control de visitas con freno de emergencia y franja de borde, lan-mouse eliminado, el paso 4 (la distribución de teclado viaja con la visita, varios monitores con conexión y desconexión, pantalla de bloqueo, volver a tomar el bloqueo del puntero; informe `docs/reports/2026-12-09-spike-leftovers.md`). Pendiente: confirmar el paso 4 en hardware real (ver "Límites").
 - Nueva versión con el proceso 100x (código nuevo); el estado anterior con lan-mouse queda superado.
-- Publicado el 2026-12-08 como v0.1.0: CI, comprobaciones de seguridad, archivos de la comunidad, historial empezado de nuevo. El historial anterior (con registros de sesiones) se guarda en privado en `datlippi/seamwalk-historie`.
+- Publicado el 2026-12-08 como v0.1.0: CI, comprobaciones de seguridad, archivos de la comunidad, historial empezado de nuevo. El historial anterior (con registros de sesiones) se guarda en privado en `lippistudio/seamwalk-historie`.
 - Hecho: emparejamiento, canal propio, ratón y teclado a través del borde (núcleo propio), disposición, portapapeles, archivos, dictado con alternativa, estado y Waybar, búsqueda por mDNS/Tailscale, paquete y unidad de systemd, interfaz gráfica (`seamwalk gui`, desde 2026-12-20 con un mapa de toda la red) e icono en el área del sistema (`seamwalk tray`; decisión `docs/decisions/2026-12-08-gui.md`).
-- 0.7.0 (en camino): todo en inglés – código, comandos, interfaz, ajustes, protocolo y documentación; los ajustes de 0.6 se actualizan una vez, los nombres antiguos de comandos funcionan hasta 0.8.0. Los originales en alemán de planes, decisiones e informes se conservan como archivo en `docs/plaene/`, `docs/entscheidungen/` y `docs/berichte/`.
+- 0.7.0 (publicada el 2026-12-28): todo en inglés – código, comandos, interfaz, ajustes, protocolo y documentación; los ajustes de 0.6 se actualizan una vez, los nombres antiguos de comandos funcionan hasta 0.8.0. Los originales en alemán de planes, decisiones e informes se conservan como archivo en `docs/plaene/`, `docs/entscheidungen/` y `docs/berichte/`.
 - Pendiente: pruebas a mano en hardware real (atajos de teclado, varios monitores, AltGr, pantalla de bloqueo); backends para KDE/GNOME y X11; prueba del portapapeles en KDE/GNOME.
 - No construido (deseos adicionales): `seamwalk jump` (mover el puntero a una máquina con una tecla) y un plugin propio para la barra de Omarchy; el módulo de Waybar cubre la visualización.
-- Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas de revisión posteriores (2026-12-09/10: código, comportamiento, interfaz, prueba de lanzamiento; la séptima ronda respondió «listo para publicar»); 42 propiedades en el ledger, todas se cumplen y se volvieron a comprobar con mutaciones el 2026-12-21; informe `docs/reports/2026-12-07-verification.md`. Mapa del proyecto: `floorplan/index.html`.
+- Comprobado: doce rondas de revisión antes de la reconstrucción (con lan-mouse) y las rondas de revisión posteriores (2026-12-09/10: código, comportamiento, interfaz, prueba de lanzamiento; la séptima ronda respondió «listo para publicar»); 46 propiedades en el ledger, todas se cumplen y se volvieron a comprobar con mutaciones el 2026-12-21; informe `docs/reports/2026-12-07-verification.md`. Mapa del proyecto: `floorplan/index.html`.
 - Revisión de seguridad 2026-12-09 (informe `docs/reports/2026-12-09-security-review.md`): desemparejar termina al instante las conexiones retenidas, las visitas y las grabaciones; la lista de confianza se escribe bajo un bloqueo de archivo; por defecto solo la máquina del puesto presta el micrófono; la clave de la interfaz ya no aparece en la línea de comandos del navegador. Desde entonces la interfaz usa un ticket de un solo uso y una cabecera de sesión en lugar de una cookie, los textos ajenos se limpian de caracteres de control antes de llegar al terminal o a una notificación, la petición remota de pegar se eliminó y el canal limita las conexiones abiertas, el tamaño de los archivos y el espacio en disco (informe `docs/reports/2026-12-09-open-items.md`).
 - Los dictados terminan solos tras diez minutos (con aviso); la siguiente pulsación transcribe lo grabado hasta entonces.
 - Pendiente: `offen liste --projekt seamwalk`; todas las pruebas manuales en hardware real están reunidas en un punto (O743).

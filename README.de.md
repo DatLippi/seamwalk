@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:51da69230557 -->
+<!-- translated-from: README.md sha256:4b64462f5a82 -->
 <img src="internal/gui/web/icon.svg" alt="" width="72" height="72">
 
 # seamwalk
@@ -362,7 +362,7 @@ Lizenz: GPL-3.0-only.
 
 ## Stand
 
-Stand: 2026-12-21 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Release v0.6.0; 0.7.0 kommt (bricht Bestehendes: überall Englisch, siehe „Umstieg von 0.6“; Entscheidung `docs/decisions/2026-12-21-english-only.md`); eigener Eingabekern fertig, Handtests an echter Hardware stehen aus
+Stand: 2026-12-28 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Release v0.7.0 (bricht Bestehendes: überall Englisch, siehe „Umstieg von 0.6“; Entscheidung `docs/decisions/2026-12-21-english-only.md`); eigener Eingabekern fertig, Handtests an echter Hardware stehen aus
 - **Umbau (seit 2026-12-08):** seamwalk fängt Maus und Tastatur selbst ab und spielt sie selbst ein, ohne lan-mouse
   (Entscheidung `docs/decisions/2026-12-08-own-input-core.md`, Plan `docs/plans/2026-12-08-own-core.md`).
   Fertig: Wayland-Backend, Rahmenformat, Strom über den gesicherten Kanal, Besuchs-Steuerung mit Notbremse und
@@ -370,15 +370,15 @@ Stand: 2026-12-21 · Status: aktiv, öffentlich seit 2026-12-08, aktuelles Relea
   Sperrbildschirm, Neuaufnahme der Zeigersperre; Bericht `docs/reports/2026-12-09-spike-leftovers.md`). Offen: Schritt 4
   an echter Hardware bestätigen (siehe Grenzen).
 - Neubau mit dem 100x-Ablauf (frischer Code); der frühere Stand mit lan-mouse ist abgelöst.
-- Veröffentlicht am 2026-12-08 als v0.1.0: CI, Sicherheitsprüfungen, Community-Dateien, Historie neu begonnen. Die frühere Historie (mit Sitzungsprotokollen) liegt privat in `datlippi/seamwalk-historie`.
+- Veröffentlicht am 2026-12-08 als v0.1.0: CI, Sicherheitsprüfungen, Community-Dateien, Historie neu begonnen. Die frühere Historie (mit Sitzungsprotokollen) liegt privat in `lippistudio/seamwalk-historie`.
 - Fertig: Kopplung, eigener Kanal, Maus und Tastatur über die Kante (eigener Kern), Anordnung, Zwischenablage, Dateien,
   Diktat mit Rückfall, Status und Waybar, Finden per mDNS/Tailscale, Paket und systemd-Unit, grafische Oberfläche
   (`seamwalk gui`, seit 2026-12-20 mit einer Karte des ganzen Netzes) und Symbol im Systemabschnitt (`seamwalk tray`; Entscheidung `docs/decisions/2026-12-08-gui.md`).
-- 0.7.0 (unterwegs): alles auf Englisch – Code, Befehle, Oberfläche, Einstellungen, Protokoll und Doku; Einstellungen von 0.6 werden einmal umgeschrieben, alte Befehlsnamen gehen bis 0.8.0. Die deutschen Originale der Pläne, Entscheidungen und Berichte bleiben als Archiv in `docs/plaene/`, `docs/entscheidungen/` und `docs/berichte/`.
+- 0.7.0 (veröffentlicht am 2026-12-28): alles auf Englisch – Code, Befehle, Oberfläche, Einstellungen, Protokoll und Doku; Einstellungen von 0.6 werden einmal umgeschrieben, alte Befehlsnamen gehen bis 0.8.0. Die deutschen Originale der Pläne, Entscheidungen und Berichte bleiben als Archiv in `docs/plaene/`, `docs/entscheidungen/` und `docs/berichte/`.
 - Offen: Handproben an echter Hardware (Tastenkürzel, mehrere Monitore, AltGr, Sperrbildschirm); Backends für KDE/GNOME und X11; Erprobung der Zwischenablage unter KDE/GNOME.
 - Nicht gebaut (Zusatzwünsche): `seamwalk jump` (Zeiger per Taste auf einen Rechner) und ein eigenes
   Omarchy-Bar-Plugin; das Waybar-Modul deckt die Anzeige ab.
-- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 42 Eigenschaften im Ledger, alle halten und sind am 2026-12-21 samt Mutationen neu geprüft; Bericht
+- Geprüft: zwölf Judge-Runden vor dem Umbau (mit lan-mouse) und die Judge-Runden danach (2026-12-09/10: Code, Verhalten, Oberfläche, Ship-Test, die siebte Runde sagte „ready to ship“), 46 Eigenschaften im Ledger, alle halten und sind am 2026-12-21 samt Mutationen neu geprüft; Bericht
   `docs/reports/2026-12-07-verification.md`. Karte des Projekts: `floorplan/index.html`.
 - Sicherheitsprüfung 2026-12-09 (Bericht `docs/reports/2026-12-09-security-review.md`): Entkoppeln beendet gehaltene
   Verbindungen, Besuche und Aufnahmen sofort, die Vertrauensliste wird unter einer Dateisperre geschrieben, das Mikrofon
