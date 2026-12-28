@@ -26,7 +26,7 @@ automation), S50 (zizmor at version `latest`).
   `.github/workflows/translations-only.yml` only. Rejected: the event `pull_request`, because then a PR could change the
   check that judges it.
 - For the check to block merging, `translations-only` has to be in the ruleset `main-pruefungen`. That is a GitHub
-  setting and not part of this commit.
+  setting and not part of this commit; it is set since 2026-12-28.
 - Whether a task is already open is decided only by an issue with exactly the title, created by the workflow
   (`github-actions[bot]`) or by someone with write access (`author_association` OWNER, MEMBER, COLLABORATOR). The list
   comes from the REST API (`/issues?state=open`), not from the search: the search also matches titles that merely contain
