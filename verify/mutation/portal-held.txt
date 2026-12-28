@@ -14,13 +14,13 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   killed    internal/input/portal/inject.go:64  edit: keys stay down when the machine locks. exit 1
-  killed    internal/input/portal/inject.go:129  edit: the visitor types on the lock screen. exit 1
-  killed    internal/input/portal/inject.go:131  edit: a release after the lock counts as an error. exit 1
+  killed    internal/input/portal/inject.go:141  edit: the visitor types on the lock screen. exit 1
+  killed    internal/input/portal/inject.go:143  edit: a release after the lock counts as an error. exit 1
   killed    internal/input/portal/inject.go:91  edit: what the last visitor held stays down for the next one. exit 1
   killed    internal/input/portal/inject.go:73  edit: a modifier held on arrival counts as held in the next visit. exit 1
-  killed    internal/input/portal/inject.go:159  edit: a modifier the visitor presses here is pressed twice. exit 1
+  killed    internal/input/portal/inject.go:171  edit: a modifier the visitor presses here is pressed twice. exit 1
   killed    internal/input/portal/inject.go:33  edit: Shift and Control are swapped. exit 1
-  killed    internal/input/portal/inject.go:176  edit: the wheel scrolls sideways. exit 1
-  killed    internal/input/portal/inject.go:173  edit: a touchpad scrolls in whole notches or not at all. exit 1
+  killed    internal/input/portal/inject.go:188  edit: the wheel scrolls sideways. exit 1
+  killed    internal/input/portal/inject.go:185  edit: a touchpad scrolls in whole notches or not at all. exit 1
   killed    internal/input/portal/inject.go:104  edit: the visitor enters on the wrong monitor. exit 1
-  killed    internal/input/portal/inject.go:121  edit: the visitor enters in the corner of the desktop. exit 1
+  killed    internal/input/portal/inject.go:133  edit: the visitor enters in the corner of the desktop. exit 1

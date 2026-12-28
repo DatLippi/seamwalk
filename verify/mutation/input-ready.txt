@@ -17,5 +17,5 @@ every defect
   killed    internal/node/edges.go:134  edit: delete if !ok { n.vis.ReleaseAll(why) }. exit 1
   killed    internal/node/edges.go:144  edit: delete if ok != was { n.kickNet() }. exit 1
   killed    internal/node/node.go:231  edit: if ok, why := n.inputReady(); !ok { becomes if ok, why := n.inputReady(); !ok && why == "" {. exit 1
-  killed    internal/visit/visit.go:525  edit: c.endReceive(r, "input not injected: "+err.Error()) return becomes c.logf("%v", err). exit 1
-  killed    internal/visit/visit.go:550  edit: return c.cfg.Backend.Inject(e) becomes c.cfg.Backend.Inject(e) return nil. exit 1
+  killed    internal/visit/visit.go:528  edit: c.endReceive(r, "input not injected: "+err.Error()) return becomes c.logf("%v", err). exit 1
+  killed    internal/visit/visit.go:553  edit: return c.cfg.Backend.Inject(e) becomes c.cfg.Backend.Inject(e) return nil. exit 1

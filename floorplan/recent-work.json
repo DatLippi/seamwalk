@@ -1,49 +1,44 @@
 {
   "tasks": [
     {
-      "title": "Visits on KDE and GNOME",
-      "request": "Merge #46 and start with step 3.",
-      "summary": "A visitor can now use a KDE or GNOME machine and get back over the edge; checked on both real desktops in virtual machines. Leaving such a machine over an edge comes next, so this stays off by default.",
+      "title": "Leaving KDE and GNOME",
+      "request": "Merge #47 and start with step 4.",
+      "summary": "Mouse and keyboard of a KDE or GNOME machine can now go over the edge to a neighbor and come back; checked on both real desktops in virtual machines, also between two real services. It stays off by default until setup explains the permission dialogs.",
       "items": [
         {
-          "ref": "internal/input/portal/inject.go",
+          "ref": "internal/input/portal/grab.go",
           "change": "new",
-          "note": "Moves, clicks, scrolls and types for the visitor, and lets go of everything when the visit ends or the screen locks."
+          "note": "Passes everything the user does during a visit on to the neighbor, in the right order and with Shift and the like."
         },
         {
           "ref": "internal/input/portal/edges.go",
-          "change": "new",
-          "note": "Gives the visitor a way back. KDE and GNOME can only take the mouse over at an edge, so it is given back at once."
+          "change": "changed",
+          "note": "An edge to a neighbor now takes the mouse over and keeps it until the visit ends. If the desktop, the lock screen or seamwalk itself gets in the way, the mouse comes back by itself."
+        },
+        {
+          "ref": "internal/input/portal/inject.go",
+          "change": "changed",
+          "note": "Ends a drag at the edge: a window dragged over it used to stick to the mouse afterwards."
         },
         {
           "ref": "internal/input/portal/worker.go",
           "change": "changed",
-          "note": "Now also looks after the edges and cuts the connection if the desktop does not give the mouse back within a second."
+          "note": "Collects the captured input and the state of Shift and the like from both desktop sessions."
         },
         {
           "ref": "internal/input/portal/backend.go",
           "change": "changed",
-          "note": "Lets a visitor in, but only once the way back is in place."
-        },
-        {
-          "ref": "internal/input/screen.go",
-          "change": "new",
-          "note": "The monitor calculation moved here, so Hyprland, Sway, KDE and GNOME all use the same one."
-        },
-        {
-          "ref": "internal/input/ei/frame/frame.go",
-          "change": "changed",
-          "note": "GNOME sends an invalid number when a visitor enters; it now counts as zero instead of ending the connection."
+          "note": "Gives the mouse back after a visit and hands out the keyboard layout, so that it can travel to the neighbor."
         },
         {
           "ref": "internal/visit/visit.go",
           "change": "changed",
-          "note": "Ignores a way back that is reported after the visit is already over."
+          "note": "If two people cross toward each other in the same moment, neither mouse stays caught any more. This was possible on every desktop."
         },
         {
           "ref": "internal/input/portal/portaltest/edges.go",
-          "change": "new",
-          "note": "The stand-in desktop can now watch edges and take the mouse over, so all this is tested on every change."
+          "change": "changed",
+          "note": "The stand-in desktop now sends input before it says which edge was touched, as the real ones do."
         }
       ]
     }

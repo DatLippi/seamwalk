@@ -14,7 +14,8 @@ import (
 )
 
 // The desktop watches an edge through a pointer barrier. A barrier always captures; there is no "only watch". So the
-// way back of a visitor is a capture that we release at once.
+// way back of a visitor is a capture that we release at once, and the way out one that we keep until the core wants the
+// mouse back (Ungrab) or cannot have it any longer.
 //
 // Changing barriers follows one order on both desktops: Disable, GetZones, SetPointerBarriers, Enable. GNOME refuses
 // barriers on an enabled session. KDE (6.8) does not disable on Disable at all, only SetPointerBarriers does, so an
@@ -41,8 +42,26 @@ type edges struct {
 	moved  bool   // the monitors changed since arm began
 	after  time.Time
 	fails  int
-	active uint32 // the capture that runs (activation id), 0 = none
-	by     time.Time
+	active uint32    // the capture that runs (activation id), 0 = none
+	by     time.Time // it must be over by then; zero = its input goes to the core
+	cut    time.Time // the desktop ended the input itself; if it says nothing more until then, we give the rest back
+	from   place     // where it began
+	taken  uint64    // how much the core had taken …
+	alive  time.Time // … and when that last changed
+}
+
+// place is a spot on an edge.
+type place struct {
+	side input.Side
+	frac float64
+}
+
+// ungrab notes that the core wants the mouse back. It never waits.
+func (w *worker) ungrab(side input.Side, frac float64) {
+	w.mu.Lock()
+	w.give = &place{side, frac}
+	w.mu.Unlock()
+	w.look()
 }
 
 // setEdges notes the wish of the core. It never waits: the core calls it under its own lock.
@@ -97,15 +116,15 @@ func key(sides []input.Side) string {
 	return strings.Join(r, ",")
 }
 
-// wanted are the sides that need a barrier now: only the ways back (leaving through an edge comes with step 4), and
-// none while locked, because KDE captures on the lock screen too and would take the password.
+// wanted are the sides that need a barrier now: none while locked, because KDE captures on the lock screen too and
+// would take the password.
 func (w *worker) wanted() []input.Side {
 	var r []input.Side
 	if w.off != "" || w.lock != unlocked {
 		return nil
 	}
 	for _, s := range sides {
-		if w.edgeKind(s) == input.EdgeWatch {
+		if w.edgeKind(s) != input.EdgeOff {
 			r = append(r, s)
 		}
 	}
@@ -116,7 +135,7 @@ func (w *worker) wanted() []input.Side {
 // the next event.
 func (w *worker) watch(now time.Time) time.Duration {
 	s, e := w.up[capture], &w.edges
-	if s == nil || e.busy {
+	if s == nil || e.busy || e.active != 0 { // new barriers end a capture
 		return 0
 	}
 	want := w.wanted()
@@ -199,8 +218,9 @@ func (w *worker) rearm() {
 	w.edges.after = time.Now().Add(w.o.times.rearm)
 }
 
-// activated: the pointer touched a barrier, and the desktop captures now. We give mouse and keyboard back at once and
-// report the way back, if the core still waits for one there.
+// activated: the pointer touched a barrier, and the desktop captures now. At an edge out the input goes to the core
+// from here on. Anywhere else we give mouse and keyboard back at once and report the way back, if the core still waits
+// for one there.
 func (w *worker) activated(path dbus.ObjectPath, o options) {
 	e := &w.edges
 	var id, barrier uint32
@@ -208,47 +228,125 @@ func (w *worker) activated(path dbus.ObjectPath, o options) {
 	read(o, "activation_id", &id)
 	read(o, "barrier_id", &barrier)
 	placed := read(o, "cursor_position", &at) == nil
-	give := options{"activation_id": dbus.MakeVariant(id)}
 	side := input.Side(barrier) - 1
 	known := barrier >= 1 && int(barrier) <= len(sides)
-	frac := 0.5
-	if known && placed && e.zones != nil {
-		if n := input.OuterScreen(side, e.zones.screens); n >= 0 {
-			s := e.zones.screens[n]
-			frac = s.Share(side, at.X, at.Y)
-			give["cursor_position"] = dbus.MakeVariant(inside(s, side, frac))
-		}
+	from := place{side, 0.5}
+	if s := w.outer(from); placed && known && s != nil {
+		from.frac = s.Share(side, at.X, at.Y)
 	}
-	// GNOME also reports the jump of an entry as a touch if the pointer lay on the edge before. That is no way back.
+	// GNOME also reports the jump of an entry as a touch if the pointer lay on the edge before. No hand did that.
 	since, to := w.inj.entry()
 	jump := time.Since(since) < w.o.times.entry
-	if jump {
-		give["cursor_position"] = dbus.MakeVariant(to)
+	kind := input.EdgeOff
+	if known && !jump && w.lock == unlocked {
+		kind = w.edgeKind(side)
 	}
-	e.active, e.by = max(id, 1), time.Now().Add(w.o.times.release)
-	w.b.o.Go(captureIf+".Release", dbus.FlagNoReplyExpected, nil, path, give)
-	if known && !jump && w.lock == unlocked && w.edgeKind(side) == input.EdgeWatch {
-		w.emit(input.Event{Kind: input.Cross, Side: side, Frac: frac, Watch: true})
+	e.active, e.by, e.cut, e.from = max(id, 1), time.Time{}, time.Time{}, from
+	cross := input.Event{Kind: input.Cross, Side: side, Frac: from.frac}
+	if kind == input.EdgeGrab && w.reason() == "" && w.grab.begin(id, cross) {
+		e.alive = time.Now()
+		return
 	}
+	switch {
+	case jump:
+		w.letGo(path, id, &to)
+	case known:
+		w.letGo(path, id, w.back(from))
+	default:
+		w.letGo(path, id, nil)
+	}
+	if kind == input.EdgeWatch {
+		cross.Watch = true
+		w.out.put(cross)
+	}
+}
+
+// outer is the monitor of an edge; nil = unknown.
+func (w *worker) outer(p place) *input.Screen {
+	if z := w.edges.zones; z != nil {
+		if n := input.OuterScreen(p.side, z.screens); n >= 0 {
+			return &z.screens[n]
+		}
+	}
+	return nil
+}
+
+// back is where the pointer returns to; nil = unknown.
+func (w *worker) back(p place) *point {
+	s := w.outer(p)
+	if s == nil {
+		return nil
+	}
+	at := inside(*s, p.side, p.frac)
+	return &at
+}
+
+// letGo gives mouse and keyboard back, with the pointer at a place. From here on the clock of holds runs.
+func (w *worker) letGo(path dbus.ObjectPath, id uint32, at *point) {
+	w.edges.by = time.Now().Add(w.o.times.release)
+	w.grab.end()
+	o := options{"activation_id": dbus.MakeVariant(id)}
+	if at != nil {
+		o["cursor_position"] = dbus.MakeVariant(*at)
+	}
+	w.b.o.Go(captureIf+".Release", dbus.FlagNoReplyExpected, nil, path, o)
 }
 
 // errHolds: only cutting the connection helps now.
 var errHolds = errors.New("the desktop did not give mouse and keyboard back in time")
 
-// holds says how long the desktop may still take to end the capture we released; an error if that time is over. The
-// proof is the end of the input itself: after our own Release the portal sends no Deactivated.
+// holds looks after the capture that runs. It ends a visit when the core wants that, or when it must not go on: the
+// screen is locked, a session is gone, the core is stuck, or the user dragged something over the edge, which only this
+// desktop can drop. It says after which time to look again, or returns an error if the desktop did not end a capture we
+// gave back. The proof of that is the end of the input itself: after our own Release the portal sends no Deactivated.
 func (w *worker) holds(now time.Time) (time.Duration, error) {
-	s := w.up[capture]
-	if s != nil && w.edges.active == s.stopped.Load() {
-		w.edges.active = 0
+	s, e := w.up[capture], &w.edges
+	w.mu.Lock()
+	give := w.give
+	w.give = nil
+	w.mu.Unlock()
+	if s != nil && e.active != 0 && e.active == s.stopped.Load() {
+		if e.by.IsZero() { // not our doing, so the portal says Deactivated in a moment
+			if e.cut.IsZero() {
+				e.cut = now.Add(w.o.times.rearm)
+			}
+			if d := e.cut.Sub(now); d > 0 {
+				return d, nil
+			}
+			// It does not: only one device went away, and the desktop still holds the others for us.
+			w.letGo(s.path, e.active, w.back(e.from))
+		}
+		e.active = 0
 	}
-	if w.edges.active == 0 || s == nil {
+	if e.active == 0 || s == nil {
+		w.grab.end()
+		w.inj.drop(w.grab.dropped())
 		return 0, nil
 	}
-	if d := w.edges.by.Sub(now); d > 0 {
+	if e.by.IsZero() {
+		switch {
+		case give != nil:
+			w.letGo(s.path, e.active, w.back(*give))
+		case w.reason() != "" || w.grab.broken() || w.stuck(now):
+			w.letGo(s.path, e.active, w.back(e.from))
+		default:
+			return w.o.times.stall / 4, nil
+		}
+	}
+	if d := e.by.Sub(now); d > 0 {
 		return d, nil
 	}
 	return 0, errHolds
+}
+
+// stuck says whether the core has left its events lying for too long.
+func (w *worker) stuck(now time.Time) bool {
+	e := &w.edges
+	taken, waiting := w.out.taken()
+	if !waiting || taken != e.taken {
+		e.taken, e.alive = taken, now
+	}
+	return now.Sub(e.alive) > w.o.times.stall
 }
 
 // read stores an option; godbus panics on one that is missing.

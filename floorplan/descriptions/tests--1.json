@@ -187,6 +187,10 @@
     "internal/input/portal/visit_test.go": {
       "name": "Tests: visit on KDE and GNOME",
       "description": "Plays whole visits against the stand-in desktop: entering, typing, scrolling, going back, locking in the middle, changing monitors and a desktop that will not give the mouse back."
+    },
+    "internal/input/portal/grab_test.go": {
+      "name": "Tests: leaving KDE and GNOME",
+      "description": "Plays visits from this machine against the stand-in desktop: input that comes too early, fast typing with Shift, dragging over the edge, locking, broken connections and a program that hangs."
     }
   }
 }

@@ -578,3 +578,21 @@ func TestLateWayBackStartsNothing(t *testing.T) {
 		t.Fatalf("state %+v", s)
 	}
 }
+
+// Both cross the same edge at the same moment: B captured its own mouse for the way to A when A's visit came in. That
+// capture must end, or B's mouse and keyboard stay dead for the whole visit and after it.
+func TestCrossingEachOtherFreesTheCapture(t *testing.T) {
+	r := newRig(t)
+	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})
+	waitFor(t, "visit", func() bool { return r.cb.State().ReceivingFrom == "a" })
+	r.b.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.7})
+	waitFor(t, "B gives its mouse back", func() bool { _, _, u := r.b.Snapshot(); return len(u) == 1 && u[0].Frac == 0.7 })
+	waitFor(t, "both free", func() bool { return r.ca.State().SendingTo == "" && r.cb.State().ReceivingFrom == "" })
+	r.a.Push(input.Event{Kind: input.Cross, Side: input.Right, Frac: 0.5})
+	waitFor(t, "visit", func() bool { return r.cb.State().ReceivingFrom == "a" })
+	r.b.Push(input.Event{Kind: input.Cross, Side: input.Left, Frac: 0.6, Watch: true})
+	waitFor(t, "back", func() bool { return r.cb.State().ReceivingFrom == "" })
+	if _, _, u := r.b.Snapshot(); len(u) != 1 {
+		t.Errorf("a way back captures nothing, but B gave back %v", u)
+	}
+}

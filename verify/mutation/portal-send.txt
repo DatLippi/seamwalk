@@ -1,0 +1,42 @@
+$ go test -count=1 -race -run '^Test(VisitFromHere|DragEndsAtTheEdge|InputBeforeTheSignal|ModifiersFromTheDesktop|ModifiersWithTheKeys|TheDesktopEndsTheVisit|LockEndsTheVisit|NoDepartureWhileNotReady|StuckCoreGivesTheMouseBack|StuckDepartureCutsTheConnection|EdgesWaitForTheEndOfTheVisit|UngrabWithoutCapture|KeymapOfTheDesktop|PropEveryDepartureEnds)$' ./internal/input/portal/
+mutate portal-send
+files internal/input/portal/edges.go, internal/input/portal/grab.go, internal/input/portal/worker.go
+planted 27 edits from the list you wrote.
+killed    27 (1 by a timeout). The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     27 of 27 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 26 of 27, 96.3%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    internal/input/portal/edges.go:328  edit: the core cannot get the mouse back. exit 1
+  killed    internal/input/portal/edges.go:330  edit: a visit goes on while the screen is locked. exit 1
+  killed    internal/input/portal/edges.go:330  edit: a core that hangs keeps the mouse. exit 1
+  killed    internal/input/portal/edges.go:349  edit: a busy core loses the visit. exit 1
+  killed    internal/input/portal/edges.go:138  edit: a change of the edges ends the visit. exit 1
+  killed    internal/input/portal/edges.go:317  edit: when one device goes away the other stays captured. exit 1
+  killed    internal/input/portal/edges.go:287  edit: input still reaches the core after the mouse was given back. exit 1
+  killed    internal/input/portal/edges.go:246  edit: a visit starts while the machine is not ready. exit 1
+  killed    internal/input/portal/edges.go:323  edit: a dragged window sticks to the mouse. exit 1
+  killed    internal/input/portal/edges.go:306  edit: an old wish of the core ends the next visit. exit 1
+  killed    internal/input/portal/grab.go:106  edit: a visit starts whose capture is already over. exit 1
+  killed    internal/input/portal/grab.go:134  edit: the core never hears that the capture ended. timed out after 51 s
+  killed    internal/input/portal/grab.go:33  edit: the end gets lost when the core is behind. exit 1
+  killed    internal/input/portal/grab.go:96  edit: input that got lost does not end the visit at once. exit 1
+  killed    internal/input/portal/grab.go:173  edit: input before the signal of its capture is lost. exit 1
+  killed    internal/input/portal/grab.go:185  edit: key repeats go to the neighbor. exit 1
+  killed    internal/input/portal/grab.go:191  edit: the release of a key held before crosses. exit 1
+  killed    internal/input/portal/grab.go:110  edit: a key held at the end counts as held in the next visit. exit 1
+  killed    internal/input/portal/grab.go:112  edit: a modifier held while crossing is unknown over there. exit 1
+  killed    internal/input/portal/grab.go:239  edit: late modifiers of the other connection overwrite the right ones. exit 1
+  killed    internal/input/portal/grab.go:164  edit: a letter overtakes its Shift. exit 1
+  killed    internal/input/portal/grab.go:242  edit: keys wait although the modifiers are there. exit 1
+  killed    internal/input/portal/grab.go:210  edit: a wheel notch scrolls eight times as far. exit 1
+  killed    internal/input/portal/grab.go:222  edit: sideways becomes up and down. exit 1
+  killed    internal/input/portal/grab.go:139  edit: a drag goes on over there. exit 1
+  killed    internal/input/portal/worker.go:341  edit: the neighbor gets no keymap. exit 1
+  killed    internal/input/portal/worker.go:391  edit: after a new session the first visit does not start. exit 1

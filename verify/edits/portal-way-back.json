@@ -1,8 +1,8 @@
 [
  {
   "file": "internal/input/portal/edges.go",
-  "find": "\tw.b.o.Go(captureIf+\".Release\", dbus.FlagNoReplyExpected, nil, path, give)\n",
-  "replace": "\t_ = give\n",
+  "find": "\tw.b.o.Go(captureIf+\".Release\", dbus.FlagNoReplyExpected, nil, path, o)\n",
+  "replace": "\t_, _ = path, o\n",
   "why": "the capture is not released"
  },
  {
@@ -13,20 +13,14 @@
  },
  {
   "file": "internal/input/portal/edges.go",
-  "find": "\t\tif w.edgeKind(s) == input.EdgeWatch {",
-  "replace": "\t\tif w.edgeKind(s) != 0 {",
-  "why": "an edge out captures too"
- },
- {
-  "file": "internal/input/portal/edges.go",
-  "find": "!jump && w.lock == unlocked && w.edgeKind",
-  "replace": "!jump && w.edgeKind",
+  "find": "!jump && w.lock == unlocked {",
+  "replace": "!jump {",
   "why": "a touch while locking sends the visitor back"
  },
  {
   "file": "internal/input/portal/edges.go",
-  "find": "w.lock == unlocked && w.edgeKind(side) == input.EdgeWatch {",
-  "replace": "w.lock == unlocked {",
+  "find": "\tif kind == input.EdgeWatch {\n",
+  "replace": "\tif known && !jump && w.lock == unlocked {\n",
   "why": "a late touch is reported"
  },
  {
@@ -73,8 +67,8 @@
  },
  {
   "file": "internal/input/portal/edges.go",
-  "find": "\t\t\tgive[\"cursor_position\"] = dbus.MakeVariant(inside(s, side, frac))\n",
-  "replace": "",
+  "find": "\tif at != nil {\n",
+  "replace": "\tif at != nil && w.edges.active == 0 {\n",
   "why": "the pointer stays on the barrier after the way back"
  },
  {
@@ -85,14 +79,14 @@
  },
  {
   "file": "internal/input/portal/edges.go",
-  "find": "Frac: frac, Watch: true}",
-  "replace": "Frac: frac}",
+  "find": "\t\tcross.Watch = true\n",
+  "replace": "",
   "why": "the way back counts as a capture"
  },
  {
   "file": "internal/input/portal/edges.go",
-  "find": "w.edges.active == s.stopped.Load() {",
-  "replace": "false {",
+  "find": "if s != nil && e.active != 0 && e.active == s.stopped.Load() {",
+  "replace": "if false {",
   "why": "a capture given back counts as held"
  },
  {

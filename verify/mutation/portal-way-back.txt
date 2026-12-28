@@ -1,11 +1,11 @@
 $ go test -count=1 -race ./internal/input/portal/
 mutate portal-way-back
 files internal/input/portal/edges.go, internal/input/portal/worker.go
-planted 17 edits from the list you wrote.
-killed    17. The check failed on a planted defect.
+planted 16 edits from the list you wrote.
+killed    16. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     17 of 17 caught of the defects that ran, 100%.
+score     16 of 16 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,20 +13,19 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    internal/input/portal/edges.go:229  edit: the capture is not released. exit 1
-  killed    internal/input/portal/edges.go:104  edit: the edge captures on the lock screen. exit 1
-  killed    internal/input/portal/edges.go:108  edit: an edge out captures too. exit 1
-  killed    internal/input/portal/edges.go:230  edit: a touch while locking sends the visitor back. exit 1
-  killed    internal/input/portal/edges.go:230  edit: a late touch is reported. exit 1
-  killed    internal/input/portal/edges.go:251  edit: a desktop that keeps the mouse is waited for forever. exit 1
-  killed    internal/input/portal/edges.go:187  edit: the desktop's brake while the barriers are set is missed. exit 1
-  killed    internal/input/portal/edges.go:191  edit: after a change of the monitors there is no edge any more. exit 1
-  killed    internal/input/portal/edges.go:162  edit: a desktop without edges stays ready. exit 1
-  killed    internal/input/portal/edges.go:80  edit: the visitor enters before the way back stands. exit 1
-  killed    internal/input/portal/edges.go:224  edit: the jump of the entry counts as way back. exit 1
-  killed    internal/input/portal/edges.go:310  edit: the right barrier lies inside the monitor. exit 1
-  killed    internal/input/portal/edges.go:219  edit: the pointer stays on the barrier after the way back. exit 1
-  killed    internal/input/portal/edges.go:288  edit: refused barriers count as set. exit 1
-  killed    internal/input/portal/edges.go:231  edit: the way back counts as a capture. exit 1
-  killed    internal/input/portal/edges.go:242  edit: a capture given back counts as held. exit 1
-  killed    internal/input/portal/worker.go:383  edit: a broken connection leaves the mouse captured until the lock state settled. exit 1
+  killed    internal/input/portal/edges.go:292  edit: the capture is not released. exit 1
+  killed    internal/input/portal/edges.go:123  edit: the edge captures on the lock screen. exit 1
+  killed    internal/input/portal/edges.go:241  edit: a touch while locking sends the visitor back. exit 1
+  killed    internal/input/portal/edges.go:258  edit: a late touch is reported. exit 1
+  killed    internal/input/portal/edges.go:339  edit: a desktop that keeps the mouse is waited for forever. exit 1
+  killed    internal/input/portal/edges.go:206  edit: the desktop's brake while the barriers are set is missed. exit 1
+  killed    internal/input/portal/edges.go:210  edit: after a change of the monitors there is no edge any more. exit 1
+  killed    internal/input/portal/edges.go:181  edit: a desktop without edges stays ready. exit 1
+  killed    internal/input/portal/edges.go:99  edit: the visitor enters before the way back stands. exit 1
+  killed    internal/input/portal/edges.go:239  edit: the jump of the entry counts as way back. exit 1
+  killed    internal/input/portal/edges.go:408  edit: the right barrier lies inside the monitor. exit 1
+  killed    internal/input/portal/edges.go:289  edit: the pointer stays on the barrier after the way back. exit 1
+  killed    internal/input/portal/edges.go:386  edit: refused barriers count as set. exit 1
+  killed    internal/input/portal/edges.go:259  edit: the way back counts as a capture. exit 1
+  killed    internal/input/portal/edges.go:308  edit: a capture given back counts as held. exit 1
+  killed    internal/input/portal/worker.go:413  edit: a broken connection leaves the mouse captured until the lock state settled. exit 1

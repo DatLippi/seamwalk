@@ -6,10 +6,8 @@
 // screen locks, both close them when the user switches remote control off. worker.go decides what to do then;
 // Ready tells the core whether the mouse can cross right now.
 //
-// inject.go plays a visitor's input, edges.go watches the edge through which the visitor goes back.
-//
-// State: a visit can be received. Leaving through an edge comes next
-// (docs/plans/2026-12-28-kde-gnome-backend.md, step 4).
+// inject.go plays a visitor's input, edges.go watches the edges (the way out and a visitor's way back), grab.go passes
+// on what the desktop captures while this machine's mouse is on a visit.
 package portal
 
 import (
@@ -35,18 +33,19 @@ type Options struct {
 	times timing // tests are faster; zero = defaultTiming
 }
 
-// Backend implements input.Backend and input.Readier.
+// Backend implements input.Backend, input.Readier and input.KeymapSource. It takes no foreign keymap: both desktops
+// play a visitor's keys with their own one.
 type Backend struct {
 	w      *worker
-	events chan input.Event
 	cancel context.CancelFunc
 	done   chan struct{}
 	once   sync.Once
 }
 
 var (
-	_ input.Backend = (*Backend)(nil)
-	_ input.Readier = (*Backend)(nil)
+	_ input.Backend      = (*Backend)(nil)
+	_ input.Readier      = (*Backend)(nil)
+	_ input.KeymapSource = (*Backend)(nil)
 )
 
 // Open starts the backend and returns at once, also while the desktop still asks the user.
@@ -58,13 +57,7 @@ func Open(o Options) *Backend {
 		o.times = defaultTiming
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	b := &Backend{events: make(chan input.Event, 4096), cancel: cancel, done: make(chan struct{})}
-	b.w = newWorker(o, func(e input.Event) {
-		select {
-		case b.events <- e:
-		default: // the core is stuck; the desktop must not be
-		}
-	})
+	b := &Backend{w: newWorker(o), cancel: cancel, done: make(chan struct{})}
 	go func() {
 		defer close(b.done)
 		b.w.run(ctx)
@@ -78,17 +71,24 @@ func (b *Backend) Ready() (bool, string) { return b.w.ready() }
 // ReadyChanged see input.Readier.
 func (b *Backend) ReadyChanged() <-chan struct{} { return b.w.changed }
 
-// SetEdges see input.Backend. It only notes the wish; the barriers follow a moment later. EdgeGrab has no effect yet.
+// SetEdges see input.Backend. It only notes the wish; the barriers follow a moment later,
+// during a visit only after it.
 func (b *Backend) SetEdges(kinds map[input.Side]input.EdgeKind) error {
 	b.w.setEdges(kinds)
 	return nil
 }
 
 // Events see input.Backend. It stays open when a session is lost and closes only on Close.
-func (b *Backend) Events() <-chan input.Event { return b.events }
+func (b *Backend) Events() <-chan input.Event { return b.w.out.ch }
 
-// Ungrab see input.Backend. Nothing is captured yet.
-func (b *Backend) Ungrab(input.Side, float64) error { return nil }
+// Ungrab see input.Backend. It does not wait: the desktop gives the mouse back a moment later, or loses the connection.
+func (b *Backend) Ungrab(side input.Side, frac float64) error {
+	b.w.ungrab(side, frac)
+	return nil
+}
+
+// Keymap see input.KeymapSource.
+func (b *Backend) Keymap() []byte { b.w.mu.Lock(); defer b.w.mu.Unlock(); return b.w.keymap }
 
 // Warp see input.Backend.
 func (b *Backend) Warp(side input.Side, frac float64) error {
@@ -109,7 +109,7 @@ func (b *Backend) Close() error {
 	b.once.Do(func() {
 		b.cancel()
 		<-b.done
-		close(b.events)
+		close(b.w.out.ch)
 	})
 	return nil
 }

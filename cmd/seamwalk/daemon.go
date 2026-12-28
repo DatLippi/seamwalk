@@ -118,8 +118,8 @@ func cmdDaemon(ctx context.Context, args []string) error {
 }
 
 // usePortal says whether mouse and keyboard go through the desktop portals: on KDE and GNOME, where the compositor
-// lacks the wlroots protocols. Behind SEAMWALK_PORTAL=1 while the backend is being built: the sessions stand and the
-// ping says "ready", but the mouse does not move yet.
+// lacks the wlroots protocols. The mouse crosses in both directions, but only with SEAMWALK_PORTAL=1 until setup and the
+// page explain the two permission dialogs of the desktop before they appear.
 func usePortal(desk string) bool {
 	if os.Getenv("SEAMWALK_PORTAL") != "1" || desk != "kde" && desk != "gnome" || !wayland.Available() {
 		return false

@@ -31,12 +31,18 @@ type timing struct {
 	rearm time.Duration
 	// edge: a visitor waits at most this long for the way back before entering.
 	edge time.Duration
+	// stall: if the core takes nothing for this long during a visit, the mouse comes back without it.
+	stall time.Duration
+	// mods: how long the modifiers may lag behind the key that changed them. GNOME sends them over the other
+	// connection, a few milliseconds before or after the key.
+	mods time.Duration
 	// entry: a touch this soon after an entry comes from the entry itself, no hand is that fast.
 	entry time.Duration
 }
 
 var defaultTiming = timing{settle: time.Second, retry: 5 * time.Second, retryMax: 5 * time.Minute, steady: time.Minute,
-	release: time.Second, rearm: 100 * time.Millisecond, edge: time.Second, entry: 100 * time.Millisecond}
+	release: time.Second, rearm: 100 * time.Millisecond, edge: time.Second, entry: 100 * time.Millisecond,
+	stall: 2 * time.Second, mods: 30 * time.Millisecond}
 
 // maxFails in a row, then we stop: every try may show a dialog, and GNOME leaks a little per try.
 const maxFails = 6
@@ -76,14 +82,17 @@ type worker struct {
 	o       Options
 	tokens  *tokenFile
 	changed chan struct{}
-	emit    func(input.Event) // never waits
+	out     *outbox
 	inj     injector
+	grab    *grab
 
-	mu    sync.Mutex
-	ok    bool
-	why   string
-	kinds map[input.Side]input.EdgeKind // the wish of the core
-	stand [4]bool                       // the sides whose barrier stands
+	mu     sync.Mutex
+	ok     bool
+	why    string
+	kinds  map[input.Side]input.EdgeKind // the wish of the core
+	stand  [4]bool                       // the sides whose barrier stands
+	give   *place                        // the core wants the mouse back, here
+	keymap []byte                        // of the desktop
 
 	post chan func()
 	poke chan struct{} // a device came or went: look again
@@ -112,9 +121,12 @@ type worker struct {
 	edges      edges
 }
 
-func newWorker(o Options, emit func(input.Event)) *worker {
-	return &worker{o: o, emit: emit, tokens: openTokens(o.TokenFile, o.Log), changed: make(chan struct{}, 1), why: whyStarting,
+func newWorker(o Options) *worker {
+	out := newOutbox()
+	w := &worker{o: o, out: out, tokens: openTokens(o.TokenFile, o.Log), changed: make(chan struct{}, 1), why: whyStarting,
 		post: make(chan func()), poke: make(chan struct{}, 1)}
+	w.grab = newGrab(out, w.look, o.times.mods)
+	return w
 }
 
 func (w *worker) ready() (bool, string) {
@@ -197,6 +209,7 @@ func (w *worker) life(ctx context.Context) error {
 	defer func() {
 		cancel() // whoever is opening gives up and cleans up
 		w.dropAll()
+		w.grab.end()
 		w.publish(w.reason())
 		w.wg.Wait()
 		b.close()
@@ -208,11 +221,12 @@ func (w *worker) life(ctx context.Context) error {
 	for {
 		var timer <-chan time.Time
 		now := time.Now()
+		step := w.step(now) // first, so that whoever hears of a visit's end sees the reason too
 		hold, err := w.holds(now)
 		if err != nil {
 			return err // the end of the connection ends the capture
 		}
-		if d := soonest(hold, w.step(now), w.watch(now)); d > 0 {
+		if d := soonest(hold, step, w.watch(now)); d > 0 {
 			timer = time.After(d)
 		}
 		w.showEdges()
@@ -319,9 +333,24 @@ func (w *worker) open(k kind) {
 			switch e.Kind {
 			case ei.Stop:
 				stopped.Store(e.Seq)
+				w.grab.take(e)
 				w.look()
 			case ei.Devices:
 				w.look()
+			case ei.Keymap:
+				if k == capture {
+					w.mu.Lock()
+					w.keymap = e.Keymap
+					w.mu.Unlock()
+				}
+			case ei.Mods:
+				if k == remote {
+					w.grab.deskMods(e.Mods)
+				} else {
+					w.grab.take(e)
+				}
+			default:
+				w.grab.take(e)
 			}
 		},
 	}
@@ -359,6 +388,7 @@ func (w *worker) opened(k kind, s *session, err error) {
 	w.up[k], w.upSince = s, time.Now()
 	if k == capture {
 		w.edges = edges{}
+		w.grab.reset()
 	}
 	w.wg.Add(1)
 	go func() {

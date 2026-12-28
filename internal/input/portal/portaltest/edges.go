@@ -45,6 +45,7 @@ func (d *Desktop) stop(s *session, tell bool) {
 	s.active = 0
 	if s.eis != nil {
 		s.eis.Stop("pointer")
+		s.eis.Stop("keyboard")
 	}
 	if tell {
 		d.signal(s, "Deactivated", options{"activation_id": dbus.MakeVariant(id)})
@@ -80,14 +81,15 @@ func (d *Desktop) Touch(id uint32, x, y float64) bool {
 	if s == nil || !s.enabled || s.active != 0 || !slices.ContainsFunc(s.barriers, func(b Barrier) bool { return b.ID == id }) {
 		return false
 	}
-	d.captures++
-	s.active = d.captures
+	s.captures++
+	s.active = s.captures
 	at := struct{ X, Y float64 }{x, y}
+	if s.eis != nil { // the input comes before the signal, on both desktops
+		s.eis.Start("pointer", s.active)
+		s.eis.Start("keyboard", s.active)
+	}
 	d.signal(s, "Activated", options{"activation_id": dbus.MakeVariant(s.active), "barrier_id": dbus.MakeVariant(id),
 		"cursor_position": dbus.MakeVariant(at)})
-	if s.eis != nil {
-		s.eis.Start("pointer", s.active)
-	}
 	return true
 }
 
@@ -126,7 +128,7 @@ func (d *Desktop) SetZones(zs ...Zone) {
 	d.zoneSet++
 	if s := d.capture(); s != nil {
 		d.disable(s)
-		s.asked = false
+		s.asked, s.again = false, true
 		d.signal(s, "ZonesChanged", options{"zone_set": dbus.MakeVariant(d.zoneSet)})
 	}
 }
@@ -146,9 +148,10 @@ func (c edges) GetZones(sender dbus.Sender, p dbus.ObjectPath, o options) (dbus.
 			reply(2, nil)
 			return
 		}
-		if s.asked { // KDE connects its handlers again with every call
+		if s.asked && !s.again { // KDE connects its handlers again with every call
 			c.e.bad("GetZones twice for the same monitors")
 		}
+		s.again = s.again && !s.asked
 		s.asked = true
 		reply(0, options{"zone_set": dbus.MakeVariant(c.e.zoneSet), "zones": dbus.MakeVariant(c.e.zones())})
 	})
@@ -248,7 +251,7 @@ func (c edges) Release(p dbus.ObjectPath, o options) *dbus.Error {
 	}
 	var id uint32
 	o["activation_id"].Store(&id)
-	if s.active != 0 && id != s.active {
+	if s.active != 0 && id != 0 && id != s.active {
 		c.e.bad("release of capture %d during %d", id, s.active)
 	}
 	if s.active == 0 || c.e.opt.Stuck {
